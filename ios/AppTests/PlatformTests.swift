@@ -90,6 +90,20 @@ struct StorageLocationTests {
         try location.removeAll()
         try? FileManager.default.removeItem(at: root)
     }
+
+    @Test func theRatingRecordOutlivesTheDirectory() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let location = StorageLocation(directory: root.appending(path: "AppData"), isShared: false)
+        let record = location.reviewRecordFile
+        #expect(record.lastPathComponent == "review-prompt.json")
+        #expect(!record.path(percentEncoded: false).hasPrefix(location.directory.path(percentEncoded: false)))
+        try location.prepare()
+        try Data("{}".utf8).write(to: record)
+        // Deleting the account removes the directory; the rating record stays.
+        try location.removeAll()
+        #expect(FileManager.default.fileExists(atPath: record.path(percentEncoded: false)))
+    }
 }
 
 @Suite("Install marker")

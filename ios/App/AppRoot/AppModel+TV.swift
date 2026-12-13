@@ -33,12 +33,25 @@ extension DiscoveryHelpRequest {
 extension AppModel {
     // MARK: - Remote
 
-    /// The remote for `device`. Commands go through the session manager; troubleshooting and
-    /// pairing again leave the remote through `onRoute`.
+    /// The remote for `device`. Commands go through the session manager, and the app's one rating
+    /// prompt counts them across TV switches (#23); troubleshooting and pairing again leave the
+    /// remote through `onRoute`.
     func makeRemote(for device: TVDevice) -> RemoteScreenModel {
-        let remote = RemoteScreenModel(device: device, sink: SessionCommandSink(session: environment.sessions))
+        let remote = RemoteScreenModel(
+            device: device,
+            sink: SessionCommandSink(session: environment.sessions),
+            reviewPrompter: environment.reviewPrompter
+        )
         remote.onRoute = { [weak self] route in self?.open(route) }
         return remote
+    }
+
+    /// Whether something covers the remote now, for the rating prompt (#23): another screen (the
+    /// hard paywall too), the closable paywall, Settings or the troubleshooting center. The prompt
+    /// reads it only when it decides, so nothing keeps it in sync.
+    var isRemoteCovered: Bool {
+        guard case .remote = screen else { return true }
+        return isPaywallPresented || isSettingsPresented || troubleshooting != nil
     }
 
     /// Connects to the remote's TV and keeps the remote current while it shows (the remote's

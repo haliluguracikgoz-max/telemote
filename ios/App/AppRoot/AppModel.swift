@@ -36,6 +36,8 @@ final class AppModel {
     /// The closable paywall (ADR 0002) that the free-window banner or the settings screen opened;
     /// the root view presents it while true. The hard paywall is a screen of its own (`.paywall`).
     var isPaywallPresented = false
+    /// The Settings sheet, opened from the remote's toolbar; the root view presents it while true.
+    var isSettingsPresented = false
 
     /// Decides the first screen from local data only: a cold start never waits for the network.
     /// - Parameter lastDevice: the TV the remote opens with, from the saved TVs.
@@ -50,6 +52,8 @@ final class AppModel {
             isOnboardingComplete: environment.onboardingProgress.load().isCompleted
         )
         updateFeatureModels()
+        // Read only when the rating prompt decides; without the model, nothing asks.
+        environment.reviewPrompter.isRemoteCovered = { [weak self] in self?.isRemoteCovered ?? true }
     }
 
     /// The screen to show: the flow's route, gated by the account's access (ADR 0002).

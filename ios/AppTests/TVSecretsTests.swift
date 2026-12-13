@@ -4,6 +4,7 @@ import Entitlements
 import Foundation
 import OnboardingFeature
 import RemoteCore
+import RemoteFeature
 import Security
 import Testing
 
@@ -58,6 +59,7 @@ struct TVSecretsTests {
             ),
             http: UnusedTransport(),
             measurement: MeasurementConsent(store: InMemoryMeasurementChoiceStore()),
+            reviewRecords: InMemoryReviewRecordStore(),
             purchases: { _, _ in UnavailablePurchases() }
         )
         try await body(environment, identities)

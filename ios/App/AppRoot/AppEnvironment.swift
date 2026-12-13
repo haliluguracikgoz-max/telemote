@@ -7,6 +7,7 @@ import LGWebOS
 import OnboardingFeature
 import ProtocolSupport
 import RemoteCore
+import RemoteFeature
 import RokuECP
 import SamsungTizen
 import Transport
@@ -50,11 +51,15 @@ final class AppEnvironment {
     /// storefront's country. Onboarding's consent step, the Settings switch and the store share this
     /// one instance, and every change goes through it, so the store starts collecting at a grant.
     let measurement: MeasurementConsent
+    /// The App Store rating prompt (#23): what it counted on this device and when it last asked.
+    /// Every remote gets this one instance, and the app model tells it what covers the remote.
+    let reviewPrompter: ReviewPrompter
 
     /// - Parameters:
     ///   - makeDiscovery: builds TV discovery, which knows the saved TVs.
     ///   - tv: what the brand adapters use: transports, client identities, TV secrets, client name.
     ///   - measurement: the Apple Ads measurement consent that the whole app shares.
+    ///   - reviewRecords: where the rating prompt keeps its record between launches.
     ///   - makePurchases: builds the store for the signed-in backend user id (nil when signed out)
     ///     and `measurement`, once, before anything else touches purchases. RevenueCat collects the
     ///     Apple Ads attribution token while `measurement` allows it.
@@ -69,6 +74,7 @@ final class AppEnvironment {
         tv: AdapterDependencies,
         http: any HTTPClient,
         measurement: MeasurementConsent,
+        reviewRecords: any ReviewRecordStore,
         purchases makePurchases: @MainActor (String?, MeasurementConsent) -> any PurchaseProviding
     ) {
         self.configuration = configuration
@@ -77,6 +83,7 @@ final class AppEnvironment {
         self.tokenStore = tokenStore
         self.onboardingProgress = onboardingProgress
         self.measurement = measurement
+        reviewPrompter = ReviewPrompter(store: reviewRecords, appVersion: configuration.appVersion)
         self.adapters = adapters
         credentials = tv.credentials
         clientIdentities = tv.clientIdentities
@@ -116,9 +123,10 @@ final class AppEnvironment {
     /// Removes everything the app keeps on this phone after the account was deleted: the connection
     /// to the TV, the saved TVs with their secrets, the client identities, caches and other files,
     /// and the first-run progress. The installation stays marked as launched, so a session started
-    /// after the deletion survives the next launch. The Apple Ads measurement choice stays too: a
-    /// device preference without personal data, and clearing it would turn a "declined" back on
-    /// outside the consent regions.
+    /// after the deletion survives the next launch. The Apple Ads measurement choice and the rating
+    /// prompt's record stay too: device records without personal data. Clearing the choice would
+    /// turn a "declined" back on outside the consent regions, and clearing the record could ask
+    /// for the same version's rating twice.
     func wipeLocalData() async {
         await sessions.disconnect()
         try? await devices.removeAll()
@@ -247,6 +255,7 @@ extension AppEnvironment {
             tv: tv,
             http: live.http(),
             measurement: measurement,
+            reviewRecords: FileReviewRecordStore(fileURL: storage.reviewRecordFile),
             purchases: live.purchases
         )
     }
@@ -306,8 +315,9 @@ extension AppEnvironment {
     static let stubEmail = "tester@example.com"
 
     /// The UI-test environment: the in-process stub backend, and the session, the first-run progress,
-    /// the measurement choice and the TV secrets in memory, so a test never reaches the backend or the
-    /// user's data. TVs are the mock TVs on this machine. Unit tests pass a directory of their own.
+    /// the measurement choice, the rating prompt's record and the TV secrets in memory, so a test
+    /// never reaches the backend or the user's data. TVs are the mock TVs on this machine. Unit
+    /// tests pass a directory of their own.
     static func uiTesting(
         configuration: AppConfiguration,
         options: LaunchOptions,
@@ -345,6 +355,8 @@ extension AppEnvironment {
                 store: InMemoryMeasurementChoiceStore(),
                 storefrontCountry: options.stubStorefront ?? "USA"
             ),
+            // A fresh record never asks (it needs days of use), so no UI test meets Apple's prompt.
+            reviewRecords: InMemoryReviewRecordStore(),
             // Made-up stub accounts never reach RevenueCat or the App Store.
             purchases: { _, _ in StubPurchaseProvider() }
         )

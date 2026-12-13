@@ -11,7 +11,6 @@ import SwiftUI
 /// scene changes to the model.
 struct RootView: View {
     @Bindable var model: AppModel
-    @State private var isSettingsPresented = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -23,7 +22,7 @@ struct RootView: View {
                 .padding(.horizontal, Tokens.Spacing.lg)
             }
             .sheet(isPresented: isClosablePaywallOverScreen) { closablePaywall }
-            .sheet(isPresented: $isSettingsPresented) { settingsSheet }
+            .sheet(isPresented: $model.isSettingsPresented) { settingsSheet }
             .sheet(
                 item: $model.troubleshooting,
                 onDismiss: { model.troubleshootingDismissed() },
@@ -46,13 +45,13 @@ struct RootView: View {
             .onChange(of: model.screen) { _, screen in
                 if screen == .paywall {
                     // Nothing covers the hard paywall: it shows the account dialogs itself.
-                    isSettingsPresented = false
+                    model.isSettingsPresented = false
                     model.isPaywallPresented = false
                 }
             }
             .onChange(of: model.session.isSignedIn) { _, isSignedIn in
                 if !isSignedIn {
-                    isSettingsPresented = false
+                    model.isSettingsPresented = false
                 }
             }
     }
@@ -157,7 +156,7 @@ struct RootView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         HapticEngine.shared.play(.keyPress)
-                        isSettingsPresented = true
+                        model.isSettingsPresented = true
                     } label: {
                         Image(systemName: "gearshape")
                             .accessibilityLabel(Text(L10n.Settings.title))
@@ -203,7 +202,7 @@ struct RootView: View {
     /// The closable paywall over the screen; opened from Settings, it shows over the settings sheet.
     private var isClosablePaywallOverScreen: Binding<Bool> {
         Binding(
-            get: { model.isPaywallPresented && !isSettingsPresented },
+            get: { model.isPaywallPresented && !model.isSettingsPresented },
             set: { isPresented in
                 if !isPresented {
                     model.isPaywallPresented = false
@@ -223,7 +222,7 @@ struct RootView: View {
 
     private var settingsSheet: some View {
         NavigationStack {
-            SettingsView(model: model.settings, onDone: { isSettingsPresented = false })
+            SettingsView(model: model.settings, onDone: { model.isSettingsPresented = false })
         }
         .sheet(isPresented: $model.isPaywallPresented) { closablePaywall }
     }

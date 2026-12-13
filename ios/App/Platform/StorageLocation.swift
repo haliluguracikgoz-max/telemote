@@ -25,6 +25,13 @@ struct StorageLocation: Hashable, Sendable {
         return StorageLocation(directory: directory, isShared: isShared)
     }
 
+    /// The App Store rating prompt's record (#23). It sits beside `directory`, not in it, so deleting
+    /// the account keeps it, like the measurement choice: a version that asked once never asks
+    /// again. UI tests keep the record in memory instead.
+    var reviewRecordFile: URL {
+        directory.deletingLastPathComponent().appending(path: "review-prompt.json")
+    }
+
     /// Creates the directory when it is missing.
     func prepare() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
