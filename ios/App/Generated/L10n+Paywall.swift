@@ -66,9 +66,9 @@ extension L10n {
                 LocalizedStringResource("paywall.failure.busy", defaultValue: "Another purchase is in progress. Wait a moment, then try again.", table: "Paywall")
             }
 
-            /// Can’t reach the App Store. Check your internet connection and try again.
+            /// Can’t reach the App Store. Check your internet connection and try again.
             static var network: LocalizedStringResource {
-                LocalizedStringResource("paywall.failure.network", defaultValue: "Can’t reach the App Store. Check your internet connection and try again.", table: "Paywall")
+                LocalizedStringResource("paywall.failure.network", defaultValue: "Can’t reach the App Store. Check your internet connection and try again.", table: "Paywall")
             }
 
             /// In-app purchases are restricted on this device. Check the device’s restrictions, or ask the person who manages it.
@@ -81,9 +81,9 @@ extension L10n {
                 LocalizedStringResource("paywall.failure.offer_unavailable", defaultValue: "The subscription can’t be loaded right now. Try again.", table: "Paywall")
             }
 
-            /// This App Store subscription is linked to another account. Sign in with the email address you used when you subscribed.
+            /// This App Store subscription is linked to another account. Sign in with the email address you used when you subscribed.
             static var ownedByAnotherAccount: LocalizedStringResource {
-                LocalizedStringResource("paywall.failure.owned_by_another_account", defaultValue: "This App Store subscription is linked to another account. Sign in with the email address you used when you subscribed.", table: "Paywall")
+                LocalizedStringResource("paywall.failure.owned_by_another_account", defaultValue: "This App Store subscription is linked to another account. Sign in with the email address you used when you subscribed.", table: "Paywall")
             }
 
             /// The payment didn’t go through. Check the payment method in your Apple Account settings, then try again.
@@ -91,9 +91,9 @@ extension L10n {
                 LocalizedStringResource("paywall.failure.payment_failed", defaultValue: "The payment didn’t go through. Check the payment method in your Apple Account settings, then try again.", table: "Paywall")
             }
 
-            /// The App Store couldn’t complete the request. Try again in a moment.
+            /// The App Store couldn’t complete the request. Try again in a moment.
             static var storeProblem: LocalizedStringResource {
-                LocalizedStringResource("paywall.failure.store_problem", defaultValue: "The App Store couldn’t complete the request. Try again in a moment.", table: "Paywall")
+                LocalizedStringResource("paywall.failure.store_problem", defaultValue: "The App Store couldn’t complete the request. Try again in a moment.", table: "Paywall")
             }
 
             /// Purchases aren’t available right now. Try again later.
@@ -187,9 +187,9 @@ extension L10n {
                 LocalizedStringResource("paywall.offer.price_per_year", defaultValue: "\(price) per year", table: "Paywall")
             }
 
-            /// Renews automatically every year until you cancel. Cancel any time in your App Store subscription settings, at least one day before the renewal date to avoid the next charge.
+            /// Renews automatically every year until you cancel. Cancel any time in your App Store subscription settings, at least one day before the renewal date to avoid the next charge.
             static var renewalTerms: LocalizedStringResource {
-                LocalizedStringResource("paywall.offer.renewal_terms", defaultValue: "Renews automatically every year until you cancel. Cancel any time in your App Store subscription settings, at least one day before the renewal date to avoid the next charge.", table: "Paywall")
+                LocalizedStringResource("paywall.offer.renewal_terms", defaultValue: "Renews automatically every year until you cancel. Cancel any time in your App Store subscription settings, at least one day before the renewal date to avoid the next charge.", table: "Paywall")
             }
         }
 

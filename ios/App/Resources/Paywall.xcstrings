@@ -596,31 +596,31 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يتعذّر الوصول إلى App Store. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى."
+            "value" : "يتعذّر الوصول إلى App Store. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Can’t reach the App Store. Check your internet connection and try again."
+            "value" : "Can’t reach the App Store. Check your internet connection and try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se puede conectar con App Store. Revisa tu conexión a internet y vuelve a intentarlo."
+            "value" : "No se puede conectar con App Store. Revisa tu conexión a internet y vuelve a intentarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de joindre l’App Store. Vérifiez votre connexion Internet et réessayez."
+            "value" : "Impossible de joindre l’App Store. Vérifiez votre connexion Internet et réessayez."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store’a ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin."
+            "value" : "App Store’a ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin."
           }
         }
       }
@@ -704,31 +704,31 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اشتراك App Store هذا مرتبط بحساب آخر. سجّل الدخول بالبريد الإلكتروني الذي استخدمته عند الاشتراك."
+            "value" : "اشتراك App Store هذا مرتبط بحساب آخر. سجّل الدخول بالبريد الإلكتروني الذي استخدمته عند الاشتراك."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This App Store subscription is linked to another account. Sign in with the email address you used when you subscribed."
+            "value" : "This App Store subscription is linked to another account. Sign in with the email address you used when you subscribed."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta suscripción de App Store está vinculada a otra cuenta. Inicia sesión con el correo electrónico que usaste al suscribirte."
+            "value" : "Esta suscripción de App Store está vinculada a otra cuenta. Inicia sesión con el correo electrónico que usaste al suscribirte."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet abonnement App Store est associé à un autre compte. Connectez-vous avec l’adresse e‑mail utilisée lors de l’abonnement."
+            "value" : "Cet abonnement App Store est associé à un autre compte. Connectez-vous avec l’adresse e‑mail utilisée lors de l’abonnement."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu App Store aboneliği başka bir hesaba bağlı. Abone olurken kullandığınız e‑posta adresiyle giriş yapın."
+            "value" : "Bu App Store aboneliği başka bir hesaba bağlı. Abone olurken kullandığınız e‑posta adresiyle giriş yapın."
           }
         }
       }
@@ -776,31 +776,31 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعذّر على App Store إكمال الطلب. حاول مرة أخرى بعد قليل."
+            "value" : "تعذّر على App Store إكمال الطلب. حاول مرة أخرى بعد قليل."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The App Store couldn’t complete the request. Try again in a moment."
+            "value" : "The App Store couldn’t complete the request. Try again in a moment."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store no pudo completar la solicitud. Vuelve a intentarlo en un momento."
+            "value" : "App Store no pudo completar la solicitud. Vuelve a intentarlo en un momento."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’App Store n’a pas pu traiter la demande. Réessayez dans un instant."
+            "value" : "L’App Store n’a pas pu traiter la demande. Réessayez dans un instant."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store isteği tamamlayamadı. Birazdan tekrar deneyin."
+            "value" : "App Store isteği tamamlayamadı. Birazdan tekrar deneyin."
           }
         }
       }
@@ -1544,31 +1544,31 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يتجدد الاشتراك تلقائيًا كل سنة إلى أن تلغيه. يمكنك الإلغاء في أي وقت من إعدادات الاشتراكات في App Store، على أن يكون ذلك قبل موعد التجديد بيوم واحد على الأقل لتجنّب الرسوم التالية."
+            "value" : "يتجدد الاشتراك تلقائيًا كل سنة إلى أن تلغيه. يمكنك الإلغاء في أي وقت من إعدادات الاشتراكات في App Store، على أن يكون ذلك قبل موعد التجديد بيوم واحد على الأقل لتجنّب الرسوم التالية."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renews automatically every year until you cancel. Cancel any time in your App Store subscription settings, at least one day before the renewal date to avoid the next charge."
+            "value" : "Renews automatically every year until you cancel. Cancel any time in your App Store subscription settings, at least one day before the renewal date to avoid the next charge."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La suscripción se renueva automáticamente cada año hasta que la canceles. Puedes cancelarla cuando quieras en los ajustes de suscripciones de App Store, al menos un día antes de la fecha de renovación para evitar el próximo cobro."
+            "value" : "La suscripción se renueva automáticamente cada año hasta que la canceles. Puedes cancelarla cuando quieras en los ajustes de suscripciones de App Store, al menos un día antes de la fecha de renovación para evitar el próximo cobro."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renouvellement automatique chaque année jusqu’à résiliation. Vous pouvez résilier à tout moment dans les réglages d’abonnement de l’App Store, au moins un jour avant la date de renouvellement pour éviter le prochain prélèvement."
+            "value" : "Renouvellement automatique chaque année jusqu’à résiliation. Vous pouvez résilier à tout moment dans les réglages d’abonnement de l’App Store, au moins un jour avant la date de renouvellement pour éviter le prochain prélèvement."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İptal edene kadar her yıl otomatik olarak yenilenir. App Store abonelik ayarlarından istediğiniz zaman iptal edebilirsiniz; bir sonraki ücretin alınmaması için yenileme tarihinden en az bir gün önce iptal edin."
+            "value" : "İptal edene kadar her yıl otomatik olarak yenilenir. App Store abonelik ayarlarından istediğiniz zaman iptal edebilirsiniz; bir sonraki ücretin alınmaması için yenileme tarihinden en az bir gün önce iptal edin."
           }
         }
       }

@@ -164,11 +164,11 @@
     "paywall.offer.renewal_terms": {
       "comment": "Paywall: required subscription terms right under the Subscribe button (App Store Guideline 3.1.2). It must say that the subscription renews automatically every year until cancelled, and where and when to cancel. \"App Store\" is Apple's store name: keep it in Latin letters, as Apple does.",
       "values": {
-        "en": "Renews automatically every year until you cancel. Cancel any time in your App Store subscription settings, at least one day before the renewal date to avoid the next charge.",
-        "fr": "Renouvellement automatique chaque année jusqu’à résiliation. Vous pouvez résilier à tout moment dans les réglages d’abonnement de l’App Store, au moins un jour avant la date de renouvellement pour éviter le prochain prélèvement.",
-        "es": "La suscripción se renueva automáticamente cada año hasta que la canceles. Puedes cancelarla cuando quieras en los ajustes de suscripciones de App Store, al menos un día antes de la fecha de renovación para evitar el próximo cobro.",
-        "tr": "İptal edene kadar her yıl otomatik olarak yenilenir. App Store abonelik ayarlarından istediğiniz zaman iptal edebilirsiniz; bir sonraki ücretin alınmaması için yenileme tarihinden en az bir gün önce iptal edin.",
-        "ar": "يتجدد الاشتراك تلقائيًا كل سنة إلى أن تلغيه. يمكنك الإلغاء في أي وقت من إعدادات الاشتراكات في App Store، على أن يكون ذلك قبل موعد التجديد بيوم واحد على الأقل لتجنّب الرسوم التالية."
+        "en": "Renews automatically every year until you cancel. Cancel any time in your App\u00a0Store subscription settings, at least one day before the renewal date to avoid the next charge.",
+        "fr": "Renouvellement automatique chaque année jusqu’à résiliation. Vous pouvez résilier à tout moment dans les réglages d’abonnement de l’App\u00a0Store, au moins un jour avant la date de renouvellement pour éviter le prochain prélèvement.",
+        "es": "La suscripción se renueva automáticamente cada año hasta que la canceles. Puedes cancelarla cuando quieras en los ajustes de suscripciones de App\u00a0Store, al menos un día antes de la fecha de renovación para evitar el próximo cobro.",
+        "tr": "İptal edene kadar her yıl otomatik olarak yenilenir. App\u00a0Store abonelik ayarlarından istediğiniz zaman iptal edebilirsiniz; bir sonraki ücretin alınmaması için yenileme tarihinden en az bir gün önce iptal edin.",
+        "ar": "يتجدد الاشتراك تلقائيًا كل سنة إلى أن تلغيه. يمكنك الإلغاء في أي وقت من إعدادات الاشتراكات في App\u00a0Store، على أن يكون ذلك قبل موعد التجديد بيوم واحد على الأقل لتجنّب الرسوم التالية."
       }
     },
     "paywall.action.subscribe": {
@@ -394,21 +394,21 @@
     "paywall.failure.network": {
       "comment": "Paywall error: no connection to the App Store (offline or the network failed).",
       "values": {
-        "en": "Can’t reach the App Store. Check your internet connection and try again.",
-        "fr": "Impossible de joindre l’App Store. Vérifiez votre connexion Internet et réessayez.",
-        "es": "No se puede conectar con App Store. Revisa tu conexión a internet y vuelve a intentarlo.",
-        "tr": "App Store’a ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.",
-        "ar": "يتعذّر الوصول إلى App Store. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى."
+        "en": "Can’t reach the App\u00a0Store. Check your internet connection and try again.",
+        "fr": "Impossible de joindre l’App\u00a0Store. Vérifiez votre connexion Internet et réessayez.",
+        "es": "No se puede conectar con App\u00a0Store. Revisa tu conexión a internet y vuelve a intentarlo.",
+        "tr": "App\u00a0Store’a ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+        "ar": "يتعذّر الوصول إلى App\u00a0Store. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى."
       }
     },
     "paywall.failure.store_problem": {
       "comment": "Paywall error: the App Store reported a temporary problem with the request.",
       "values": {
-        "en": "The App Store couldn’t complete the request. Try again in a moment.",
-        "fr": "L’App Store n’a pas pu traiter la demande. Réessayez dans un instant.",
-        "es": "App Store no pudo completar la solicitud. Vuelve a intentarlo en un momento.",
-        "tr": "App Store isteği tamamlayamadı. Birazdan tekrar deneyin.",
-        "ar": "تعذّر على App Store إكمال الطلب. حاول مرة أخرى بعد قليل."
+        "en": "The App\u00a0Store couldn’t complete the request. Try again in a moment.",
+        "fr": "L’App\u00a0Store n’a pas pu traiter la demande. Réessayez dans un instant.",
+        "es": "App\u00a0Store no pudo completar la solicitud. Vuelve a intentarlo en un momento.",
+        "tr": "App\u00a0Store isteği tamamlayamadı. Birazdan tekrar deneyin.",
+        "ar": "تعذّر على App\u00a0Store إكمال الطلب. حاول مرة أخرى بعد قليل."
       }
     },
     "paywall.failure.payment_failed": {
@@ -424,11 +424,11 @@
     "paywall.failure.owned_by_another_account": {
       "comment": "Paywall error: this App Store subscription already belongs to another account of the app (another email address).",
       "values": {
-        "en": "This App Store subscription is linked to another account. Sign in with the email address you used when you subscribed.",
-        "fr": "Cet abonnement App Store est associé à un autre compte. Connectez-vous avec l’adresse e‑mail utilisée lors de l’abonnement.",
-        "es": "Esta suscripción de App Store está vinculada a otra cuenta. Inicia sesión con el correo electrónico que usaste al suscribirte.",
-        "tr": "Bu App Store aboneliği başka bir hesaba bağlı. Abone olurken kullandığınız e‑posta adresiyle giriş yapın.",
-        "ar": "اشتراك App Store هذا مرتبط بحساب آخر. سجّل الدخول بالبريد الإلكتروني الذي استخدمته عند الاشتراك."
+        "en": "This App\u00a0Store subscription is linked to another account. Sign in with the email address you used when you subscribed.",
+        "fr": "Cet abonnement App\u00a0Store est associé à un autre compte. Connectez-vous avec l’adresse e‑mail utilisée lors de l’abonnement.",
+        "es": "Esta suscripción de App\u00a0Store está vinculada a otra cuenta. Inicia sesión con el correo electrónico que usaste al suscribirte.",
+        "tr": "Bu App\u00a0Store aboneliği başka bir hesaba bağlı. Abone olurken kullandığınız e‑posta adresiyle giriş yapın.",
+        "ar": "اشتراك App\u00a0Store هذا مرتبط بحساب آخر. سجّل الدخول بالبريد الإلكتروني الذي استخدمته عند الاشتراك."
       }
     },
     "paywall.failure.activation_failed": {
