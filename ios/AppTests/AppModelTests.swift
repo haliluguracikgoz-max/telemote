@@ -76,8 +76,7 @@ struct AppModelTests: AppModelTesting {
         let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
         defer { remove(environment) }
         let model = AppModel(environment: environment, lastDevice: demo)
-        let savedTVs = environment.storage.directory.appending(path: "devices.json")
-        try Data("[]".utf8).write(to: savedTVs)
+        _ = try await environment.devices.save(livingRoom)
 
         model.session.requestAccountDeletion()
         await model.session.confirmAccountDeletion()
@@ -85,7 +84,7 @@ struct AppModelTests: AppModelTesting {
         await model.sessionDidChange()
         #expect(model.screen == .onboarding)
         #expect(model.flow.lastDevice == nil)
-        #expect(!FileManager.default.fileExists(atPath: savedTVs.path(percentEncoded: false)))
+        #expect(environment.devices.saved.devices.isEmpty)
         #expect(environment.onboardingProgress.load() == OnboardingProgress())
         #expect(environment.access.userID == nil)
     }

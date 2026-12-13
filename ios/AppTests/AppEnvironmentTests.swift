@@ -64,15 +64,53 @@ struct AppEnvironmentTests {
         #expect(FileManager.default.fileExists(atPath: second.storage.directory.path(percentEncoded: false)))
     }
 
-    @Test func wipingLocalDataKeepsTheInstallationMarked() throws {
+    @Test func wipingLocalDataKeepsTheInstallationMarked() async throws {
         let environment = launch([LaunchOptions.Argument.signedIn])
-        let savedTVs = environment.storage.directory.appending(path: "devices.json")
-        try Data("[]".utf8).write(to: savedTVs)
+        let cache = environment.storage.directory.appending(path: "leftover-cache.json")
+        try Data("{}".utf8).write(to: cache)
+        let livingRoom = try await environment.devices.save(roku)
+        let secret = DeviceCredentials(token: "test-token")
+        try await environment.credentials.setCredentials(secret, for: livingRoom.id)
 
-        environment.wipeLocalData()
-        #expect(!FileManager.default.fileExists(atPath: savedTVs.path(percentEncoded: false)))
+        await environment.wipeLocalData()
+        #expect(!FileManager.default.fileExists(atPath: cache.path(percentEncoded: false)))
+        #expect(environment.devices.saved.devices.isEmpty)
+        #expect(try await environment.credentials.credentials(for: livingRoom.id) == nil)
         #expect(InstallMarker(directory: environment.storage.directory).hasLaunchedBefore)
         #expect(environment.onboardingProgress.load() == OnboardingProgress())
+    }
+
+    // MARK: - TVs
+
+    @Test func uiTestsKeepTVSecretsInMemory() {
+        #expect(launch([]).credentials is InMemoryCredentialStore)
+    }
+
+    @Test func theSavedTVsAndTheLastOneAreReadAtLaunch() async throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try await JSONFileDeviceStore(directory: directory).save(SavedDevices(devices: [roku], lastUsedID: roku.id))
+
+        let environment = AppEnvironment.uiTesting(
+            configuration: .main,
+            options: LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.uiTesting]),
+            storage: StorageLocation(directory: directory, isShared: false)
+        )
+        #expect(environment.devices.saved.lastUsed == roku)
+    }
+
+    @Test func discoveryOffersTheShippedBrands() async {
+        #expect(AppEnvironment.liveAdapters.map { $0.tvProtocol } == [.rokuECP, .androidTVRemote])
+        let environment = launch([LaunchOptions.Argument.stubKillSwitchPrefix + "roku"])
+        #expect(environment.supportedProtocols == [.rokuECP, .androidTVRemote])
+        #expect(environment.discoveryDependencies.allowsLoopbackAddresses)
+        // No Demo TV card until remote's Demo TV adapter is registered.
+        #expect(environment.isDemoAvailable == false)
+
+        let backend = environment.backend
+        await environment.remoteConfig.refresh { try await backend.remoteConfig(previous: $0) }
+        #expect(environment.supportedProtocols == [.androidTVRemote])
     }
 
     @Test func stubKillSwitchesApplyAfterTheFirstRefresh() async {
@@ -107,13 +145,6 @@ struct AppEnvironmentTests {
         #expect(switchedOff.isEmpty)
         let unregistered = AppEnvironment.supportedProtocols(of: []) { _ in false }
         #expect(unregistered.isEmpty)
-    }
-
-    @Test func uiTestsOfferNoBrandsAndNoDemoTVUntilTheirAdaptersLand() {
-        let environment = launch([])
-        #expect(environment.supportedProtocols.isEmpty)
-        #expect(!environment.isDemoAvailable)
-        #expect(environment.discoveryDependencies.allowsLoopbackAddresses)
     }
 
     // MARK: - Access
@@ -162,6 +193,9 @@ struct AppEnvironmentTests {
             )
         )
     }
+
+    /// A saved Roku TV on the local network (test data).
+    private let roku = TVDevice(tvProtocol: .rokuECP, name: "Living room", host: "192.168.1.20")
 
     private func session() -> StoredSession {
         StoredSession(

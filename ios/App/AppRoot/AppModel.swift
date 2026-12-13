@@ -30,7 +30,7 @@ final class AppModel {
     /// - Parameter lastDevice: the TV the remote opens with, from the saved TVs.
     init(environment: AppEnvironment, lastDevice: TVDevice?) {
         self.environment = environment
-        let session = SessionModel(auth: environment.backend, wipeLocalData: { environment.wipeLocalData() })
+        let session = SessionModel(auth: environment.backend, wipeLocalData: { await environment.wipeLocalData() })
         self.session = session
         flow = AppFlow(
             isSignedIn: session.isSignedIn,
@@ -83,6 +83,8 @@ final class AppModel {
                 onboarding = nil
             }
             updateFeatureModels()
+            // The saved TVs stay for the next sign-in; the connection to the TV ends now.
+            await environment.sessions.disconnect()
             if access.userID != nil {
                 await access.signOut()
             }
@@ -188,19 +190,31 @@ final class AppModel {
         environment.access.start()
         // Subscribed before the session refresh starts, so its answer is not missed.
         let changes = await environment.backend.sessionChanges()
+        let devices = environment.devices
         async let config: Void = refreshRemoteConfig()
         async let accountUpdates: Void = followAccountUpdates(changes)
+        // Finishes TV removals that an earlier run could not complete.
+        async let savedTVs = try? devices.load()
         await session.run()
         await accountUpdates
         await config
+        _ = await savedTVs
     }
 
-    /// The app is back in the foreground: purchases are re-read (and linked if that failed before)
-    /// and the remote configuration revalidated.
+    /// The app is back in the foreground: the TV reconnects, purchases are re-read (and linked if
+    /// that failed before) and the remote configuration revalidated.
     func didBecomeActive() async {
+        let sessions = environment.sessions
+        async let foreground: Void = sessions.enterForeground()
         async let config: Void = refreshRemoteConfig()
         await environment.access.refresh()
+        await foreground
         await config
+    }
+
+    /// The app went to the background: the session lets the TV connection go after a grace period.
+    func didEnterBackground() async {
+        await environment.sessions.enterBackground()
     }
 
     /// Gives the access service the account's latest free window and server clock from every
@@ -214,9 +228,12 @@ final class AppModel {
     }
 
     /// Revalidates the remote configuration (kill switches, free window length) with the cached
-    /// ETag. Offline, the cached configuration stays.
+    /// ETag; the session manager then re-checks the active TV's kill switch. Offline, the cached
+    /// configuration stays.
     func refreshRemoteConfig() async {
         let backend = environment.backend
-        await environment.remoteConfig.refresh { try await backend.remoteConfig(previous: $0) }
+        if await environment.remoteConfig.refresh(using: { try await backend.remoteConfig(previous: $0) }) {
+            await environment.sessions.killSwitchesDidChange()
+        }
     }
 }

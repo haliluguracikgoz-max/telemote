@@ -56,6 +56,19 @@ struct UnusedTransport: WebSocketConnecting, HTTPClient, StreamConnecting, Datag
     }
 }
 
+/// Records which client identities were deleted; creating one fails (these tests never connect).
+actor RecordingClientIdentities: ClientIdentityProviding {
+    private(set) var deletedLabels: [String] = []
+
+    func identity(label: String, commonName: String) async throws -> any ClientIdentity {
+        throw TransportError.unsupportedOnThisPlatform
+    }
+
+    func deleteIdentity(label: String) async throws {
+        deletedLabels.append(label)
+    }
+}
+
 extension AdapterDependencies {
     /// Dependencies whose transports always fail, for factory tests.
     static var unused: AdapterDependencies {

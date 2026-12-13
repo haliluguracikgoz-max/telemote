@@ -1,9 +1,11 @@
+import AndroidTVRemote
 import BackendClient
 import Entitlements
 import Foundation
 import OnboardingFeature
 import ProtocolSupport
 import RemoteCore
+import RokuECP
 import Transport
 
 /// The composition root: every long-lived dependency, built once at launch on the main actor.
@@ -24,8 +26,17 @@ final class AppEnvironment {
     let onboardingProgress: any OnboardingProgressStore
     /// Finds TVs on the local network for onboarding and the add-a-TV list.
     let discovery: any TVDiscovering
-    /// The brand adapters this build registers (and the Demo TV's), one per protocol.
+    /// The brand adapters this build registers, one per protocol.
     let adapters: [any TVAdapter.Type]
+    /// TV secrets (tokens, client keys, certificate pins): the Keychain in the shared access group,
+    /// or memory in UI tests.
+    let credentials: any CredentialStore
+    /// The client certificates that brand adapters use for mutual TLS, kept in the Keychain.
+    let clientIdentities: any ClientIdentityProviding
+    /// The saved TVs and the last used one, read at once from the storage directory.
+    let devices: DeviceRepository
+    /// The connection to the active TV: connect, pair, wake, reconnect after the foreground, send.
+    let sessions: SessionManager
     /// The store: RevenueCat, the in-process stub in UI tests, or none when the build has no usable
     /// key (the paywall then says purchases are unavailable).
     let purchases: any PurchaseProviding
@@ -33,8 +44,10 @@ final class AppEnvironment {
     /// from its cache and the stored session, so a cold start knows the gate without the network.
     let access: AccessService
 
-    /// - Parameter makePurchases: builds the store for the signed-in backend user id (nil when
-    ///   signed out), once, before anything else touches purchases.
+    /// - Parameters:
+    ///   - tv: what the brand adapters use: transports, client identities, TV secrets, client name.
+    ///   - makePurchases: builds the store for the signed-in backend user id (nil when signed out),
+    ///     once, before anything else touches purchases.
     init(
         configuration: AppConfiguration,
         options: LaunchOptions,
@@ -43,6 +56,7 @@ final class AppEnvironment {
         onboardingProgress: any OnboardingProgressStore,
         discovery: any TVDiscovering,
         adapters: [any TVAdapter.Type],
+        tv: AdapterDependencies,
         http: any HTTPClient,
         purchases makePurchases: @MainActor (_ appUserID: String?) -> any PurchaseProviding
     ) {
@@ -53,13 +67,22 @@ final class AppEnvironment {
         self.onboardingProgress = onboardingProgress
         self.discovery = discovery
         self.adapters = adapters
+        credentials = tv.credentials
+        clientIdentities = tv.clientIdentities
+        devices = DeviceRepository(directory: storage.directory, credentials: tv.credentials)
         let backend = BackendClient(
             configuration: AppEnvironment.backendConfiguration(for: configuration),
             http: http,
             tokenStore: tokenStore
         )
         self.backend = backend
-        remoteConfig = RemoteConfigStore(fileURL: storage.directory.appending(path: "remote-config.json"))
+        let remoteConfig = RemoteConfigStore(fileURL: storage.directory.appending(path: "remote-config.json"))
+        self.remoteConfig = remoteConfig
+        sessions = SessionManager(
+            factory: AppTVControllerFactory(adapters: adapters, dependencies: tv, killSwitches: remoteConfig),
+            killSwitches: remoteConfig,
+            waker: WakeOnLANWaker(datagrams: tv.datagrams)
+        )
         let storedUser = backend.storedUser()
         let purchases = makePurchases(storedUser?.id)
         self.purchases = purchases
@@ -75,14 +98,33 @@ final class AppEnvironment {
         self.access = access
     }
 
-    /// Removes everything the app keeps on this phone after the account was deleted: saved TVs,
-    /// caches and other files, and the first-run progress. The installation stays marked as
-    /// launched, so a session started after the deletion survives the next launch.
-    func wipeLocalData() {
+    /// Removes everything the app keeps on this phone after the account was deleted: the connection
+    /// to the TV, the saved TVs with their secrets, the client identities, caches and other files,
+    /// and the first-run progress. The installation stays marked as launched, so a session started
+    /// after the deletion survives the next launch.
+    func wipeLocalData() async {
+        await sessions.disconnect()
+        try? await devices.removeAll()
+        await removeTVSecrets()
         try? storage.removeAll()
         try? storage.prepare()
         _ = InstallMarker(directory: storage.directory).recordLaunch()
         onboardingProgress.save(OnboardingProgress())
+    }
+
+    /// The client identities a brand shares between all its TVs: kept when one TV is forgotten,
+    /// deleted with the account.
+    static let sharedClientIdentityLabels = [AndroidTVRemoteAdapter.clientIdentityLabel]
+
+    /// Deletes the TV secrets that no saved TV owned (a pairing that was never saved; Keychain
+    /// items outlive the app) and the client identities that brands share between their TVs.
+    private func removeTVSecrets() async {
+        if let keychain = credentials as? KeychainCredentialStore {
+            try? await keychain.removeAll()
+        }
+        for label in AppEnvironment.sharedClientIdentityLabels {
+            try? await clientIdentities.deleteIdentity(label: label)
+        }
     }
 
     /// The brands discovery offers: the registered adapters' protocols that the remote
@@ -91,7 +133,8 @@ final class AppEnvironment {
         AppEnvironment.supportedProtocols(of: adapters) { remoteConfig.isDisabledNow($0) }
     }
 
-    /// True when the Demo TV can be opened (its adapter is registered).
+    /// True when the Demo TV can be opened: its adapter (remote's `DemoTVAdapter`) is registered.
+    /// Until then discovery hides the Demo TV card, so it never leads to a screen that does not exist.
     var isDemoAvailable: Bool {
         adapters.contains { $0.tvProtocol == .demo }
     }
@@ -157,6 +200,11 @@ extension AppEnvironment {
         let accessGroup = KeychainAccessGroup.resolve(configured: configuration.keychainGroup)
         let tokenStore = KeychainTokenStore(accessGroup: accessGroup)
         clearLeftovers(of: InstallMarker(directory: storage.directory), tokenStore: tokenStore)
+        let tv = tvDependencies(
+            credentials: KeychainCredentialStore(accessGroup: accessGroup),
+            clientIdentities: KeychainClientIdentityProvider(accessGroup: accessGroup),
+            configuration: configuration
+        )
         return AppEnvironment(
             configuration: configuration,
             options: options,
@@ -165,13 +213,34 @@ extension AppEnvironment {
             onboardingProgress: UserDefaultsOnboardingProgressStore(),
             discovery: live.discovery(),
             adapters: liveAdapters,
+            tv: tv,
             http: live.http(),
             purchases: live.purchases
         )
     }
 
-    /// The adapters of the shipping app, registered as each brand lands.
-    static let liveAdapters: [any TVAdapter.Type] = []
+    /// The brand adapters of the shipping app, one per protocol, registered as each brand lands.
+    static let liveAdapters: [any TVAdapter.Type] = [RokuECPAdapter.self, AndroidTVRemoteAdapter.self]
+
+    /// The Network.framework transports for the brand adapters, with `credentials`, the client
+    /// identities for mutual TLS, and the name the TV shows for this remote.
+    static func tvDependencies(
+        credentials: any CredentialStore,
+        clientIdentities: any ClientIdentityProviding,
+        configuration: AppConfiguration
+    ) -> AdapterDependencies {
+        AdapterDependencies(
+            webSockets: NWWebSocketConnector(),
+            http: URLSessionHTTPClient(),
+            streams: NWStreamConnector(),
+            // No directed broadcast: it needs the multicast entitlement, which the app does not
+            // have yet, so Wake-on-LAN goes to the TV's last known address only (`WakeOnLANWaker`).
+            datagrams: NWDatagramSender(directedBroadcastAllowed: false),
+            clientIdentities: clientIdentities,
+            credentials: credentials,
+            clientName: ClientName.current(appName: configuration.appName)
+        )
+    }
 
     /// On the first launch of an installation, removes the session an earlier installation left
     /// in the Keychain: its local state (saved TVs, cached access) went with the old app, so the
@@ -186,9 +255,10 @@ extension AppEnvironment {
     /// The stub account UI tests sign in with (test data, `example.com` is reserved).
     static let stubEmail = "tester@example.com"
 
-    /// The UI-test environment: the in-process stub backend, and the session and first-run progress
-    /// in memory, so a test never touches the network, the Keychain or the user's data. A user who
-    /// starts signed in has finished the first run. Unit tests pass a directory of their own.
+    /// The UI-test environment: the in-process stub backend, and the session, the first-run progress
+    /// and the TV secrets in memory, so a test never reaches the backend or the user's data. TVs are
+    /// the mock TVs on this machine. A user who starts signed in has finished the first run. Unit
+    /// tests pass a directory of their own.
     static func uiTesting(
         configuration: AppConfiguration,
         options: LaunchOptions,
@@ -203,6 +273,15 @@ extension AppEnvironment {
         let tokenStore = InMemoryTokenStore(stub.seed.map(storedSession))
         let finished = OnboardingProgress(hasSeenWelcome: true, hasSeenLocalNetworkExplainer: true, isCompleted: true)
         let progress = options.startsSignedIn ? finished : OnboardingProgress()
+        // TV secrets stay in memory; the client identity gets a label of its own in the Keychain.
+        let tv = tvDependencies(
+            credentials: InMemoryCredentialStore(),
+            clientIdentities: KeychainClientIdentityProvider(
+                accessGroup: nil,
+                labelPrefix: "app.telemote.ui-tests.client-identity."
+            ),
+            configuration: configuration
+        )
         return AppEnvironment(
             configuration: configuration,
             options: options,
@@ -210,7 +289,8 @@ extension AppEnvironment {
             tokenStore: tokenStore,
             onboardingProgress: InMemoryOnboardingProgressStore(progress),
             discovery: StaticTVDiscovery(devices: []),
-            adapters: [],
+            adapters: liveAdapters,
+            tv: tv,
             http: stub,
             // Made-up stub accounts never reach RevenueCat or the App Store.
             purchases: { _ in StubPurchaseProvider() }
