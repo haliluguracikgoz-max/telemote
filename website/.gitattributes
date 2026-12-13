@@ -1,0 +1,5 @@
+# Official store badges are committed byte for byte as downloaded.
+assets/badges/*.svg binary
+assets/badges/*.png binary
+*.ico binary
+*.webp binary

@@ -1,0 +1,64 @@
+# Website (website/, https://www.telemote.help): builds the static site and runs its tests
+# (SEO tags, links, translations, legal pages, headers, images). Node's standard library only:
+# nothing to install. Railway builds and serves the site itself; this run only guards main.
+# Owner: website session.
+#
+# Kept cheap like the other workflows (CLAUDE.md decision 9):
+# - One Linux job; each check still runs when the other fails, so one run reports every problem.
+# - Pushes to main share one concurrency group and are never cancelled: newer pushes collapse
+#   into a single pending run.
+# - Sessions wait for the run that covers their commit with
+#   `python tools/ci/ci_wait.py --workflow website.yml`.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - website/**
+      - .github/workflows/website.yml
+  pull_request:
+    paths:
+      - website/**
+      - .github/workflows/website.yml
+  workflow_dispatch:
+
+concurrency:
+  # Pull requests: newest run wins. Main: one running plus at most one pending run.
+  group: website-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: website
+
+jobs:
+  website:
+    name: build · test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: website/.nvmrc
+
+      - name: Build
+        id: build
+        run: npm run build
+
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: npm test
+
+      - name: Build is reproducible
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          mv dist "$RUNNER_TEMP/first"
+          npm run build
+          diff -r "$RUNNER_TEMP/first" dist

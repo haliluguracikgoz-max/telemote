@@ -1,0 +1,17 @@
+{
+  "name": "telemote-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static website for Telemote at https://www.telemote.help (no dependencies).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build/build.mjs",
+    "test": "node --test --test-reporter=spec test/*.test.mjs",
+    "serve": "node build/serve.mjs",
+    "render:images": "node build/render-images.mjs"
+  }
+}

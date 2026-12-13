@@ -1,0 +1,780 @@
+// Turkish content (translated from en.mjs; the English version prevails for the legal pages).
+
+export default {
+  meta: {
+    price: '3,99 ABD doları',
+    dateLocale: 'tr-TR',
+  },
+
+  common: {
+    skipLink: 'Ana içeriğe geç',
+    homeLabel: 'Telemote ana sayfası',
+    nav: {
+      label: 'Ana menü',
+      features: 'Özellikler',
+      how: 'Nasıl çalışır?',
+      pricing: 'Fiyatlandırma',
+      support: 'Destek',
+      getApp: 'Uygulamayı indirin',
+      menu: 'Menü',
+    },
+    language: {
+      label: 'Dil',
+      choose: 'Dil seçin',
+    },
+    badges: {
+      label: 'Telemote’u indirin',
+      appStore: 'App Store’dan İndirin',
+      googlePlay: 'Google Play’den Alın',
+      comingSoon: 'Çok yakında',
+    },
+    stage: {
+      label: 'Telefondaki Telemote, Wi-Fi üzerinden bir televizyonu kontrol ediyor',
+      tvName: 'Salon',
+      status: 'Bağlı',
+      ok: 'OK',
+      ch: 'KANAL',
+    },
+    pageNames: {
+      home: 'Ana sayfa',
+      support: 'Destek',
+      privacy: 'Gizlilik Politikası',
+      terms: 'Kullanım Koşulları',
+      deleteAccount: 'Hesabınızı silin',
+    },
+    footer: {
+      tagline: 'iPhone için evrensel TV kumandası.',
+      product: 'Ürün',
+      help: 'Yardım',
+      legal: 'Yasal',
+      languages: 'Diller',
+      faq: 'SSS',
+      contact: 'Destekle iletişime geçin',
+      disclaimer:
+        'Telemote ile Samsung, LG, Roku, Google, Amazon, Sony, Vizio, Philips, Panasonic veya Hisense arasında herhangi bir bağlantı bulunmamaktadır ve Telemote bu şirketler tarafından onaylanmamıştır. Tüm ticari markalar sahiplerine aittir.',
+      apple:
+        'Apple ve Apple logosu, Apple Inc.’in ABD’de ve diğer ülkelerde tescilli ticari markalarıdır. App Store, Apple Inc.’in hizmet markasıdır.',
+      google: 'Google Play ve Google Play logosu, Google LLC’nin ticari markalarıdır.',
+      copyright: '© {year} {publisher}. Tüm hakları saklıdır.',
+    },
+    legal: {
+      effective: 'Yürürlük tarihi: {date}',
+      translationNotice:
+        'Bu sayfa, kolaylık sağlamak amacıyla birden fazla dilde sunulmaktadır. Bir çeviri ile İngilizce sürüm arasında farklılık olması hâlinde İngilizce sürüm esas alınır.',
+      englishVersion: 'İngilizce sürümü okuyun',
+      onThisPage: 'Bu sayfada',
+      questions: 'Sorularınız mı var? {email} adresine yazın.',
+      backToTop: 'Başa dön',
+    },
+  },
+
+  pages: {
+    home: {
+      title: 'Telemote: iPhone için Evrensel TV Kumandası',
+      description:
+        'Samsung, LG, Roku, Android TV ve Google TV için iPhone’unuzda hızlı ve şık bir kumanda. Wi-Fi ile çalışır. {hours} saat ücretsiz, sonra yıllık {price}.',
+      hero: {
+        eyebrow: 'iPhone için evrensel TV kumandası',
+        title: 'Televizyonunuz avucunuzun içinde.',
+        lead:
+          'Telemote, iPhone’unuzu akıllı TV’niz için hızlı ve şık bir kumandaya dönüştürür. TV’nizi Wi-Fi ağınızda bulur, birkaç dokunuşla eşleşir ve ihtiyacınız olan her tuşu parmağınızın ucuna getirir.',
+        note: 'Giriş yaptıktan sonra {hours} saat boyunca ücretsiz, ardından yıllık {price}.',
+        secondary: 'Nasıl çalıştığını görün',
+      },
+      brands: {
+        title: 'Evinizdeki TV’lerle çalışır',
+        list: ['Samsung', 'LG', 'Roku', 'Android TV', 'Google TV'],
+        note:
+          '2016 ve sonrası Samsung akıllı TV’ler, LG webOS TV’ler, Roku TV’ler ve yayın oynatıcıları ile Android TV veya Google TV’li televizyonlar ve yayın cihazları.',
+      },
+      how: {
+        title: 'Nasıl çalışır?',
+        intro:
+          'Ek donanım yok, TV’ye kurulacak bir şey yok. iPhone’unuzun ve TV’nizin aynı Wi-Fi ağında olması yeterli.',
+        steps: [
+          {
+            title: 'Aynı Wi-Fi ağına bağlanın',
+            body:
+              'iPhone’unuzu TV’nizin kullandığı ağa bağlayın. Telemote, TV’nizi görebilmek için yerel ağ erişimi ister.',
+          },
+          {
+            title: 'TV’nizi bulun',
+            body: 'Ağınızdaki TV’ler kendiliğinden görünür. Dilerseniz TV’nizin IP adresini de girebilirsiniz.',
+          },
+          {
+            title: 'Bir kez eşleştirin',
+            body:
+              'TV’de bağlantıya izin verin ya da ekranda görünen kodu yazın. Telemote, TV’nizin markasına uygun adımlarla size yol gösterir.',
+          },
+          {
+            title: 'Kontrolü elinize alın',
+            body:
+              'Menülerde gezinin, sesi ve kanalı değiştirin, oynatmayı yönetin ve çok daha fazlasını yapın. Komutlar doğrudan TV’nize gider.',
+          },
+        ],
+      },
+      features: {
+        title: 'Bir kumandadan beklediğiniz her şey',
+        intro: 'Tek elle kullanım için tasarlandı, hız için geliştirildi. Her gün kullandığınız tuşlar hep elinizin altında.',
+        items: [
+          {
+            title: 'Eksiksiz kumanda',
+            body:
+              'Yön tuşları ve OK, Geri, Ana Ekran ve Menü, ses ve sessize alma, kanallar, güç, oynatma kontrolleri ve sayı tuşları.',
+          },
+          {
+            title: 'Yalnızca çalışan tuşlar',
+            body: 'Telemote yalnızca TV’nizin desteklediği kontrolleri gösterir; gördüğünüz her tuş bir işe yarar.',
+          },
+          {
+            title: 'Televizyonunuzu bulur',
+            body: 'Wi-Fi ağınızdaki televizyonlar kendiliğinden görünür ve bağlanmaya hazır olur. Ya da IP adresini kendiniz girin.',
+          },
+          {
+            title: 'Adım adım eşleştirme',
+            body:
+              'Her marka için net adımlar: Samsung’da telefona izin verin, LG’de isteği kabul edin, Android TV ve Google TV’de kodu yazın, Roku’da tek bir ayarı değiştirin.',
+          },
+          {
+            title: 'Gerçek bir kumanda gibi',
+            body:
+              'Her basışta net bir titreşim hisseder ve görsel bir tepki görürsünüz. Bir komut başarısız olursa bunu hemen anlarsınız.',
+          },
+          {
+            title: 'Televizyon olmadan deneyin',
+            body: 'Demo TV her tuşa tepki verir; böylece kendi TV’nizi bağlamadan önce Telemote’u keşfedebilirsiniz.',
+          },
+          {
+            title: 'Yerleşik yardım',
+            body:
+              'Sorun giderme rehberi, TV’nizin markasına göre Wi-Fi, VPN ve TV ayarları gibi en olası sorun kaynaklarını kontrol eder.',
+          },
+          {
+            title: 'Tüm televizyonlarınız',
+            body: 'Evinizdeki televizyonları kaydedin ve TV menüsünden aralarında geçiş yapın.',
+          },
+          {
+            title: 'TV’nizi açın',
+            body: 'Ağ üzerinden açılmaya izin veren TV’leri doğrudan iPhone’unuzdan uyandırın.',
+          },
+          {
+            title: 'Sizin dilinizi konuşur',
+            body: 'İngilizce, Fransızca, İspanyolca, Türkçe ve Arapça; açık veya koyu modda.',
+          },
+        ],
+      },
+      privacy: {
+        title: 'Önce gizlilik',
+        intro: 'Telemote bir kumandadır; işimiz veri toplamak değil.',
+        points: [
+          {
+            title: 'Reklam yok, takip yok',
+            body: 'Reklam yok, reklam kimliği yok; uygulamalar ve web siteleri arasında takip yok.',
+          },
+          {
+            title: 'Hesabınız yalnızca bir e-posta adresi',
+            body: 'E-posta adresinize gönderilen tek kullanımlık bir kodla giriş yapın. Şifre yok, profil yok.',
+          },
+          {
+            title: 'Komutlar evinizde kalır',
+            body:
+              'iPhone’unuz, ev ağınız üzerinden doğrudan TV’nizle iletişim kurar. Komutlar asla sunucularımızdan geçmez.',
+          },
+          {
+            title: 'TV bilgileri iPhone’unuzda kalır',
+            body: 'TV adları, adresleri ve eşleştirme anahtarları yalnızca cihazınızda saklanır; anahtarlar iOS Anahtar Zinciri’nde tutulur.',
+          },
+          {
+            title: 'İstediğiniz zaman silin',
+            body: 'Hesabınızı uygulamadan silin; hesabınıza ait veriler sunucularımızdan hemen kaldırılır.',
+          },
+        ],
+        link: 'Gizlilik politikasını okuyun',
+      },
+      pricing: {
+        title: 'Tek ve sade bir fiyat',
+        intro: 'Tüm özellikler dahil. Reklam yok, farklı paketler yok, sürpriz yok.',
+        plan: 'Telemote yıllık aboneliği',
+        free: '{hours} saat ücretsiz',
+        freeDetail: 'Ücretsiz süreniz ilk kez giriş yaptığınızda başlar.',
+        price: '{price}',
+        per: '/ yıl',
+        priceNote: 'Fiyatlar ülkeye göre değişir; uygulama, satın almadan önce size geçerli fiyatı gösterir.',
+        points: [
+          'Tüm özellikler ve tüm güncellemeler dahil',
+          'İptal edene kadar her yıl yenilenir',
+          'App Store abonelik ayarlarınızdan istediğiniz zaman iptal edin',
+          'Ücretsiz süre bittiğinde hiçbir ücret alınmaz; yalnızca isterseniz abone olursunuz',
+        ],
+      },
+      faq: {
+        title: 'Sorular ve yanıtlar',
+        items: [
+          {
+            q: 'Telemote hangi TV’lerle çalışır?',
+            a:
+              'Telemote, 2016 ve sonrası Samsung akıllı TV’lerle (Tizen), webOS işletim sistemli LG akıllı TV’lerle, Roku TV’ler ve Roku yayın oynatıcılarıyla, ayrıca Android TV veya Google TV’li televizyonlar ve yayın cihazlarıyla çalışır. iPhone’unuzun ve TV’nizin aynı Wi-Fi ağında olması gerekir.',
+          },
+          {
+            q: 'Hesap gerekiyor mu?',
+            a:
+              'Evet. Şifre kullanmadan, e-posta adresiniz ve size e-postayla gönderdiğimiz 6 haneli bir kodla giriş yaparsınız. Ücretsiz süreniz ve aboneliğiniz hesabınıza bağlıdır; hesabınızı istediğiniz zaman uygulamadan silebilirsiniz.',
+          },
+          {
+            q: 'Ücretsiz süre nasıl işler?',
+            a:
+              'İlk kez giriş yaptıktan sonraki {hours} saat boyunca tüm özellikler ücretsizdir. Bu sürenin ardından Telemote’u kullanmak için yıllık abonelik gerekir. Ücretsiz süre bittiğinde otomatik olarak hiçbir ücret alınmaz.',
+          },
+          {
+            q: 'Telemote’un ücreti ne kadar?',
+            a:
+              'Amerika Birleşik Devletleri’nde yıllık {price}. Diğer ülkelerdeki fiyatlar App Store tarafından belirlenir ve satın almadan önce uygulamada gösterilir. Abonelik, siz iptal edene kadar her yıl yenilenir.',
+          },
+          {
+            q: 'Nasıl iptal ederim?',
+            a:
+              'iPhone’unuzda Ayarlar’ı açın, adınıza ve ardından Abonelikler’e dokunun, Telemote’u seçin ve aboneliği iptal edin. Bir sonraki ücretin alınmaması için yenileme tarihinden en az 24 saat önce iptal edin. Ödemesini yaptığınız yılın sonuna kadar erişiminiz devam eder.',
+          },
+          {
+            q: 'Telemote internet bağlantısı gerektirir mi?',
+            a:
+              'Giriş yapmak için internet bağlantısı gerekir. TV’nizi kontrol etmek içinse ev Wi-Fi ağınız yeterlidir; komutlar doğrudan iPhone’unuzdan TV’ye gider.',
+          },
+          {
+            q: 'Hangi iPhone modelleri destekleniyor?',
+            a: 'Telemote, iOS {minimumOS} veya sonraki sürümlerin yüklü olduğu iPhone’larda çalışır.',
+          },
+          {
+            q: 'Telemote hangi verileri topluyor?',
+            a:
+              'Yalnızca ihtiyaç duyduklarını: hesabınız için e-posta adresinizi ve aboneliğinizin durumunu. Reklam ve takip yoktur; TV bilgileriniz iPhone’unuzda kalır. Ayrıntılar [gizlilik politikasında](page:privacy) yer alır.',
+          },
+          {
+            q: 'Telemote bir TV markasının ürünü mü?',
+            a:
+              'Hayır. Telemote bağımsız bir uygulamadır. Samsung, LG, Roku, Google veya başka herhangi bir TV üreticisiyle bağlantılı değildir ve bu şirketler tarafından onaylanmamıştır.',
+          },
+        ],
+        more: 'Daha fazla yanıt için [Destek](page:support) sayfasına göz atın.',
+      },
+      download: {
+        title: 'Telemote’u indirin',
+        body: 'iPhone için evrensel TV kumandası. Giriş yaptıktan sonra {hours} saat boyunca ücretsiz.',
+      },
+    },
+
+    support: {
+      title: 'Yardım ve Destek · Telemote',
+      description:
+        'Telemote ile ilgili yardım alın: yerel ağ erişimi; Samsung, LG, Roku ve Android TV eşleştirme; TV’yi açma; aboneliğiniz ve hesabınız.',
+      h1: 'Size nasıl yardımcı olabiliriz?',
+      intro: 'Telemote hakkında en sık sorulan soruların yanıtları burada. Hâlâ çözüm bulamadınız mı? Bize yazın.',
+      contact: {
+        title: 'Destekle iletişime geçin',
+        body: '{email} adresine e-posta gönderin, size dönüş yapalım.',
+        tips:
+          'iPhone modelinizi, TV’nizin marka ve modelini ve ekranda ne gördüğünüzü belirtin. Böylece yanıtı daha hızlı bulabiliriz.',
+      },
+      sectionsLabel: 'Konular',
+      sections: [
+        {
+          id: 'getting-started',
+          title: 'Başlarken',
+          items: [
+            {
+              q: 'Telemote neden yerel ağ erişimi istiyor?',
+              a:
+                'Telemote, TV’nizi bulmak ve ona komut göndermek için Wi-Fi ağınızdaki cihazlarla iletişim kurar; iOS da ilk seferde buna izin vermenizi ister. Bu erişim yalnızca evinizdeki TV’ler için kullanılır ve ağ bilgileriniz iPhone’unuzdan asla çıkmaz.',
+            },
+            {
+              q: 'Yerel ağ erişimine izin vermedim. Nasıl açabilirim?',
+              a:
+                'iPhone’unuzda Ayarlar uygulamasını açın, Gizlilik ve Güvenlik > Yerel Ağ bölümüne gidin ve Telemote seçeneğini açın. Telemote’taki sorun giderme ekranında da sizi doğrudan ilgili ayara götüren bir düğme bulunur.',
+            },
+            {
+              q: 'TV’m listede görünmüyor.',
+              a: [
+                'Şunları kontrol edip yeniden arayın:',
+                {
+                  list: [
+                    'TV açık ya da bekleme modunda bağlı kalacak şekilde ayarlanmış.',
+                    'iPhone’unuz ve TV aynı ağda. Misafir ağları ve ayrı 2,4 GHz ile 5 GHz ağları cihazları birbirinden ayırabilir.',
+                    'VPN kapalı ya da yerel ağ erişimine izin veriyor.',
+                    'Yönlendiriciniz cihazları birbirinden yalıtmıyor (AP izolasyonu ya da istemci izolasyonu); misafir ağlarında bu yaygın bir durumdur.',
+                  ],
+                },
+                'TV’nin IP adresiyle de bağlanabilirsiniz.',
+              ],
+            },
+            {
+              q: 'TV’min IP adresini nerede bulabilirim?',
+              a: [
+                'TV’nin ağ ayarlarında:',
+                {
+                  list: [
+                    '**Samsung:** Ayarlar > Genel > Ağ > Ağ Durumu > IP Ayarları. 2022 ve sonraki modellerde: Ayarlar > Tüm Ayarlar > Bağlantı > Ağ > Ağ Durumu > IP Ayarları.',
+                    '**LG:** Tüm Ayarlar > Genel > Ağ, ardından Wi-Fi Bağlantısı veya Kablolu Bağlantı. Eski modellerde Ağ doğrudan Tüm Ayarlar altındadır.',
+                    '**Roku:** Settings > Network > About.',
+                    '**Android TV ve Google TV:** Ayarlar > Ağ ve İnternet, ardından ağınız. Bazı modellerde: Ayarlar > Cihaz Tercihleri > Hakkında > Durum.',
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'pairing',
+          title: 'TV’nizi eşleştirme',
+          items: [
+            {
+              q: 'Samsung',
+              a: [
+                'İlk bağlantıda TV’niz bu telefona izin verilip verilmeyeceğini sorar. TV kumandasıyla **İzin Ver**’i seçin.',
+                'Telefon reddedildiyse TV’de Ayarlar > Genel > Harici Aygıt Yöneticisi > Cihaz Bağlantı Yöneticisi > Cihaz Listesi bölümünü açın, telefona izin verin veya telefonu silin ve tekrar deneyin. Yeni modellerde Harici Aygıt Yöneticisi, Ayarlar > Tüm Ayarlar > Bağlantı altında bulunur.',
+              ],
+            },
+            {
+              q: 'LG',
+              a: [
+                'TV’de telefonunuzdan gelen bir istek görünür. TV kumandasıyla **Kabul Et**’i seçin.',
+                'Eski modellerde önce Ayarlar > Ağ bölümünde LG Connect Apps seçeneğini açın. İsteği reddettiyseniz tekrar deneyin ve Kabul Et’i seçin.',
+              ],
+            },
+            {
+              q: 'Roku',
+              a: [
+                'Roku TV’lerin ve oynatıcıların mobil uygulamalardan kontrole izin vermesi gerekir:',
+                {
+                  steps: [
+                    'Roku kumandasında Home tuşuna basın.',
+                    'Settings > System > Advanced system settings > Control by mobile apps bölümüne gidin.',
+                    'Enabled seçeneğini belirleyin. Bazı modellerde önce Network access bölümünü açın.',
+                  ],
+                },
+                'Control by mobile apps seçeneğini göremiyorsanız Settings > System > Advanced system settings > External Control > Network access bölümüne gidin ve Default seçeneğini belirleyin. Permissive seçeneğini yalnızca Default işe yaramazsa kullanın. Bu seçenek, ev ağınızın dışındaki cihazların da TV’yi kontrol etmesine izin verir.',
+              ],
+            },
+            {
+              q: 'Android TV ve Google TV',
+              a: [
+                'TV’niz bir kod gösterir. Eşleştirmek için bu kodu Telemote’ta yazın.',
+                'Eşleştirme başarısız olursa Android TV Remote Service’in açık ve güncel olduğundan emin olun: Ayarlar > Uygulamalar > Tüm uygulamaları göster > Sistem uygulamalarını göster. TV sürekli eşleştirme istiyorsa Android TV Remote Service’i orada açın, Depolama alanını temizle’yi seçin ve yeniden eşleştirin.',
+              ],
+            },
+            {
+              q: 'TV’m sıfırlandı veya güncellendi ve artık yanıt vermiyor.',
+              a:
+                'Telemote’taki TV menüsünden yeniden eşleştirin. TV’de onay vermeniz ya da yeni bir kod girmeniz gerekecek.',
+            },
+          ],
+        },
+        {
+          id: 'power',
+          title: 'TV’yi açma',
+          items: [
+            {
+              q: 'Telemote TV’mi açabilir mi?',
+              a: [
+                'Evet, TV buna izin veriyorsa. Çoğu TV’nin bekleme modunda erişilebilir kalması için bir ayarın açık olması gerekir:',
+                {
+                  list: [
+                    '**Samsung:** Ayarlar > Genel > Ağ > Uzman Ayarları bölümünde Mobil ile Aç seçeneğini etkinleştirin (2022 ve sonraki modellerde: Ayarlar > Tüm Ayarlar > Bağlantı > Ağ > Uzman Ayarları).',
+                    '**LG:** Tüm Ayarlar > Genel > Cihazlar > Harici Cihazlar > Mobil ile TV’yi Aç bölümünde Wi-Fi ile Aç seçeneğini etkinleştirin (eski modellerde: Ayarlar > Genel > Mobile TV On).',
+                    '**Roku TV:** Settings > System > Power bölümündeki Fast TV Start seçeneği, TV’nin erişilebilir kalmasını sağlayabilir. Yayın oynatıcıları ise sürekli açık kalır.',
+                    '**Android TV ve Google TV:** Ayarlar > Ağ ve İnternet bölümünde Uzaktan başlatma seçeneğini etkinleştirin. Bazı üreticiler buna Ağ bekleme modu der.',
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'subscription',
+          title: 'Abonelik ve faturalandırma',
+          items: [
+            {
+              q: 'Ücretsiz sürem bitince ne olur?',
+              a:
+                'Ücretsiz süreniz, hesabınızla ilk kez giriş yaptığınız andan itibaren {hours} saat sürer. Süre dolduğunda Telemote, kumandayı kullanmaya devam etmek için abone olmanızı ister; otomatik olarak hiçbir ücret alınmaz. Bu durumda da çıkış yapabilir, hesabınızı silebilir ve yasal sayfaları okuyabilirsiniz.',
+            },
+            {
+              q: 'Nasıl abone olurum?',
+              a:
+                'Telemote’ta Ayarlar’ı açın ve Abone ol düğmesine dokunun ya da ücretsiz süreniz bittiğinde açılan ekrandan abone olun. Ödeme Apple üzerinden yapılır.',
+            },
+            {
+              q: 'Aboneliğimi yeni bir iPhone’da nasıl geri yüklerim?',
+              a:
+                'Aynı e-posta adresiyle giriş yapın, ardından abonelik ekranında veya Ayarlar’da Satın alımları geri yükle düğmesine dokunun. Aboneliği hangi Apple Hesabıyla satın aldıysanız o hesabı kullanın.',
+            },
+            {
+              q: 'Aboneliğimi nasıl iptal eder veya yönetirim?',
+              a:
+                'Telemote’ta Ayarlar’ı açın ve Aboneliği yönet düğmesine dokunun. Dilerseniz iPhone’unuzda Ayarlar’ı açıp adınıza, ardından Abonelikler’e dokunun ve Telemote’u seçin. Bir sonraki ücretin alınmaması için yenileme tarihinden en az 24 saat önce iptal edin. Ödemesini yaptığınız yılın sonuna kadar erişiminiz devam eder.',
+            },
+            {
+              q: 'Nasıl para iadesi alabilirim?',
+              a:
+                'Tüm ödemeler Apple üzerinden yapıldığından iade talepleri [reportaproblem.apple.com](https://reportaproblem.apple.com) adresinden Apple’a iletilir. Para iadesini biz yapamıyoruz.',
+            },
+            {
+              q: 'Hesabımı silmek aboneliğimi iptal eder mi?',
+              a:
+                'Hayır. Abonelik Apple tarafından faturalandırıldığından aboneliği yukarıda anlatıldığı gibi Apple Hesabınızın abonelik ayarlarından iptal edin.',
+            },
+          ],
+        },
+        {
+          id: 'account',
+          title: 'Hesabınız',
+          items: [
+            {
+              q: 'Giriş kodu gelmedi.',
+              a:
+                'Kodlar login@telemote.help adresinden gönderilir ve 10 dakika geçerlidir. Spam veya gereksiz klasörünüzü kontrol edin ve adresinizi doğru yazdığınızdan emin olun. 60 saniye sonra yeni bir kod isteyebilirsiniz.',
+            },
+            {
+              q: 'Nasıl çıkış yaparım?',
+              a: 'Telemote’ta Ayarlar’ı açın ve Çıkış yap düğmesine dokunun. Tekrar giriş yapmak için e-postanıza gönderilecek yeni bir koda ihtiyacınız olacak.',
+            },
+            {
+              q: 'Hesabımı nasıl silerim?',
+              a:
+                'Telemote’ta Ayarlar’ı açın ve Hesabı sil düğmesine dokunun. Nelerin silindiğini ve silme talebini e-postayla nasıl iletebileceğinizi [Hesap silme](page:deleteAccount) sayfasında bulabilirsiniz.',
+            },
+          ],
+        },
+      ],
+    },
+
+    privacy: {
+      title: 'Gizlilik Politikası · Telemote',
+      description:
+        'Telemote verilerinizi nasıl işler: yalnızca e-postayla açılan hesap, reklamsız ve takipsiz kullanım, iPhone’da kalan TV bilgileri ve GDPR haklarınız.',
+      h1: 'Gizlilik Politikası',
+      intro:
+        'Telemote, iPhone için bir TV kumandasıdır. Mümkün olan en az veriyi topluyoruz: giriş yapmanız için bir e-posta adresi ve aboneliğinizin durumu. Bu politika, hangi verileri neden işlediğimizi ve sahip olduğunuz seçenekleri açıklar.',
+      sections: [
+        {
+          id: 'who-we-are',
+          title: 'Biz kimiz',
+          blocks: [
+            'Telemote, İrlanda’da yerleşik bireysel bir geliştirici olan {publisher} (“biz”) tarafından yayımlanmaktadır. Bu politikada açıklanan kişisel verilerin veri sorumlusu biziz.',
+            'İletişim: {email}.',
+          ],
+        },
+        {
+          id: 'summary',
+          title: 'Özetle',
+          blocks: [
+            {
+              list: [
+                'Hesabınız yalnızca e-posta adresinizden oluşur. Bu adresi, tek kullanımlık kodlarla giriş yapmanızı sağlamak için kullanırız.',
+                'Reklam yok, takip yok, reklam kimliği yok, veri satışı yok.',
+                'TV’lerinizin adları, adresleri ve eşleştirme anahtarları iPhone’unuzda kalır.',
+                'Komutlar ev ağınız üzerinden doğrudan iPhone’unuzdan TV’nize gider; asla sunucularımızdan geçmez.',
+                'Hesabınızı istediğiniz zaman uygulamadan silebilirsiniz.',
+              ],
+            },
+          ],
+        },
+        {
+          id: 'data-we-process',
+          title: 'Hangi verileri neden işliyoruz',
+          blocks: [
+            { h3: 'Hesabınız' },
+            'Giriş yaptığınızda bize e-posta adresinizi verirsiniz, biz de size e-postayla 6 haneli bir kod göndeririz. E-posta adresinizi, hesabınızın oluşturulma zamanını, ilk ve son giriş zamanlarınızı, ücretsiz sürenizin bitiş zamanını ve giriş e-postalarınızın dilini saklarız.',
+            '**Amaç:** hesabınızı oluşturmak, giriş yapmanızı sağlamak, hesabınızı güvende tutmak ve size ücretsiz süre tanımak. **Hukuki dayanak:** Genel Veri Koruma Tüzüğü (GDPR) madde 6(1)(b) uyarınca sizinle yaptığımız sözleşmenin ifası.',
+            { h3: 'Giriş kodları ve oturumlar' },
+            'Giriş kodları hiçbir zaman okunabilir biçimde saklanmaz; yalnızca anahtarlı bir özet (hash) değeri olarak tutulur. Bir kod 10 dakika geçerlidir ve kod kayıtları 24 saat sonra silinir. Bu kayıtlar ayrıca e-posta adresinizin ve kodu talep eden IP adresinin anahtarlı özet değerlerini içerir; bunları kötüye kullanımı sınırlamak için kullanırız.',
+            'Oturumunuz açık olduğu sürece uygulama, iOS Anahtar Zinciri’nde bir oturum belirteci (token) saklar. Sunucumuz bu belirtecin özet değerini, giriş yapan uygulamanın platformunu, sürümünü ve derleme numarasını, ayrıca oturumun ne zaman başladığını ve en son ne zaman kullanıldığını saklar.',
+            '**Amaç:** oturumunuzu güvenli biçimde açık tutmak ve kötüye kullanımı önlemek. **Hukuki dayanak:** sizinle yaptığımız sözleşme ve hizmeti koruma konusundaki meşru menfaatimiz (GDPR madde 6(1)(f)).',
+            { h3: 'Aboneliğiniz' },
+            'Aboneliği App Store aracılığıyla Apple’dan satın alırsınız. Ödemeyi Apple işler; ödeme bilgilerinizi hiçbir zaman görmeyiz. Abonelik hizmet sağlayıcımız RevenueCat, satın alma ve abonelik kayıtlarınızı uygulama ve cihazınızla ilgili temel teknik bilgilerle birlikte Apple’dan alır ve bunları e-posta adresinizle değil, rastgele bir hesap kimliğiyle ilişkilendirir. Sunucumuz, abonelik durumunuzun bir kopyasını (etkin olup olmadığı, ne zamana kadar geçerli olduğu, yenilenip yenilenmeyeceği) ve işlediği abonelik olaylarının kaydını tutar.',
+            '**Amaç:** aboneliğiniz etkin olduğu sürece size erişim sağlamak. **Hukuki dayanak:** sizinle yaptığımız sözleşme.',
+            { h3: 'Bağlantı verileri' },
+            'Uygulama sunucumuzla iletişim kurduğunda, yanıtı iletmek ve hizmeti korumak (örneğin istek sayısını sınırlayarak) için IP adresiniz ve istek ayrıntılarınız işlenir. Kendi log kayıtlarımız hiçbir zaman e-posta adresinizi, kodlarınızı, belirteçlerinizi veya IP adresinizi içermez. Barındırma sağlayıcımız, IP adreslerini de içeren standart istek log kayıtlarını sınırlı bir süre saklar.',
+            '**Hukuki dayanak:** hizmeti işletme ve koruma konusundaki meşru menfaatimiz.',
+            { h3: 'Desteğe gönderilen e-postalar' },
+            '{emailAddress} adresine yazarsanız, size yanıt vermek için e-posta adresinizi ve mesajınızı kullanırız ve bunları yalnızca size yardımcı olmak ve talebinizin kaydını tutmak için gerekli olduğu süre boyunca saklarız.',
+            '**Hukuki dayanak:** size yanıt verme konusundaki meşru menfaatimiz veya mesajınız hesabınız ya da aboneliğinizle ilgiliyse sizinle yaptığımız sözleşme.',
+            { h3: 'Analiz ve tanılama' },
+            'Telemote reklam veya üçüncü taraf analiz yazılımı içermez ve bize kullanım analizi ya da çökme raporu göndermez. iPhone’unuzun ayarlarında uygulama geliştiricileriyle paylaşımı açarsanız Apple, kendi gizlilik politikası kapsamında çökme raporlarını ve kullanım istatistiklerini bizimle paylaşabilir. İleride isteğe bağlı analiz eklersek uygulama önce rızanızı isteyecek; bu analizler hiçbir zaman IP adreslerini, MAC adreslerini, cihaz adlarını, Wi-Fi ağ adlarını veya TV tanımlayıcılarını içermeyecek ve analizler başlamadan önce bu politikayı güncelleyeceğiz.',
+          ],
+        },
+        {
+          id: 'on-your-iphone',
+          title: 'iPhone’unuzda kalanlar',
+          blocks: [
+            'Kaydettiğiniz TV’ler (adları, ağ adresleri ve donanım adresleriyle birlikte) ve bu TV’lerle eşleştirme için kullanılan anahtarlar, belirteçler ve sertifikalar yalnızca iPhone’unuzda saklanır. Eşleştirmeye ilişkin gizli bilgiler iOS Anahtar Zinciri’nde tutulur. Bunlar hiçbir zaman bize gönderilmez.',
+            'Telemote, yerel ağ iznini yalnızca evinizdeki TV’leri bulmak ve kontrol etmek için kullanır. Komutlar doğrudan iPhone’unuzdan TV’nize gider; Wi-Fi ağınızın adı ve diğer ağ bilgileriniz hiçbir zaman bize gönderilmez. TV’niz ve üreticisinin hizmetleri, verileri TV üreticisinin kendi gizlilik politikası kapsamında işler.',
+          ],
+        },
+        {
+          id: 'what-we-dont-do',
+          title: 'Yapmadıklarımız',
+          blocks: [
+            {
+              list: [
+                'Reklam göstermiyor ve reklam kimliği kullanmıyoruz; bu nedenle uygulama sizi takip etmek için hiçbir zaman izin istemez.',
+                'Verilerinizi satmıyor, kiralamıyor veya reklam amacıyla paylaşmıyoruz.',
+                'Hakkınızda profil oluşturmuyor, sizin için hukuki sonuç doğuran veya sizi benzer şekilde önemli ölçüde etkileyen otomatik kararlar almıyoruz.',
+              ],
+            },
+          ],
+        },
+        {
+          id: 'providers',
+          title: 'Hizmet sağlayıcılar',
+          blocks: [
+            'Aşağıdaki sağlayıcılar, veri işleme koşulları çerçevesinde bizim adımıza veri işleyen olarak hareket eder ve kişisel verileri yalnızca kendi hizmetlerini sunmak amacıyla işler:',
+            {
+              table: {
+                head: ['Sağlayıcı', 'Hizmet', 'Veriler', 'Konum'],
+                rows: [
+                  ['Railway', 'Sunucumuzu, veritabanımızı ve bu web sitesini barındırır', 'Hesap, oturum ve abonelik verileri; istek log kayıtları', 'Amerika Birleşik Devletleri (ABD Batı bölgesi)'],
+                  ['Resend', 'Giriş e-postalarını gönderir ve desteğe gönderilen e-postaları alır', 'E-posta adresi, giriş e-postaları, desteğe gönderilen e-postalar ve teslim kayıtları', 'Avrupa Birliği (İrlanda)'],
+                  ['RevenueCat', 'Abonelik durumunu yönetir', 'Rastgele hesap kimliği, satın alma kayıtları, temel uygulama ve cihaz bilgileri', 'Amerika Birleşik Devletleri'],
+                ],
+              },
+            },
+            'Apple, aboneliği App Store’da satar ve ödemenizi kendi gizlilik politikası kapsamında bağımsız bir veri sorumlusu olarak işler.',
+          ],
+        },
+        {
+          id: 'transfers',
+          title: 'Uluslararası veri aktarımları',
+          blocks: [
+            'Sunucumuz ve veritabanımız Amerika Birleşik Devletleri’nde çalışır ve sağlayıcılarımızın bazıları da orada yerleşiktir. Kişisel veriler Avrupa Ekonomik Alanı dışına aktarıldığında, sağlayıcılarımızın veri işleme koşullarında yer alan Avrupa Komisyonu’nun standart sözleşme maddeleri veya uygulanabildiği durumlarda bir yeterlilik kararı gibi GDPR kapsamında öngörülen güvencelere dayanırız. Daha fazla bilgi için bize başvurabilirsiniz.',
+          ],
+        },
+        {
+          id: 'retention',
+          title: 'Verileri ne kadar süre saklıyoruz',
+          blocks: [
+            {
+              list: [
+                '**Hesap verileri:** hesabınızı silene kadar.',
+                '**Giriş kodları:** 10 dakika geçerlidir; kayıtlar 24 saat sonra silinir.',
+                '**Oturumlar:** Bir oturum 90 gün kullanılmazsa sona erer; süresi dolan belirteçler silinir, sona eren oturumların kayıtları ise 30 gün sonra silinir.',
+                '**Abonelik durumu:** hesabınızı silene kadar. İşlenen abonelik olaylarının kayıtları 180 gün saklanır ve hesabınızı sildiğinizde sizinle bağlantıları kesilir.',
+                '**Yedekler:** Veritabanımız otomatik olarak yedeklenir. Silinen veriler, yedeklerin süresi dolana kadar (en geç üç ay sonra) yedeklerde kalabilir.',
+              ],
+            },
+            'RevenueCat, satın alma kayıtlarını rastgele hesap kimliğiniz altında saklar; hesabınız silindikten sonra bu kimlik artık sizinle ilişkili değildir. Talep etmeniz hâlinde RevenueCat’ten bu kayıtları silmesini isteriz.',
+          ],
+        },
+        {
+          id: 'your-rights',
+          title: 'Haklarınız',
+          blocks: [
+            'GDPR kapsamında bizden verilerinize erişim, verilerinizin düzeltilmesi, silinmesi, işlenmesinin kısıtlanması ve taşınabilir bir biçimde bir kopyasının verilmesi talebinde bulunabilir, meşru menfaatlerimize dayanan işlemeye itiraz edebilirsiniz. Rızanıza dayandığımız durumlarda rızanızı istediğiniz zaman geri çekebilirsiniz.',
+            'Hesabınızı istediğiniz zaman uygulamadan silebilir veya hesabınıza ait e-posta adresinden {email} adresine yazabilirsiniz. Bir ay içinde yanıt veririz ve adresin size ait olduğunu doğrulamanızı isteyebiliriz.',
+            'Ayrıca İrlanda Veri Koruma Komisyonu (Data Protection Commission, [dataprotection.ie](https://www.dataprotection.ie)) veya yaşadığınız yerdeki veri koruma makamı nezdinde şikâyette bulunabilirsiniz.',
+          ],
+        },
+        {
+          id: 'security',
+          title: 'Güvenlik',
+          blocks: [
+            'Uygulama ile sunucumuz arasındaki bağlantılar şifrelenir. Giriş kodları ve oturum belirteçleri sunucumuzda yalnızca özet değeri olarak saklanır; oturumunuza ve TV eşleştirmelerinize ait gizli bilgiler iOS Anahtar Zinciri’nde tutulur. Hiçbir sistem tam anlamıyla güvenli değildir; ancak verilerinizi korumak ve sorunları hızla gidermek için çalışıyoruz.',
+          ],
+        },
+        {
+          id: 'children',
+          title: 'Çocuklar',
+          blocks: [
+            'Telemote, 13 yaşın altındaki çocuklara yönelik değildir. Bir çocuğun bize e-posta adresini verdiğini düşünüyorsanız bize yazın; hesabı sileriz.',
+          ],
+        },
+        {
+          id: 'website',
+          title: 'Bu web sitesi',
+          blocks: [
+            'www.telemote.help çerez kullanmaz, analiz veya takip yapmaz ve başka web sitelerinden hiçbir şey yüklemez. Barındırma sağlayıcımız, sayfaları sunmak ve siteyi korumak için IP adresinizi ve istek ayrıntılarınızı işler ve standart sunucu log kayıtlarını sınırlı bir süre saklayabilir.',
+          ],
+        },
+        {
+          id: 'changes',
+          title: 'Bu politikadaki değişiklikler',
+          blocks: [
+            'Her değişikliği yeni bir yürürlük tarihiyle bu sayfada yayımlayacağız. Bir değişiklik sizin için önem taşıyorsa, yürürlüğe girmeden önce bunu uygulama içinde de size bildireceğiz.',
+          ],
+        },
+      ],
+    },
+
+    terms: {
+      title: 'Kullanım Koşulları · Telemote',
+      description:
+        'Telemote kullanım koşulları: lisansınız ve hesabınız, ücretsiz süre ve yıllık abonelik, üçüncü taraf TV’ler ve tüketici olarak haklarınız.',
+      h1: 'Kullanım Koşulları',
+      intro:
+        'Bu koşullar, İrlanda’da yerleşik {publisher} (“biz”) tarafından sunulan Telemote uygulaması, bu web sitesi ve bunları destekleyen hizmetler için geçerlidir. Telemote’u kullanarak bu koşulları kabul etmiş olursunuz.',
+      sections: [
+        {
+          id: 'agreement',
+          title: 'Sözleşme',
+          blocks: [
+            'Telemote’u App Store’dan indirirseniz, uygulamayı kullanımınız [Apple Standart Son Kullanıcı Lisans Sözleşmesi](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (Standart EULA) hükümlerine de tabidir. Bu koşullar, Standart EULA’ya ek olarak uygulanır. Uygulamaya ilişkin olarak bu koşullar ile Standart EULA arasında çelişki bulunması hâlinde Standart EULA esas alınır.',
+          ],
+        },
+        {
+          id: 'license',
+          title: 'Lisansınız ve kabul edilebilir kullanım',
+          blocks: [
+            'Size, Telemote’u sahip olduğunuz veya kontrolünüzdeki Apple cihazlarında App Store kullanım kurallarının izin verdiği şekilde kullanmanız için kişisel, münhasır olmayan ve devredilemez bir lisans veriyoruz. Şunları yapamazsınız:',
+            {
+              list: [
+                'kontrol etme izniniz olmayan TV’leri veya cihazları kontrol etmek;',
+                'örneğin otomatik veya aşırı sayıda istek göndererek, toplu hesap oluşturarak ya da ücretsiz süre kuralını dolanmaya çalışarak sunucularımızı kötüye kullanmak;',
+                'yasanın izin verdiği durumlar dışında uygulamayı kopyalamak, değiştirmek veya tersine mühendislik yoluyla çözümlemek;',
+                'Telemote’u herhangi bir yasayı ihlal edecek şekilde kullanmak.',
+              ],
+            },
+          ],
+        },
+        {
+          id: 'account',
+          title: 'Hesabınız',
+          blocks: [
+            'Kontrolünüzdeki bir e-posta adresi ve tek kullanımlık bir kodla giriş yaparsınız. E-postanıza erişimi güvende tutun; kodlarınızı okuyabilen herkes hesabınıza giriş yapabilir. Yaşadığınız yerde bu koşulları kabul edebilecek yaşta olmanız ya da ebeveyninizin veya vasinizin iznine sahip olmanız gerekir.',
+            'Hesabınızı istediğiniz zaman uygulamada Ayarlar > Hesabı sil bölümünden silebilirsiniz.',
+          ],
+        },
+        {
+          id: 'subscription',
+          title: 'Ücretsiz süre ve abonelik',
+          blocks: [
+            {
+              list: [
+                '**Ücretsiz süre:** Hesabınızla ilk kez giriş yaptıktan sonraki {hours} saat boyunca tüm özellikler ücretsizdir. Bu bir App Store ücretsiz deneme süresi değildir ve sona erdiğinde herhangi bir ücret alınmaz.',
+                '**Abonelik:** Ücretsiz süreden sonra Telemote, App Store üzerinden satın alınan ve otomatik olarak yenilenen bir abonelik gerektirir. Abonelik bir yıl sürer ve Amerika Birleşik Devletleri’nde yıllık {price} tutarındadır; ülkenizdeki fiyat, varsa vergiler dahil olarak, satın almadan önce uygulamada gösterilir.',
+                '**Ödeme ve yenileme:** Ödeme, satın alma işlemini onayladığınızda Apple Hesabınızdan tahsil edilir. Abonelik, geçerli dönemin bitiminden en az 24 saat önce iptal etmediğiniz sürece her yıl otomatik olarak yenilenir; yenileme ücreti dönemin bitiminden önceki 24 saat içinde tahsil edilir.',
+                '**İptal:** Apple Hesabınızın abonelik ayarlarından (iPhone’da: Ayarlar > adınız > Abonelikler) veya uygulamadaki Aboneliği yönet bölümünden iptal edin. Ödemesini yaptığınız dönemin sonuna kadar erişiminiz devam eder.',
+                '**İadeler:** Ödemeler ve iade talepleri, Apple tarafından kendi koşulları çerçevesinde [reportaproblem.apple.com](https://reportaproblem.apple.com) adresinde yürütülür. Bu durum, uygulanabildiği hâllerde AB’deki cayma hakkı gibi sahip olduğunuz yasal hakları etkilemez.',
+                '**Fiyat değişiklikleri:** Fiyat değişirse Apple sizi bilgilendirir ve yasanın gerektirdiği durumlarda bir sonraki yenilemeden önce onayınızı ister.',
+              ],
+            },
+          ],
+        },
+        {
+          id: 'third-party-tvs',
+          title: 'Üçüncü taraf TV’ler ve ticari markalar',
+          blocks: [
+            'Telemote, başka şirketlerin ürettiği TV’ler ve yayın cihazlarıyla, bu cihazların yerel ağınızda sunduğu arayüzler üzerinden çalışır. Bu cihazlar bizim kontrolümüzde değildir; bir üretici bir yazılım güncellemesiyle bir arayüzü değiştirebilir veya kapatabilir ve bazı modeller ya da özellikler çalışmayabilir. Desteklediklerimiz [Destek](page:support) sayfasında listelenmiştir.',
+            'Telemote ile Samsung, LG, Roku, Google, Amazon, Sony, Vizio, Philips, Panasonic veya Hisense arasında herhangi bir bağlantı bulunmamaktadır ve Telemote bu şirketler tarafından onaylanmamıştır. Tüm ticari markalar sahiplerine aittir ve yalnızca uyumluluğu belirtmek amacıyla kullanılır.',
+          ],
+        },
+        {
+          id: 'availability',
+          title: 'Kullanılabilirlik ve değişiklikler',
+          blocks: [
+            'Telemote’u güvenilir tutmak için çalışıyoruz; ancak her zaman kullanılabilir veya hatasız olacağını taahhüt edemeyiz. Giriş yapmak için internet bağlantısı gerekir. Özellikleri geliştirebilir, değiştirebilir veya kaldırabiliriz; aboneliği sunduğumuz sürece uygulamanın temel amacını, yani TV’nizi kontrol etmeyi koruyacağız.',
+          ],
+        },
+        {
+          id: 'warranty',
+          title: 'Garanti',
+          blocks: [
+            'Yasanın izin verdiği ölçüde Telemote, yasanın size tanıdıkları dışında herhangi bir garanti verilmeksizin “olduğu gibi” sunulur. Avrupa Birliği’nde tüketiciyseniz dijital içerik ve hizmetlerin sözleşmeye uygunluğuna ilişkin yasal uygunluk garantisine sahipsiniz ve bu koşullar bu garantiyi sınırlamaz.',
+          ],
+        },
+        {
+          id: 'liability',
+          title: 'Sorumluluk',
+          blocks: [
+            'Yasanın izin verdiği ölçüde dolaylı veya sonuçsal zararlardan ya da veri veya kâr kaybından sorumlu değiliz ve size karşı toplam sorumluluğumuz, talepten önceki 12 ay içinde Telemote için ödediğiniz tutarla sınırlıdır.',
+            'Bu koşullardaki hiçbir düzenleme, ihmal sonucu meydana gelen ölüm veya bedensel zarardan, dolandırıcılıktan, ağır ihmal veya kasttan doğan sorumluluğu ya da yasa gereği sınırlandırılamayan başka herhangi bir sorumluluğu sınırlamaz; hiçbir düzenleme, tüketici olarak emredici hükümlerden doğan haklarınızı etkilemez.',
+          ],
+        },
+        {
+          id: 'termination',
+          title: 'Sözleşmenin sona ermesi',
+          blocks: [
+            'Telemote’u kullanmayı istediğiniz zaman bırakabilir ve hesabınızı silebilirsiniz. Bu koşulları ciddi biçimde veya tekrar tekrar ihlal eden bir hesabı askıya alabilir veya kapatabiliriz; mümkün olduğunda bunun nedenini size bildiririz. Bir hesabın silinmesi, Apple tarafından faturalandırılan bir aboneliği iptal etmez; aboneliği Apple Hesabı ayarlarınızdan iptal edin.',
+          ],
+        },
+        {
+          id: 'law',
+          title: 'Uygulanacak hukuk',
+          blocks: [
+            'Bu koşullar İrlanda hukukuna tabidir. Tüketiciyseniz yaşadığınız ülkenin emredici yasalarının sağladığı korumadan da yararlanmaya devam edersiniz ve o ülkenin mahkemelerinde veya İrlanda’da dava açabilirsiniz.',
+          ],
+        },
+        {
+          id: 'changes',
+          title: 'Bu koşullardaki değişiklikler',
+          blocks: [
+            'Bu koşulları, örneğin yeni özellikler eklediğimizde veya mevzuat değiştiğinde güncelleyebiliriz. Yeni sürümü yeni bir yürürlük tarihiyle bu sayfada yayımlayacağız ve bir değişiklik sizin için önem taşıyorsa, yürürlüğe girmeden önce bunu uygulama içinde size bildireceğiz.',
+          ],
+        },
+        {
+          id: 'contact',
+          title: 'İletişim',
+          blocks: ['Bu koşullarla ilgili sorularınız mı var? {email} adresine yazın.'],
+        },
+      ],
+    },
+
+    deleteAccount: {
+      title: 'Hesabınızı Silin · Telemote',
+      description:
+        'Telemote hesabınızı uygulamadan birkaç saniyede silin ya da e-postayla bizden isteyin. Neler silinir, neler silinmez, aboneliğinizi nasıl iptal edersiniz?',
+      h1: 'Hesabınızı silin',
+      intro: 'Telemote hesabınızı istediğiniz zaman doğrudan uygulamadan silebilirsiniz. Bu işlem yalnızca birkaç saniye sürer.',
+      sections: [
+        {
+          id: 'in-the-app',
+          title: 'Uygulamadan silin',
+          blocks: [
+            {
+              steps: [
+                'Telemote’u açın ve kumandanın üst kısmındaki Ayarlar düğmesine (dişli simgesi) dokunun.',
+                'Hesap bölümünde **Hesabı sil** düğmesine dokunun.',
+                'Hesabınızı silmek istediğinizi onaylayın.',
+              ],
+            },
+            'Ücretsiz süreniz sona erdiyse ve abonelik ekranı görüntüleniyorsa Hesabı sil düğmesine orada da dokunabilirsiniz.',
+          ],
+        },
+        {
+          id: 'what-is-deleted',
+          title: 'Neler silinir',
+          blocks: [
+            {
+              list: [
+                'Sunucularımızdaki hesabınız, e-posta adresiniz, oturumlarınız ve abonelik durumunuz hemen silinir.',
+                'Adresinize gönderilmiş, henüz kullanılmamış giriş kodları silinir.',
+                'Bu iPhone’a kaydedilen TV’ler, eşleştirme anahtarlarıyla birlikte silinir.',
+              ],
+            },
+            'İşlenen abonelik olaylarının kayıtları, sizinle herhangi bir bağlantısı olmaksızın en fazla 180 gün saklanır; silinen veriler ise veritabanı yedeklerimizin süresi dolana kadar (en geç üç ay sonra) bu yedeklerde kalabilir. Apple kendi satın alma kayıtlarını saklar; RevenueCat de satın alma kayıtlarını artık sizinle ilişkili olmayan rastgele bir hesap kimliği altında saklar. {email} adresinden bize ulaşırsanız bu kayıtları RevenueCat’e sildiririz.',
+          ],
+        },
+        {
+          id: 'subscription',
+          title: 'Aboneliğinizi iptal edin',
+          blocks: [
+            'Aboneliğiniz Apple tarafından faturalandırıldığı için hesabınızı silmek aboneliğinizi **iptal etmez**. Yenilenmesini durdurmak için yenileme tarihinden en az 24 saat önce iPhone’unuzda Ayarlar’ı açın, adınıza ve ardından Abonelikler’e dokunun, Telemote’u seçin ve aboneliği iptal edin.',
+          ],
+        },
+        {
+          id: 'by-email',
+          title: 'E-postayla talep edin',
+          blocks: [
+            'Uygulama artık cihazınızda yok mu? Hesabınıza ait adresten, konu satırına “Hesabımı sil” yazarak {email} adresine e-posta gönderin. Adresin size ait olduğunu doğrulamanızı isteyebiliriz; hesabı en geç bir ay içinde sileriz.',
+          ],
+        },
+      ],
+    },
+
+    notFound: {
+      title: 'Sayfa Bulunamadı · Telemote',
+      h1: 'Aradığınız sayfa burada değil',
+      body: 'Bağlantı eskimiş ya da adres yanlış yazılmış olabilir.',
+      home: 'Ana sayfaya gidin',
+      support: 'Destek sayfasına gidin',
+    },
+  },
+};
