@@ -258,6 +258,16 @@ extension L10n {
             static var header: LocalizedStringResource {
                 LocalizedStringResource("settings.privacy.header", defaultValue: "Privacy", table: "Settings")
             }
+
+            /// Share Usage and Diagnostics
+            static var usageSharing: LocalizedStringResource {
+                LocalizedStringResource("settings.privacy.usage_sharing", defaultValue: "Share Usage and Diagnostics", table: "Settings")
+            }
+
+            /// Anonymous usage events and crash and performance reports help us fix problems and are never linked to your account.
+            static var usageSharingFooter: LocalizedStringResource {
+                LocalizedStringResource("settings.privacy.usage_sharing_footer", defaultValue: "Anonymous usage events and crash and performance reports help us fix problems and are never linked to your account.", table: "Settings")
+            }
         }
     }
 }

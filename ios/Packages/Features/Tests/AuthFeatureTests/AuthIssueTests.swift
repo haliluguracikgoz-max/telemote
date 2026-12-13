@@ -16,6 +16,7 @@ import Testing
         (.notSignedIn, .sessionExpired),
         (.sessionExpired, .sessionExpired),
         (.server(status: 500), .server),
+        (.payloadTooLarge, .server),
         (.invalidResponse, .server),
         (.invalidConfiguration, .server),
         (.cancelled, nil),

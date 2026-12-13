@@ -50,7 +50,7 @@ public enum AuthIssue: Hashable, Sendable {
             self = .offline
         case .notSignedIn, .sessionExpired:
             self = .sessionExpired
-        case .server, .invalidResponse, .invalidConfiguration:
+        case .server, .payloadTooLarge, .invalidResponse, .invalidConfiguration:
             self = .server
         case .cancelled:
             return nil

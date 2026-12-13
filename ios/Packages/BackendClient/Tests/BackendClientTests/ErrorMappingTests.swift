@@ -21,12 +21,40 @@ import TransportTesting
             (Fixture.errorResponse(503, "email_unavailable"), .emailUnavailable),
             (Fixture.errorResponse(503, "service_unavailable"), .server(status: 503)),
             (Fixture.errorResponse(401, "invalid_refresh_token"), .sessionExpired),
+            (Fixture.errorResponse(413, "invalid_request"), .payloadTooLarge),
+            (HTTPResponse(status: 413), .payloadTooLarge),
             (Fixture.errorResponse(400, "invalid_request", details: #"{"issues":["code"]}"#), .server(status: 400)),
             (HTTPResponse(status: 500, body: Data("<html>oops</html>".utf8)), .server(status: 500)),
         ]
         for (response, expected) in cases {
             #expect(BackendClient.error(for: response) == expected)
         }
+    }
+
+    static let retryability: [(BackendError, Bool)] = [
+        (.offline, true),
+        (.cancelled, true),
+        (.rateLimited(retryAfterSeconds: 30), true),
+        (.emailUnavailable, true),
+        (.server(status: 500), true),
+        (.server(status: 503), true),
+        (.server(status: 400), false),
+        (.server(status: 404), false),
+        (.payloadTooLarge, false),
+        (.invalidResponse, false),
+        (.invalidConfiguration, false),
+        (.notSignedIn, false),
+        (.sessionExpired, false),
+        (.invalidEmail, false),
+        (.invalidCode(attemptsRemaining: 2), false),
+        (.codeExpired, false),
+        (.tooManyAttempts, false),
+    ]
+
+    /// Queued uploads keep their data only for failures that may pass later as they are.
+    @Test(arguments: ErrorMappingTests.retryability)
+    func onlyPassingFailuresAreRetryable(error: BackendError, isRetryable: Bool) {
+        #expect(error.isRetryable == isRetryable)
     }
 
     @Test func transportFailuresMapToOfflineAndCancelled() async throws {

@@ -51,8 +51,9 @@ public struct SettingsLinks: Hashable, Sendable {
 
 /// The settings screen: the plan (ADR 0002: free window, subscription or locked, with Subscribe,
 /// Restore purchases and Manage subscription), the account (email, sign out, delete account), the
-/// app language (the system's per-app language page), the Apple Ads measurement switch, help and
-/// legal links, the App Store review page, and the app version.
+/// app language (the system's per-app language page), the usage and diagnostics switch and the
+/// Apple Ads measurement switch, help and legal links, the App Store review page, and the app
+/// version.
 ///
 /// Account actions go through the `SessionModel`, so the whole app sees them. The `is...`
 /// properties are settable for alert bindings: setting one to false dismisses that alert. The
@@ -74,6 +75,11 @@ public final class SettingsModel {
     let planSource: (any PlanStatusSource)?
     /// Subscribe, Restore purchases and Manage subscription; nil hides them.
     let subscription: SubscriptionActions?
+    /// The usage and diagnostics switch; nil hides it.
+    let usageSharing: UsageSharingSetting?
+    /// Counts the usage and diagnostics switch changes made on this screen, as
+    /// `measurementChanges` does for the other switch.
+    private var usageSharingChanges = 0
     /// The Apple Ads measurement switch; nil hides it.
     let measurement: MeasurementSetting?
     /// Counts the switch changes made on this screen, so that SwiftUI reads `isMeasurementOn`
@@ -89,6 +95,8 @@ public final class SettingsModel {
     ///     without a link are hidden.
     ///   - plan: the access service (`AccessService`), for the plan section; nil hides it.
     ///   - subscription: the store actions of the plan section; nil hides them.
+    ///   - usageSharing: the usage and diagnostics switch, backed by the app's consent store that
+    ///     onboarding's consent step writes; nil hides it.
     ///   - measurement: the Apple Ads measurement switch, backed by the choice store that
     ///     onboarding's consent step writes; nil hides it.
     ///   - openLanguageSettings: opens the system settings page of this app, where iOS lets the
@@ -99,6 +107,7 @@ public final class SettingsModel {
         links: SettingsLinks = SettingsLinks(),
         plan: (any PlanStatusSource)? = nil,
         subscription: SubscriptionActions? = nil,
+        usageSharing: UsageSharingSetting? = nil,
         measurement: MeasurementSetting? = nil,
         openLanguageSettings: @escaping @MainActor () -> Void
     ) {
@@ -107,6 +116,7 @@ public final class SettingsModel {
         self.links = links
         self.planSource = plan
         self.subscription = subscription
+        self.usageSharing = usageSharing
         self.measurement = measurement
         self.openLanguageSettings = openLanguageSettings
     }
@@ -181,6 +191,25 @@ public final class SettingsModel {
     }
 
     // MARK: - Privacy
+
+    /// The usage and diagnostics switch shows.
+    public var showsUsageSharing: Bool { usageSharing != nil }
+
+    /// Usage events and diagnostics are shared: the switch's binding. It is read from the app's
+    /// consent store each time, so it always matches the answer to onboarding's consent step.
+    /// Setting it stores the choice; turning it off stops sharing before the setter returns. False
+    /// while the switch is hidden.
+    public var isUsageSharingOn: Bool {
+        get {
+            _ = usageSharingChanges
+            return usageSharing?.isOn() ?? false
+        }
+        set {
+            guard let usageSharing, newValue != usageSharing.isOn() else { return }
+            usageSharing.record(newValue)
+            usageSharingChanges += 1
+        }
+    }
 
     /// The Apple Ads measurement switch shows.
     public var showsMeasurement: Bool { measurement != nil }

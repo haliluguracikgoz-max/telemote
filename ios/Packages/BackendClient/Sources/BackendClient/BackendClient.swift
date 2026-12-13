@@ -299,7 +299,7 @@ extension BackendClient {
 
     /// Sends with the access token; on 401 refreshes once and retries. A second 401 means the
     /// server ended the session: it is cleared and `.sessionExpired` is thrown.
-    private func sendAuthorized(
+    func sendAuthorized(
         _ method: HTTPRequest.Method,
         _ path: String,
         body: Data? = nil
@@ -415,6 +415,8 @@ extension BackendClient {
             return .sessionExpired
         case 410:
             return .codeExpired
+        case 413:
+            return .payloadTooLarge
         case 429:
             return .rateLimited(retryAfterSeconds: retryAfterSeconds(details, response))
         default:

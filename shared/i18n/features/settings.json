@@ -357,13 +357,33 @@
       }
     },
     "settings.privacy.header": {
-      "comment": "Settings screen: header of the section with privacy choices, such as the Apple Ads measurement switch.",
+      "comment": "Settings screen: header of the section with privacy choices: the usage and diagnostics switch and the Apple Ads measurement switch.",
       "values": {
         "en": "Privacy",
         "fr": "Confidentialité",
         "es": "Privacidad",
         "tr": "Gizlilik",
         "ar": "الخصوصية"
+      }
+    },
+    "settings.privacy.usage_sharing": {
+      "comment": "Settings screen, Privacy section: label of an on/off switch. While it is on, the app sends anonymous usage events (such as pairing results) and crash and performance reports to the developer's server; nothing is linked to the user's account. Use the same wording as the title of the onboarding step that asks this question.",
+      "values": {
+        "en": "Share Usage and Diagnostics",
+        "fr": "Partager les données d’utilisation et de diagnostic",
+        "es": "Compartir datos de uso y diagnóstico",
+        "tr": "Kullanım ve tanılama verilerini paylaş",
+        "ar": "مشاركة بيانات الاستخدام والتشخيص"
+      }
+    },
+    "settings.privacy.usage_sharing_footer": {
+      "comment": "Settings screen, Privacy section: one sentence under the usage and diagnostics switch. Usage events are things like pairing results, the subscription offer being shown, and purchases; crash and performance reports come from the system. None of it is linked to the user's account.",
+      "values": {
+        "en": "Anonymous usage events and crash and performance reports help us fix problems and are never linked to your account.",
+        "fr": "Des événements d’utilisation anonymes et des rapports de plantage et de performances nous aident à corriger les problèmes, sans jamais être liés à votre compte.",
+        "es": "Los eventos de uso anónimos y los informes de fallos y de rendimiento nos ayudan a corregir problemas y nunca se asocian a tu cuenta.",
+        "tr": "Anonim kullanım olayları ile çökme ve performans raporları, sorunları gidermemize yardımcı olur ve hiçbir zaman hesabınızla ilişkilendirilmez.",
+        "ar": "تساعدنا أحداث الاستخدام المجهولة الهوية وتقارير الأعطال والأداء على إصلاح المشكلات، ولا تُربط أبدًا بحسابك."
       }
     },
     "settings.privacy.apple_ads": {

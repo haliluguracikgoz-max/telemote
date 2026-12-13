@@ -25,10 +25,29 @@ public enum BackendError: Error, Hashable, Sendable {
     case offline
     /// The server answered with an error the app cannot fix (5xx, or an unexpected status).
     case server(status: Int)
+    /// `413`, or not sent for that reason: the request is over the endpoint's limit (events: 100
+    /// events or 256 KiB; diagnostics: 1 MiB). It will never fit: drop it.
+    case payloadTooLarge
     /// The answer could not be read (malformed or oversized body).
     case invalidResponse
     /// The request could not be built (a base URL that does not form valid endpoint URLs).
     case invalidConfiguration
     /// The calling task was cancelled.
     case cancelled
+}
+
+extension BackendError {
+    /// True when the same request may succeed later as it is: there was no connection, the task
+    /// was cancelled, the server limited the rate (wait `retryAfterSeconds`), or the server failed
+    /// (5xx). Queued uploads (events, diagnostics) keep their data for these errors.
+    public var isRetryable: Bool {
+        switch self {
+        case .offline, .cancelled, .rateLimited, .emailUnavailable:
+            true
+        case .server(let status):
+            (500...599).contains(status)
+        default:
+            false
+        }
+    }
 }

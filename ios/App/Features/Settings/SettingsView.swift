@@ -3,10 +3,10 @@ import SettingsFeature
 import SwiftUI
 
 /// The settings screen: the subscription (when the app passes a plan source), the account (email,
-/// sign out, delete account), the app language, the Apple Ads measurement switch (when the app
-/// passes its store), help and legal links (rows without a configured link are hidden), the App
-/// Store review page, the app version and the open-source licenses. Push it inside a navigation
-/// stack; pass `onDone` when it is shown as a sheet.
+/// sign out, delete account), the app language, the usage and diagnostics switch and the Apple Ads
+/// measurement switch (each when the app passes its store), help and legal links (rows without a
+/// configured link are hidden), the App Store review page, the app version and the open-source
+/// licenses. Push it inside a navigation stack; pass `onDone` when it is shown as a sheet.
 struct SettingsView: View {
     let model: SettingsModel
     var onDone: (() -> Void)?
@@ -18,9 +18,7 @@ struct SettingsView: View {
             }
             accountSection
             languageSection
-            if model.showsMeasurement {
-                privacySection
-            }
+            privacySection
             if model.links.hasAny {
                 helpSection
             }
@@ -110,20 +108,40 @@ struct SettingsView: View {
         .listRowBackground(Tokens.Color.surface.color)
     }
 
-    /// The Apple Ads measurement switch (#23). It shows the choice that onboarding's consent step
-    /// stored, or the storefront's default.
+    /// The privacy switches, each in its own section for its own explanation: usage and diagnostics
+    /// (ADR 0004, #25), then Apple Ads measurement (#23). Each shows the choice stored in its store
+    /// (for Apple Ads, the storefront's default while none is stored); turning usage and
+    /// diagnostics off stops sharing at once.
+    @ViewBuilder
     private var privacySection: some View {
-        Section {
-            Toggle(isOn: Bindable(model).isMeasurementOn) {
-                Text(L10n.Settings.Privacy.appleAds)
+        if model.showsUsageSharing {
+            Section {
+                Toggle(isOn: Bindable(model).isUsageSharingOn) {
+                    Text(L10n.Settings.Privacy.usageSharing)
+                }
+                .accessibilityIdentifier("settings.privacy.usageSharing")
+            } header: {
+                Text(L10n.Settings.Privacy.header)
+            } footer: {
+                Text(L10n.Settings.Privacy.usageSharingFooter)
             }
-            .accessibilityIdentifier("settings.privacy.appleAds")
-        } header: {
-            Text(L10n.Settings.Privacy.header)
-        } footer: {
-            Text(L10n.Settings.Privacy.appleAdsFooter)
+            .listRowBackground(Tokens.Color.surface.color)
         }
-        .listRowBackground(Tokens.Color.surface.color)
+        if model.showsMeasurement {
+            Section {
+                Toggle(isOn: Bindable(model).isMeasurementOn) {
+                    Text(L10n.Settings.Privacy.appleAds)
+                }
+                .accessibilityIdentifier("settings.privacy.appleAds")
+            } header: {
+                if !model.showsUsageSharing {
+                    Text(L10n.Settings.Privacy.header)
+                }
+            } footer: {
+                Text(L10n.Settings.Privacy.appleAdsFooter)
+            }
+            .listRowBackground(Tokens.Color.surface.color)
+        }
     }
 
     private var helpSection: some View {
