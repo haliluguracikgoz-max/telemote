@@ -128,6 +128,8 @@ final class NWWebSocketConnection: WebSocketConnection {
         }
     }
 
+    /// Sends a close frame and closes. Returns within about a second even when the frame cannot go
+    /// out, for example to a TV that stopped reading.
     func close() async {
         keepAliveTask.value?.cancel()
         if driver.connection.state == .ready {
@@ -140,6 +142,9 @@ final class NWWebSocketConnection: WebSocketConnection {
                     _ = try? await Task.sleep(for: .seconds(1))
                 }
                 _ = await group.next()
+                // The group waits for both children, and a send ignores task cancellation: only
+                // cancelling the connection completes a send that is still pending.
+                connection.terminate(with: nil)
                 group.cancelAll()
             }
         }
