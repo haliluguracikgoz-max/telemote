@@ -1,0 +1,39 @@
+import Testing
+
+@testable import Telemote
+
+/// Tests run in the Debug configuration, where the UI-test switches exist.
+@Suite("Launch options")
+struct LaunchOptionsTests {
+    @Test func aPlainLaunchIsStandard() {
+        #expect(LaunchOptions(arguments: ["/path/Telemote"]) == .standard)
+        let localized = ["Telemote", "-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA"]
+        #expect(LaunchOptions(arguments: localized) == .standard)
+    }
+
+    @Test func readsEverySwitch() {
+        let arguments = [
+            "Telemote",
+            LaunchOptions.Argument.stubBackend,
+            LaunchOptions.Argument.uiTesting,
+            LaunchOptions.Argument.resetState,
+            LaunchOptions.Argument.signedIn,
+            LaunchOptions.Argument.demoTV,
+            LaunchOptions.Argument.stubEmailUnavailable,
+        ]
+        let options = LaunchOptions(arguments: arguments)
+        #expect(options.usesStubBackend)
+        #expect(options.isUITesting)
+        #expect(options.resetsState)
+        #expect(options.startsSignedIn)
+        #expect(options.startsWithDemoTV)
+        #expect(options.stubEmailUnavailable)
+        #expect(options.stubKillSwitches.isEmpty)
+    }
+
+    @Test func collectsKillSwitches() {
+        let prefix = LaunchOptions.Argument.stubKillSwitchPrefix
+        let arguments = [prefix + "samsung", prefix + "lg", prefix, "--stub-kill-switch"]
+        #expect(LaunchOptions(arguments: arguments).stubKillSwitches == ["samsung", "lg"])
+    }
+}

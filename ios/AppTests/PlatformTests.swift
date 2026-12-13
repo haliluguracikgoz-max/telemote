@@ -1,0 +1,92 @@
+import Foundation
+import RemoteCore
+import Testing
+import Transport
+
+@testable import Telemote
+
+@Suite("Client name")
+struct ClientNameTests {
+    @Test func combinesAppAndModel() {
+        #expect(ClientName.make(appName: "Telemote", deviceModel: "iPhone") == "Telemote (iPhone)")
+    }
+
+    @Test func dropsCharactersTVsCannotShow() {
+        #expect(ClientName.make(appName: "Télé\u{2011}mote 📺", deviceModel: "iPad") == "Tlmote (iPad)")
+    }
+
+    @Test func handlesMissingParts() {
+        #expect(ClientName.make(appName: "Telemote", deviceModel: "") == "Telemote")
+        #expect(ClientName.make(appName: "", deviceModel: "iPhone") == "iPhone")
+    }
+
+    @Test func staysShort() {
+        let name = ClientName.make(appName: String(repeating: "A", count: 100), deviceModel: "iPhone")
+        #expect(name.count == ClientName.maximumLength)
+    }
+}
+
+@Suite("Wake-on-LAN")
+struct TVWakerTests {
+    private let tv = TVDevice(
+        tvProtocol: .samsungTizen,
+        name: "Living room",
+        host: "192.168.1.20",
+        macAddress: MACAddress("AA:BB:CC:DD:EE:FF")
+    )
+
+    @Test func sendsTheMagicPacketToEveryPortSeveralTimes() async throws {
+        let sender = RecordingDatagramSender()
+        let woke = try await TVWaker(datagrams: sender).wake(tv)
+        #expect(woke)
+        let sent = sender.sent
+        #expect(sent.count == 3 * WakeOnLAN.ports.count)
+        #expect(Set(sent.map(\.port)) == Set(WakeOnLAN.ports))
+        #expect(sent.allSatisfy { $0.host == "192.168.1.20" && $0.payload.count == 102 })
+        let mac = try #require(tv.macAddress)
+        #expect(sent.allSatisfy { $0.payload == WakeOnLAN.magicPacket(for: mac) })
+    }
+
+    @Test func needsAMACAddress() async throws {
+        var withoutMAC = tv
+        withoutMAC.macAddress = nil
+        let sender = RecordingDatagramSender()
+        #expect(try await TVWaker(datagrams: sender).wake(withoutMAC) == false)
+        #expect(sender.sent.isEmpty)
+    }
+
+    @Test func succeedsWhenSomePacketsGoOut() async throws {
+        let sender = RecordingDatagramSender(failingPorts: [9])
+        #expect(try await TVWaker(datagrams: sender, rounds: 1).wake(tv))
+        #expect(sender.sent.map(\.port) == [7])
+    }
+
+    @Test func throwsWhenNothingGoesOut() async {
+        let sender = RecordingDatagramSender(failingPorts: Set(WakeOnLAN.ports))
+        await #expect(throws: TransportError.connectionFailed) {
+            try await TVWaker(datagrams: sender).wake(tv)
+        }
+    }
+}
+
+@Suite("Storage location")
+struct StorageLocationTests {
+    @Test func uiTestsUseTheirOwnDirectory() {
+        let real = StorageLocation.resolve(appGroupID: nil, isUITesting: false)
+        let test = StorageLocation.resolve(appGroupID: nil, isUITesting: true)
+        #expect(real.directory != test.directory)
+        #expect(real.directory.deletingLastPathComponent() == test.directory.deletingLastPathComponent())
+        #expect(!real.isShared)
+    }
+
+    @Test func preparesAndRemovesItsDirectory() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let location = StorageLocation(directory: root.appending(path: "AppData"), isShared: false)
+        try location.prepare()
+        try Data("x".utf8).write(to: location.directory.appending(path: "file.json"))
+        try location.removeAll()
+        #expect(!FileManager.default.fileExists(atPath: location.directory.path(percentEncoded: false)))
+        try location.removeAll()
+        try? FileManager.default.removeItem(at: root)
+    }
+}
