@@ -195,7 +195,8 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
 
       - name: Other iPhone sizes
-        if: env.MODE == 'test'
+        # Also after a failing main test step, when the build exists (run 49154760755 skipped it).
+        if: ${{ !cancelled() && env.MODE == 'test' }}
         run: |
           # The remote sizes its keys from the screen's width: on the owner's 430 pt wide iPhone the
           # free-window banner covered the lowest row, while the 402 pt Pro above stayed clear (#14).
@@ -203,7 +204,8 @@ jobs:
           # reachability test on an iPhone SE, where the remote scrolls. Both reuse the build above.
           fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
           xctestrun=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)
-          [ -n "$xctestrun" ] || { echo "::error::no .xctestrun from the build above"; exit 1; }
+          [ -n "$xctestrun" ] || { echo "::warning::no .xctestrun from the build above: other sizes skipped"; exit 0; }
+          [ -n "${SIM_UDID:-}" ] || { echo "::warning::no main simulator: other sizes skipped"; exit 0; }
           # pick <name part> required|optional: the newest matching iPhone on the main simulator's
           # runtime, created when the runtime supports one but the image has none.
           pick() {
