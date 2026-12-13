@@ -275,6 +275,37 @@ struct AccessServicePremiumTests: AccessServiceTesting {
         #expect(service.premium?.isInBillingGracePeriod == true)
     }
 
+    @Test func recoveredRenewalUnlocksAgain() async {
+        let service = await signedInService()
+        defer { service.stop() }
+        #expect(await eventually { purchases.subscriberCount == 1 })
+        await advanceWhenArmed(by: 2 * TestTime.day)
+        #expect(await eventually { service.state == .locked(.freeWindowEnded) })
+
+        // Billing retry after the grace period: inactive, with the billing issue still set.
+        let retrying = PremiumStatus(
+            isActive: false,
+            expiresAt: TestTime.after(TestTime.day + TestTime.hour),
+            willRenew: false,
+            hasBillingIssue: true,
+            checkedAt: TestTime.after(2 * TestTime.day)
+        )
+        purchases.emit(retrying)
+        #expect(await eventually { service.state == .locked(.subscriptionEnded) })
+
+        // Apple collected the payment: RevenueCat reports the renewed period.
+        clock.advance(by: TestTime.hour)
+        let recovered = PremiumStatus(
+            isActive: true,
+            expiresAt: TestTime.after(367 * TestTime.day),
+            willRenew: true,
+            checkedAt: TestTime.after(2 * TestTime.day + TestTime.hour)
+        )
+        purchases.emit(recovered)
+        #expect(await eventually { service.state == .subscribed })
+        #expect(service.premium?.hasBillingIssue == false)
+    }
+
     @Test func subscriptionLapsesWhenTheCachedStatusRunsOut() async {
         let service = await signedInService()
         defer { service.stop() }

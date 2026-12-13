@@ -121,6 +121,21 @@ struct AccessPolicyTests {
         #expect(evaluation.state == .subscribed)
     }
 
+    @Test func billingRetryAfterTheGracePeriodLocks() {
+        // The grace period ended without a payment: Apple keeps retrying, and RevenueCat reports the
+        // entitlement inactive with the billing issue still set.
+        let retrying = PremiumStatus(
+            isActive: false,
+            expiresAt: TestTime.after(381 * TestTime.day),
+            willRenew: false,
+            hasBillingIssue: true,
+            checkedAt: TestTime.after(382 * TestTime.day)
+        )
+        #expect(!retrying.isInBillingGracePeriod)
+        let evaluation = evaluate(retrying, at: TestTime.after(382 * TestTime.day))
+        #expect(evaluation.state == .locked(.subscriptionEnded))
+    }
+
     @Test func expiryLocksWithReasonSubscriptionEnded() {
         // RevenueCat reports the cancelled subscription as inactive after its end.
         let expired = PremiumStatus(

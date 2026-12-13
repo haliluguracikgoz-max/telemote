@@ -5,7 +5,8 @@ import Foundation
 ///
 /// - Access is allowed while the server time is strictly before `trialEndsAt`, or while `premium`
 ///   is active. A billing grace period counts as active.
-/// - Expiry, refund and revocation end access as soon as RevenueCat reports them.
+/// - Expiry, refund, revocation and the billing retry after a grace period end access as soon as
+///   RevenueCat reports them; a recovered renewal brings it back with the next status.
 /// - A status cached before its expiry date keeps counting for at most `staleStatusGrace` after it was
 ///   checked (RevenueCat's own rule for an outdated request date), measured in server time so a
 ///   changed device clock cannot stretch it.

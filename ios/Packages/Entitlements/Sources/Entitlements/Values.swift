@@ -33,7 +33,8 @@ public struct ServerTimeSample: Codable, Hashable, Sendable {
 /// The `premium` entitlement as the purchase provider (RevenueCat) last reported it.
 public struct PremiumStatus: Codable, Hashable, Sendable {
     /// RevenueCat's verdict (`EntitlementInfo.isActive`): true during Apple's billing grace period,
-    /// false after expiry, refund or revocation, and false when the entitlement is missing.
+    /// false during the billing retry that follows it, false after expiry, refund or revocation, and
+    /// false when the entitlement is missing.
     public var isActive: Bool
     /// The end of the current period (`expirationDate`; during a billing grace period, the end of the
     /// grace period). Nil for an entitlement that never expires, or when there is none.
