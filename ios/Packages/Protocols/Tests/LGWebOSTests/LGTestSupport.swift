@@ -202,6 +202,7 @@ final class FakeLGTV: Sendable {
         /// Requests and the fixture case whose TV frame answers them.
         static let replyCases: [(file: String, name: String)] = [
             ("ssap-system.json", "getServiceList"),
+            ("handshake.json", "getSystemInfo.before-register"),
             ("ssap-power.json", "getPowerState"),
             ("ssap-apps.json", "getForegroundAppInfo"),
             ("ssap-audio.json", "getVolume.webos5"),

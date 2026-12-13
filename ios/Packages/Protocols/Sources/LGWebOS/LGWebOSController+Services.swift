@@ -4,11 +4,12 @@ import RemoteCore
 import Transport
 
 extension LGWebOSController {
-    /// After registering: the service list, the subscriptions, the pointer socket and the MAC
-    /// addresses, all at once; then the keep-alive. Each part is optional: what fails stays off.
+    /// After registering: the service list, the model, the subscriptions, the pointer socket and the
+    /// MAC addresses, all at once; then the keep-alive. Each part is optional: what fails stays off.
     func startServices(ticket: Int) async {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.loadServiceList() }
+            group.addTask { await self.loadSystemInfo() }
             for subscription in LGSubscription.atConnect {
                 group.addTask { await self.subscribe(subscription) }
             }
@@ -129,6 +130,12 @@ extension LGWebOSController {
     private func loadServiceList() async {
         guard let payload = try? await query(LGURI.getServiceList, timeout: timing.commandTimeout) else { return }
         link?.services = LGServices.names(from: payload)
+    }
+
+    /// The model name (`getSystemInfo`, section 5.2); it needs no permission.
+    private func loadSystemInfo() async {
+        guard let payload = try? await query(LGURI.getSystemInfo, timeout: timing.commandTimeout) else { return }
+        link?.model = LGText.displayName(payload["modelName"]?.stringValue)
     }
 
     /// Learns the Wake-on-LAN addresses and keeps them with the credentials.

@@ -154,6 +154,22 @@ public actor LGWebOSController: TVController {
         return channels
     }
 
+    /// `device` with what the TV reported while connecting: its model, a Wake-on-LAN address and
+    /// the capabilities. The session manager wakes a TV that closed the socket with
+    /// `device.macAddress` alone, so one address is chosen: the wired one first, as `getinfo` lists
+    /// them, and an address chosen before stays while the TV still reports it.
+    public func refreshedDevice() -> TVDevice? {
+        guard let link else { return nil }
+        var updated = device
+        updated.model = link.model ?? updated.model
+        let chosen = updated.macAddress.flatMap { link.macAddresses.contains($0) ? $0 : nil }
+        updated.macAddress = chosen ?? link.macAddresses.first ?? updated.macAddress
+        if state.connection == .connected {
+            updated.capabilities = state.capabilities
+        }
+        return updated == device ? nil : updated
+    }
+
     func requireConnection() throws {
         guard link != nil, state.connection == .connected else {
             throw TVError.unreachable

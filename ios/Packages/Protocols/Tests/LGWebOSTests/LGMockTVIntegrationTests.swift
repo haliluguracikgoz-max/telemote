@@ -64,6 +64,9 @@ struct LGMockTVIntegrationTests {
         #expect(state.holdableKeys.isEmpty)
         #expect(state.volume == VolumeState(level: 9, isMuted: false))
         #expect(state.foregroundAppID == LGForegroundApp.liveTV)
+        let refreshed = await controller.refreshedDevice()
+        #expect(refreshed?.model == "OLED65C25LB")
+        #expect(refreshed?.macAddress == MACAddress("00:00:5E:00:53:01"))
         await controller.disconnect()
     }
 

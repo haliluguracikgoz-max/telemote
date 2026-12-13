@@ -633,7 +633,10 @@ is one-way (phone to TV) **[verified]** by the absence of any text field in Conn
   (aiowebostv `turn_on` docs, [aiowebostv#805](https://github.com/home-assistant-libs/aiowebostv/pull/805)).
   webOS 2.0 answers `getinfo` with 404 ([HA core#178294](https://github.com/home-assistant/core/issues/178294)), consistent with no WOL.
 - MACs: from `getinfo` (`wiredInfo`, `wifiInfo`; `p2pInfo` is Wi-Fi Direct and cannot wake the TV).
-  Store both, uppercase-normalized, in the device record (local only).
+  Store both, uppercase-normalized, in the device record (local only). Telemote: the controller
+  keeps both with the credentials and wakes with both while the socket is open (Quick Start+
+  standby); `refreshedDevice()` hands the session manager one address for `TVDevice.macAddress`
+  (wired first; one chosen before stays), which is all it uses once the socket has closed.
 - Packet: UDP, 6 × `FF` followed by 16 × MAC (102 bytes), to `255.255.255.255:9` and the subnet's
   directed broadcast. lgtv2 and aiowebostv send 3 rounds 100 ms apart, to every known MAC (the TV
   only listens on the interface it uses). On iOS without the multicast entitlement, broadcast is not

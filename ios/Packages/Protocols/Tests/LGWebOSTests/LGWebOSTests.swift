@@ -61,6 +61,24 @@ struct LGConnectionTests {
         #expect(state.supportedKeys.contains(.powerOn))
     }
 
+    @Test func reportsTheModelAndAWakeAddress() async throws {
+        let (_, controller) = try await FakeLGTV.connected()
+        let refreshed = try #require(await controller.refreshedDevice())
+        #expect(refreshed.model == "OLED65C25LB")
+        #expect(refreshed.macAddress == MACAddress(LGFixtures.wiredMAC))
+        #expect(refreshed.capabilities == Self.webOS26Capabilities)
+        #expect(refreshed.name == FakeLGTV.device().name)
+    }
+
+    @Test func keepsTheWakeAddressChosenBefore() async throws {
+        let device = FakeLGTV.device(macAddress: LGFixtures.wifiMAC)
+        let (_, controller) = try await FakeLGTV.connected(device: device)
+        let refreshed = try #require(await controller.refreshedDevice())
+        #expect(refreshed.macAddress == MACAddress(LGFixtures.wifiMAC))
+        await controller.disconnect()
+        #expect(await controller.refreshedDevice() == nil)
+    }
+
     @Test func remembersTheWakeAddresses() async throws {
         let (tv, _) = try await FakeLGTV.connected()
         let credentials = try #require(await tv.credentials)

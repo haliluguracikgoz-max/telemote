@@ -48,6 +48,8 @@ struct LGLink: Sendable {
     var inputs: [TVInput]?
     /// Wake-on-LAN addresses: the stored ones, then what `getinfo` reports.
     var macAddresses: [MACAddress] = []
+    /// The model name from `getSystemInfo`, for the device record.
+    var model: String?
     /// The screen was turned off through this connection (webOS 4.x reports no power state).
     var screenTurnedOff = false
     /// webOS 4.x: the screen service is `com.webos.service.tv.power`.
