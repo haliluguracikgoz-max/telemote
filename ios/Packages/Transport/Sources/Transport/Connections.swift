@@ -44,7 +44,8 @@ public protocol WebSocketConnection: Sendable {
     var peerCertificate: PeerCertificate? { get }
     /// Incoming messages (single consumer). Finishes when the socket closes; throws on failure.
     var messages: AsyncThrowingStream<WebSocketMessage, any Error> { get }
-    /// Returns once the message is handed to the network stack.
+    /// Returns once the message is handed to the network stack. Throws `TransportError.timedOut`
+    /// after `TransportTiming.sendTimeout` when the peer stopped reading; that also ends the connection.
     func send(_ message: WebSocketMessage) async throws
     func close() async
 }
@@ -154,6 +155,8 @@ public protocol StreamConnection: Sendable {
     var peerCertificate: PeerCertificate? { get }
     /// Incoming bytes (single consumer); chunk boundaries are arbitrary.
     var incoming: AsyncThrowingStream<Data, any Error> { get }
+    /// Returns once the data is handed to the network stack. Throws `TransportError.timedOut`
+    /// after `TransportTiming.sendTimeout` when the peer stopped reading; that also ends the connection.
     func send(_ data: Data) async throws
     func close() async
 }
