@@ -63,8 +63,8 @@ only after Xcode's own tools have accepted it:
    folder; it prints a note when the app's copy differs from the new package.
 2. Push the change to a branch and run the manual workflow `.github/workflows/app-icon.yml` on it
    (`gh workflow run app-icon.yml --ref main -f ref=<branch>`): `actool` compiles every package
-   under `design/icon` as an Xcode build does, `ictool` renders the six appearances, and the
-   `app-icon` artifact holds the results.
+   under `design/icon` as an Xcode build does, `ictool` renders the six appearances as iOS 27 and
+   as iOS 26 draw them, and the `app-icon` artifact holds the results.
 3. Copy the package into the app with `python design/icon/render_icon.py --install`, push that to
    a branch, and run `ios.yml` (mode `test`) on it: build, tests and the home-screen screenshot
    (light; dark, tinted and clear are checked in step 2's renders, see Status).
@@ -185,9 +185,25 @@ So the package states the axis iOS draws, (0.5, 0.1) to (0.5, 0.9) (`FILL_AXIS` 
 `render_icon.py`), and `preview.png` draws it the same way. A least-squares fit of the flat
 artwork for that vertical axis (`#1DB4F3` -> `#1F57BC`) would be closer on average (RMS 17
 against 25 of 255) but loses both the teal top and the indigo bottom, so the fill keeps the
-artwork's gradient ends. iOS 26 devices use an older icon renderer (`ictool --design-generation
-26` imitates it; not checked yet); with the stated axis it draws the same gradient even if it
-reads the axis.
+artwork's gradient ends. iOS 26 devices use an older icon renderer; it draws the same background
+(next section).
+
+### iOS 26 and iOS 27
+
+`app-icon.yml` renders each appearance twice: as iOS 27 draws it and, with `ictool
+--design-generation 26`, as iOS 26 does (run 49108420567). The artwork comes out the same in both:
+identical shapes (the alpha masks match), the same background in the default appearance (vertical,
+from 10 % to 90 % of the height; mean colour difference CIE76 delta E 1.2), and at 40 px all twelve
+renders read as a remote. What differs is what each renderer adds and the package does not set:
+
+- The glass: iOS 26 draws the layers glossier, with bevelled D-pad ring and keys, white highlights
+  along the signal arcs and a soft shadow beside the remote; iOS 27 draws them flatter, with thin
+  outlines (mean delta E 5.5 on the remote, mostly along the edges).
+- The system fills of the other appearances: the dark background is lighter on iOS 26 (`#2E2E2E`
+  to `#161616` against `#1D1D1D` to `#0F0F0F`), and the tinted and clear backgrounds shift (mean
+  delta E 3 to 11).
+- The contrast between the remote's body and the D-pad ring is a little lower on iOS 26 (default
+  10.6:1 against 13.1:1, tinted light 3.1:1 against 3.4:1).
 
 ### Apple's guidance for iOS 26 icons
 
