@@ -29,7 +29,7 @@ struct SettingsView: View {
                         Text(L10n.Settings.done)
                     }
                     .disabled(model.isDeleting)
-                    .accessibilityIdentifier("settings.done")
+                    .accessibilityIdentifier("settings.toolbar.done")
                 }
             }
         }
@@ -83,7 +83,7 @@ struct SettingsView: View {
                 LoadingStateView(L10n.Settings.Delete.deleting)
                     .background(.regularMaterial)
                     .accessibilityAddTraits(.isModal)
-                    .accessibilityIdentifier("settings.deleting")
+                    .accessibilityIdentifier("settings.delete.progress")
             }
         }
         .navigationBarBackButtonHidden(model.isDeleting)
@@ -108,20 +108,20 @@ struct SettingsView: View {
                 } label: {
                     Text(L10n.Settings.Account.email)
                 }
-                .accessibilityIdentifier("settings.email")
+                .accessibilityIdentifier("settings.account.email")
             }
             Button {
                 model.requestSignOut()
             } label: {
                 Text(L10n.Settings.Account.signOut)
             }
-            .accessibilityIdentifier("settings.signOut")
+            .accessibilityIdentifier("settings.account.signOut")
             Button(role: .destructive) {
                 model.requestAccountDeletion()
             } label: {
                 Text(L10n.Settings.Account.delete)
             }
-            .accessibilityIdentifier("settings.deleteAccount")
+            .accessibilityIdentifier("settings.account.delete")
         } header: {
             Text(L10n.Settings.Account.header)
         } footer: {
@@ -148,7 +148,7 @@ struct SettingsView: View {
                 }
             }
             .accessibilityHint(Text(L10n.Settings.Language.hint))
-            .accessibilityIdentifier("settings.language")
+            .accessibilityIdentifier("settings.language.row")
         } header: {
             Text(L10n.Settings.Language.header)
         } footer: {
@@ -163,19 +163,19 @@ struct SettingsView: View {
                 Link(destination: support) {
                     Text(L10n.Settings.Help.support)
                 }
-                .accessibilityIdentifier("settings.support")
+                .accessibilityIdentifier("settings.help.support")
             }
             if let privacyPolicy = model.links.privacyPolicy {
                 Link(destination: privacyPolicy) {
                     Text(L10n.Settings.Help.privacy)
                 }
-                .accessibilityIdentifier("settings.privacy")
+                .accessibilityIdentifier("settings.help.privacy")
             }
             if let termsOfUse = model.links.termsOfUse {
                 Link(destination: termsOfUse) {
                     Text(L10n.Settings.Help.terms)
                 }
-                .accessibilityIdentifier("settings.terms")
+                .accessibilityIdentifier("settings.help.terms")
             }
         } header: {
             Text(L10n.Settings.Help.header)
@@ -190,13 +190,13 @@ struct SettingsView: View {
             } label: {
                 Text(L10n.Settings.About.version)
             }
-            .accessibilityIdentifier("settings.version")
+            .accessibilityIdentifier("settings.about.version")
             LabeledContent {
                 Text(verbatim: model.appVersion.build)
             } label: {
                 Text(L10n.Settings.About.build)
             }
-            .accessibilityIdentifier("settings.build")
+            .accessibilityIdentifier("settings.about.build")
         } header: {
             Text(L10n.Settings.About.header)
         }
