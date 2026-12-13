@@ -7,14 +7,19 @@
 ## Human action items (the product owner does these; Claude lists the open ones in every report)
 
 - [ ] Request the iOS Multicast Networking entitlement (text: `docs/REVIEW_NOTES.md`, "Multicast entitlement request")
-- [ ] Register App IDs `app.telemote` (+ `.widgets`, `.broadcast`, `.watchkitapp` later), App Group `group.app.telemote`, Keychain group `app.telemote.shared`
-- [ ] Create the App Store Connect app "Telemote: Universal TV Remote" (bundle id `app.telemote`)
-- [ ] App Store Connect API key -> GitHub secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8`; GitHub variable `APPLE_TEAM_ID`
-- [ ] App Store Connect: auto-renewable subscription `app.telemote.premium.annual`, 1 year, 3.99 USD, no introductory offer (ADR 0002)
-- [ ] RevenueCat project with that product, entitlement `premium`, offering `default`; public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY`
-- [ ] GitHub: an Actions spending budget (macOS minutes count 10x on a private repo)
-- [ ] Resend: verify a sending domain, then set `RESEND_API_KEY` and `RESEND_FROM` in Railway (`telemote` project, `api` service)
-- [ ] Domain for support, privacy policy and terms (or keep the Railway URL)
+- [x] Register App ID `app.telemote` (App Groups capability) and App Group `group.app.telemote` (team `8593F529V2`; the Keychain group needs no registration)
+- [ ] Register the extension App IDs (`.widgets`, `.broadcast`, `.watchkitapp`) when those targets exist
+- [x] Create the App Store Connect app "Telemote - Universal TV Remote" (bundle id `app.telemote`, Apple ID 6846630111, SKU `telemote-ios`; the colon variant of the name was taken)
+- [x] GitHub variable `APPLE_TEAM_ID`
+- [ ] App Store Connect API key -> GitHub secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8`
+- [x] App Store Connect: auto-renewable subscription `app.telemote.premium.annual` (group "Telemote Premium"), 1 year, 3.99 USD, 175 countries, no introductory offer, display name in en/fr/es/tr/ar (ADR 0002); its review screenshot is added at submission
+- [x] RevenueCat project "Telemote": App Store app `app.telemote` (team in-app purchase key and App Store Connect API key attached), product imported, entitlement `premium`, offering `default` (`$rc_annual`, current)
+- [ ] RevenueCat public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY`
+- [ ] RevenueCat webhook -> `/v1/webhooks/revenuecat` with the `REVENUECAT_WEBHOOK_AUTH` value (`backend/README.md`)
+- [x] GitHub: Actions budget 50 USD with stop at the limit; the repo is public while the project runs (decision 9), so Actions is free
+- [ ] Domain for email, support, privacy policy and terms: `telemoteapp.com` waits in the GoDaddy cart (`telemote.com` and `telemote.app` are taken)
+- [ ] Resend: verify the sending domain, then set `RESEND_API_KEY` (owner) and `RESEND_FROM` in Railway (`telemote` project, `api` service)
+- [ ] Make the repository private again when the whole project (iOS and Android) is complete
 - [ ] Trademark search for "Telemote"
 - [ ] Real-device tests through TestFlight on as many TV brands and model years as possible; fill `docs/COMPATIBILITY.md`
 

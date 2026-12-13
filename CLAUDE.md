@@ -13,13 +13,18 @@ Telemote (working name; trademark search pending) is a premium native smart-TV r
 3. **Railway hosts everything server-side** (`backend/`, Fastify + Postgres): auth, remote config,
    per-brand kill switches, paywall placement, consented analytics, diagnostics. **No Firebase.**
 4. **RevenueCat** for purchases (entitlement `premium`); RevenueCat app user id = backend user id.
-5. Name **Telemote**; App Store name "Telemote: Universal TV Remote"; the icon is a TV remote.
+5. Name **Telemote**; App Store name "Telemote - Universal TV Remote" (the colon variant was already
+   taken in App Store Connect); the icon is a TV remote.
 6. After each phase: a short report to the user, then continue. Stop only for what needs the human.
 7. **Pricing (ADR 0002):** one auto-renewable annual subscription, 3.99 USD, renews every year. The
    first 24 hours after the first login are free (server-enforced); after that, purchase is required
    (hard paywall; sign out, account deletion and legal links stay reachable). No free tier.
 8. **All work is recorded on GitHub** (`haliluguracikgoz-max/telemote`): one issue per work stream,
    commits reference it (`Refs #N`, final `Closes #N`), milestones per phase.
+9. **The repository is public until the whole project (iOS and Android) is complete**, so GitHub
+   Actions is free; then it becomes private again. Everything pushed (code, issues, CI logs,
+   artifacts) is world-readable: never commit secrets, personal data or real user data. Secret
+   scanning and push protection are on; commits use the GitHub noreply email.
 
 ## Ownership map
 Each session edits only its own paths; anything else is requested through the CEO (main) session.
@@ -128,8 +133,8 @@ only if your brief says so. Never rewrite history on `main`.
 
 ## Working from Windows
 This machine has no Xcode and no Swift toolchain: Swift is compiled only in GitHub Actions.
-**Actions minutes are limited and paid** (private repo): push a coherent, self-reviewed piece of work,
-not every small fix (about one push per 30 minutes per session at most); pushes to main coalesce
-into one `ci.yml` run. `ios.yml` (macOS) costs 10x: get Linux CI green first, then batch app changes
-into one `[ios]` push. Write Swift carefully and keep Linux-buildable code free of Apple-only
-imports. Repo: `haliluguracikgoz-max/telemote` (private).
+Actions minutes are free while the repo is public (decision 9), but runners are shared: at most 5
+macOS jobs run at a time across the whole account. Push coherent, self-reviewed pieces, not every
+small fix; pushes to main coalesce into one `ci.yml` run. Get Linux CI green first, then batch app
+changes into one `[ios]` push (no daily limit). Write Swift carefully and keep Linux-buildable code
+free of Apple-only imports. Repo: `haliluguracikgoz-max/telemote` (public until the project is done).
