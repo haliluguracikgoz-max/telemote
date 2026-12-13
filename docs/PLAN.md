@@ -146,7 +146,7 @@
 - [ ] One product: auto-renewable annual subscription 3.99 USD (`app.telemote.premium.annual`), entitlement `premium`, offering `default`; price only from the store
 - [x] Grace period, billing retry, refunds/revocation and expiry handled (access follows the entitlement)
   (policy and service tests incl. billingRetryAfterTheGracePeriodLocks and recoveredRenewalUnlocksAgain, cad573c;
-  Linux CI 49133481720; App Store Connect's own grace period setting is an owner decision)
+  Linux CI 49133481720; App Store Connect's Billing Grace Period is off by owner decision, ADR 0002 item 6)
 - [ ] Hard paywall after the free window: price per year, auto-renewal and cancellation text, restore, terms and privacy links; sign out and account deletion reachable; no dark patterns
 - [ ] Free-window banner with time left; Settings: plan status, subscribe early, Manage subscription
 - [ ] RevenueCat webhook -> backend entitlement mirror (optional)

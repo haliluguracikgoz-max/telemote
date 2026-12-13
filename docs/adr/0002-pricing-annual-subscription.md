@@ -29,6 +29,10 @@
 5. **App Review.** The review demo account (server configuration) gets a fresh 24-hour window at
    each sign-in, so reviewers can use the app and reach the paywall from Settings and test the
    purchase in the sandbox.
+6. **No billing grace period** (product owner, 2026-12-13). App Store Connect's Billing Grace Period
+   stays off: when a renewal payment fails, the `premium` entitlement ends with the paid year and
+   the paywall returns. Apple keeps retrying the payment (billing retry); when it succeeds, the
+   entitlement and access come back without any action in the app.
 
 ## Paywall requirements (Guideline 3.1.2)
 
