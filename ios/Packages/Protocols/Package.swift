@@ -34,11 +34,12 @@ let package = Package(
     targets: [
         .target(name: "ProtocolSupport", dependencies: [remoteCore, transport]),
         // The virtual TV for Demo TV mode (App Review, store screenshots, trying premium features).
-        .target(name: "DemoTV", dependencies: [remoteCore]),
+        // It ships a TVAdapter (tvProtocol .demo) like the brands, hence ProtocolSupport.
+        .target(name: "DemoTV", dependencies: ["ProtocolSupport", remoteCore]),
         .testTarget(
             name: "ProtocolSupportTests",
             dependencies: ["ProtocolSupport", remoteCore, transport, transportTesting]
         ),
-        .testTarget(name: "DemoTVTests", dependencies: ["DemoTV", remoteCore]),
+        .testTarget(name: "DemoTVTests", dependencies: ["DemoTV", "ProtocolSupport", remoteCore]),
     ] + brandTargets
 )
