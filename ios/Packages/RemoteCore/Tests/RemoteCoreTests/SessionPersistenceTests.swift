@@ -9,22 +9,6 @@ import Testing
 /// when the TV refuses the stored pairing, and never deletes stored secrets.
 @Suite("Session: a paired TV stays paired", .timeLimit(.minutes(1)))
 struct SessionPersistenceTests {
-    /// What makes the session try again at once.
-    enum Nudge: CaseIterable, Sendable {
-        case foreground
-        case networkChange
-
-        func apply(to manager: SessionManager) async {
-            switch self {
-            case .foreground:
-                await manager.enterBackground()
-                await manager.enterForeground()
-            case .networkChange:
-                await manager.networkDidChange()
-            }
-        }
-    }
-
     let harness = SessionHarness()
 
     private var clock: ManualClock { harness.clock }
@@ -282,8 +266,26 @@ struct SessionPersistenceTests {
         // Only the user removes a TV's secrets, by removing the TV.
         #expect(try await credentials.credentials(for: device.id) == secrets)
     }
+}
 
-    // MARK: - Helpers
+// MARK: - Helpers
+
+extension SessionPersistenceTests {
+    /// What makes the session try again at once.
+    enum Nudge: CaseIterable, Sendable {
+        case foreground
+        case networkChange
+
+        func apply(to manager: SessionManager) async {
+            switch self {
+            case .foreground:
+                await manager.enterBackground()
+                await manager.enterForeground()
+            case .networkChange:
+                await manager.networkDidChange()
+            }
+        }
+    }
 
     /// Waits for the session's next pause, checks that it does not end before `delay`, and lets
     /// `delay` pass. A longer pause shows as the next attempt never starting.
