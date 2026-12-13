@@ -1,10 +1,17 @@
 import AuthFeature
 import DesignSystem
+import Entitlements
 import SwiftUI
 
-/// The first sign-in step: the user types an email address and asks for a code.
+/// The first sign-in step: the user types an email address and asks for a code. Under the button,
+/// the free-window notice (ADR 0002) says how long access is free after the first sign-in and what
+/// the yearly subscription costs after that.
 struct EmailEntryView: View {
     @Bindable var model: SignInModel
+    /// The free window's length in hours, for the notice; 0 hides it.
+    var freeWindowHours = 0
+    /// The store, for the yearly price in the notice; nil hides the notice.
+    var purchases: (any PurchaseProviding)?
 
     @FocusState private var isFieldFocused: Bool
     @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 52
@@ -22,6 +29,9 @@ struct EmailEntryView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 field
                 sendButton
+                if let purchases {
+                    FreeWindowNotice(hours: freeWindowHours, purchases: purchases)
+                }
                 Text(L10n.Auth.Email.privacyNote)
                     .font(Tokens.Typography.footnote.font)
                     .foregroundStyle(Tokens.Color.textSecondary.color)
