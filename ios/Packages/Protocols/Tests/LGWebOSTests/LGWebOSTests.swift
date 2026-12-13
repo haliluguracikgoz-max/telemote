@@ -199,6 +199,22 @@ struct LGLifecycleTests {
         }
     }
 
+    @Test func pingsATVThatAnswers() async throws {
+        var timing = LGTiming()
+        timing.keepAliveInterval = .milliseconds(50)
+        // Long enough that a busy test runner cannot make the TV look silent.
+        timing.keepAliveTimeout = .seconds(30)
+        let (tv, controller) = try await FakeLGTV.connected(timing: timing)
+        let before = tv.core.requests(LGURI.getPowerState).count
+        while tv.core.requests(LGURI.getPowerState).count < before + 2 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(await controller.state.connection == .connected)
+        #expect(tv.core.latestMain?.closed == false)
+    }
+
+    /// Whether a ping went out first depends on scheduling (the silence check comes before the
+    /// ping); `pingsATVThatAnswers` covers the pings.
     @Test func closesASilentConnection() async throws {
         var timing = LGTiming()
         timing.keepAliveInterval = .milliseconds(50)
@@ -207,7 +223,6 @@ struct LGLifecycleTests {
         tv.core.update { $0.silentURIs = [LGURI.getPowerState] }
         let state = await waitForState(controller) { $0.connection == .disconnected }
         #expect(state != nil)
-        #expect(tv.core.requests(LGURI.getPowerState).count >= 2)
         #expect(tv.core.latestMain?.closed == true)
     }
 
