@@ -92,6 +92,23 @@ by `ios.yml`.
   Transport's tests start their mocks themselves; that workflow starts the Roku (port 8060) and
   Android TV (6466/6467, `--nonce a1b2`) mocks before the Protocols tests.
 
+## Hosting, domain and mail
+
+Everything server-side runs in the Railway project `telemote` (environment `production`); DNS for
+`telemote.help` is at GoDaddy.
+
+| Name | What answers | Notes |
+| --- | --- | --- |
+| `api.telemote.help` | Railway service `api` (`backend/`, Fastify + Postgres) | CNAME to Railway; the app's `API_BASE_URL` |
+| `www.telemote.help` | Railway service `web` (`website/`, static "Website" service, no container) | CNAME to Railway; root `/website`, build `npm run build`, output `dist`, deploys only on `website/**` changes; `_headers` and `_redirects` in `dist/` |
+| `telemote.help` | GoDaddy forwarding, 301 to `https://www.telemote.help` (HTTPS) | Only `/` forwards: GoDaddy drops paths (a path answers 404), so every link we publish uses `www` |
+| mail | Resend | Sends from `telemote.help` (DKIM `resend._domainkey`, SPF and bounces on `send`); receives `support@` (MX `receive-euw1.forge.rmta.net`), and the `email.received` webhook makes `api` forward it to the owner's inbox (`SUPPORT_FORWARD_TO`, a Railway variable) |
+
+The App Store Connect links (privacy policy, support, marketing) and the app's `PRIVACY_URL` and
+`TERMS_URL` (`ios/Config/Telemote.xcconfig`) point at the `www` pages; `/fr/`, `/es/`, `/tr/` and
+`/ar/` hold the same pages in the other languages. Search Console (domain property) and Bing
+Webmaster Tools (`https://www.telemote.help/`) are verified and have the sitemap.
+
 ## Sessions and git
 
 Sessions share one checkout and one local `main`. When a brief allows committing:

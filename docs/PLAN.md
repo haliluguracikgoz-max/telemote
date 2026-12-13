@@ -94,12 +94,16 @@
 - [ ] Done when: adapters pass mock integration tests, latency budget met against mocks, demo mode fully usable, login works against Railway
 
 ## Website, legal pages and support mail (issues #17, #18; before the first TestFlight build)
-- [ ] Website at https://www.telemote.help in en, fr, es, tr, ar: home, support, privacy policy, terms, account deletion (#17)
-- [ ] SEO: canonical + hreflang, sitemap, robots, Open Graph, JSON-LD; Search Console verified, sitemap submitted (#17)
-- [ ] DNS: `www` and `api` on Railway, `telemote.help` forwards to www, receiving MX, DMARC (#17, #18)
+- [x] Website at https://www.telemote.help in en, fr, es, tr, ar: home, support, privacy policy, terms, account deletion (#17;
+  live 2026-12-13 on the Railway service `web`: every page 200, security headers, 301s, 404 page checked)
+- [ ] SEO: canonical + hreflang, sitemap, robots, Open Graph, JSON-LD; Search Console verified, sitemap submitted (#17;
+  sitemap submitted to Google and Bing 2026-12-13, waiting for Google's first read)
+- [x] DNS: `www` and `api` on Railway, `telemote.help` forwards to www, receiving MX, DMARC (#17, #18; the apex forwards
+  `/` with a 301 over HTTPS, GoDaddy drops paths, so every published link uses www)
 - [x] `support@telemote.help` receives mail and it reaches the owner's inbox (#18; verified 2026-12-13: Resend
   receiving, `email.received` webhook, backend forward with Reply-To, delivered to the inbox)
-- [ ] The app (`PRIVACY_URL`, `TERMS_URL`, `API_BASE_URL`) and App Store Connect point at the live pages and `api.telemote.help`
+- [x] The app (`PRIVACY_URL`, `TERMS_URL`, `API_BASE_URL`) and App Store Connect point at the live pages and `api.telemote.help`
+  (app: a9450cb; App Store Connect: privacy policy, support and marketing URLs, en-US, 2026-12-13)
 - [ ] Self-service account deletion without the app: the website's delete-account page sends an email code and
   deletes the account through the backend (`/v1/account/deletion/*`, CORS for www only), and every account deletion
   also deletes the RevenueCat customer (before the App Store launch)
