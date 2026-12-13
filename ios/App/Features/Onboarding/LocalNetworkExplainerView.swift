@@ -16,7 +16,7 @@ struct LocalNetworkExplainerView: View {
                         .font(Tokens.Typography.title.font)
                         .foregroundStyle(Tokens.Color.textPrimary.color)
                         .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("onboarding.localNetwork.title")
+                        .accessibilityIdentifier("onboarding.permission.title")
                     Text(L10n.Onboarding.LocalNetwork.body)
                         .font(Tokens.Typography.body.font)
                         .foregroundStyle(Tokens.Color.textSecondary.color)
@@ -45,7 +45,7 @@ struct LocalNetworkExplainerView: View {
                     Text(L10n.Onboarding.LocalNetwork.continueButton)
                 }
                 .buttonStyle(.primary)
-                .accessibilityIdentifier("onboarding.localNetwork.continue")
+                .accessibilityIdentifier("onboarding.permission.continue")
             }
         }
         .screenBackground()

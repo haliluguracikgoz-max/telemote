@@ -42,7 +42,7 @@ struct WelcomeView: View {
                     Text(L10n.Onboarding.Welcome.startButton)
                 }
                 .buttonStyle(.primary)
-                .accessibilityIdentifier("onboarding.welcome.start")
+                .accessibilityIdentifier("onboarding.welcome.continue")
             }
         }
         .screenBackground()
