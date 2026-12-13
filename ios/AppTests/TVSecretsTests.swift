@@ -123,6 +123,36 @@ struct KeychainCredentialStoreTests {
         }
     }
 
+    /// The app's own build: its entitlements hold the shared access group (`TMKeychainGroup`), the
+    /// app resolves it as at launch, and a TV's secrets land in that group, readable after the first
+    /// unlock and never synced, so widgets and intents will read the same items. Ad-hoc signed CI
+    /// builds have the group without a team prefix, App Store builds with it.
+    @Test func aTVsSecretsLiveInTheSharedAccessGroup() async throws {
+        let group = try #require(KeychainAccessGroup.resolve(configured: AppConfiguration.main.keychainGroup))
+        #expect(group.hasSuffix("app.telemote.shared"))
+        try await withStore(accessGroup: group) { store in
+            try await store.setCredentials(DeviceCredentials(token: "test-token"), for: DeviceID.random())
+            let item = try #require(Self.item(service: store.service, accessGroup: group))
+            #expect(item[kSecAttrAccessGroup as String] as? String == group)
+            #expect(item[kSecAttrAccessible as String] as? String == kSecAttrAccessibleAfterFirstUnlock as String)
+            #expect(item[kSecAttrSynchronizable as String] as? Bool != true)
+        }
+    }
+
+    /// The attributes of the one item under `service` in `accessGroup`, or nil when there is none.
+    private static func item(service: String, accessGroup: String) -> [String: Any]? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccessGroup as String: accessGroup,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess else { return nil }
+        return item as? [String: Any]
+    }
+
     /// Runs `body` with a store under a service of its own, then removes everything it saved.
     private func withStore(
         accessGroup: String? = nil,
