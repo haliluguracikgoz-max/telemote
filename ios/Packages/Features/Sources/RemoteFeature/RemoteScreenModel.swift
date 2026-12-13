@@ -16,7 +16,9 @@ public final class RemoteScreenModel {
     public private(set) var device: TVDevice
     /// The latest snapshot from the TV.
     public private(set) var state: ControllerState
-    /// The controls to show.
+    /// The controls to show, from the TV's live keys. Before it reports them, they come from the
+    /// keys it reported at its last connection (`TVDevice.supportedKeys`), so a known TV shows its
+    /// remote at once; for a TV never connected, from the keys its capabilities imply.
     public private(set) var controls: RemoteControls
     /// The message about the last failed command, while it is shown.
     public private(set) var toast: RemoteToast?
@@ -120,7 +122,7 @@ public final class RemoteScreenModel {
         }
     }
 
-    /// Keeps the TV's details current (name, room, stored capabilities). Ignores another TV.
+    /// Keeps the TV's details current (name, room, saved capabilities and keys). Ignores other TVs.
     public func update(_ newDevice: TVDevice) {
         guard newDevice.id == device.id, newDevice != device else { return }
         device = newDevice
@@ -301,9 +303,16 @@ public final class RemoteScreenModel {
         }
     }
 
+    /// The live keys win. Until the TV reports them, the keys saved at its last connection; for a
+    /// TV never connected, the keys its capabilities imply. With none, the connecting panel shows.
     private static func makeControls(for device: TVDevice, reportedKeys: Set<RemoteKey>) -> RemoteControls {
-        let keys = reportedKeys.isEmpty ? RemoteControls.impliedKeys(for: device.capabilities) : reportedKeys
-        return RemoteControls(supportedKeys: keys)
+        if !reportedKeys.isEmpty {
+            return RemoteControls(supportedKeys: reportedKeys)
+        }
+        if !device.supportedKeys.isEmpty {
+            return RemoteControls(supportedKeys: device.supportedKeys)
+        }
+        return RemoteControls(supportedKeys: RemoteControls.impliedKeys(for: device.capabilities))
     }
 }
 

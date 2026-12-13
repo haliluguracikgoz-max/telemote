@@ -2,9 +2,9 @@ import Foundation
 import RemoteCore
 
 /// Which controls the remote screen shows, from the keys the TV accepts
-/// (`ControllerState.supportedKeys`). The UI is capability-driven: it never shows a disabled or
-/// broken control. A group appears only when the TV accepts all of its keys (all four arrows,
-/// both volume keys, all ten digits).
+/// (`ControllerState.supportedKeys`, or `TVDevice.supportedKeys` before it reports them). The UI
+/// is capability-driven: it never shows a disabled or broken control. A group appears only when
+/// the TV accepts all of its keys (all four arrows, both volume keys, all ten digits).
 public struct RemoteControls: Hashable, Sendable {
     /// What the power button sends: `.power` (toggle) when the TV accepts it, else `.powerOff`.
     public let powerKey: RemoteKey?
