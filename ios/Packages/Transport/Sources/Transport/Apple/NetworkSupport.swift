@@ -113,11 +113,21 @@ enum NetworkErrors {
         switch error {
         case .posix(let code):
             return transportError(posix: code)
-        case .tls:
-            return .tlsHandshakeFailed
+        case .tls(let status):
+            return transportError(tls: status)
         default:
             return .connectionFailed
         }
+    }
+
+    /// The error for a WebSocket that fails before it opens. Network.framework does not parse
+    /// HTTP: when the server answers the upgrade with anything but 101, it aborts the handshake with
+    /// ECONNABORTED (as `.waiting` since macOS 13), which means the TV refused the channel.
+    static func webSocketOpeningError(_ error: NWError, handshake: TLSHandshakeRecord?) -> TransportError {
+        if handshake?.rejection.value == nil, case .posix(.ECONNABORTED) = error {
+            return .connectionRefused
+        }
+        return transportError(error, handshake: handshake)
     }
 
     static func transportError(posix code: POSIXErrorCode) -> TransportError {
@@ -130,6 +140,23 @@ enum NetworkErrors {
             .closed
         default:
             .connectionFailed
+        }
+    }
+
+    /// A TLS status. The peer closing or resetting the connection is `.closed`, even during the
+    /// handshake: an Android TV that drops a connection must not look like one that refused our
+    /// certificate with an alert (docs/protocols/androidtv.md section 9). Alerts and every other
+    /// status are a failed handshake.
+    static func transportError(tls status: OSStatus) -> TransportError {
+        switch status {
+        case -9805, -9806, -9816, -9844, -9852:
+            // errSSLClosedGraceful, errSSLClosedAbort, errSSLClosedNoNotify, errSSLConnectionRefused
+            // (the peer dropped the connection before answering), errSSLTransportReset
+            .closed
+        case -9853:  // errSSLNetworkTimeout
+            .timedOut
+        default:
+            .tlsHandshakeFailed
         }
     }
 }

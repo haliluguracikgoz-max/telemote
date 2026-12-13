@@ -51,7 +51,7 @@ public struct NWWebSocketConnector: WebSocketConnecting {
         }
         parameters.defaultProtocolStack.applicationProtocols.insert(webSocket, at: 0)
         let connection = NWConnection(to: .url(request.url), using: parameters)
-        let driver = NWConnectionDriver(connection: connection, handshake: record, queue: queue)
+        let driver = NWConnectionDriver(connection: connection, handshake: record, queue: queue, carriesWebSocket: true)
         try await driver.open(timeout: request.connectTimeout)
         let peer = endpoint.usesTLS ? (record.accepted.value ?? PeerCertificates.leaf(of: connection)) : nil
         var keepAlive = options.keepAlive

@@ -24,13 +24,21 @@ final class NWConnectionDriver: @unchecked Sendable {
     let connection: NWConnection
     let queue: DispatchQueue
     let handshake: TLSHandshakeRecord
+    /// A WebSocket whose upgrade the server refuses fails to open with `.connectionRefused`.
+    let carriesWebSocket: Bool
     private let opening = OneShot<Void>()
     private let terminationHandler = Locked<(@Sendable (TransportError?) -> Void)?>(nil)
 
-    init(connection: NWConnection, handshake: TLSHandshakeRecord, queue: DispatchQueue) {
+    init(
+        connection: NWConnection,
+        handshake: TLSHandshakeRecord,
+        queue: DispatchQueue,
+        carriesWebSocket: Bool = false
+    ) {
         self.connection = connection
         self.handshake = handshake
         self.queue = queue
+        self.carriesWebSocket = carriesWebSocket
     }
 
     deinit {
@@ -134,7 +142,9 @@ final class NWConnectionDriver: @unchecked Sendable {
             opening.resolve(.success(()))
         case .waiting(let error), .failed(let error):
             let failure = NetworkErrors.transportError(error, handshake: handshake)
-            if !opening.resolve(.failure(failure)) {
+            let openingFailure =
+                carriesWebSocket ? NetworkErrors.webSocketOpeningError(error, handshake: handshake) : failure
+            if !opening.resolve(.failure(openingFailure)) {
                 terminate(with: failure)
             }
         case .cancelled:
