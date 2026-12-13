@@ -14,7 +14,8 @@
 - [ ] App Store Connect API key -> GitHub secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8`
 - [x] App Store Connect: auto-renewable subscription `app.telemote.premium.annual` (group "Telemote Premium"), 1 year, 3.99 USD, 175 countries, no introductory offer, display name in en/fr/es/tr/ar (ADR 0002); its review screenshot is added at submission
 - [x] RevenueCat project "Telemote": App Store app `app.telemote` (team in-app purchase key and App Store Connect API key attached), product imported, entitlement `premium`, offering `default` (`$rc_annual`, current)
-- [ ] RevenueCat public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY`
+- [x] RevenueCat public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY` (set by the owner
+  2026-12-13; it matches the "Telemote (App Store)" key in RevenueCat, and `ios-release.yml` builds it in)
 - [ ] RevenueCat webhook -> `/v1/webhooks/revenuecat` with the `REVENUECAT_WEBHOOK_AUTH` value (`backend/README.md`)
 - [x] GitHub: Actions budget 50 USD with stop at the limit; the repo is public while the project runs (decision 9), so Actions is free
 - [x] Domain `telemote.help` (GoDaddy, GoDaddy DNS) for email, support, privacy policy and terms (`telemote.com` and `telemote.app` belong to others)
