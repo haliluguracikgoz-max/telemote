@@ -175,6 +175,7 @@ jobs:
           fi
 
       - name: Build and test
+        id: tests
         if: env.MODE == 'test'
         run: |
           fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
@@ -197,15 +198,21 @@ jobs:
       - name: Other iPhone sizes
         # Also after a failing main test step, when the build exists (run 49154760755 skipped it).
         if: ${{ !cancelled() && env.MODE == 'test' }}
+        env:
+          TESTS: ${{ steps.tests.outcome }}
         run: |
           # The remote sizes its keys from the screen's width: on the owner's 430 pt wide iPhone the
           # free-window banner covered the lowest row, while the 402 pt Pro above stayed clear (#14).
           # So the banner test runs again on the largest iPhone of the same runtime, and the
           # reachability test on an iPhone SE, where the remote scrolls. Both reuse the build above.
           fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
-          xctestrun=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)
-          [ -n "$xctestrun" ] || { echo "::warning::no .xctestrun from the build above: other sizes skipped"; exit 0; }
-          [ -n "${SIM_UDID:-}" ] || { echo "::warning::no main simulator: other sizes skipped"; exit 0; }
+          # `xcodebuild test` leaves no .xctestrun (run 49160149079), so test-without-building finds
+          # the built bundles through the scheme and the derived data. Only a failed main step (a
+          # compile error) may leave nothing to test; after passing tests that is an error.
+          if [ ! -d "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator" ] || [ -z "${SIM_UDID:-}" ]; then
+            if [ "$TESTS" = success ]; then echo "::error::the main tests passed but left no build to reuse"; exit 1; fi
+            echo "::warning::no build to reuse: other sizes skipped"; exit 0
+          fi
           # pick <name part> required|optional: the newest matching iPhone on the main simulator's
           # runtime, created when the runtime supports one but the image has none.
           pick() {
@@ -239,7 +246,9 @@ jobs:
             local udid=$1 label=$2
             shift 2
             xcrun simctl bootstatus "$udid" -b
-            xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" "$@" \
+            xcodebuild test-without-building \
+              -project ios/Telemote.xcodeproj -scheme Telemote -configuration Debug \
+              -derivedDataPath "$RUNNER_TEMP/dd" -destination "id=$udid" "$@" \
               -resultBundlePath "$RUNNER_TEMP/extra-$label.xcresult" \
               2>&1 | tee -a "$RUNNER_TEMP/xcodebuild-extra.log" | $fmt
           }
