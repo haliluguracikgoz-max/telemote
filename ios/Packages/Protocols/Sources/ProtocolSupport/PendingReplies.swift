@@ -60,6 +60,7 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
         timeout: Duration,
         send: @escaping @Sendable () async throws -> Void
     ) async throws(TVError) -> Value {
+        let clock = self.clock
         let sinceStart = Stopwatch(clock: clock)
         let id = register(key)
         let (started, markStarted) = AsyncStream<Void>.makeStream()
