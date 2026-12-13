@@ -1048,6 +1048,24 @@ await test('control: ssap://mock/* configure, state, events, user, inject, reset
   peer.close();
 }));
 
+await test('control: inject with "to":"registered" reaches the registered clients, not the requester', () => withMock({ clientKeys: [KEY] }, async (mock) => {
+  const client = await connect(mock);
+  await register(client);
+  const control = await connect(mock);
+  let r = await control.request('t1', 'ssap://mock/inject', { text: '{"x":2}', to: 'registered' });
+  check(r.type === 'response' && r.payload.sentTo === 1, `inject to registered: ${JSON.stringify(r)}`);
+  const reached = await client.next(1000);
+  check(reached?.kind === 'text' && reached.text === '{"x":2}', `the registered client got ${describe(reached)}`);
+  check((await control.next(200)) === null, 'the requester got the injected frame too');
+  r = await control.request('t2', 'ssap://mock/inject', { frame: 'tv.truncated-payload', to: 'registered' });
+  check(r.type === 'response' && r.payload.sentTo === 1, `frame to registered: ${JSON.stringify(r)}`);
+  const ended = await observe(client, 3000);
+  check(ended.some((e) => e.kind === 'close'), `the registered client stayed connected: ${ended.map(describe)}`);
+  r = await control.request('t3', 'ssap://mock/inject', { text: '{}', to: 'everyone' });
+  check(r.type === 'error' && r.error.endsWith('(mock)'), `an unknown "to" was accepted: ${JSON.stringify(r)}`);
+  control.close();
+}));
+
 await test('control: ssap://mock/* is refused when controlUris is off', () => withMock({ controlUris: false }, async (mock) => {
   const peer = await connect(mock);
   const r = await peer.request('c1', 'ssap://mock/state');

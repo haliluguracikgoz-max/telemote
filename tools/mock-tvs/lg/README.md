@@ -121,7 +121,7 @@ Replies are `{"returnValue":true,...}`, an error ending in `(mock)` for bad inpu
 
 | URI | Payload | Effect |
 | --- | --- | --- |
-| `ssap://mock/inject` | `{"case":"<fuzz-messages name>"}`, `{"frame":"<fuzz-frames tv-to-client name>"}`, `{"text":"..."}` or `{"hex":"..."}` | After the reply, sends that frame on this connection (frames with `then: tcp-close` end the TCP connection). |
+| `ssap://mock/inject` | `{"case":"<fuzz-messages name>"}`, `{"frame":"<fuzz-frames tv-to-client name>"}`, `{"text":"..."}` or `{"hex":"..."}`, optionally with `"to":"registered"` | After the reply (`sentTo`: how many connections get the frame), sends that frame on this connection, or with `"to":"registered"` on every registered connection but this one: a test reaches the client under test from a control connection of its own. Frames with `then: tcp-close` end the TCP connection. |
 | `ssap://mock/user` | a fixture `user` step without `from`: `{"action":"accept-prompt"}`, `decline-prompt`, `read-pin` (reply has `pin`), `{"action":"tv-remote","button":"VOLUMEUP"}`, `focus-text-field`, `blur-text-field`, `{"action":"uninstall-app","appId":"..."}`, `power-off` | Simulates what a person does on the TV. Frames on different connections have no common order: when the action must follow frames sent on another connection, first send a WebSocket ping there and wait for its pong (the mock has then processed them). |
 | `ssap://mock/events` | `{"since": <seq>}` | Event log (connections, pairing, pointer and IME events, toasts, launches, power, WOL, protocol errors; no client keys). |
 | `ssap://mock/state` | | State snapshot (power, volume, foreground app, channel, IME text, ...). |

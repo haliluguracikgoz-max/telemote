@@ -1258,29 +1258,42 @@ export class MockLgTv extends EventEmitter {
   }
 
   #inject(conn, payload, ok, bad) {
+    // "to":"registered" sends on every registered connection but this one, so that a test reaches
+    // the client under test from a control connection of its own.
+    if (payload.to !== undefined && payload.to !== 'registered') return bad('to must be "registered"');
+    const targets = payload.to === 'registered' ? [...this.connections].filter((c) => c.registered && c !== conn) : [conn];
+    const sent = { sentTo: targets.length };
+    const to = targets.map((c) => c.id);
     if (typeof payload.case === 'string') {
       const fuzz = this.data.fuzzMessages.find((c) => c.name === payload.case);
       if (!fuzz) return bad('unknown fuzz-messages case');
-      ok();
-      this.#event('inject', { conn: conn.id, case: fuzz.name });
-      return conn.ws.send(fuzzMessageText(fuzz));
+      ok(sent);
+      this.#event('inject', { conn: conn.id, case: fuzz.name, to });
+      for (const target of targets) target.ws.send(fuzzMessageText(fuzz));
+      return undefined;
     }
     if (typeof payload.frame === 'string') {
       const fuzz = this.data.fuzzFrames.find((c) => c.name === payload.frame && c.direction === 'tv-to-client');
       if (!fuzz) return bad('unknown tv-to-client fuzz-frames case');
-      ok();
-      this.#event('inject', { conn: conn.id, frame: fuzz.name });
-      conn.ws.sendRaw(fuzzFrameBytes(fuzz));
-      if (fuzz.then === 'tcp-close') conn.ws.socket.end();
+      ok(sent);
+      this.#event('inject', { conn: conn.id, frame: fuzz.name, to });
+      const bytes = fuzzFrameBytes(fuzz);
+      for (const target of targets) {
+        target.ws.sendRaw(bytes);
+        if (fuzz.then === 'tcp-close') target.ws.socket.end();
+      }
       return undefined;
     }
     if (typeof payload.text === 'string') {
-      ok();
-      return conn.ws.send(payload.text);
+      ok(sent);
+      for (const target of targets) target.ws.send(payload.text);
+      return undefined;
     }
     if (typeof payload.hex === 'string' && /^(?:[0-9a-fA-F]{2})+$/.test(payload.hex)) {
-      ok();
-      return conn.ws.sendRaw(Buffer.from(payload.hex, 'hex'));
+      ok(sent);
+      const bytes = Buffer.from(payload.hex, 'hex');
+      for (const target of targets) target.ws.sendRaw(bytes);
+      return undefined;
     }
     return bad('payload needs case, frame, text or hex');
   }
