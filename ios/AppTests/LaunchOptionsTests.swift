@@ -69,6 +69,14 @@ struct LaunchOptionsTests {
         #expect(!LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.signedIn]).resumesFirstRun)
     }
 
+    @Test func readsTheAppearance() {
+        let prefix = LaunchOptions.Argument.appearancePrefix
+        #expect(LaunchOptions(arguments: ["Telemote"]).appearance == nil)
+        #expect(LaunchOptions(arguments: ["Telemote", prefix + "dark"]).appearance == .dark)
+        #expect(LaunchOptions(arguments: ["Telemote", prefix + "light"]).appearance == .light)
+        #expect(LaunchOptions(arguments: ["Telemote", prefix + "sepia"]).appearance == nil)
+    }
+
     @Test func readsTheStubStorefront() {
         let prefix = LaunchOptions.Argument.stubStorefrontPrefix
         #expect(LaunchOptions(arguments: ["Telemote"]).stubStorefront == nil)

@@ -24,6 +24,7 @@ struct RootView: View {
                 app
             }
         }
+        .onAppear { model.environment.options.appearance?.apply() }
         .task { await model.run() }
         .task(id: model.session.state) { await model.sessionDidChange() }
         .onChange(of: scenePhase) { _, phase in

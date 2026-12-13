@@ -38,9 +38,18 @@ struct LaunchOptions: Hashable, Sendable {
     /// UI tests only: "Share usage and diagnostics" is unanswered, so onboarding asks. Otherwise the
     /// stub user already declined, and flows that test something else never meet the step.
     var asksUsageSharing = false
+    /// UI tests only: the app in light or dark whatever the simulator shows, for the snapshot tests
+    /// (`XCUIDevice.appearance` does not switch the CI simulator). nil follows the system.
+    var appearance: Appearance?
 
     /// A normal launch.
     static let standard = LaunchOptions()
+
+    /// A look the UI tests can ask for.
+    enum Appearance: String, Hashable, Sendable {
+        case light
+        case dark
+    }
 
     /// The arguments UI tests pass (`XCUIApplication.launchArguments`).
     enum Argument {
@@ -61,6 +70,8 @@ struct LaunchOptions: Hashable, Sendable {
         static let stubMinimumVersionPrefix = "--stub-minimum-version="
         /// Followed by `=<country>`, ISO 3166-1 alpha-3, for example `--stub-storefront=FRA`.
         static let stubStorefrontPrefix = "--stub-storefront="
+        /// Followed by `=light` or `=dark`, for example `--ui-appearance=dark`.
+        static let appearancePrefix = "--ui-appearance="
     }
 }
 
@@ -94,6 +105,9 @@ extension LaunchOptions {
         for argument in arguments where argument.hasPrefix(Argument.stubMinimumVersionPrefix) {
             let value = argument.dropFirst(Argument.stubMinimumVersionPrefix.count)
             stubMinimumAppVersion = value.isEmpty ? nil : String(value)
+        }
+        for argument in arguments where argument.hasPrefix(Argument.appearancePrefix) {
+            appearance = Appearance(rawValue: String(argument.dropFirst(Argument.appearancePrefix.count)))
         }
         #endif
     }
