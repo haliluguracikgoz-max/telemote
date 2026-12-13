@@ -3,7 +3,9 @@
 #
 # macOS minutes cost 10x on a private repo, so this job runs only when asked: a manual run
 # (workflow_dispatch, mode test or build), or a push to main whose newest commit message contains
-# "[ios]" (full simulator test run) or "[ios-build]" (compile app + tests only, no simulator).
+# "[ios]" (full simulator test run), "[ios-build]" (compile app + tests only, no simulator) or
+# "[snapshots]" (the full test run plus the snapshot comparison, #26). The dispatch input
+# `snapshots` compares (`compare`) or records new references (`record`).
 # Batch work into one tagged push. One job, no matrix; a newer tagged run cancels an older one.
 name: iOS
 
@@ -24,6 +26,11 @@ on:
         type: choice
         options: [test, build]
         default: test
+      snapshots:
+        description: 'Snapshot tests (#26, test mode only): off, compare with the references, or record new ones'
+        type: choice
+        options: ['off', compare, record]
+        default: 'off'
 
 permissions:
   contents: read
@@ -39,6 +46,7 @@ jobs:
       github.event_name == 'workflow_dispatch'
       || contains(github.event.head_commit.message, '[ios]')
       || contains(github.event.head_commit.message, '[ios-build]')
+      || contains(github.event.head_commit.message, '[snapshots]')
     # Job-level, so that untagged pushes (whose job is skipped) never cancel a running iOS job.
     # A newer tagged run supersedes an older one.
     concurrency:
@@ -46,11 +54,14 @@ jobs:
       cancel-in-progress: true
     # GitHub's Xcode 27 image (macOS 27; there is no macos-27 label). Xcode pinned below.
     runs-on: xcode-27
-    timeout-minutes: 60
+    # A snapshot run adds about 25 minutes.
+    timeout-minutes: ${{ ((github.event_name == 'workflow_dispatch' && inputs.snapshots != 'off') || contains(github.event.head_commit.message, '[snapshots]')) && 100 || 60 }}
     env:
       # Xcode 27.2 (27B52): the newest stable Xcode on the image (its default is 27.1).
       XCODE_APP: /Applications/Xcode_27.2.app
-      MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode) || (contains(github.event.head_commit.message, '[ios]') && 'test') || 'build' }}
+      MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode) || ((contains(github.event.head_commit.message, '[ios]') || contains(github.event.head_commit.message, '[snapshots]')) && 'test') || 'build' }}
+      # off, compare or record (#26). Used only in test mode.
+      SNAPSHOTS: ${{ (github.event_name == 'workflow_dispatch' && inputs.snapshots) || (contains(github.event.head_commit.message, '[snapshots]') && 'compare') || 'off' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -110,6 +121,17 @@ jobs:
           echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$udid" -b
 
+      - name: Fixed status bar
+        if: env.MODE == 'test'
+        run: |
+          # The same status bar in every screenshot; the snapshot comparison (#26) depends on it.
+          if ! xcrun simctl status_bar "$SIM_UDID" override --time 9:41 --dataNetwork wifi \
+              --wifiMode active --wifiBars 3 --cellularMode notSupported \
+              --batteryState charged --batteryLevel 100; then
+            echo "::warning::status bar override failed"
+            [ "$SNAPSHOTS" = off ] || exit 1
+          fi
+
       - name: Build and test
         if: env.MODE == 'test'
         run: |
@@ -117,6 +139,10 @@ jobs:
           # Ad-hoc signed ("-": no team, certificate or secret), so the simulator grants the app its
           # entitlements (Keychain access group, App Group) and the Keychain suites run instead of
           # being skipped. Manual style: simulator builds need no provisioning profile.
+          # xcodebuild hands TEST_RUNNER_* variables to the test runner without the prefix (#26).
+          if [ "$SNAPSHOTS" != off ]; then export TEST_RUNNER_TELEMOTE_SNAPSHOTS=1; fi
+          if [ "$SNAPSHOTS" = record ]; then export TEST_RUNNER_TELEMOTE_RECORD_SNAPSHOTS=1; fi
+          echo "snapshots: $SNAPSHOTS"
           xcodebuild test \
             -project ios/Telemote.xcodeproj -scheme Telemote -configuration Debug \
             -destination "id=$SIM_UDID" \
