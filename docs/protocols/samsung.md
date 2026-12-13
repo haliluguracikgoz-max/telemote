@@ -239,7 +239,7 @@ After the WebSocket upgrade the TV sends events; the client waits for one of thr
   [U] (§12 item 12). Other causes on the TV's side: a factory reset, or this phone deleted from
   Device List; the TV may then ask again or refuse the token (§12 item 9). A client cannot change
   any of these, so troubleshooting must name the setting, and a reconnect that meets such a prompt
-  shows "Choose Allow on your TV" and waits for the answer (§8, §14).
+  says "If your TV asks, choose Allow." and waits for the answer (§8, §14).
 - Same subnet: two independent 2026 reports show an instant `ms.channel.timeOut` without a prompt
   when the client is in another subnet/VLAN [V2, [smart-444], [samstream-38]]. Troubleshooting must
   say so.
@@ -525,7 +525,7 @@ Base `http://<ip>:8001/api/v2/` (or `https://<ip>:8002/api/v2/`), no token
 | Denied | `ms.channel.unauthorized` | stop retrying; show Device Connection Manager steps. With a stored token: the TV revoked the pairing (pair again) |
 | Prompt not answered | `ms.channel.timeOut` after ~30 s | offer retry |
 | No answer at all | nothing, not even `ms.channel.timeOut`, until the 35 s limit | first pairing: as "prompt not answered". With a stored token: a silent TV (for example in standby with the socket accepted), since a TV ends its own prompt; treat as unreachable and retry |
-| Prompt on a reconnect | no result a few seconds after a valid token; the TV shows Allow | "Access Notification" asks every time, or the TV forgot us (§4.2): show "Choose Allow on your TV", wait up to 35 s, keep the token; troubleshooting names the setting |
+| Prompt on a reconnect | no result 5 s after a valid token; the TV may show Allow | "Access Notification" asks every time, or the TV forgot us (§4.2), or it is just slow or silent: show "If your TV asks, choose Allow." (worded to fit all three), wait up to 35 s, keep the token; troubleshooting names the setting |
 | Instant timeout | `ms.channel.timeOut` < 2 s, no prompt | same-subnet troubleshooting (§4.2). With a stored token: no lost pairing, treat as unreachable and retry |
 | Closed after upgrade, no event | close/EOF | first pairing: "access denied?" guidance ([ha-bridge-denied]). With a stored token: retry, never "pair again" |
 | No result after many events | more than 32 non-terminal events before the pairing result | close; report an unexpected response |
