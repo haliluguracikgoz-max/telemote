@@ -1,8 +1,9 @@
 import XCTest
 
-/// The first run on a fresh install (spec §8.1): the value screen in every language, and the whole
-/// path from it through sign-in (stub backend) and the local network explainer to the Demo TV's
-/// remote. Screenshots `welcome-<language>` and `first-run-demo` go to the ios-screenshots artifact.
+/// The first run on a fresh install (spec §8.1): the value screen and the sign-in email step with
+/// its free window notice (ADR 0002) in every language, and the whole path through sign-in (stub
+/// backend) and the local network explainer to the Demo TV's remote. Screenshots
+/// `welcome-<language>`, `sign-in-<language>` and `first-run-demo` go to the ios-screenshots artifact.
 final class FirstRunUITests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -11,27 +12,27 @@ final class FirstRunUITests: XCTestCase {
 
     @MainActor
     func testEnglish() {
-        verifyWelcome(in: .english)
+        verifyFirstScreens(in: .english)
     }
 
     @MainActor
     func testFrench() {
-        verifyWelcome(in: .french)
+        verifyFirstScreens(in: .french)
     }
 
     @MainActor
     func testSpanish() {
-        verifyWelcome(in: .spanish)
+        verifyFirstScreens(in: .spanish)
     }
 
     @MainActor
     func testTurkish() {
-        verifyWelcome(in: .turkish)
+        verifyFirstScreens(in: .turkish)
     }
 
     @MainActor
     func testArabic() {
-        verifyWelcome(in: .arabic)
+        verifyFirstScreens(in: .arabic)
     }
 
     @MainActor
@@ -58,11 +59,17 @@ final class FirstRunUITests: XCTestCase {
     }
 
     @MainActor
-    private func verifyWelcome(in language: TestLanguage) {
+    private func verifyFirstScreens(in language: TestLanguage) {
         let app = XCUIApplication.telemote(language: language, arguments: LaunchArgument.freshInstall)
         app.launch()
         waitFor("onboarding.welcome.title", in: app)
         XCTAssertTrue(element("onboarding.welcome.continue", in: app).exists, "No way on in \(language.rawValue)")
         keepScreenshot(of: app, named: "welcome-\(language.rawValue)")
+
+        // Before an account exists, the email step discloses the free window and the price.
+        element("onboarding.welcome.continue", in: app).tap()
+        waitFor("auth.email.field", in: app)
+        waitFor("paywall.notice", in: app)
+        keepScreenshot(of: app, named: "sign-in-\(language.rawValue)")
     }
 }

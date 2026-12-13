@@ -65,11 +65,11 @@ struct RootView: View {
         case .onboarding:
             if let onboarding = model.onboarding {
                 OnboardingFlowView(model: onboarding, openSettings: SystemSettings.open) {
-                    SignInFlowView(session: model.session)
+                    signIn
                 }
             }
         case .signIn:
-            SignInFlowView(session: model.session)
+            signIn
         case .setup:
             if let list = model.setupList {
                 setupScreen(list)
@@ -87,6 +87,16 @@ struct RootView: View {
         case .checkingAccess:
             checkingAccess
         }
+    }
+
+    /// Sign-in. Its email step discloses the free window and the yearly price (ADR 0002): the
+    /// cached config's window, 24 hours before the first config, and the one purchases provider.
+    private var signIn: some View {
+        SignInFlowView(
+            session: model.session,
+            freeWindowHours: model.environment.remoteConfig.freeWindowHours,
+            purchases: model.environment.purchases
+        )
     }
 
     /// Adding a TV from the remote. Cancel returns to the remote; without a TV there is nothing to

@@ -137,8 +137,9 @@ struct KeychainCredentialStoreTests {
     }
 }
 
-/// Whether this test host may use the Keychain. The simulator refuses an app without a code
-/// signature (CI builds with `CODE_SIGNING_ALLOWED=NO`) with `errSecMissingEntitlement`.
+/// Whether this test host may use the Keychain. The simulator refuses an app built without code
+/// signing (`CODE_SIGNING_ALLOWED=NO`) with `errSecMissingEntitlement`; CI's simulator tests sign
+/// ad-hoc, so the suite runs there.
 enum KeychainProbe {
     static let isAvailable: Bool = {
         let query: [String: Any] = [

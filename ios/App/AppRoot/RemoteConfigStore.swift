@@ -24,6 +24,16 @@ final class RemoteConfigStore: KillSwitchProvider {
         snapshot.withLock { $0 }
     }
 
+    /// The free window the sign-in screen discloses (ADR 0002): the server's, or 24 hours while no
+    /// document is known (a fresh install, a first launch offline) or the server leaves it out.
+    /// A server that sends 0 (no free window) hides the notice.
+    var freeWindowHours: Int {
+        current?.config.freeWindowHours ?? Self.defaultFreeWindowHours
+    }
+
+    /// ADR 0002's free window: 24 hours from the first sign-in.
+    static let defaultFreeWindowHours = 24
+
     func isDisabled(_ tvProtocol: TVProtocol) async -> Bool {
         isDisabledNow(tvProtocol)
     }

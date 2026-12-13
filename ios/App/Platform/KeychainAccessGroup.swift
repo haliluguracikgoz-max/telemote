@@ -2,9 +2,10 @@ import Foundation
 import Security
 
 /// Finds the Keychain access group that widgets and intents share with the app. Only signed builds
-/// with the keychain-sharing entitlement have it; unsigned simulator builds (CI) do not, and a
-/// store that names a group it lacks fails with `errSecMissingEntitlement`. Resolving once at
-/// launch lets every store use the same answer.
+/// with the keychain-sharing entitlement have it (an ad-hoc signed simulator build has it without
+/// a team prefix); builds without code signing do not, and a store that names a group it lacks
+/// fails with `errSecMissingEntitlement`. Resolving once at launch lets every store use the same
+/// answer.
 enum KeychainAccessGroup {
     private static let probeService = "app.telemote.keychain-probe"
 

@@ -114,12 +114,16 @@ jobs:
         if: env.MODE == 'test'
         run: |
           fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
+          # Ad-hoc signed ("-": no team, certificate or secret), so the simulator grants the app its
+          # entitlements (Keychain access group, App Group) and the Keychain suites run instead of
+          # being skipped. Manual style: simulator builds need no provisioning profile.
           xcodebuild test \
             -project ios/Telemote.xcodeproj -scheme Telemote -configuration Debug \
             -destination "id=$SIM_UDID" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/Telemote.xcresult" \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
 
       - name: Export UI-test screenshots

@@ -35,6 +35,24 @@ struct RemoteConfigStoreTests {
         #expect(nextLaunch.current?.etag == store.current?.etag)
     }
 
+    @Test func theFreeWindowNoticeShows24HoursUntilTheServerSendsAWindow() async {
+        let store = RemoteConfigStore(fileURL: nil)
+        #expect(store.freeWindowHours == 24)
+
+        await store.refresh { _ in RemoteConfigSnapshot(config: RemoteConfig(), etag: nil) }
+        #expect(store.freeWindowHours == 24)
+    }
+
+    @Test func theFreeWindowNoticeFollowsTheServersWindow() async {
+        let store = RemoteConfigStore(fileURL: nil)
+        await store.refresh { _ in RemoteConfigSnapshot(config: RemoteConfig(freeWindowHours: 48), etag: nil) }
+        #expect(store.freeWindowHours == 48)
+
+        // No free window: the notice hides itself.
+        await store.refresh { _ in RemoteConfigSnapshot(config: RemoteConfig(freeWindowHours: 0), etag: nil) }
+        #expect(store.freeWindowHours == 0)
+    }
+
     @Test func neverSwitchesOffTheDemoTV() async {
         let store = RemoteConfigStore(fileURL: nil)
         await store.refresh { _ in
