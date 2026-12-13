@@ -644,7 +644,7 @@ If a device asks to pair again and again, clear the Remote Service storage on th
   | drops the connection during the handshake | 2 | `.pairingRequired` |
   | closes or resets the connection before any message | 2 | `.pairingRequired` |
   | closes once, then answers (its service was restarting) | 2 | connected |
-  | forgets the remote while connected | 1 more | `.disconnected`, then `.pairingRequired` on the reconnect |
+  | forgets the remote while connected | as above, on the reconnect | `.disconnected`, then `.pairingRequired` |
   | shows another certificate on 6466 than on 6467 | 1 | connected: the 6466 certificate is the pin |
   | shows a certificate that differs from the pin | 1 | `.certificateChanged`, and no pairing until the user decides |
 
@@ -751,13 +751,14 @@ If a device asks to pair again and again, clear the Remote Service storage on th
   `node tools/mock-tvs/androidtv/gen-fixtures.mjs --check`.
 - **Swift tests** (Linux CI): `swift test --package-path ios/Packages/Protocols --filter AndroidTVRemoteTests`.
   They cover the wire codec and framing, every fixture, fuzzing with fixed seeds, the pairing and
-  control state machines, and the controller against a scripted fake TV. All 84 tests in 11 suites
-  passed on Linux CI on 2026-12-13.
+  control state machines, and the controller against a scripted fake TV, including every way a TV can
+  refuse a forgotten remote (§9). All 88 tests in 12 suites passed on Linux CI on 2026-12-13.
 - **Integration with the mock** (macOS only): start
   `node tools/mock-tvs/androidtv/server.mjs --nonce a1b2`, then run
   `TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter MockTVIntegrationTests`.
-  The test pairs with a Keychain certificate over Network.framework TLS, sends commands, and
-  reconnects with the stored pin.
+  One test pairs with a Keychain certificate over Network.framework TLS, sends commands, and
+  reconnects with the stored pin. Another checks that a client the mock does not know ends in
+  `.pairingRequired`. With them, 90 tests in 13 suites passed on macOS CI on 2026-12-13.
 - **Committed test keys.** These private keys are in the repository on purpose:
   - `tools/mock-tvs/androidtv/certs/*.TEST-ONLY.key.pem`
   - the PKCS#1 key inside `client-certificate-vector.json`
@@ -815,21 +816,26 @@ means a fix, not a crash. The owner's device test pass records the answer for ea
 hold the TV's MAC address, and this repository is public.
 
 1. **Do ports 6466 and 6467 show the same certificate?**
-   - How: from a computer on the same network, run
-     `openssl s_client -connect <TV address>:6466 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256`,
-     then the same with port 6467, and compare the two fingerprints. The control port may refuse the
-     handshake, but it shows its certificate first.
+   - How: from a computer on the same network, make a throwaway client certificate (both ports ask
+     for one):
+     `openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=check -days 1 -keyout k.pem -out c.pem`.
+     Then run
+     `openssl s_client -connect <TV address>:6467 -cert c.pem -key k.pem </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256`,
+     run it again with port 6466, and compare the two fingerprints. A bare TLS connection starts no
+     pairing on the TV. Port 6466 refuses this certificate. Over TLS 1.3 it shows its own certificate
+     first. If 6466 prints no fingerprint (TLS 1.2), the question stays open, which is fine.
    - Expected: the same certificate (*unverified*).
    - The adapter works either way: the pairing port is never pinned, and the pin is the control port's
      certificate, taken on the first control connection after pairing (test
      `theControlPortsOwnCertificateIsPinned`, both cases).
 2. **How does the control connection end when the TV has forgotten this remote?**
-   - How: pair Telemote and connect. Then make the TV forget it: clear the storage of the Android TV
-     Remote Service app in the TV's settings (some TVs also list paired remotes). Bring Telemote back to
-     the foreground.
+   - How: pair Telemote and connect. Then make the TV forget it: in the TV's settings, clear the
+     storage of the system app Android TV Remote Service (some TVs also list paired remotes). An open
+     Telemote reconnects by itself; otherwise open it.
    - Expected: Telemote shows the pairing flow within a few seconds, without "TV unreachable" and
      without a spinner that keeps retrying.
-   - Note which of the §9 rows the TV matched, if the app shows it. Anything else is a finding: for
+   - Only a packet capture shows which §9 row the TV matched: a TLS alert, a FIN or a RST from port
+     6466 (Wireshark on the same network). Note it if one was taken. Anything else is a finding: for
      example, a TV that answers `remote_configure` and then closes would be retried as `.unreachable`.
    - Also try a factory reset: if the TV gets a new key, Telemote shows `.certificateChanged` (§15,
      item 11).
