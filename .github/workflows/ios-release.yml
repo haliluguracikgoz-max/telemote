@@ -6,6 +6,9 @@
 #   Connect processes it for ~5-30 minutes). No device and no development profile are needed.
 # - Dry run (pull requests that touch this file or ios/scripts/**, or mode=dry-run): no secrets;
 #   an unsigned Release simulator build plus the built-app checks.
+# - Key check (mode=verify-key): an Ubuntu job signs a 10-minute token with the API key and asks
+#   the App Store Connect API for the app record. Nothing is built or uploaded, and no secret,
+#   token or account data is printed. Run it after setting or rotating the key.
 # macOS minutes cost 10x on a private repo: one job, no matrix.
 #
 # Needs (human action items in docs/PLAN.md): secrets APP_STORE_CONNECT_KEY_ID,
@@ -17,10 +20,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'release = signed archive uploaded to TestFlight; dry-run = unsigned simulator build (no secrets)'
+        description: 'release = signed archive uploaded to TestFlight; dry-run = unsigned simulator build (no secrets); verify-key = check the App Store Connect API key, nothing is built'
         required: false
         type: choice
-        options: [release, dry-run]
+        options: [release, dry-run, verify-key]
         default: release
       build_number:
         description: 'CFBundleVersion (empty = this run number). Must be higher than every build of this version already in App Store Connect.'
@@ -45,6 +48,7 @@ defaults:
 jobs:
   ios:
     name: ${{ (github.event_name == 'pull_request' || inputs.mode == 'dry-run') && 'iOS dry run (unsigned simulator build)' || 'iOS archive + TestFlight upload' }}
+    if: github.event_name == 'pull_request' || inputs.mode != 'verify-key'
     runs-on: xcode-27
     timeout-minutes: 75
     env:
@@ -271,3 +275,65 @@ jobs:
             ${{ runner.temp }}/export.log
           if-no-files-found: ignore
           retention-days: 14
+
+  verify-key:
+    name: Verify the App Store Connect API key
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-key'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the App Store Connect API for the app with the key
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+          BUNDLE_ID: app.telemote
+        run: |
+          set -euo pipefail
+          fail=0
+          err() { echo "::error::$1"; fail=1; }
+          # Format checks; nothing is printed.
+          [[ "$KEY_ID" =~ ^[A-Z0-9]{8,12}$ ]] || err "APP_STORE_CONNECT_KEY_ID is empty or does not look like a key id"
+          [[ "$ISSUER_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || err "APP_STORE_CONNECT_ISSUER_ID is empty or not a lowercase UUID"
+          { grep -q -- '-----BEGIN PRIVATE KEY-----' <<< "$KEY_P8" && grep -q -- '-----END PRIVATE KEY-----' <<< "$KEY_P8"; } || err "APP_STORE_CONNECT_KEY_P8 is empty or not the PEM text of a .p8 key"
+          [ "$fail" = 0 ] || exit 1
+
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          printf '%s\n' "$KEY_P8" > "$work/key.p8"
+          openssl pkey -in "$work/key.p8" -noout 2> /dev/null || { echo "::error::APP_STORE_CONNECT_KEY_P8 is not a readable private key"; exit 1; }
+
+          # ES256 token as Apple describes in "Generating tokens for API requests".
+          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          now=$(date +%s)
+          header=$(printf '{"alg":"ES256","kid":"%s","typ":"JWT"}' "$KEY_ID" | b64url)
+          claims=$(printf '{"iss":"%s","iat":%d,"exp":%d,"aud":"appstoreconnect-v1"}' "$ISSUER_ID" "$now" "$((now + 600))" | b64url)
+          # openssl writes a DER signature; JWS needs the raw 64-byte r || s.
+          printf '%s.%s' "$header" "$claims" | openssl dgst -sha256 -sign "$work/key.p8" > "$work/sig.der"
+          sig=$(python3 - "$work/sig.der" <<'PY' | b64url
+          import sys
+          der = open(sys.argv[1], "rb").read()
+          i = 2 + (der[1] & 0x7F if der[1] & 0x80 else 0)
+          raw = b""
+          for _ in range(2):
+              n = der[i + 1]
+              raw += der[i + 2:i + 2 + n].lstrip(b"\0").rjust(32, b"\0")
+              i += 2 + n
+          sys.stdout.buffer.write(raw)
+          PY
+          )
+          token="$header.$claims.$sig"
+          echo "::add-mask::$token"
+
+          code=$(curl -sS -o "$work/apps.json" -w '%{http_code}' -H "Authorization: Bearer $token" \
+            "https://api.appstoreconnect.apple.com/v1/apps?filter%5BbundleId%5D=$BUNDLE_ID&fields%5Bapps%5D=bundleId")
+          case "$code" in
+            200)
+              found=$(python3 -c 'import json, sys; print(sum(a["attributes"]["bundleId"] == sys.argv[2] for a in json.load(open(sys.argv[1]))["data"]))' "$work/apps.json" "$BUNDLE_ID")
+              [ "$found" = 1 ] || { echo "::error::The key works, but this team has no app with bundle id $BUNDLE_ID"; exit 1; }
+              echo "OK: the Key ID, Issuer ID and private key belong together, and App Store Connect shows the app $BUNDLE_ID." | tee -a "$GITHUB_STEP_SUMMARY" ;;
+            401) echo "::error::App Store Connect refused the token (401): the Key ID, Issuer ID and .p8 do not belong together, or the key was revoked"; exit 1 ;;
+            403) echo "::error::The key is valid but may not read apps (403): check the key's access role"; exit 1 ;;
+            *) echo "::error::App Store Connect answered HTTP $code"; exit 1 ;;
+          esac
