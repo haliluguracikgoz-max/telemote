@@ -257,6 +257,13 @@ public struct DemoTVState: Hashable, Sendable {
         }
     }
 
+    /// The input on screen as `inputs()` lists it (`TVInput.id`), for the remote's Source list (#27):
+    /// nil on the home screen, in apps and while off. Opening Live TV shows the TV input.
+    public var currentInputID: String? {
+        guard isOn else { return nil }
+        return input?.rawValue
+    }
+
     /// The snapshot the remote sees.
     func controllerState(isConnected: Bool) -> ControllerState {
         guard isConnected else { return ControllerState(connection: .disconnected) }
@@ -266,6 +273,7 @@ public struct DemoTVState: Hashable, Sendable {
             supportedKeys: DemoTVController.supportedKeys,
             volume: VolumeState(level: volume, isMuted: isMuted),
             foregroundAppID: foregroundAppID,
+            currentInputID: currentInputID,
             isTextInputFocused: isTextFieldFocused
         )
     }

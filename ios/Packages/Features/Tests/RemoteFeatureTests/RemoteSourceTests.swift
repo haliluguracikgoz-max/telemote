@@ -179,6 +179,16 @@ struct RemoteSourceListTests {
         )
     }
 
+    /// A connected LG-like TV that shows the input with `currentInputID` (nil: unknown, or an app).
+    private func showing(_ currentInputID: String?) -> ControllerState {
+        ControllerState(
+            connection: .connected,
+            capabilities: lgLike.capabilities,
+            supportedKeys: lgLike.keys,
+            currentInputID: currentInputID
+        )
+    }
+
     /// Opens the list and waits for the TV's answer.
     private func openList(_ model: RemoteScreenModel) async {
         model.activateSourceButton()
@@ -193,6 +203,24 @@ struct RemoteSourceListTests {
         #expect(model.inputPicker == InputPicker(content: .inputs(inputs), offersTVMenu: true))
         #expect(await sink.calls == [.inputs])
         #expect(model.failureCount == 0)
+    }
+
+    @Test func theMarkFollowsTheInputTheTVShows() async {
+        let model = await makeModel()
+        await openList(model)
+        // The TV does not say which input it shows: no mark.
+        #expect(inputs.filter { model.isCurrent($0) }.isEmpty)
+
+        model.apply(showing("hdmi1"))
+        #expect(inputs.filter { model.isCurrent($0) } == [inputs[1]])
+        model.apply(showing("hdmi2"))
+        #expect(inputs.filter { model.isCurrent($0) } == [inputs[2]])
+        // An app is in front, or the TV shows an input the list does not have.
+        model.apply(showing(nil))
+        #expect(inputs.filter { model.isCurrent($0) }.isEmpty)
+        model.apply(showing("component"))
+        #expect(inputs.filter { model.isCurrent($0) }.isEmpty)
+        #expect(model.inputPicker?.content == .inputs(inputs))
     }
 
     @Test func choosingAnInputClosesTheListAndSwitchesTheTV() async {

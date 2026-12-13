@@ -26,6 +26,12 @@ extension RemoteScreenModel {
         }
     }
 
+    /// Whether `input` is the source the TV shows now (`ControllerState.currentInputID`), which the
+    /// list marks. None is while the TV does not say, or while an app is in front.
+    public func isCurrent(_ input: TVInput) -> Bool {
+        input.id == state.currentInputID
+    }
+
     /// Asks the TV for its inputs again: the list's Try Again.
     public func reloadInputs() {
         guard inputPicker != nil else { return }

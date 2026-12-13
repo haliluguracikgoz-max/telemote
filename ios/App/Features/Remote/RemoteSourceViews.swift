@@ -141,17 +141,28 @@ struct InputPickerSheet: View {
         }
     }
 
+    /// An input, with a checkmark (and VoiceOver's "selected") when the TV shows it now.
     private func inputButton(_ input: TVInput) -> some View {
-        Button {
+        let isCurrent = model.isCurrent(input)
+        return Button {
             HapticEngine.shared.play(.selection)
             model.chooseInput(input)
         } label: {
-            // The TV's own name for the input, such as "HDMI 1" or "PlayStation": TV data.
-            Text(verbatim: input.name)
-                .foregroundStyle(Tokens.Color.textPrimary.color)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+            HStack(spacing: Tokens.Spacing.md) {
+                // The TV's own name for the input, such as "HDMI 1" or "PlayStation": TV data.
+                Text(verbatim: input.name)
+                    .foregroundStyle(Tokens.Color.textPrimary.color)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if isCurrent {
+                    Image(systemName: "checkmark")
+                        .font(Tokens.Typography.body.font.weight(.semibold))
+                        .foregroundStyle(Tokens.Color.accent.color)
+                        .accessibilityHidden(true)
+                }
+            }
+            .contentShape(Rectangle())
         }
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityHint(Text(L10n.Remote.Source.inputHint))
         .accessibilityIdentifier("remote.source.input.\(input.id)")
     }

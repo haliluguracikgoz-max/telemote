@@ -65,6 +65,20 @@ struct DemoTVStateTests {
         #expect(tv.screen == .input(.hdmi2))
     }
 
+    @Test func theRemoteSeesTheInputOnScreen() throws {
+        var tv = DemoTVState.make()
+        #expect(tv.controllerState(isConnected: true).currentInputID == nil)
+        try tv.perform(.switchInput(id: "hdmi2"), at: Fixtures.start)
+        #expect(tv.controllerState(isConnected: true).currentInputID == "hdmi2")
+        try tv.perform(.launchApp(id: "music", deepLink: nil), at: Fixtures.start)
+        #expect(tv.controllerState(isConnected: true).currentInputID == nil)
+        try tv.perform(.launchApp(id: "livetv", deepLink: nil), at: Fixtures.start)
+        #expect(tv.controllerState(isConnected: true).currentInputID == "tv")
+        try tv.send(.power)
+        #expect(!tv.isOn)
+        #expect(tv.controllerState(isConnected: true).currentInputID == nil)
+    }
+
     @Test func theHomeGridMovesFocusAndOpensApps() throws {
         var tv = DemoTVState.make()
         try tv.send(.right, .right, .right, .right, .right)
