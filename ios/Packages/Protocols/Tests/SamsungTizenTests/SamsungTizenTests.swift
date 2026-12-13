@@ -47,16 +47,17 @@ struct SamsungDeviceInfoTests {
     func picksTheRemoteChannel(_ name: String) throws {
         let remote = try SamsungFixtures.load(name)["expect"]?["remote"]
         let info = try SamsungDeviceInfo.parse(SamsungFixtures.infoBody(name))
-        let channels = SamsungChannel.candidates(for: info)
+        let channel = SamsungChannel.channel(for: info)
         switch remote?["scheme"]?.stringValue ?? "" {
         case "wss":
-            #expect(channels == [.secure, .plain])
+            // 8002 only, never 8001 as well: 8001 takes no token, so it cannot keep a pairing (#21).
+            #expect(channel == .secure)
             #expect(remote?["port"]?.intValue == SamsungMessages.securePort)
         case "ws":
-            #expect(channels == [.plain])
+            #expect(channel == .plain)
             #expect(remote?["port"]?.intValue == SamsungMessages.plainPort)
         default:
-            #expect(channels.isEmpty)
+            #expect(channel == nil)
         }
     }
 
@@ -249,19 +250,6 @@ struct SamsungPairingRuleTests {
         #expect(SamsungTokenAction.replace("2").apply(to: "1") == "2")
         #expect(SamsungTokenAction.keep.apply(to: "1") == "1")
         #expect(SamsungTokenAction.none.apply(to: nil) == nil)
-    }
-
-    @Test func onlyTransportFailuresWithoutAStoredTokenFallBackToPort8001() {
-        for error in [TVError.unreachable, .connectionRefused, .timedOut, .protocolViolation("TLS handshake failed")] {
-            #expect(SamsungChannel.allowsPlainFallback(after: error, hasStoredToken: false))
-            // Port 8001 takes no token: a 2018+ set would show its prompt there (#21).
-            #expect(!SamsungChannel.allowsPlainFallback(after: error, hasStoredToken: true))
-        }
-        for error in [TVError.certificateChanged, .untrustedHost, .pairingRejected, .pairingTimedOut, .cancelled] {
-            #expect(!SamsungChannel.allowsPlainFallback(after: error, hasStoredToken: false))
-        }
-        let answer = TVError.protocolViolation("No pairing result")
-        #expect(!SamsungChannel.allowsPlainFallback(after: answer, hasStoredToken: false))
     }
 
     @Test func pairingResultsOfAFirstPairing() throws {

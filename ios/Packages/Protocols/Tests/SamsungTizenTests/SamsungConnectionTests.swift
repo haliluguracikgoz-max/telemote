@@ -241,6 +241,7 @@ struct SamsungReconnectTests {
             try await tv.finish(task)
         }
         #expect(await controller.state.connection == .asleep)
+        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
     }
 
     @Test func aSocketClosedBeforeTheResultIsWorthAnotherAttempt() async throws {
@@ -262,6 +263,7 @@ struct SamsungReconnectTests {
         }
         #expect(tv.connector.requests.map(\.url.absoluteString) == [ChannelURL.secure + "&token=48213750"])
         #expect(await tv.controller.state.connection == .asleep)
+        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
     }
 
     @Test func aReconnectWithNothingNewWritesNothing() async throws {
@@ -313,23 +315,36 @@ struct SamsungConnectionTests {
         #expect(stored.extras["paired"] == "1")
     }
 
-    @Test func aFirstPairingFallsBackToPort8001WhenPort8002Fails() async throws {
+    @Test func aTokenTVNeverUsesPort8001() async throws {
+        // Not even when 8002 fails on a first pairing: a TV paired on 8001 has no token, so it would
+        // ask again at its next connection (#21). The 8002 failure is the answer.
         let tv = try SamsungTestTV()
         tv.configuration.update { $0.secureFailure = .connectionRefused }
         let controller = tv.controller
         let pairing = tv.pairing
-        let frames = try SamsungFixtures.handshakeFrames(SamsungFixtures.load("ws-connect-port8001"))
-        let task = Task { try await controller.connect(pairing: pairing) }
-        let socket = try await tv.socket()
-        for frame in frames {
-            socket.receive(.text(frame))
+        await #expect(throws: TVError.connectionRefused) {
+            try await controller.connect(pairing: pairing)
         }
-        try await tv.finish(task)
-        #expect(tv.connector.requests.map(\.url.absoluteString) == [ChannelURL.secure, ChannelURL.plain])
-        #expect(await controller.state.connection == .connected)
+        #expect(tv.connector.requests.map(\.url.absoluteString) == [ChannelURL.secure])
+        #expect(await controller.state.connection == .asleep)
+        #expect(await pairing.prompts.isEmpty)
+        #expect(await pairing.finishCount == 1)
+        #expect(try await tv.storedCredentials() == nil)
+    }
+
+    @Test func aTokenTVPairedOnPort8001EarlierMovesToPort8002() async throws {
+        // Builds before #21 could pair a token TV on 8001: "paired", but no token and no pin. Its next
+        // connection goes to 8002, where the TV asks once more; the token it hands out then stays.
+        let tv = try SamsungTestTV(credentials: DeviceCredentials(extras: ["paired": "1"]))
+        try await tv.connectPaired(fixture: "ws-connect-token-new")
+        #expect(await tv.controller.state.connection == .connected)
+        let request = try #require(tv.connector.requests.first)
+        #expect(tv.connector.requests.count == 1)
+        #expect(request.url.absoluteString == ChannelURL.secure)
+        #expect(request.trust == .trustOnFirstUse(pinnedSHA256: nil))
         let stored = try #require(try await tv.storedCredentials())
-        #expect(stored.token == nil)
-        #expect(stored.pinnedCertificateSHA256 == nil)
+        #expect(stored.token == SamsungTestTV.token)
+        #expect(stored.pinnedCertificateSHA256 == SamsungTestTV.certificate.sha256)
     }
 
     @Test func aChangedCertificateStopsTheConnection() async throws {
@@ -342,6 +357,8 @@ struct SamsungConnectionTests {
         #expect(tv.connector.requests.count == 1)
         #expect(try await tv.socket().closed)
         #expect(await tv.controller.state.connection == .failed(.certificateChanged))
+        // Token and old pin stay: replacing the pin is the user's decision, never the adapter's.
+        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
     }
 
     @Test func encryptedSeriesAreUnsupported() async throws {
@@ -433,6 +450,8 @@ struct SamsungConnectionTests {
         await #expect(throws: TVError.unreachable) {
             try await tv.controller.perform(.key(.home, .tap))
         }
+        // A drop is no lost pairing: everything stored stays (#21).
+        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
     }
 
     @Test func publishesWhatTheTVSupports() async throws {
