@@ -9,7 +9,8 @@ import Foundation
 ///   not answer, the delay growing to the backoff's maximum, until it answers. Only a refusal of
 ///   the stored pairing stops it (`SessionState.needsPairing`). It never deletes stored secrets.
 /// - A prompt the TV shows during an automatic reconnect (Allow) is published as
-///   `.pairing(prompt)`, and the session waits for the answer.
+///   `.pairing(prompt)`, and the session waits for the answer. It never asks again by itself:
+///   when nobody answers (`.pairingTimedOut`), it stops until the user tries again.
 /// - Closes the connection after `backgroundTimeout` in the background, tries nothing there, and
 ///   reconnects at once on foreground or after `networkDidChange()`: stored credentials, no
 ///   backoff before the first attempt.

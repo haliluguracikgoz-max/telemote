@@ -101,6 +101,185 @@ extension SessionManager {
         }
     }
 
+    /// What started a connection run (see `startRun(_:session:)`).
+    enum Run: Sendable {
+        /// `connect(to:)`: pairing allowed on the first attempt.
+        case initial((any PairingInteraction)?)
+        /// Foreground, "Try again", or a kill switch lifted: first attempt at once.
+        case resume
+        /// The connection dropped: backoff before every attempt, never a wake.
+        case reconnect
+        /// `wake()` or power on while asleep.
+        case wake
+        /// `adopt(_:)`: the controller arrives connected (a pairing flow connected it); when it is
+        /// not connected any more, it is connected again without pairing and without a wake.
+        case adopt
+        /// A run gave up on a TV that does not answer (asleep, or failed for a reason that may
+        /// pass): keeps trying while the app is in the foreground, the delay growing to the
+        /// backoff's maximum, and leaves the phase as it is until the TV answers. Nobody waits for
+        /// it, and it never wakes the TV.
+        case probe
+    }
+
     /// How long after a power-off command a drop counts as the TV switching off.
     static let powerOffWindow = Duration.seconds(30)
+}
+
+extension SessionManager.Run {
+    var pairing: (any PairingInteraction)? {
+        if case .initial(let pairing) = self {
+            return pairing
+        }
+        return nil
+    }
+
+    /// The phase a run starts in; nil keeps the current one.
+    var initialPhase: SessionManager.Phase? {
+        switch self {
+        case .initial, .adopt:
+            .connecting
+        case .resume, .reconnect, .wake:
+            .reconnecting(attempt: 1)
+        case .probe:
+            // What the screen shows stays until the TV answers.
+            nil
+        }
+    }
+
+    func phase(forAttempt attempt: Int) -> SessionManager.Phase {
+        if case .initial = self, attempt == 1 {
+            return .connecting
+        }
+        return .reconnecting(attempt: attempt)
+    }
+
+    /// The pause before `attempt`: none before the first attempt of a run someone is waiting for.
+    func delay(beforeAttempt attempt: Int, backoff: ExponentialBackoff) -> Duration? {
+        switch self {
+        case .reconnect, .probe:
+            return backoff.delay(forAttempt: attempt)
+        case .initial, .resume, .wake, .adopt:
+            return attempt == 1 ? nil : backoff.delay(forAttempt: attempt - 1)
+        }
+    }
+}
+
+extension SessionManager.Phase {
+    var isConnecting: Bool {
+        switch self {
+        case .connecting, .reconnecting:
+            true
+        case .connected, .asleep, .suspended, .failed:
+            false
+        }
+    }
+
+    /// A TV that does not answer, or failed for a reason that may pass: the session keeps trying
+    /// it by itself, and it never needs pairing again.
+    var isWorthRetrying: Bool {
+        switch self {
+        case .asleep:
+            true
+        case .failed(let error):
+            error.isTransient
+        case .connecting, .connected, .reconnecting, .suspended:
+            false
+        }
+    }
+
+    /// Whether coming back to the foreground should try to connect again.
+    var resumesOnForeground: Bool {
+        switch self {
+        case .suspended, .asleep:
+            true
+        case .failed(let error):
+            error.isTransient || error == .limitedMode || error == .disabledRemotely
+        case .connecting, .connected, .reconnecting:
+            false
+        }
+    }
+
+    var gateStatus: ConnectionGate.Status {
+        switch self {
+        case .connected:
+            .open
+        case .connecting, .reconnecting:
+            .waiting
+        case .asleep, .suspended:
+            .closed(.unreachable)
+        case .failed(let error):
+            .closed(error)
+        }
+    }
+
+    /// Whether a power command should wake (or retry) the TV instead of going to the controller.
+    func wantsWake(for intent: PowerIntent) -> Bool {
+        switch self {
+        case .connected:
+            false
+        case .connecting, .reconnecting:
+            intent == .on
+        case .asleep, .suspended, .failed:
+            intent != .off
+        }
+    }
+
+    /// The error a command gets while the session is in this phase.
+    var commandError: TVError {
+        if case .failed(let error) = self {
+            return error
+        }
+        return .unreachable
+    }
+}
+
+extension SessionManager.Session {
+    /// The controller state the UI sees in the current phase.
+    var snapshot: ControllerState {
+        switch phase {
+        case .connecting:
+            var state = latest
+            switch state.connection {
+            case .connecting, .pairing:
+                break
+            default:
+                state.connection = .connecting
+            }
+            return state
+        case .connected:
+            var state = latest
+            state.connection = .connected
+            return state
+        case .reconnecting(let attempt):
+            return keeping(promptOr(.reconnecting(attempt: attempt)))
+        case .asleep:
+            return keeping(promptOr(.asleep))
+        case .suspended:
+            return keeping(.disconnected)
+        case .failed(let error):
+            return keeping(promptOr(.failed(error)))
+        }
+    }
+
+    /// The prompt the TV shows while an attempt waits for the user's answer there (Allow during
+    /// an automatic reconnect), so the UI can ask for it; otherwise `connection`.
+    private func promptOr(_ connection: ConnectionState) -> ConnectionState {
+        guard isWaitingForAnswerOnTV, let attemptPrompt else { return connection }
+        return .pairing(attemptPrompt)
+    }
+
+    private func keeping(_ connection: ConnectionState) -> ControllerState {
+        var state = lastConnected ?? latest
+        state.connection = connection
+        return state
+    }
+}
+
+extension ConnectionState {
+    var failure: TVError? {
+        if case .failed(let error) = self {
+            return error
+        }
+        return nil
+    }
 }
