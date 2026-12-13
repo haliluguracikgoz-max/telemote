@@ -1,0 +1,93 @@
+import XCTest
+
+/// The five app languages, with the locale and writing direction each UI test runs in.
+enum TestLanguage: String, CaseIterable {
+    case english = "en"
+    case french = "fr"
+    case spanish = "es"
+    case turkish = "tr"
+    case arabic = "ar"
+
+    var locale: String {
+        switch self {
+        case .english: "en_US"
+        case .french: "fr_FR"
+        case .spanish: "es_ES"
+        case .turkish: "tr_TR"
+        case .arabic: "ar_SA"
+        }
+    }
+
+    var isRightToLeft: Bool { self == .arabic }
+}
+
+/// The DEBUG-only launch arguments the app understands (`ios/App/AppRoot/LaunchOptions.swift`).
+enum LaunchArgument {
+    static let stubBackend = "--stub-backend"
+    static let uiTesting = "--ui-testing"
+    static let resetState = "--reset-state"
+    static let signedIn = "--signed-in"
+    static let demoTV = "--demo-tv"
+    static let stubEmailUnavailable = "--stub-email-unavailable"
+    static let stubFreeWindowEnded = "--stub-free-window-ended"
+    static let stubPurchases = "--stub-purchases"
+
+    /// A fresh install talking to the stub backend: what most flows start from.
+    static let freshInstall = [uiTesting, stubBackend, resetState]
+    /// A signed-in user whose last TV is the Demo TV: the returning-user path.
+    static let returningDemoUser = freshInstall + [signedIn, demoTV]
+    /// A signed-in user whose free window ended, with the fixed offer instead of the App Store:
+    /// the hard paywall, with no network and no StoreKit.
+    static let lockedUser = freshInstall + [signedIn, demoTV, stubFreeWindowEnded, stubPurchases]
+}
+
+/// Test data for the DEBUG stub backend; not real accounts or secrets.
+enum StubAccount {
+    static let email = "tester@example.com"
+    /// The code the stub backend accepts (`StubBackend.code`).
+    static let code = "123456"
+}
+
+extension XCUIApplication {
+    /// An app that starts in `language` with the given launch arguments.
+    static func telemote(language: TestLanguage = .english, arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(\(language.rawValue))", "-AppleLocale", language.locale]
+        app.launchArguments += arguments
+        return app
+    }
+}
+
+extension XCTestCase {
+    /// Keeps a screenshot of the whole screen in the result bundle. CI exports it as
+    /// `<name>.png` into the ios-screenshots artifact, so names must be unique per run.
+    @MainActor
+    func keepScreenshot(of app: XCUIApplication, named name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// Waits for the element with `identifier` (any element type) and returns it.
+    @MainActor
+    @discardableResult
+    func waitFor(
+        _ identifier: String,
+        in app: XCUIApplication,
+        timeout: TimeInterval = 15,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> XCUIElement {
+        let element = app.descendants(matching: .any)[identifier].firstMatch
+        let appeared = element.waitForExistence(timeout: timeout)
+        XCTAssertTrue(appeared, "\(identifier) did not appear", file: file, line: line)
+        return element
+    }
+
+    /// The element with `identifier` (any element type), without waiting.
+    @MainActor
+    func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[identifier].firstMatch
+    }
+}

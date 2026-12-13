@@ -11,56 +11,63 @@ struct AppFlowTests {
 
     // MARK: - Launch
 
-    @Test func aFreshInstallStartsAtTheWelcomeScreen() {
-        #expect(AppFlow(isSignedIn: false, lastDevice: nil).screen == .welcome)
+    @Test func aFreshInstallStartsWithOnboarding() {
+        #expect(AppFlow(isSignedIn: false, lastDevice: nil, isOnboardingComplete: false).screen == .onboarding)
     }
 
     @Test func aReturningUserGoesStraightToTheRemote() {
-        #expect(AppFlow(isSignedIn: true, lastDevice: livingRoom).screen == .remote(livingRoom))
+        let flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
+        #expect(flow.screen == .remote(livingRoom))
     }
 
     @Test func aSignedInUserWithoutTVsSetsUpATV() {
-        #expect(AppFlow(isSignedIn: true, lastDevice: nil).screen == .setup)
+        #expect(AppFlow(isSignedIn: true, lastDevice: nil, isOnboardingComplete: true).screen == .setup)
     }
 
-    @Test func aSignedOutUserSignsInEvenWithSavedTVs() {
-        #expect(AppFlow(isSignedIn: false, lastDevice: livingRoom).screen == .welcome)
+    @Test func anOnboardingCutShortGoesOnWhereItStopped() {
+        #expect(AppFlow(isSignedIn: true, lastDevice: nil, isOnboardingComplete: false).screen == .onboarding)
+        #expect(AppFlow(isSignedIn: false, lastDevice: nil, isOnboardingComplete: false).screen == .onboarding)
+    }
+
+    @Test func aSignedOutUserSignsInDirectlyAfterOnboarding() {
+        let flow = AppFlow(isSignedIn: false, lastDevice: livingRoom, isOnboardingComplete: true)
+        #expect(flow.screen == .signIn)
     }
 
     // MARK: - First run
 
-    @Test func firstRunGoesFromWelcomeToTheRemote() {
-        var flow = AppFlow(isSignedIn: false, lastDevice: nil)
-        flow.handle(.welcomeFinished)
-        #expect(flow.screen == .signIn)
+    @Test func firstRunPairsATVFromOnboarding() {
+        var flow = AppFlow(isSignedIn: false, lastDevice: nil, isOnboardingComplete: false)
         flow.handle(.signedIn)
-        #expect(flow.screen == .setup)
+        #expect(flow.screen == .onboarding)
+        #expect(flow.isSignedIn)
         flow.handle(.deviceChosen(livingRoom))
         #expect(flow.screen == .pairing(livingRoom))
         flow.handle(.paired(livingRoom))
         #expect(flow.screen == .remote(livingRoom))
         #expect(flow.lastDevice == livingRoom)
+        #expect(flow.isOnboardingComplete)
     }
 
     @Test func theDemoTVWorksFromAFreshInstall() {
-        var flow = AppFlow(isSignedIn: false, lastDevice: nil)
-        flow.handle(.welcomeFinished)
+        var flow = AppFlow(isSignedIn: false, lastDevice: nil, isOnboardingComplete: false)
         flow.handle(.signedIn)
         flow.handle(.demoChosen(demo))
         #expect(flow.screen == .remote(demo))
         #expect(flow.lastDevice == demo)
+        #expect(!flow.isOnboardingComplete)
     }
 
-    @Test func cancellingPairingReturnsToTheList() {
-        var flow = AppFlow(isSignedIn: true, lastDevice: nil)
+    @Test func cancellingPairingDuringOnboardingReturnsToOnboarding() {
+        var flow = AppFlow(isSignedIn: true, lastDevice: nil, isOnboardingComplete: false)
         flow.handle(.deviceChosen(livingRoom))
         flow.handle(.pairingCancelled)
-        #expect(flow.screen == .setup)
+        #expect(flow.screen == .onboarding)
         #expect(flow.lastDevice == nil)
     }
 
     @Test func setupCannotBeCancelledWithoutATV() {
-        var flow = AppFlow(isSignedIn: true, lastDevice: nil)
+        var flow = AppFlow(isSignedIn: true, lastDevice: nil, isOnboardingComplete: true)
         flow.handle(.setupCancelled)
         #expect(flow.screen == .setup)
     }
@@ -68,15 +75,24 @@ struct AppFlowTests {
     // MARK: - Adding a TV
 
     @Test func addingATVCanBeCancelled() {
-        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom)
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
         flow.handle(.addTV)
         #expect(flow.screen == .setup)
         flow.handle(.setupCancelled)
         #expect(flow.screen == .remote(livingRoom))
     }
 
+    @Test func cancellingPairingFromSetupReturnsToSetup() {
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
+        flow.handle(.addTV)
+        flow.handle(.deviceChosen(bedroom))
+        flow.handle(.pairingCancelled)
+        #expect(flow.screen == .setup)
+        #expect(flow.lastDevice == livingRoom)
+    }
+
     @Test func pairingAnotherTVMakesItTheActiveOne() {
-        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom)
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
         flow.handle(.addTV)
         flow.handle(.deviceChosen(bedroom))
         flow.handle(.paired(bedroom))
@@ -87,41 +103,49 @@ struct AppFlowTests {
     // MARK: - Account
 
     @Test func signingOutKeepsTheTVsForTheNextSignIn() {
-        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom)
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
         flow.handle(.signedOut)
-        #expect(flow.screen == .welcome)
-        flow.handle(.welcomeFinished)
+        #expect(flow.screen == .signIn)
+        #expect(!flow.isSignedIn)
         flow.handle(.signedIn)
         #expect(flow.screen == .remote(livingRoom))
     }
 
-    @Test func deletingTheAccountForgetsTheTVs() {
-        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom)
+    @Test func signingOutDuringOnboardingReturnsToOnboarding() {
+        var flow = AppFlow(isSignedIn: true, lastDevice: nil, isOnboardingComplete: false)
+        flow.handle(.signedOut)
+        #expect(flow.screen == .onboarding)
+        #expect(!flow.isSignedIn)
+    }
+
+    @Test func deletingTheAccountStartsOver() {
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
         flow.handle(.accountDeleted)
-        #expect(flow.screen == .welcome)
+        #expect(flow.screen == .onboarding)
         #expect(flow.lastDevice == nil)
-        flow.handle(.welcomeFinished)
+        #expect(!flow.isOnboardingComplete)
         flow.handle(.signedIn)
-        #expect(flow.screen == .setup)
+        #expect(flow.screen == .onboarding)
     }
 
     // MARK: - Robustness
 
     @Test func lateEventsNeverNavigate() {
-        var flow = AppFlow(isSignedIn: false, lastDevice: nil)
+        var flow = AppFlow(isSignedIn: false, lastDevice: nil, isOnboardingComplete: false)
         let stale: [AppEvent] = [
-            .signedIn, .deviceChosen(livingRoom), .demoChosen(demo), .paired(livingRoom), .pairingCancelled,
-            .addTV, .setupCancelled,
+            .deviceChosen(livingRoom), .demoChosen(demo), .paired(livingRoom), .pairingCancelled, .addTV,
+            .setupCancelled,
         ]
         for event in stale {
             flow.handle(event)
-            #expect(flow.screen == .welcome, "\(event) must not leave the welcome screen")
+            #expect(flow.screen == .onboarding, "\(event) must not leave onboarding")
         }
         #expect(flow.lastDevice == nil)
+        #expect(!flow.isSignedIn)
     }
 
     @Test func aPairingResultForAnotherScreenIsIgnored() {
-        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom)
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
         flow.handle(.paired(bedroom))
         #expect(flow.screen == .remote(livingRoom))
         #expect(flow.lastDevice == livingRoom)
@@ -130,30 +154,46 @@ struct AppFlowTests {
     // MARK: - Paywall gate (ADR 0002)
 
     @Test func theGateCoversEveryScreenAfterSignIn() {
-        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom)
-        flow.isAccessAllowed = false
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
+        flow.access = .locked
         #expect(flow.screen == .paywall)
         #expect(flow.route == .remote(livingRoom))
         flow.handle(.addTV)
         #expect(flow.screen == .paywall)
-        flow.isAccessAllowed = true
+        flow.access = .allowed
         #expect(flow.screen == .setup)
     }
 
-    @Test func theGateNeverBlocksSignIn() {
-        var flow = AppFlow(isSignedIn: false, lastDevice: nil)
-        flow.isAccessAllowed = false
-        #expect(flow.screen == .welcome)
-        flow.handle(.welcomeFinished)
-        #expect(flow.screen == .signIn)
+    @Test func theGateCoversOnboardingOnceSignedIn() {
+        var flow = AppFlow(isSignedIn: false, lastDevice: nil, isOnboardingComplete: false)
+        flow.access = .locked
+        #expect(flow.screen == .onboarding)
         flow.handle(.signedIn)
         #expect(flow.screen == .paywall)
     }
 
+    @Test func theGateNeverBlocksSignIn() {
+        var flow = AppFlow(isSignedIn: false, lastDevice: livingRoom, isOnboardingComplete: true)
+        flow.access = .locked
+        #expect(flow.screen == .signIn)
+        flow.access = .checking
+        #expect(flow.screen == .signIn)
+    }
+
+    @Test func anUnknownAccessShowsTheCheckUntilItIsDecided() {
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
+        flow.access = .checking
+        #expect(flow.screen == .checkingAccess)
+        flow.access = .locked
+        #expect(flow.screen == .paywall)
+        flow.access = .allowed
+        #expect(flow.screen == .remote(livingRoom))
+    }
+
     @Test func signingOutFromBehindThePaywallWorks() {
-        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom)
-        flow.isAccessAllowed = false
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
+        flow.access = .locked
         flow.handle(.signedOut)
-        #expect(flow.screen == .welcome)
+        #expect(flow.screen == .signIn)
     }
 }

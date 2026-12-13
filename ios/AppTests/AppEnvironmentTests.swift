@@ -1,0 +1,99 @@
+import BackendClient
+import Foundation
+import RemoteCore
+import Testing
+import Transport
+
+@testable import Telemote
+
+/// The composition root as UI tests launch it. Serialized: every test resets the same UI-test
+/// data directory.
+@MainActor
+@Suite("App environment", .serialized)
+struct AppEnvironmentTests {
+    @Test func uiTestsCanStartSignedInToTheStub() async throws {
+        let environment = launch([LaunchOptions.Argument.signedIn])
+        let user = try #require(environment.backend.storedUser())
+        #expect(user.email == AppEnvironment.stubEmail)
+        let current = try await environment.backend.currentUser()
+        #expect(current.id == user.id)
+    }
+
+    @Test func uiTestsStartSignedOutByDefault() {
+        let environment = launch([])
+        #expect(environment.backend.storedUser() == nil)
+    }
+
+    @Test func aResetStartsLikeAFreshInstall() throws {
+        let first = launch([])
+        let leftover = first.storage.directory.appending(path: "leftover.json")
+        try Data("{}".utf8).write(to: leftover)
+
+        let second = launch([])
+        #expect(second.storage.directory == first.storage.directory)
+        #expect(!FileManager.default.fileExists(atPath: leftover.path(percentEncoded: false)))
+        #expect(FileManager.default.fileExists(atPath: second.storage.directory.path(percentEncoded: false)))
+    }
+
+    @Test func wipingLocalDataKeepsTheInstallationMarked() throws {
+        let environment = launch([])
+        let savedTVs = environment.storage.directory.appending(path: "devices.json")
+        try Data("[]".utf8).write(to: savedTVs)
+
+        environment.wipeLocalData()
+        #expect(!FileManager.default.fileExists(atPath: savedTVs.path(percentEncoded: false)))
+        #expect(InstallMarker(directory: environment.storage.directory).hasLaunchedBefore)
+    }
+
+    @Test func stubKillSwitchesApplyAfterTheFirstRefresh() async {
+        let environment = launch([LaunchOptions.Argument.stubKillSwitchPrefix + "samsung"])
+        let backend = environment.backend
+        #expect(environment.remoteConfig.isDisabledNow(.samsungTizen) == false)
+        await environment.remoteConfig.refresh { try await backend.remoteConfig(previous: $0) }
+        #expect(environment.remoteConfig.isDisabledNow(.samsungTizen))
+        #expect(environment.remoteConfig.isDisabledNow(.lgWebOS) == false)
+    }
+
+    @Test func theFirstLaunchOfAnInstallationClearsALeftoverSession() throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let marker = InstallMarker(directory: directory)
+        let tokenStore = InMemoryTokenStore(session())
+
+        AppEnvironment.clearLeftovers(of: marker, tokenStore: tokenStore)
+        #expect(try tokenStore.load() == nil)
+
+        try tokenStore.save(session())
+        AppEnvironment.clearLeftovers(of: marker, tokenStore: tokenStore)
+        #expect(try tokenStore.load() != nil)
+    }
+
+    @Test func aBuildWithoutABackendAddressStillLaunches() {
+        let configuration = AppEnvironment.backendConfiguration(for: AppConfiguration(infoDictionary: [:]))
+        #expect(configuration.baseURL.host() == "backend.invalid")
+        #expect(configuration.appVersion == "0")
+    }
+
+    // MARK: - Helpers
+
+    private func launch(_ extraArguments: [String]) -> AppEnvironment {
+        var arguments = ["Telemote", LaunchOptions.Argument.uiTesting, LaunchOptions.Argument.stubBackend]
+        arguments += [LaunchOptions.Argument.resetState] + extraArguments
+        return AppEnvironment.launch(
+            configuration: .main,
+            options: LaunchOptions(arguments: arguments),
+            liveHTTP: { UnusedTransport() }
+        )
+    }
+
+    private func session() -> StoredSession {
+        StoredSession(
+            accessToken: "test-access",
+            refreshToken: "test-refresh",
+            accessTokenExpiresAt: Date().addingTimeInterval(900),
+            refreshTokenExpiresAt: Date().addingTimeInterval(3_600),
+            user: BackendUser(id: "test-user", email: AppEnvironment.stubEmail)
+        )
+    }
+}

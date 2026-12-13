@@ -90,3 +90,25 @@ struct StorageLocationTests {
         try? FileManager.default.removeItem(at: root)
     }
 }
+
+@Suite("Install marker")
+struct InstallMarkerTests {
+    @Test func onlyTheFirstLaunchCounts() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let marker = InstallMarker(directory: root)
+        #expect(!marker.hasLaunchedBefore)
+        #expect(marker.recordLaunch())
+        #expect(marker.hasLaunchedBefore)
+        #expect(!marker.recordLaunch())
+        #expect(!InstallMarker(directory: root).recordLaunch())
+    }
+
+    @Test func aMarkerThatCannotBeWrittenNeverReportsAFirstLaunch() {
+        let missing = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let marker = InstallMarker(directory: missing.appending(path: "absent", directoryHint: .isDirectory))
+        #expect(!marker.recordLaunch())
+        #expect(!marker.hasLaunchedBefore)
+    }
+}
