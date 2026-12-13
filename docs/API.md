@@ -55,13 +55,21 @@ hyphens in `code` are ignored.
   "accessTokenExpiresIn": 900,
   "refreshToken": "<opaque>",
   "refreshTokenExpiresIn": 7776000,
-  "user": { "id": "<uuid>", "email": "a@b.com", "createdAt": "2026-12-13T10:00:00Z" },
-  "isNewUser": true
+  "user": {
+    "id": "<uuid>",
+    "email": "a@b.com",
+    "createdAt": "2026-12-13T10:00:00Z",
+    "firstLoginAt": "2026-12-13T10:00:00Z",
+    "trialEndsAt": "2026-12-14T10:00:00Z"
+  },
+  "isNewUser": true,
+  "serverTime": "2026-12-13T10:00:00Z"
 }
 ```
 
 `isNewUser` is `true` only on the verify that created the account. `user.email` is the normalized
-(lowercase) address.
+(lowercase) address. `user.firstLoginAt`, `user.trialEndsAt` and `serverTime` are described under
+[Free window](#free-window).
 
 Errors: `400 invalid_email`, `400 invalid_request` (no `code`), `400 invalid_code`
 (`details.attemptsRemaining`, 1 to 4), `410 code_expired` (expired, already used, replaced by a
@@ -70,8 +78,9 @@ it: the code is burned; request a new one), `429 rate_limited`.
 
 ### POST /v1/auth/refresh
 
-Request: `{ "refreshToken": "<opaque>" }` -> `200` session (same shape, `isNewUser` is `false`; the
-refresh token is rotated: store the new one before using the new access token).
+Request: `{ "refreshToken": "<opaque>" }` -> `200` session (same shape, with a fresh `serverTime`;
+`isNewUser` is `false`; the refresh token is rotated: store the new one before using the new access
+token).
 Errors: `400 invalid_request` (no `refreshToken`), `401 invalid_refresh_token` (unknown, expired,
 revoked or reused: sign in again). Reusing an already rotated token revokes the whole session
 family. Exception for a lost response: the same token sent again within 60 s of its rotation, while
@@ -86,13 +95,32 @@ second call answers `401 unauthorized`; clients treat that as signed out.
 
 ### GET /v1/me (authenticated)
 
-`200`: `{ "user": { "id": "<uuid>", "email": "a@b.com", "createdAt": "..." } }`
+`200`: `{ "user": { "id": "<uuid>", "email": "a@b.com", "createdAt": "...", "firstLoginAt": "...", "trialEndsAt": "..." }, "serverTime": "..." }`
 
 ### DELETE /v1/me (authenticated)
 
 `204`. Deletes the account and all its server data immediately (App Store guideline 5.1.1(v)): the
 user, every session, the entitlement mirror and pending login codes; access tokens stop working at
-once. Subscriptions are billed by Apple; the app explains how to cancel them.
+once. Subscriptions are billed by Apple; the app explains how to cancel them. No email is kept, so
+an address that signs up again gets a new free window.
+
+### Free window
+
+ADR 0002: Telemote is one annual subscription; the first 24 hours after an account's first sign-in
+are free.
+
+- `user.firstLoginAt`: the account's first successful code verification. Set once.
+- `user.trialEndsAt`: the end of its free window, `firstLoginAt` + `FREE_WINDOW_HOURS` (server
+  setting, default 24, served as `freeWindowHours` by `/v1/config`). Fixed when the account is
+  created: a later change of the setting applies to new accounts only. `trialEndsAt` equal to
+  `firstLoginAt` means no free window.
+- `serverTime`: the server clock when the response was made, in verify, refresh and `GET /v1/me`
+  responses. The app keeps `serverTime - deviceTime` as its clock offset and compares
+  `trialEndsAt` with device time plus that offset.
+- The free window is over when that time is at or after `trialEndsAt`; then access needs the
+  RevenueCat entitlement `premium`. The server does not gate any endpoint on it.
+- The App Review demo account (`REVIEW_DEMO_EMAIL`) gets a fresh window of at least 24 hours at
+  every sign-in (verify), not on refresh; its `firstLoginAt` stays its first sign-in.
 
 ## Remote config
 
@@ -105,8 +133,7 @@ Unauthenticated. `platform`: `ios|android` (another value or none -> the platfor
 ```json
 {
   "minimumAppVersion": "0.1.0",
-  "freeTier": { "maxTVs": 1 },
-  "paywall": { "placement": "after_first_session", "variant": "default" },
+  "freeWindowHours": 24,
   "killSwitches": {
     "samsung": false, "lg": false, "roku": false, "androidtv": false, "firetv": false,
     "vizio": false, "sony": false, "philips": false, "dlna": false
@@ -117,11 +144,14 @@ Unauthenticated. `platform`: `ios|android` (another value or none -> the platfor
 
 - Every response carries a strong `ETag` and `Cache-Control: no-cache`. Send the last `ETag` in
   `If-None-Match`: `304 Not Modified` (empty body) means the cached document is current.
-- The server always sends every key shown above. New keys may appear inside `freeTier` (integers),
-  `paywall` (strings), `killSwitches` and `features` (booleans); clients ignore keys they do not know.
+- The server always sends every key shown above. New keys may appear inside `killSwitches` and
+  `features` (booleans); clients ignore keys they do not know.
 - `minimumAppVersion` is `major[.minor[.patch]]` with numeric parts.
-- Values come from server defaults, overridden per platform by the operator (`backend/README.md`);
-  a change reaches clients within 30 s.
+- `freeWindowHours` is the free window new accounts get (whole hours, 0 to 720); it always equals
+  the server's `FREE_WINDOW_HOURS` (see [Free window](#free-window)). For display, such as "24 hours
+  free"; each account's own end is `user.trialEndsAt`.
+- Other values come from server defaults, overridden per platform by the operator
+  (`backend/README.md`); a change reaches clients within 30 s.
 
 A kill switch set to `true` hides that brand's adapter in the app (firmware broke the protocol).
 
@@ -168,7 +198,8 @@ An event older than the last applied one (`event_timestamp_ms`) does not overwri
   effect at once. Refresh token: 256-bit random (43 base64url characters), stored hashed, 90 days,
   rotated on every use, reuse detection per session family.
 - App Review demo: when `email` equals `REVIEW_DEMO_EMAIL`, no email is sent and `REVIEW_DEMO_CODE`
-  is accepted (the 60 s cooldown and the per-IP limits still apply).
+  is accepted (the 60 s cooldown and the per-IP limits still apply); every sign-in renews its free
+  window.
 - No account enumeration: start answers the same for known and unknown addresses.
 - Code emails are localized (en, fr, es, tr, ar; Arabic is RTL), with plain-text and HTML parts.
 - Logs never contain email addresses, codes, tokens or IP addresses; they carry the user id only.
