@@ -20,7 +20,8 @@
 - [x] RevenueCat project "Telemote": App Store app `app.telemote` (team in-app purchase key and App Store Connect API key attached), product imported, entitlement `premium`, offering `default` (`$rc_annual`, current)
 - [x] RevenueCat public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY` (set by the owner
   2026-12-13; it matches the "Telemote (App Store)" key in RevenueCat, and `ios-release.yml` builds it in)
-- [ ] RevenueCat webhook -> `/v1/webhooks/revenuecat` with the `REVENUECAT_WEBHOOK_AUTH` value (`backend/README.md`)
+- [x] RevenueCat webhook -> `/v1/webhooks/revenuecat` with the `REVENUECAT_WEBHOOK_AUTH` value (`backend/README.md`;
+  value set by the owner 2026-12-13, RevenueCat's test event answered 200)
 - [ ] Optional: the Resend webhook's signing secret -> Railway variable `RESEND_WEBHOOK_SECRET` on `api`, so the
   support-mail endpoint accepts only signed calls (#18)
 - [x] GitHub: Actions budget 50 USD with stop at the limit; the repo is public while the project runs (decision 9), so Actions is free
