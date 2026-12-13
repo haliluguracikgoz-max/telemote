@@ -115,7 +115,7 @@ public struct SubscriptionOffer: Hashable, Sendable, Identifiable {
     /// purchase screen.
     public var title: String?
     /// The price as the App Store formats it for the user's storefront, for example "3,99 €". Never
-    /// build a price string yourself.
+    /// build a price string yourself; inside a sentence use `inlinePrice`.
     public var localizedPrice: String
     /// The price as a number, in `currencyCode`.
     public var price: Decimal

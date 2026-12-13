@@ -327,7 +327,7 @@ extension PaywallView {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("paywall.screen.offerName")
-                Text(L10n.Paywall.Offer.pricePerYear(offer.localizedPrice))
+                Text(L10n.Paywall.Offer.pricePerYear(offer.inlinePrice))
                     .font(Tokens.Typography.title2.font)
                     .foregroundStyle(Tokens.Color.textPrimary.color)
                     .multilineTextAlignment(.center)

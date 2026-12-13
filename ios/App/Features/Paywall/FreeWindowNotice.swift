@@ -13,7 +13,8 @@ struct FreeWindowNotice: View {
     let hours: Int
     let purchases: any PurchaseProviding
 
-    @State private var localizedPrice: String?
+    /// The App Store price, ready for the sentence (`SubscriptionOffer.inlinePrice`).
+    @State private var price: String?
 
     var body: some View {
         if hours > 0 {
@@ -31,15 +32,15 @@ struct FreeWindowNotice: View {
             .accessibilityIdentifier("paywall.notice")
             .task {
                 if let offer = try? await purchases.currentOffer() {
-                    localizedPrice = offer.localizedPrice
+                    price = offer.inlinePrice
                 }
             }
         }
     }
 
     private var message: LocalizedStringResource {
-        if let localizedPrice {
-            return L10n.Paywall.Notice.freeWindow(hours, price: localizedPrice)
+        if let price {
+            return L10n.Paywall.Notice.freeWindow(hours, price: price)
         }
         return L10n.Paywall.Notice.freeWindowWithoutPrice(hours)
     }
