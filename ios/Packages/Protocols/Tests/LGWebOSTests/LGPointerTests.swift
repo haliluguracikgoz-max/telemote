@@ -20,7 +20,9 @@ struct LGPointerTests {
         let expected = try LGFixtures.texts("pointer.json", "session.buttons", from: "client", on: "pointer")
         #expect(buttons.map { LGPointerMessage.button($0).text } == expected)
         let session = try LGFixtures.texts("pointer.json", "session.pointer", from: "client", on: "pointer")
-        let messages: [LGPointerMessage] = [.move(dx: 10, dy: -5, drag: false), .move(dx: 3, dy: 4, drag: true), .click]
+        let messages: [LGPointerMessage] = [
+            .move(dx: 10, dy: -5, drag: false), .move(dx: 3, dy: 4, drag: true), .click,
+        ]
         #expect(messages.map(\.text) + [LGPointerMessage.scroll(dx: 0, dy: 3).text] == session)
     }
 
