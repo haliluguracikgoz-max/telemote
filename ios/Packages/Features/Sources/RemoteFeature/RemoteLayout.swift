@@ -94,6 +94,10 @@ public struct RemoteLayout: Hashable, Sendable {
 
     /// Rocker height in keys: two segments of 1.15 keys (the design system's `RemoteRocker`).
     public static let rockerHeightInKeys = 2.3
+    /// The rocker's caption between its segments, in points (it does not scale with the keys).
+    public static let rockerCaptionHeight = 26.0
+    /// The second transport row's keys (skip, stop, record) are this much smaller.
+    public static let secondaryKeyScale = 0.8
     /// The largest scale, on iPad (phones stay at the token sizes).
     public static let largestScale = 1.2
 
@@ -238,7 +242,7 @@ private struct LayoutPlan {
         let rockers = (controls.hasVolume ? 1 : 0) + (controls.hasChannel ? 1 : 0)
         if rockers > 0 {
             let centerHeight = column(centerKeyCount)
-            let height = max(key * RemoteLayout.rockerHeightInKeys, centerHeight)
+            let height = max(key * RemoteLayout.rockerHeightInKeys + RemoteLayout.rockerCaptionHeight, centerHeight)
             let width = row(rockers + (centerKeyCount > 0 ? 1 : 0)).width
             sections.append(Extent(width: width, height: height))
         } else if centerKeyCount > 0 {
@@ -252,7 +256,7 @@ private struct LayoutPlan {
             sections.append(row(controls.transportKeys.count))
         }
         if !controls.secondaryTransportKeys.isEmpty {
-            sections.append(row(controls.secondaryTransportKeys.count, keyScale: 0.8))
+            sections.append(row(controls.secondaryTransportKeys.count, keyScale: RemoteLayout.secondaryKeyScale))
         }
         return sections
     }
