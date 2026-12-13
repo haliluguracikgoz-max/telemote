@@ -247,7 +247,7 @@ export default {
           {
             q: '¿Qué datos recopila Telemote?',
             a:
-              'Solo los que necesita: tu dirección de correo electrónico para tu cuenta y el estado de tu suscripción. No hay anuncios ni rastreo, y los datos de tus televisores se quedan en tu iPhone. Encontrarás todos los detalles en la [política de privacidad](page:privacy).',
+              'Muy pocos: tu dirección de correo electrónico para tu cuenta, el estado de tu suscripción y, si la medición de Apple Ads está activada, si instalaste la app desde un anuncio de Apple Ads. No hay anuncios ni rastreo, y los datos de tus televisores se quedan en tu iPhone. Encontrarás todos los detalles en la [política de privacidad](page:privacy).',
           },
           {
             q: '¿Telemote es de alguna marca de televisores?',
@@ -501,8 +501,12 @@ export default {
             { h3: 'Correos enviados a soporte' },
             'Si escribes a {emailAddress}, usamos tu dirección de correo electrónico y tu mensaje para responderte, y solo los conservamos durante el tiempo necesario para ayudarte y dejar constancia de tu solicitud.',
             '**Base jurídica:** nuestro interés legítimo en responderte o, si tu mensaje se refiere a tu cuenta o a tu suscripción, el contrato que tenemos contigo.',
+            { h3: 'Medición de instalaciones de Apple Ads' },
+            'Cuando la medición de Apple Ads está activada, la app obtiene un token del framework AdServices de Apple, y RevenueCat lo envía a Apple. Apple responde si instalaste Telemote desde un anuncio de Apple Ads y, en ese caso, aporta datos de ese anuncio, como los identificadores de su campaña, su grupo de anuncios y su palabra clave. RevenueCat conserva esa respuesta junto con tus registros de compra, asociada a tu identificador de cuenta aleatorio. La app no usa el identificador de publicidad de tu dispositivo (IDFA), no te rastrea en otras apps ni sitios web y no muestra anuncios.',
+            '**Finalidad:** saber si nuestros anuncios en el App Store funcionan. **Base jurídica:** en el Espacio Económico Europeo, el Reino Unido y Suiza, tu consentimiento (artículo 6, apartado 1, letra a), del RGPD); en los demás países, nuestro interés legítimo en medir nuestro propio marketing (artículo 6, apartado 1, letra f), del RGPD).',
+            '**Tu elección:** si el país de tu cuenta del App Store está en el Espacio Económico Europeo, el Reino Unido o Suiza, o si la app no puede determinarlo, la app te pide tu consentimiento una sola vez y no mide nada sin él. En los demás países, la medición está activada salvo que la desactives. Puedes cambiar tu elección en cualquier momento en los Ajustes de Telemote. Si la desactivas, se detiene a partir de ese momento; un token que ya se haya enviado no se puede recuperar.',
             { h3: 'Analítica y diagnóstico' },
-            'Telemote no contiene software publicitario ni de analítica de terceros, y no nos envía datos analíticos de uso ni informes de fallos. Si activas en los ajustes de tu iPhone la opción de compartir datos con los desarrolladores de apps, Apple puede compartir con nosotros informes de fallos y estadísticas de uso conforme a su propia política de privacidad. Si algún día agregamos analítica opcional, la app te pedirá antes tu consentimiento, esa analítica nunca incluirá direcciones IP, direcciones MAC, nombres de dispositivos, nombres de redes Wi-Fi ni identificadores de televisores, y actualizaremos esta política antes de que se ponga en marcha.',
+            'Aparte de la medición de instalaciones de Apple Ads descrita más arriba, Telemote no contiene software publicitario ni de analítica de terceros, y no nos envía datos analíticos de uso ni informes de fallos. Si activas en los ajustes de tu iPhone la opción de compartir datos con los desarrolladores de apps, Apple puede compartir con nosotros informes de fallos y estadísticas de uso conforme a su propia política de privacidad. Si algún día agregamos otra analítica opcional, la app te pedirá antes tu consentimiento, esa analítica nunca incluirá direcciones IP, direcciones MAC, nombres de dispositivos, nombres de redes Wi-Fi ni identificadores de televisores, y actualizaremos esta política antes de que se ponga en marcha.',
           ],
         },
         {
@@ -537,11 +541,11 @@ export default {
                 rows: [
                   ['Railway', 'Aloja nuestro servidor, nuestra base de datos y este sitio web', 'Datos de cuenta, de sesión y de suscripción; registros de solicitudes', 'Estados Unidos (región US West)'],
                   ['Resend', 'Envía los correos con tus códigos de inicio de sesión y de eliminación, y recibe los correos enviados a soporte', 'Dirección de correo electrónico, correos con tus códigos, correos enviados a soporte y registros de entrega', 'Unión Europea (Irlanda)'],
-                  ['RevenueCat', 'Gestiona el estado de las suscripciones', 'Identificador de cuenta aleatorio, registros de compra, información básica de la app y del dispositivo', 'Estados Unidos'],
+                  ['RevenueCat', 'Gestiona el estado de las suscripciones y mide las instalaciones de Apple Ads', 'Identificador de cuenta aleatorio, registros de compra, información básica de la app y del dispositivo, token e información de instalación de Apple Ads', 'Estados Unidos'],
                 ],
               },
             },
-            'Apple vende la suscripción en el App Store y procesa tu pago como responsable del tratamiento independiente, conforme a su propia política de privacidad.',
+            'Apple vende la suscripción en el App Store, procesa tu pago y gestiona Apple Ads como responsable del tratamiento independiente, conforme a su propia política de privacidad.',
           ],
         },
         {
@@ -565,7 +569,7 @@ export default {
                 '**Copias de seguridad:** realizamos copias de seguridad automáticas de nuestra base de datos. Los datos eliminados pueden permanecer en ellas hasta que caduquen, como máximo tres meses después.',
               ],
             },
-            'RevenueCat conserva los registros de compra asociados a tu identificador de cuenta aleatorio. Cuando eliminas tu cuenta, hacemos que RevenueCat también los elimine.',
+            'RevenueCat conserva los registros de compra y la información de instalación de Apple Ads asociados a tu identificador de cuenta aleatorio. Cuando eliminas tu cuenta, hacemos que RevenueCat también los elimine.',
           ],
         },
         {

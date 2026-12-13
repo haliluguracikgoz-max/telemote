@@ -247,7 +247,7 @@ export default {
           {
             q: 'Telemote hangi verileri topluyor?',
             a:
-              'Yalnızca ihtiyaç duyduklarını: hesabınız için e-posta adresinizi ve aboneliğinizin durumunu. Reklam ve takip yoktur; TV bilgileriniz iPhone’unuzda kalır. Ayrıntılar [gizlilik politikasında](page:privacy) yer alır.',
+              'Çok az veri toplar: hesabınız için e-posta adresinizi, aboneliğinizin durumunu ve Apple Ads ölçümü açıksa Telemote’u bir Apple Ads reklamından yükleyip yüklemediğinizi. Reklam ve takip yoktur; TV bilgileriniz iPhone’unuzda kalır. Ayrıntılar [gizlilik politikasında](page:privacy) yer alır.',
           },
           {
             q: 'Telemote bir TV markasının ürünü mü?',
@@ -501,8 +501,12 @@ export default {
             { h3: 'Desteğe gönderilen e-postalar' },
             '{emailAddress} adresine yazarsanız, size yanıt vermek için e-posta adresinizi ve mesajınızı kullanırız ve bunları yalnızca size yardımcı olmak ve talebinizin kaydını tutmak için gerekli olduğu süre boyunca saklarız.',
             '**Hukuki dayanak:** size yanıt verme konusundaki meşru menfaatimiz veya mesajınız hesabınız ya da aboneliğinizle ilgiliyse sizinle yaptığımız sözleşme.',
+            { h3: 'Apple Ads yükleme ölçümü' },
+            'Apple Ads ölçümü açıkken uygulama, Apple’ın AdServices çerçevesinden bir belirteç alır ve RevenueCat bu belirteci Apple’a gönderir. Apple, Telemote’u bir Apple Ads reklamından yükleyip yüklemediğinizi ve yüklediyseniz o reklama ait kampanya, reklam grubu ve anahtar kelime kimlikleri gibi bilgileri bildirir. RevenueCat bu yanıtı satın alma kayıtlarınızla birlikte, rastgele hesap kimliğiniz altında saklar. Uygulama, cihazınızın reklam tanımlayıcısını (IDFA) kullanmaz, sizi başka uygulamalarda veya web sitelerinde izlemez ve reklam göstermez.',
+            '**Amaç:** App Store’daki reklamlarımızın işe yarayıp yaramadığını görmek. **Hukuki dayanak:** Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre’de rızanız (GDPR madde 6(1)(a)); diğer ülkelerde kendi pazarlamamızı ölçme konusundaki meşru menfaatimiz (GDPR madde 6(1)(f)).',
+            '**Tercihiniz:** App Store hesabınızın ülkesi Avrupa Ekonomik Alanı’nda, Birleşik Krallık’ta veya İsviçre’deyse ya da uygulama bu ülkeyi belirleyemiyorsa uygulama rızanızı bir kez sorar ve rızanız olmadan hiçbir ölçüm yapmaz. Diğer ülkelerde ölçüm, siz kapatmadığınız sürece açıktır. Tercihinizi istediğiniz zaman Telemote’ta Ayarlar’dan değiştirebilirsiniz. Kapattığınızda ölçüm o andan itibaren durur; daha önce gönderilmiş bir belirteç geri alınamaz.',
             { h3: 'Analiz ve tanılama' },
-            'Telemote reklam veya üçüncü taraf analiz yazılımı içermez ve bize kullanım analizi ya da çökme raporu göndermez. iPhone’unuzun ayarlarında uygulama geliştiricileriyle paylaşımı açarsanız Apple, kendi gizlilik politikası kapsamında çökme raporlarını ve kullanım istatistiklerini bizimle paylaşabilir. İleride isteğe bağlı analiz eklersek uygulama önce rızanızı isteyecek; bu analizler hiçbir zaman IP adreslerini, MAC adreslerini, cihaz adlarını, Wi-Fi ağ adlarını veya TV tanımlayıcılarını içermeyecek ve analizler başlamadan önce bu politikayı güncelleyeceğiz.',
+            'Yukarıda açıklanan Apple Ads yükleme ölçümü dışında Telemote reklam veya üçüncü taraf analiz yazılımı içermez ve bize kullanım analizi ya da çökme raporu göndermez. iPhone’unuzun ayarlarında uygulama geliştiricileriyle paylaşımı açarsanız Apple, kendi gizlilik politikası kapsamında çökme raporlarını ve kullanım istatistiklerini bizimle paylaşabilir. İleride başka isteğe bağlı analizler eklersek uygulama önce rızanızı isteyecek; bu analizler hiçbir zaman IP adreslerini, MAC adreslerini, cihaz adlarını, Wi-Fi ağ adlarını veya TV tanımlayıcılarını içermeyecek ve analizler başlamadan önce bu politikayı güncelleyeceğiz.',
           ],
         },
         {
@@ -537,11 +541,11 @@ export default {
                 rows: [
                   ['Railway', 'Sunucumuzu, veritabanımızı ve bu web sitesini barındırır', 'Hesap, oturum ve abonelik verileri; istek log kayıtları', 'Amerika Birleşik Devletleri (ABD Batı bölgesi)'],
                   ['Resend', 'Giriş ve hesap silme kodlarınızı içeren e-postaları gönderir ve desteğe gönderilen e-postaları alır', 'E-posta adresi, kodlarınızı içeren e-postalar, desteğe gönderilen e-postalar ve teslim kayıtları', 'Avrupa Birliği (İrlanda)'],
-                  ['RevenueCat', 'Abonelik durumunu yönetir', 'Rastgele hesap kimliği, satın alma kayıtları, temel uygulama ve cihaz bilgileri', 'Amerika Birleşik Devletleri'],
+                  ['RevenueCat', 'Abonelik durumunu yönetir ve Apple Ads yüklemelerini ölçer', 'Rastgele hesap kimliği, satın alma kayıtları, temel uygulama ve cihaz bilgileri, Apple Ads belirteci ve yükleme bilgileri', 'Amerika Birleşik Devletleri'],
                 ],
               },
             },
-            'Apple, aboneliği App Store’da satar ve ödemenizi kendi gizlilik politikası kapsamında bağımsız bir veri sorumlusu olarak işler.',
+            'Apple, aboneliği App Store’da satar, ödemenizi işler ve Apple Ads’i yönetir; bunları kendi gizlilik politikası kapsamında bağımsız bir veri sorumlusu olarak yapar.',
           ],
         },
         {
@@ -565,7 +569,7 @@ export default {
                 '**Yedekler:** Veritabanımız otomatik olarak yedeklenir. Silinen veriler, yedeklerin süresi dolana kadar (en geç üç ay sonra) yedeklerde kalabilir.',
               ],
             },
-            'RevenueCat, satın alma kayıtlarını rastgele hesap kimliğiniz altında saklar. Hesabınızı sildiğinizde bu kayıtları RevenueCat’e de sildiririz.',
+            'RevenueCat, satın alma kayıtlarını ve Apple Ads yükleme bilgilerini rastgele hesap kimliğiniz altında saklar. Hesabınızı sildiğinizde bu kayıtları RevenueCat’e de sildiririz.',
           ],
         },
         {

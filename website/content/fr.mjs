@@ -247,7 +247,7 @@ export default {
           {
             q: 'Quelles données Telemote collecte-t-il ?',
             a:
-              'Le strict nécessaire : votre adresse e-mail pour votre compte et le statut de votre abonnement. Aucune publicité, aucun pistage, et les données de vos téléviseurs restent sur votre iPhone. Tous les détails figurent dans la [politique de confidentialité](page:privacy).',
+              'Très peu de données : votre adresse e-mail pour votre compte, le statut de votre abonnement et, lorsque la mesure Apple Ads est activée, l’éventuelle annonce Apple Ads à l’origine de votre installation. Aucune publicité, aucun pistage, et les données de vos téléviseurs restent sur votre iPhone. Tous les détails figurent dans la [politique de confidentialité](page:privacy).',
           },
           {
             q: 'Telemote est-il conçu par une marque de téléviseurs ?',
@@ -501,8 +501,12 @@ export default {
             { h3: 'E-mails adressés à l’assistance' },
             'Si vous écrivez à {emailAddress}, nous utilisons votre adresse e-mail et votre message pour vous répondre, et ne les conservons que le temps nécessaire pour vous aider et garder une trace de votre demande.',
             '**Base légale :** notre intérêt légitime à vous répondre, ou notre contrat avec vous lorsque votre message concerne votre compte ou votre abonnement.',
+            { h3: 'Mesure des installations via Apple Ads' },
+            'Lorsque la mesure Apple Ads est activée, l’application obtient un jeton du framework AdServices d’Apple, et RevenueCat transmet ce jeton à Apple. Apple indique alors si vous avez installé Telemote à partir d’une annonce Apple Ads et, le cas échéant, fournit des informations sur cette annonce, comme les identifiants de sa campagne, de son groupe d’annonces et de son mot-clé. RevenueCat conserve cette réponse avec vos données d’achat, sous votre identifiant de compte aléatoire. L’application n’utilise pas l’identifiant publicitaire de votre appareil (IDFA), ne vous suit pas à travers d’autres applications ou sites web et n’affiche aucune publicité.',
+            '**Finalités :** savoir si nos annonces sur l’App Store sont efficaces. **Base légale :** dans l’Espace économique européen, au Royaume-Uni et en Suisse, votre consentement (article 6, paragraphe 1, point a), du RGPD) ; ailleurs, notre intérêt légitime à mesurer l’efficacité de notre propre marketing (article 6, paragraphe 1, point f), du RGPD).',
+            '**Votre choix :** si le pays de votre compte App Store se trouve dans l’Espace économique européen, au Royaume-Uni ou en Suisse, ou si l’application ne peut pas déterminer ce pays, l’application vous demande une seule fois votre consentement et ne mesure rien sans lui. Ailleurs, la mesure est activée, sauf si vous la désactivez. Vous pouvez modifier votre choix à tout moment dans les Réglages de Telemote. Si vous la désactivez, la mesure s’arrête pour la suite ; un jeton déjà transmis ne peut pas être récupéré.',
             { h3: 'Statistiques et diagnostics' },
-            'Telemote ne contient aucun logiciel publicitaire ni aucun logiciel d’analyse tiers, et ne nous envoie ni statistiques d’utilisation ni rapports de plantage. Si vous activez le partage avec les développeurs d’apps dans les réglages de votre iPhone, Apple peut partager avec nous des rapports de plantage et des statistiques d’utilisation, conformément à sa propre politique de confidentialité. Si nous ajoutons un jour des statistiques facultatives, l’application vous demandera d’abord votre consentement ; elles n’incluront jamais d’adresses IP, d’adresses MAC, de noms d’appareils, de noms de réseaux Wi-Fi ni d’identifiants de téléviseurs, et nous mettrons à jour la présente politique avant leur mise en place.',
+            'Hormis la mesure des installations via Apple Ads décrite ci-dessus, Telemote ne contient aucun logiciel publicitaire ni aucun logiciel d’analyse tiers, et ne nous envoie ni statistiques d’utilisation ni rapports de plantage. Si vous activez le partage avec les développeurs d’apps dans les réglages de votre iPhone, Apple peut partager avec nous des rapports de plantage et des statistiques d’utilisation, conformément à sa propre politique de confidentialité. Si nous ajoutons un jour d’autres statistiques facultatives, l’application vous demandera d’abord votre consentement ; elles n’incluront jamais d’adresses IP, d’adresses MAC, de noms d’appareils, de noms de réseaux Wi-Fi ni d’identifiants de téléviseurs, et nous mettrons à jour la présente politique avant leur mise en place.',
           ],
         },
         {
@@ -537,11 +541,11 @@ export default {
                 rows: [
                   ['Railway', 'Héberge notre serveur, notre base de données et ce site web', 'Données de compte, de session et d’abonnement ; journaux de requêtes', 'États-Unis (US West)'],
                   ['Resend', 'Envoie les e-mails contenant vos codes de connexion et de suppression, et reçoit les e-mails adressés à l’assistance', 'Adresse e-mail, e-mails contenant vos codes, e-mails adressés à l’assistance et journaux de distribution', 'Union européenne (Irlande)'],
-                  ['RevenueCat', 'Gère le statut des abonnements', 'Identifiant de compte aléatoire, données d’achat, informations de base sur l’application et l’appareil', 'États-Unis'],
+                  ['RevenueCat', 'Gère le statut des abonnements et mesure les installations via Apple Ads', 'Identifiant de compte aléatoire, données d’achat, informations de base sur l’application et l’appareil, jeton et informations d’installation Apple Ads', 'États-Unis'],
                 ],
               },
             },
-            'Apple vend l’abonnement sur l’App Store et traite votre paiement en qualité de responsable du traitement indépendant, conformément à sa propre politique de confidentialité.',
+            'Apple vend l’abonnement sur l’App Store, traite votre paiement et exploite Apple Ads en qualité de responsable du traitement indépendant, conformément à sa propre politique de confidentialité.',
           ],
         },
         {
@@ -565,7 +569,7 @@ export default {
                 '**Sauvegardes :** notre base de données est sauvegardée automatiquement. Les données supprimées peuvent subsister dans les sauvegardes jusqu’à leur expiration, soit au plus tard trois mois après.',
               ],
             },
-            'RevenueCat conserve les données d’achat sous votre identifiant de compte aléatoire. Lorsque vous supprimez votre compte, nous les faisons également supprimer par RevenueCat.',
+            'RevenueCat conserve les données d’achat et les informations d’installation Apple Ads sous votre identifiant de compte aléatoire. Lorsque vous supprimez votre compte, nous les faisons également supprimer par RevenueCat.',
           ],
         },
         {
