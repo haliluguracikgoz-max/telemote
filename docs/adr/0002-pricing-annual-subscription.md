@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-13
 - Decided by: the product owner
+- Amended by: ADR 0003 (the free day is once per email address; account deletion keeps a marker)
 - Overrides: the spec's monetization section (free tier with limits, weekly and lifetime products,
   paywall variants and placement experiments) and the matching parts of ADR 0001.
 

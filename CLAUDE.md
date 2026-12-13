@@ -6,7 +6,7 @@ Telemote (working name; trademark search pending) is a premium native smart-TV r
 - Task checklist: `docs/PLAN.md`. Tick a box only when the work is done and verified.
 - Talk to the user in Turkish. Code, comments, docs and commit messages are in English.
 
-## Product owner decisions (2026-12-13), overriding the spec (ADR 0001, ADR 0002)
+## Product owner decisions (2026-12-13), overriding the spec (ADR 0001, ADR 0002, ADR 0003)
 1. **iOS first** (Track A, phases 0-10), then Android (Track B). No Android code before Track B.
 2. **Login is required at first launch:** email -> 6-digit code sent with **Resend** -> signed in.
    App Review uses a demo email + fixed code (server config). In-app account deletion is mandatory.
@@ -17,14 +17,19 @@ Telemote (working name; trademark search pending) is a premium native smart-TV r
    taken in App Store Connect); the icon is a TV remote.
 6. After each phase: a short report to the user, then continue. Stop only for what needs the human.
 7. **Pricing (ADR 0002):** one auto-renewable annual subscription, 3.99 USD, renews every year. The
-   first 24 hours after the first login are free (server-enforced); after that, purchase is required
-   (hard paywall; sign out, account deletion and legal links stay reachable). No free tier.
+   first 24 hours after the first login are free (server-enforced), once per email address: deleting
+   the account does not give a new free day (ADR 0003: a keyed email hash and the old end are kept 12
+   months). After that, purchase is required (hard paywall; sign out, account deletion and legal links
+   stay reachable). No free tier.
 8. **All work is recorded on GitHub** (`haliluguracikgoz-max/telemote`): one issue per work stream,
    commits reference it (`Refs #N`, final `Closes #N`), milestones per phase.
 9. **The repository is public until the whole project (iOS and Android) is complete**, so GitHub
    Actions is free; then it becomes private again. Everything pushed (code, issues, CI logs,
    artifacts) is world-readable: never commit secrets, personal data or real user data. Secret
    scanning and push protection are on; commits use the GitHub noreply email.
+10. **Persistent pairing:** once a TV is paired it stays paired until the user removes it. The app
+    reconnects by itself (on foreground within 2 s, after drops with backoff) and never deletes a
+    TV's secrets on its own; only an explicit refusal by the TV means pairing is lost (#21).
 
 ## Ownership map
 Each session edits only its own paths; anything else is requested through the CEO (main) session.
