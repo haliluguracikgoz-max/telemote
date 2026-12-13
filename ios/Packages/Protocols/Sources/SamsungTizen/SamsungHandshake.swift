@@ -141,9 +141,9 @@ enum SamsungChannel: Hashable, Sendable {
         guard !hasStoredToken else { return false }
         switch error {
         case .unreachable, .connectionRefused, .timedOut, .protocolViolation("TLS handshake failed"):
-            true
+            return true
         default:
-            false
+            return false
         }
     }
 }
