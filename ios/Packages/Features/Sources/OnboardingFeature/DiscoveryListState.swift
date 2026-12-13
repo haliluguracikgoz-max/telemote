@@ -1,0 +1,257 @@
+import Foundation
+import RemoteCore
+
+/// What the discovery screen shows.
+public enum DiscoveryPhase: Hashable, Sendable {
+    /// Not scanning yet.
+    case idle
+    /// Scanning; nothing found yet.
+    case searching
+    /// Still nothing after `DiscoveryTimings.slowAfter`: manual entry and help move up.
+    case slow
+    /// Nothing after `DiscoveryTimings.emptyAfter`, or the scan ended without a TV.
+    case empty
+    /// At least one supported TV is listed; scanning may go on.
+    case found
+    /// iOS refused local network access: the recovery screen.
+    case permissionDenied
+    /// No local network (Wi-Fi is off or not joined).
+    case noNetwork
+}
+
+/// Inputs of the discovery state machine.
+public enum DiscoveryEvent: Hashable, Sendable {
+    /// A scan starts. `clearsList` is true when the user asked to search again.
+    case scanStarted(clearsList: Bool)
+    case received(DiscoveryUpdate)
+    case slowThresholdPassed
+    case emptyThresholdPassed
+    /// The scanner ended on its own.
+    case scanFinished
+    /// The screen went away, so scanning stopped.
+    case scanStopped
+    case openSettingsTapped
+    case appBecameActive
+    case checkAgainTapped
+    case recheckGracePassed
+}
+
+/// Work the state machine asks its owner to do.
+public enum DiscoveryEffect: Hashable, Sendable {
+    /// Restart discovery (to check local network access again, or after a scan ended).
+    case restartScan
+}
+
+/// The discovery list as a value: everything the screen shows, changed only by `apply(_:)`, so
+/// it is tested without timers or tasks.
+public struct DiscoveryListState: Hashable, Sendable {
+    public enum ScanStatus: Hashable, Sendable {
+        case idle
+        case scanning
+        case finished
+    }
+
+    /// How long the current scan has gone on.
+    public enum WaitStage: Int, Comparable, Hashable, Sendable {
+        case brief
+        case slow
+        case long
+
+        public static func < (lhs: WaitStage, rhs: WaitStage) -> Bool {
+            lhs.rawValue < rhs.rawValue
+        }
+    }
+
+    /// Protocols this build can control. Other TVs are counted, not listed.
+    public let supportedProtocols: Set<TVProtocol>
+    /// Supported TVs, in the order they were first found.
+    public private(set) var tvs: [DiscoveredTV] = []
+    /// TVs found that this build cannot control (DLNA renderers are not counted: they are not TVs
+    /// to remote-control).
+    public private(set) var unsupportedCount = 0
+    public private(set) var status = ScanStatus.idle
+    public private(set) var waitStage = WaitStage.brief
+    public private(set) var permission = LocalNetworkPermission()
+    public private(set) var isNetworkAvailable = true
+    /// The list still shows TVs from an earlier scan; they stay until this scan reports TVs, so
+    /// the list does not flash empty when scanning restarts.
+    public private(set) var isListFromEarlierScan = false
+
+    public init(supportedProtocols: Set<TVProtocol>) {
+        self.supportedProtocols = supportedProtocols.subtracting([.demo, .dlna])
+    }
+
+    public var phase: DiscoveryPhase {
+        if permission.isBlocking {
+            return .permissionDenied
+        }
+        if !isNetworkAvailable {
+            return .noNetwork
+        }
+        if !tvs.isEmpty {
+            return .found
+        }
+        switch status {
+        case .idle:
+            return .idle
+        case .finished:
+            return .empty
+        case .scanning:
+            switch waitStage {
+            case .brief:
+                return .searching
+            case .slow:
+                return .slow
+            case .long:
+                return .empty
+            }
+        }
+    }
+
+    @discardableResult
+    public mutating func apply(_ event: DiscoveryEvent) -> DiscoveryEffect? {
+        switch event {
+        case .scanStarted(let clearsList):
+            startScan(clearingList: clearsList)
+        case .received(let update):
+            receive(update)
+        case .slowThresholdPassed:
+            waitStage = max(waitStage, .slow)
+        case .emptyThresholdPassed:
+            waitStage = .long
+            dropEarlierScanList()
+        case .scanFinished:
+            status = .finished
+            dropEarlierScanList()
+        case .scanStopped:
+            status = .idle
+        case .openSettingsTapped:
+            permission.handle(.openSettingsTapped)
+        case .appBecameActive:
+            if permission.handle(.appBecameActive) || status == .finished {
+                return .restartScan
+            }
+        case .checkAgainTapped:
+            if permission.handle(.checkAgainTapped) {
+                return .restartScan
+            }
+        case .recheckGracePassed:
+            permission.handle(.recheckGracePassed)
+        }
+        return nil
+    }
+
+    private mutating func startScan(clearingList: Bool) {
+        status = .scanning
+        waitStage = .brief
+        if clearingList {
+            tvs = []
+            unsupportedCount = 0
+        }
+        isListFromEarlierScan = !tvs.isEmpty
+        permission.handle(.scanStarted)
+    }
+
+    private mutating func receive(_ update: DiscoveryUpdate) {
+        switch update {
+        case .devices(let devices):
+            receive(devices)
+        case .access(let access):
+            permission.handle(.accessReported(access))
+        case .network(let isAvailable):
+            isNetworkAvailable = isAvailable
+        }
+    }
+
+    private mutating func receive(_ devices: [TVDevice]) {
+        let usable = devices.filter { $0.tvProtocol != .demo && !$0.host.isEmpty }
+        let candidates = DiscoveryMerge.deduplicated(usable, supported: supportedProtocols)
+        if !candidates.isEmpty {
+            permission.handle(.devicesFound)
+        }
+        let supported = candidates.filter { supportedProtocols.contains($0.tvProtocol) }
+        unsupportedCount = candidates.count { device in
+            !supportedProtocols.contains(device.tvProtocol) && device.tvProtocol != .dlna
+        }
+        if supported.isEmpty, isListFromEarlierScan {
+            return
+        }
+        tvs = DiscoveryMerge.rows(for: supported, keeping: tvs)
+        isListFromEarlierScan = false
+    }
+
+    private mutating func dropEarlierScanList() {
+        guard isListFromEarlierScan else { return }
+        tvs = []
+        isListFromEarlierScan = false
+    }
+}
+
+/// De-duplication of discovery results. The Discovery package already merges what it finds;
+/// this second pass keeps the list correct even when two strategies report the same TV.
+enum DiscoveryMerge {
+    /// One device per physical TV. Devices with the same id, a shared hardware id, the same MAC
+    /// address or (without MACs) the same address are merged; the best protocol wins: a supported
+    /// one first, then the order of `TVProtocol.allCases`.
+    static func deduplicated(_ devices: [TVDevice], supported: Set<TVProtocol>) -> [TVDevice] {
+        var result: [TVDevice] = []
+        for device in devices {
+            if let index = result.firstIndex(where: { isSameTV($0, device) }) {
+                result[index] = merged(result[index], device, supported: supported)
+            } else {
+                result.append(device)
+            }
+        }
+        return result
+    }
+
+    /// Rows for `devices` that keep the identity and place of the rows already shown for the same
+    /// TVs, so the list never jumps; new TVs go to the end.
+    static func rows(for devices: [TVDevice], keeping current: [DiscoveredTV]) -> [DiscoveredTV] {
+        var remaining = devices
+        var rows: [DiscoveredTV] = []
+        for row in current {
+            guard let index = remaining.firstIndex(where: { isSameTV($0, row.device) }) else { continue }
+            var device = remaining.remove(at: index)
+            device.id = row.id
+            rows.append(DiscoveredTV(device))
+        }
+        rows += remaining.map { DiscoveredTV($0) }
+        return rows
+    }
+
+    static func isSameTV(_ lhs: TVDevice, _ rhs: TVDevice) -> Bool {
+        if lhs.id == rhs.id || !lhs.hardwareIDs.isDisjoint(with: rhs.hardwareIDs) {
+            return true
+        }
+        if let left = lhs.macAddress, let right = rhs.macAddress {
+            return left == right
+        }
+        return hostKey(lhs.host) == hostKey(rhs.host)
+    }
+
+    static func merged(_ lhs: TVDevice, _ rhs: TVDevice, supported: Set<TVProtocol>) -> TVDevice {
+        let keepsLeft = rank(lhs.tvProtocol, supported: supported) <= rank(rhs.tvProtocol, supported: supported)
+        var best = keepsLeft ? lhs : rhs
+        let other = keepsLeft ? rhs : lhs
+        best.manufacturer = best.manufacturer ?? other.manufacturer
+        best.model = best.model ?? other.model
+        best.macAddress = best.macAddress ?? other.macAddress
+        best.hardwareIDs.formUnion(other.hardwareIDs)
+        if best.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            best.name = other.name
+        }
+        return best
+    }
+
+    /// Lower is better.
+    static func rank(_ tvProtocol: TVProtocol, supported: Set<TVProtocol>) -> Int {
+        let all = TVProtocol.allCases
+        let order = all.firstIndex(of: tvProtocol) ?? all.count
+        return supported.contains(tvProtocol) ? order : order + all.count
+    }
+
+    private static func hostKey(_ host: String) -> String {
+        host.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")).lowercased()
+    }
+}

@@ -1,0 +1,189 @@
+import Foundation
+import RemoteCore
+import Testing
+
+@testable import OnboardingFeature
+
+/// A manual entry sheet with a fake prober and a manual clock; it records how the entry ended.
+@MainActor
+private final class EntryHarness {
+    let discovery: FakeDiscovery
+    let clock: TestClock
+    let entry: ManualEntryModel
+    private(set) var outcomes: [ManualEntryOutcome] = []
+
+    init(allowsLoopback: Bool = false) {
+        let discovery = FakeDiscovery()
+        let clock = TestClock()
+        self.discovery = discovery
+        self.clock = clock
+        entry = ManualEntryModel(dependencies: .test(discovery, clock: clock, allowsLoopback: allowsLoopback))
+        entry.onOutcome = { [weak self] outcome in
+            self?.outcomes.append(outcome)
+        }
+    }
+
+    /// A prober that answers only when cancelled.
+    func probeNeverAnswers() {
+        discovery.setProbe { _ in
+            try await Task.sleep(for: .seconds(60))
+            return nil
+        }
+    }
+}
+
+private struct ProbeFailure: Error {}
+
+@MainActor
+@Suite("Manual address entry")
+struct ManualEntryModelTests {
+    @Test func rejectsTextThatIsNotAnAddress() {
+        let harness = EntryHarness()
+        harness.entry.text = "living room"
+        let check = harness.entry.submit()
+        #expect(check == nil)
+        #expect(harness.entry.status == .invalid(.invalidFormat))
+        #expect(harness.entry.visibleStatus == .invalid(.invalidFormat))
+        #expect(harness.discovery.probedHosts.isEmpty)
+    }
+
+    @Test func rejectsAddressesOutsideTheHomeNetwork() {
+        let harness = EntryHarness()
+        harness.entry.text = "8.8.8.8"
+        harness.entry.submit()
+        #expect(harness.entry.status == .invalid(.notLocal))
+        harness.entry.text = "127.0.0.1"
+        harness.entry.submit()
+        #expect(harness.entry.status == .invalid(.reserved))
+    }
+
+    @Test func acceptsLoopbackForMockTVsWhenAllowed() async {
+        let harness = EntryHarness(allowsLoopback: true)
+        harness.entry.text = "127.0.0.1"
+        await harness.entry.submit()?.value
+        #expect(harness.discovery.probedHosts == ["127.0.0.1"])
+    }
+
+    @Test func connectNeedsSomeText() {
+        let harness = EntryHarness()
+        #expect(!harness.entry.canSubmit)
+        harness.entry.text = "   "
+        #expect(!harness.entry.canSubmit)
+        harness.entry.text = "192.168.1.20"
+        #expect(harness.entry.canSubmit)
+    }
+
+    @Test func findsASupportedTVAtTheAddress() async {
+        let harness = EntryHarness()
+        harness.discovery.setProbe { _ in Samples.samsung }
+        harness.entry.text = " 192,168,1,20 "
+        let check = harness.entry.submit()
+        #expect(harness.entry.status == .checking(address: "192.168.1.20"))
+        #expect(harness.entry.isChecking)
+        #expect(!harness.entry.canSubmit)
+
+        await check?.value
+        #expect(harness.entry.status == .found(address: "192.168.1.20"))
+        #expect(harness.outcomes == [.found(Samples.samsung)])
+        #expect(harness.discovery.probedHosts == ["192.168.1.20"])
+        await expectEventually { harness.clock.sleeperCount == 0 }
+    }
+
+    @Test func explainsWhenTheDeviceIsNotSupported() async {
+        let harness = EntryHarness()
+        harness.discovery.setProbe { host in Samples.tv(.fireTV, name: "Fire TV", host: host) }
+        harness.entry.text = "192.168.1.60"
+        await harness.entry.submit()?.value
+        #expect(harness.entry.status == .unsupported(address: "192.168.1.60", tvProtocol: .fireTV))
+        #expect(harness.outcomes.isEmpty)
+
+        harness.entry.needHelpTapped()
+        let request = DiscoveryHelpRequest(reason: .deviceNotSupported, tvProtocol: .fireTV)
+        #expect(harness.outcomes == [.needsHelp(request)])
+        #expect(request.issue == .unsupported)
+    }
+
+    @Test func reportsWhenNothingAnswers() async {
+        let harness = EntryHarness()
+        harness.discovery.setProbe { _ in nil }
+        harness.entry.text = "192.168.1.77"
+        await harness.entry.submit()?.value
+        #expect(harness.entry.status == .notFound(address: "192.168.1.77"))
+
+        harness.entry.needHelpTapped()
+        #expect(harness.outcomes == [.needsHelp(DiscoveryHelpRequest(reason: .addressNotAnswering))])
+    }
+
+    @Test func aFailedCheckCountsAsNoAnswer() async {
+        let harness = EntryHarness()
+        harness.discovery.setProbe { _ in throw ProbeFailure() }
+        harness.entry.text = "192.168.1.77"
+        await harness.entry.submit()?.value
+        #expect(harness.entry.status == .notFound(address: "192.168.1.77"))
+    }
+
+    @Test func givesUpWhenTheAddressNeverAnswers() async {
+        let harness = EntryHarness()
+        harness.probeNeverAnswers()
+        harness.entry.text = "192.168.1.77"
+        let check = harness.entry.submit()
+        await expectEventually { harness.clock.sleeperCount == 1 }
+
+        harness.clock.advance(by: .seconds(10))
+        await expectEventually { harness.entry.status == .notFound(address: "192.168.1.77") }
+        await check?.value
+        #expect(harness.entry.status == .notFound(address: "192.168.1.77"))
+        #expect(harness.outcomes.isEmpty)
+    }
+
+    @Test func ignoresASecondSubmitWhileChecking() async {
+        let harness = EntryHarness()
+        harness.probeNeverAnswers()
+        harness.entry.text = "192.168.1.77"
+        let check = harness.entry.submit()
+        await expectEventually { harness.discovery.probedHosts.count == 1 }
+        #expect(harness.entry.submit() == nil)
+
+        harness.entry.cancel()
+        await check?.value
+        #expect(harness.discovery.probedHosts.count == 1)
+    }
+
+    @Test func cancelStopsTheCheck() async {
+        let harness = EntryHarness()
+        harness.probeNeverAnswers()
+        harness.entry.text = "192.168.1.77"
+        let check = harness.entry.submit()
+        harness.entry.cancel()
+        #expect(harness.entry.status == .editing)
+        #expect(!harness.entry.isChecking)
+
+        await check?.value
+        #expect(harness.entry.status == .editing)
+        #expect(harness.outcomes.isEmpty)
+        await expectEventually { harness.clock.sleeperCount == 0 }
+    }
+
+    @Test func editingHidesAnOlderResult() async {
+        let harness = EntryHarness()
+        harness.discovery.setProbe { _ in nil }
+        harness.entry.text = "192.168.1.77"
+        await harness.entry.submit()?.value
+        #expect(harness.entry.visibleStatus == .notFound(address: "192.168.1.77"))
+
+        harness.entry.text = "192.168.1.78"
+        #expect(harness.entry.visibleStatus == .editing)
+        harness.entry.text = "192.168.1.77"
+        #expect(harness.entry.visibleStatus == .notFound(address: "192.168.1.77"))
+    }
+
+    @Test func aCheckInProgressShowsWhileTyping() {
+        let harness = EntryHarness()
+        harness.probeNeverAnswers()
+        harness.entry.text = "192.168.1.77"
+        harness.entry.submit()
+        harness.entry.text = "192.168.1.7"
+        #expect(harness.entry.visibleStatus == .checking(address: "192.168.1.77"))
+        harness.entry.cancel()
+    }
+}
