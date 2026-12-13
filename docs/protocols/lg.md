@@ -823,4 +823,6 @@ not on version numbers, wherever possible.
     every wait on the mock ends by itself:
     - the start-up banner is read on the pipe's readability handler, 15 s at most;
     - a control request gets 5 s;
-    - stopping sends SIGTERM, then SIGKILL after 3 s.
+    - stopping sends SIGTERM, then SIGKILL after 3 s;
+    - `LGMockProcessTests` checks these limits with node processes that ignore SIGTERM, never get
+      ready, or end first.

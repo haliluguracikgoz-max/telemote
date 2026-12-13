@@ -224,6 +224,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(`mock TV failed: ${error.message}`);
-  process.exit(1);
+  // Exit once the message is written: stderr to a pipe is asynchronous on macOS.
+  process.stderr.write(`mock TV failed: ${error.message}\n`, () => process.exit(1));
 });
