@@ -110,6 +110,18 @@ public nonisolated enum Tokens {
 
         /// Ring around the D-pad and its focus glow. Light teal600 (#008E9E), dark teal400 (#23CEE1).
         public static let dpadRing = ColorToken(light: 0x008E9EFF, dark: 0x23CEE1FF)
+
+        /// Soft drop shadow under keys, cards and toasts. Light #0A102E26, dark #00000073.
+        public static let shadow = ColorToken(light: 0x0A102E26, dark: 0x00000073)
+
+        /// Frame of the virtual TV in Demo TV mode (dark in both modes, visible on either background). Light #0B0F1C, dark #1A2140.
+        public static let tvBezel = ColorToken(light: 0x0B0F1CFF, dark: 0x1A2140FF)
+
+        /// The virtual TV's screen while it is off (standby). Light #000000, dark #000000.
+        public static let tvScreenOff = ColorToken(light: 0x000000FF, dark: 0x000000FF)
+
+        /// Standby light on the virtual TV's frame while the TV is off. Light red400 (#FF6B6B), dark red400 (#FF6B6B).
+        public static let tvStandbyLight = ColorToken(light: 0xFF6B6BFF, dark: 0xFF6B6BFF)
     }
 
     /// Spacing scale in points.

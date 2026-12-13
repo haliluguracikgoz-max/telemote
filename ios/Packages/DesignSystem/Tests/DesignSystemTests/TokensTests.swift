@@ -25,10 +25,36 @@ struct TokensTests {
         (Tokens.Color.textPrimary, Tokens.Color.surface),
         (Tokens.Color.textSecondary, Tokens.Color.surface),
         (Tokens.Color.onAccent, Tokens.Color.accent),
+        (Tokens.Color.onAccent, Tokens.Color.danger),
+        (Tokens.Color.accent, Tokens.Color.background),
+        (Tokens.Color.accent, Tokens.Color.surfaceElevated),
+        (Tokens.Color.textPrimary, Tokens.Color.remoteButton),
+        (Tokens.Color.textPrimary, Tokens.Color.remoteButtonPressed),
+        (Tokens.Color.textSecondary, Tokens.Color.remoteButton),
     ])
     func textColorsMeetWCAGAA(foreground: ColorToken, background: ColorToken) {
         #expect(RGBA.contrastRatio(foreground.lightRGBA, background.lightRGBA) >= 4.5)
         #expect(RGBA.contrastRatio(foreground.darkRGBA, background.darkRGBA) >= 4.5)
+    }
+
+    /// Icons, status dots and rings are non-text UI: WCAG 2.1 asks for 3:1 (1.4.11).
+    @Test(arguments: [
+        (Tokens.Color.danger, Tokens.Color.remoteButton),
+        (Tokens.Color.dpadRing, Tokens.Color.remoteButton),
+        (Tokens.Color.dpadRing, Tokens.Color.background),
+        (Tokens.Color.success, Tokens.Color.surfaceElevated),
+        (Tokens.Color.warning, Tokens.Color.surfaceElevated),
+        (Tokens.Color.danger, Tokens.Color.surfaceElevated),
+        (Tokens.Color.tvStandbyLight, Tokens.Color.tvBezel),
+    ])
+    func controlColorsMeetNonTextContrast(foreground: ColorToken, background: ColorToken) {
+        #expect(RGBA.contrastRatio(foreground.lightRGBA, background.lightRGBA) >= 3)
+        #expect(RGBA.contrastRatio(foreground.darkRGBA, background.darkRGBA) >= 3)
+    }
+
+    @Test func remoteKeysAreLargerThanTheMinimumTouchTarget() {
+        #expect(Tokens.Size.remoteButton >= Tokens.Size.minTouchTarget)
+        #expect(Tokens.Size.dpadDiameter >= DPadGeometry.minimumDiameter)
     }
 
     @Test func touchTargetsAreAtLeastFortyFourPoints() {
