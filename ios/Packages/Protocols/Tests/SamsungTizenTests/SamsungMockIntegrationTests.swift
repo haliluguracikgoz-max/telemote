@@ -1,6 +1,7 @@
 import Foundation
 import ProtocolSupport
 import RemoteCore
+import Synchronization
 import Testing
 import Transport
 import TransportTesting
@@ -32,10 +33,11 @@ struct SamsungMockIntegrationTests {
         let store = InMemoryCredentialStore()
         let controller = mock.controller(credentials: store)
         let pairing = RecordingPairing()
-        let connecting = Task { try await controller.connect(pairing: pairing) }
-        await waitForState(of: controller) { $0.connection == .pairing(.acceptOnTV) }
+        // Structured, so the time limit that cancels the test cancels the connection attempt too.
+        async let connecting: Void = controller.connect(pairing: pairing)
+        try await waitForState(of: controller) { $0.connection == .pairing(.acceptOnTV) }
         #expect(try await mock.answerPrompt("accept"))
-        try await connecting.value
+        try await connecting
         #expect(await pairing.prompts == [.acceptOnTV])
         let stored = try #require(try await store.credentials(for: MockSamsungTV.deviceID))
         #expect(stored.token?.isEmpty == false)
@@ -83,7 +85,7 @@ struct SamsungMockIntegrationTests {
         defer { mock.stop() }
         let controller = try await mock.pairedController()
         try await mock.control("/__mock/ime", ["action": "start", "text": ""])
-        await waitForState(of: controller) { $0.isTextInputFocused }
+        try await waitForState(of: controller) { $0.isTextInputFocused }
         try await controller.perform(.text("Merhaba"))
         try await controller.perform(.deleteBackward(count: 1))
         try await controller.perform(.text("a dünya €"))
@@ -92,7 +94,7 @@ struct SamsungMockIntegrationTests {
         #expect(state.ime.text == "Merhaba dünya €")
         #expect(state.texts.compactMap(\.text) == ["Merhaba", "Merhab", "Merhaba dünya €"])
         #expect(state.textReceived == 1)
-        await waitForState(of: controller) { !$0.isTextInputFocused }
+        try await waitForState(of: controller) { !$0.isTextInputFocused }
         await controller.disconnect()
     }
 
@@ -101,7 +103,7 @@ struct SamsungMockIntegrationTests {
         defer { mock.stop() }
         let controller = try await mock.pairedController()
         try await mock.control("/__mock/touch", ["enabled": true])
-        await waitForState(of: controller) { $0.capabilities.contains(.pointer) }
+        try await waitForState(of: controller) { $0.capabilities.contains(.pointer) }
         try await controller.perform(.pointerMove(dx: 12.4, dy: -3))
         try await controller.perform(.pointerClick)
         let state = try await mock.state { $0.mouse.count >= 2 }
@@ -110,7 +112,7 @@ struct SamsungMockIntegrationTests {
         #expect(state.mouse.first?.y == -3)
         #expect(state.mouse.allSatisfy { !$0.ignored })
         try await mock.control("/__mock/touch", ["enabled": false])
-        await waitForState(of: controller) { !$0.capabilities.contains(.pointer) }
+        try await waitForState(of: controller) { !$0.capabilities.contains(.pointer) }
         await controller.disconnect()
     }
 
@@ -119,7 +121,7 @@ struct SamsungMockIntegrationTests {
         defer { mock.stop() }
         try await mock.control("/__mock/config", ["appList": true])
         let controller = try await mock.pairedController()
-        await waitForState(of: controller) { $0.capabilities.contains(.appList) }
+        try await waitForState(of: controller) { $0.capabilities.contains(.appList) }
         #expect(try await controller.apps().map(\.name) == ["YouTube", "Netflix", "Prime Video", "Internet"])
         try await controller.perform(.launchApp(id: "111299001912", deepLink: nil))
         try await controller.perform(.launchApp(id: "org.tizen.browser", deepLink: "https://example.com/"))
@@ -137,7 +139,7 @@ struct SamsungMockIntegrationTests {
         defer { mock.stop() }
         let controller = try await mock.pairedController()
         try await mock.control("/__mock/disconnect", ["mode": "eof"])
-        await waitForState(of: controller) { $0.connection == .disconnected }
+        try await waitForState(of: controller) { $0.connection == .disconnected }
         // A known token connects at once, so a denying prompt never comes up.
         try await mock.control("/__mock/config", ["prompt": "deny"])
         try await controller.connect(pairing: nil)
@@ -151,7 +153,7 @@ struct SamsungMockIntegrationTests {
         try await mock.control("/__mock/config", ["powerOffDelayMs": 100])
         let controller = try await mock.pairedController()
         try await controller.perform(.powerOff)
-        await waitForState(of: controller) { $0.connection == .asleep }
+        try await waitForState(of: controller) { $0.connection == .asleep }
         #expect(try await mock.state().power == "standby")
         try await controller.perform(.powerOn)
         #expect(await controller.state.connection == .connected)
@@ -167,7 +169,7 @@ struct SamsungMockIntegrationTests {
         try await mock.control("/__mock/config", ["powerOffDelayMs": 100, "standbyWindowMs": 300, "bootDelayMs": 500])
         let controller = try await mock.pairedController()
         try await controller.perform(.powerOff)
-        await waitForState(of: controller) { $0.connection == .asleep }
+        try await waitForState(of: controller) { $0.connection == .asleep }
         try await mock.waitUntilDark()
         try await controller.perform(.powerOn)
         let state = try await mock.waitUntilAwake()
@@ -179,14 +181,27 @@ struct SamsungMockIntegrationTests {
     }
 }
 
-/// Returns once `controller` publishes a state that satisfies `condition`.
+/// Returns once `controller` publishes a state that satisfies `condition`. Throws after ten
+/// seconds, or when the updates end first.
 private func waitForState(
     of controller: SamsungTizenController,
-    _ condition: @Sendable (ControllerState) -> Bool
-) async {
-    for await state in await controller.stateUpdates() where condition(state) {
-        return
+    _ condition: @escaping @Sendable (ControllerState) -> Bool
+) async throws {
+    let reached = try await withThrowingTaskGroup(of: Bool.self) { group in
+        group.addTask {
+            for await state in await controller.stateUpdates() where condition(state) {
+                return true
+            }
+            return false
+        }
+        group.addTask {
+            try await Task.sleep(for: .seconds(10))
+            return false
+        }
+        defer { group.cancelAll() }
+        return try await group.next() ?? false
     }
+    guard reached else { throw MockSamsungTV.Failure.timedOut("The controller never reached the state") }
 }
 
 /// The mock Samsung TV on this Mac: controllers for it and its control API (`/__mock/*`, test
@@ -432,12 +447,15 @@ private struct MockWakeOnLANPort: DatagramSending {
 
 #if os(macOS)
 /// A mock Samsung TV process for one test (`node tools/mock-tvs/samsung/server.mjs --quiet` on the
-/// default ports), stopped with SIGTERM.
+/// default ports), stopped with SIGTERM, or SIGKILL when that does not end it. Every wait here has a
+/// limit and no test thread blocks on a read, so a mock that hangs fails its test, not the run.
 final class MockSamsungProcess: @unchecked Sendable {
     // @unchecked: the process is only touched from the test task that owns this object.
     private let process = Process()
-    /// Kept open for the life of the process, so the mock never writes to a closed pipe.
+    /// Drained by its readability handler for the life of the process, so the mock never writes
+    /// to a full or closed pipe.
     private let output = Pipe()
+    private let printed = PrintedBytes()
 
     /// Starts the mock and returns once it listens on every port.
     static func start() async throws -> MockSamsungProcess {
@@ -451,11 +469,16 @@ final class MockSamsungProcess: @unchecked Sendable {
         return mock
     }
 
+    /// Ends the mock: SIGTERM, then SIGKILL when it still runs three seconds later.
     func stop() {
         if process.isRunning {
             process.terminate()
-            process.waitUntilExit()
+            if !waitForExit(within: .seconds(3)) {
+                kill(process.processIdentifier, SIGKILL)
+                _ = waitForExit(within: .seconds(2))
+            }
         }
+        output.fileHandleForReading.readabilityHandler = nil
     }
 
     private func run() async throws {
@@ -464,12 +487,46 @@ final class MockSamsungProcess: @unchecked Sendable {
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
+        // Read on a dispatch queue: a blocking read would hold a thread of the test pool.
+        output.fileHandleForReading.readabilityHandler = { [printed] handle in
+            let data = handle.availableData
+            if data.isEmpty {
+                handle.readabilityHandler = nil  // the end of the output
+            }
+            printed.append(data)
+        }
         try process.run()
         // The banner ends with the control API line, printed once every port listens.
-        for try await line in output.fileHandleForReading.bytes.lines where line.contains("control API") {
-            return
+        let deadline = ContinuousClock.now + .seconds(15)
+        while !printed.contains("control API") {
+            guard process.isRunning, ContinuousClock.now < deadline else {
+                throw MockSamsungTV.Failure.timedOut("The mock TV did not start")
+            }
+            try await Task.sleep(for: .milliseconds(20))
         }
-        throw MockSamsungTV.Failure.timedOut("The mock TV did not start")
+    }
+
+    /// Polls for the end of the process; false when it still runs at the limit.
+    private func waitForExit(within limit: Duration) -> Bool {
+        let deadline = ContinuousClock.now + limit
+        while process.isRunning {
+            guard ContinuousClock.now < deadline else { return false }
+            usleep(10_000)
+        }
+        return true
+    }
+}
+
+/// The bytes the mock printed so far, appended by the pipe's readability handler.
+private final class PrintedBytes: Sendable {
+    private let bytes = Mutex(Data())
+
+    func append(_ data: Data) {
+        bytes.withLock { $0.append(data) }
+    }
+
+    func contains(_ text: String) -> Bool {
+        bytes.withLock { $0.range(of: Data(text.utf8)) != nil }
     }
 }
 #else
