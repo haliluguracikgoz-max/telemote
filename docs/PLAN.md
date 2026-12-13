@@ -80,7 +80,7 @@
 - [ ] Credential store in the Keychain with a shared access group
 - [x] Session manager: one foreground session, auto-reconnect, ping replies, close after 5 min in background, wake-and-retry
 - [x] Discovery: Bonjour (`NSBonjourServices`), SSDP gated on the multicast entitlement, unicast TCP probe + unicast M-SEARCH, manual IP; dedupe by MAC/UUID/IP; results in < 3 s (§5)
-- [ ] Local-network pre-permission explainer and denied-permission recovery to Settings
+- [x] Local-network pre-permission explainer and denied-permission recovery to Settings (#11; iOS run 49099157421)
 - [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV (unicast and the stored MAC
   work: `WakeOnLANSender`, `WakeOnLANWaker`; directed broadcast waits for Apple's multicast entitlement)
 - [ ] Fuzz tests for every parser (malformed JSON, truncated protobuf, oversized frames)
@@ -94,7 +94,8 @@
 
 ### iOS app
 - [ ] BackendClient: start/verify code, Keychain token storage, refresh, logout, account deletion, config fetch
-- [ ] Onboarding: value screen -> email -> code (one-time-code autofill) -> local-network explainer -> live discovery list
+- [x] Onboarding: value screen -> email -> code (one-time-code autofill) -> local-network explainer -> live discovery list
+  (#11 closed by 7b21ce0; `FirstRunUITests` in 5 languages, iOS run 49099157421 at 802dffd)
 - [x] Pairing flows with illustrated, localized instructions (Samsung Allow, LG prompt, Android TV code, Roku guide)
 - [x] Free remote: d-pad, OK, Back, Home, Menu, volume, mute, channel, power, media transport, number pad; haptics; error toast; status chip; landscape + iPad layouts
   (#13: layouts unit-tested on Linux, views in the green iOS run 49081427798; the iPad and landscape screenshots come with the store screenshots)
