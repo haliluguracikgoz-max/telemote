@@ -37,16 +37,31 @@ enum Wire {
         let refreshTokenExpiresIn: Int
         let user: UserResponse
         let isNewUser: Bool?
+        let serverTime: LenientDate?
     }
 
     struct UserResponse: Decodable {
         let id: String
         let email: String
-        let createdAt: String?
+        let createdAt: LenientDate?
+        let firstLoginAt: LenientDate?
+        let trialEndsAt: LenientDate?
     }
 
     struct MeResponse: Decodable {
         let user: UserResponse
+        let serverTime: LenientDate?
+    }
+
+    /// An ISO 8601 date that never fails its response: a malformed value decodes as nil (a missing
+    /// or null one makes the optional property nil).
+    struct LenientDate: Decodable {
+        let value: Date?
+
+        init(from decoder: any Decoder) throws {
+            let text = try? decoder.singleValueContainer().decode(String.self)
+            value = text.flatMap(WireCoding.date(from:))
+        }
     }
 
     /// `{ "error": { "code", "message", "details"? } }`; `message` is for logs only and unused.
@@ -115,7 +130,21 @@ enum WireCoding {
 
 extension BackendUser {
     init(_ wire: Wire.UserResponse) {
-        self.init(id: wire.id, email: wire.email, createdAt: wire.createdAt.flatMap(WireCoding.date(from:)))
+        self.init(
+            id: wire.id,
+            email: wire.email,
+            createdAt: wire.createdAt?.value,
+            firstLoginAt: wire.firstLoginAt?.value,
+            trialEndsAt: wire.trialEndsAt?.value
+        )
+    }
+}
+
+extension ServerTimeObservation {
+    /// The observation for a response that arrived at `receivedAt`; nil without a usable `serverTime`.
+    init?(_ serverTime: Wire.LenientDate?, receivedAt: Date) {
+        guard let value = serverTime?.value else { return nil }
+        self.init(serverTime: value, receivedAt: receivedAt)
     }
 }
 
@@ -141,7 +170,8 @@ extension StoredSession {
             refreshToken: wire.refreshToken,
             accessTokenExpiresAt: receivedAt.addingTimeInterval(TimeInterval(max(wire.accessTokenExpiresIn, 0))),
             refreshTokenExpiresAt: receivedAt.addingTimeInterval(TimeInterval(max(wire.refreshTokenExpiresIn, 0))),
-            user: BackendUser(wire.user)
+            user: BackendUser(wire.user),
+            serverTime: ServerTimeObservation(wire.serverTime, receivedAt: receivedAt)
         )
     }
 }

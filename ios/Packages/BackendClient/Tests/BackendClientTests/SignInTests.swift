@@ -71,11 +71,15 @@ import TransportTesting
         #expect(stored.refreshToken == "refresh-1")
         #expect(stored.accessTokenExpiresAt == Fixture.now.addingTimeInterval(900))
         #expect(stored.refreshTokenExpiresAt == Fixture.now.addingTimeInterval(7_776_000))
+        #expect(stored.serverTime == Fixture.observation)
         #expect(client.storedUser() == Fixture.user)
+        #expect(client.storedServerTime()?.offset == 5)
 
         var iterator = changes.makeAsyncIterator()
         let change = await iterator.next()
         #expect(change == .signedIn(Fixture.user))
+        let sync = await iterator.next()
+        #expect(sync == .synced(Fixture.user, Fixture.observation))
 
         let request = try #require(http.requests.first)
         #expect(request.url.path == "/v1/auth/email/verify")
@@ -84,6 +88,35 @@ import TransportTesting
         #expect(body.email == "user@example.com")
         #expect(body.code == "123456")
         #expect(body.client == ["platform": "ios", "appVersion": "1.2.3", "build": "45"])
+    }
+
+    @Test func malformedDatesAreDroppedWithoutFailingTheSignIn() async throws {
+        let json = """
+            {"accessToken":"a","accessTokenExpiresIn":900,"refreshToken":"r","refreshTokenExpiresIn":60,\
+            "user":{"id":"user-1","email":"user@example.com","createdAt":null,"firstLoginAt":12,\
+            "trialEndsAt":"tomorrow"},"serverTime":"2027-01-15 08:00"}
+            """
+        let http = FakeHTTPClient { _ in HTTPResponse(status: 200, body: Data(json.utf8)) }
+        let client = Fixture.client(http: http)
+        let changes = await client.sessionChanges()
+
+        let result = try await client.verifyEmailCode(email: "user@example.com", code: "123456")
+
+        #expect(result.user == BackendUser(id: "user-1", email: "user@example.com"))
+        #expect(client.storedServerTime() == nil)
+        await client.signOut()
+        var iterator = changes.makeAsyncIterator()
+        let first = await iterator.next()
+        let second = await iterator.next()
+        #expect(first == .signedIn(result.user))
+        #expect(second == .signedOut(.userInitiated))
+    }
+
+    @Test func isoDatesParseWithAndWithoutFractionalSeconds() {
+        #expect(WireCoding.date(from: "2026-12-14T10:00:00Z") == Fixture.trialEndsAt)
+        #expect(WireCoding.date(from: "2026-12-14T10:00:00.000Z") == Fixture.trialEndsAt)
+        #expect(WireCoding.date(from: "2026-12-14") == nil)
+        #expect(WireCoding.date(from: "") == nil)
     }
 
     @Test func verifyRejectsASessionWithoutTokens() async throws {

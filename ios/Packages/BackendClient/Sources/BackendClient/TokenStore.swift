@@ -1,27 +1,32 @@
 import Foundation
 import Synchronization
 
-/// The signed-in session as a `TokenStore` keeps it: both tokens, their expiry times, and the
-/// user. Tokens are secrets, so the textual descriptions of this type never contain them.
+/// The signed-in session as a `TokenStore` keeps it: both tokens, their expiry times, the user,
+/// and the server clock as the last response reported it (so the free window works offline at
+/// launch). Tokens are secrets, so the textual descriptions of this type never contain them.
 public struct StoredSession: Codable, Hashable, Sendable {
     public var accessToken: String
     public var refreshToken: String
     public var accessTokenExpiresAt: Date
     public var refreshTokenExpiresAt: Date
     public var user: BackendUser
+    /// Nil until a response with `serverTime` arrived.
+    public var serverTime: ServerTimeObservation?
 
     public init(
         accessToken: String,
         refreshToken: String,
         accessTokenExpiresAt: Date,
         refreshTokenExpiresAt: Date,
-        user: BackendUser
+        user: BackendUser,
+        serverTime: ServerTimeObservation? = nil
     ) {
         self.accessToken = accessToken
         self.refreshToken = refreshToken
         self.accessTokenExpiresAt = accessTokenExpiresAt
         self.refreshTokenExpiresAt = refreshTokenExpiresAt
         self.user = user
+        self.serverTime = serverTime
     }
 }
 

@@ -133,11 +133,35 @@ import TransportTesting
         let store = InMemoryTokenStore(Fixture.session())
         let client = Fixture.client(http: http, store: store)
 
+        let changes = await client.sessionChanges()
+
         let user = try await client.refreshSession()
 
         #expect(user == Fixture.user)
-        #expect(try store.load()?.refreshToken == "refresh-2")
+        let stored = try #require(try store.load())
+        #expect(stored.refreshToken == "refresh-2")
+        #expect(stored.serverTime == Fixture.observation)
         #expect(http.requests.first?.headers["Authorization"] == nil)
+        var iterator = changes.makeAsyncIterator()
+        let change = await iterator.next()
+        #expect(change == .synced(Fixture.user, Fixture.observation))
+    }
+
+    @Test func aRefreshWithoutServerTimeKeepsTheLastObservation() async throws {
+        let json = """
+            {"accessToken":"access-2","accessTokenExpiresIn":900,"refreshToken":"refresh-2",\
+            "refreshTokenExpiresIn":60,"user":\(Fixture.userJSON)}
+            """
+        let http = FakeHTTPClient { _ in HTTPResponse(status: 200, body: Data(json.utf8)) }
+        let earlier = ServerTimeObservation(serverTime: Fixture.now, receivedAt: Fixture.now.addingTimeInterval(-60))
+        let store = InMemoryTokenStore(Fixture.session(serverTime: earlier))
+        let client = Fixture.client(http: http, store: store)
+
+        _ = try await client.refreshSession()
+
+        let stored = try #require(try store.load())
+        #expect(stored.refreshToken == "refresh-2")
+        #expect(stored.serverTime == earlier)
     }
 
     @Test func aRefreshThatFinishesAfterSignOutIsDropped() async throws {

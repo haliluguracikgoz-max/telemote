@@ -44,6 +44,25 @@ import TransportTesting
         #expect(request.body == nil)
     }
 
+    @Test func currentUserRecordsTheUserAndTheServerClock() async throws {
+        let http = FakeHTTPClient { _ in Fixture.meResponse() }
+        let olderUser = BackendUser(id: "user-1", email: "user@example.com")
+        let store = InMemoryTokenStore(Fixture.session(user: olderUser))
+        let client = Fixture.client(http: http, store: store)
+        let changes = await client.sessionChanges()
+
+        _ = try await client.currentUser()
+
+        let stored = try #require(try store.load())
+        #expect(stored.user == Fixture.user)
+        #expect(stored.serverTime == Fixture.observation)
+        #expect(stored.accessToken == "access-1")
+        #expect(client.storedServerTime() == Fixture.observation)
+        var iterator = changes.makeAsyncIterator()
+        let change = await iterator.next()
+        #expect(change == .synced(Fixture.user, Fixture.observation))
+    }
+
     @Test func signOutClearsTheSessionAndRevokesItOnTheServer() async throws {
         let http = FakeHTTPClient { _ in HTTPResponse(status: 204) }
         let store = InMemoryTokenStore(Fixture.session())
@@ -147,7 +166,18 @@ import TransportTesting
     }
 
     @Test func storedSessionsRoundTripThroughTheirCoding() throws {
-        let session = Fixture.session()
+        let session = Fixture.session(serverTime: Fixture.observation)
         #expect(try StoredSessionCoding.decode(StoredSessionCoding.encode(session)) == session)
+    }
+
+    @Test func sessionsStoredBeforeTheFreeWindowStillDecode() throws {
+        let json = """
+            {"accessToken":"a","accessTokenExpiresAt":1800000600,"refreshToken":"r",\
+            "refreshTokenExpiresAt":1800086400,\
+            "user":{"createdAt":1797156000,"email":"user@example.com","id":"user-1"}}
+            """
+        let session = try StoredSessionCoding.decode(Data(json.utf8))
+        #expect(session.user == BackendUser(id: "user-1", email: "user@example.com", createdAt: Fixture.createdAt))
+        #expect(session.serverTime == nil)
     }
 }

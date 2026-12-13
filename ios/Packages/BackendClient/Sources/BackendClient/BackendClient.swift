@@ -11,6 +11,8 @@ import Transport
 ///   refresh token is stored before the new access token is used.
 /// - When the server rejects the refresh token, the session is cleared and `sessionChanges()`
 ///   reports `.signedOut(.sessionExpired)`. Offline and server errors keep the session.
+/// - Every response that carries the user (verify, refresh, `GET /v1/me`) updates the stored user,
+///   free window included, and the server clock observation, and is reported as `.synced`.
 /// - Emails, codes and tokens are never logged and never persisted outside the token store.
 public actor BackendClient {
     /// Larger responses are rejected (defensive parsing).
@@ -84,6 +86,13 @@ public actor BackendClient {
         return stored.user
     }
 
+    /// The server clock as the last response for the stored session reported it, read
+    /// synchronously like `storedUser()` (for the free window at launch, offline). Nil when there
+    /// is no session or no observation yet.
+    public nonisolated func storedServerTime() -> ServerTimeObservation? {
+        (try? tokenStore.load())?.serverTime
+    }
+
     /// Refreshes the session now and returns its user (at launch, in the background). When the
     /// server rejects the session it is cleared and `.sessionExpired` is thrown.
     public func refreshSession() async throws -> BackendUser {
@@ -91,13 +100,18 @@ public actor BackendClient {
         return try await refreshed(replacing: current.accessToken).user
     }
 
-    /// The signed-in user as the server knows it (`GET /v1/me`).
+    /// The signed-in user as the server knows it (`GET /v1/me`); also updates the stored user and
+    /// the server clock observation (`.synced`).
     public func currentUser() async throws -> BackendUser {
+        let generation = sessionGeneration
         let response = try await sendAuthorized(.get, "/v1/me")
         guard Self.isSuccess(response) else { throw Self.error(for: response) }
         let wire = try WireCoding.decode(Wire.MeResponse.self, from: response.body)
         let user = BackendUser(wire.user)
-        updateUser(user)
+        // A sign-out or another sign-in while the request was in flight makes it stale.
+        if generation == sessionGeneration {
+            recordSync(user, ServerTimeObservation(wire.serverTime, receivedAt: now()))
+        }
         return user
     }
 
@@ -179,6 +193,9 @@ extension BackendClient {
         hasLoadedSession = true
         try? tokenStore.save(newSession)
         broadcast(.signedIn(newSession.user))
+        if let serverTime = newSession.serverTime {
+            broadcast(.synced(newSession.user, serverTime))
+        }
     }
 
     private func end(_ reason: SignOutReason) {
@@ -192,11 +209,18 @@ extension BackendClient {
         }
     }
 
-    private func updateUser(_ user: BackendUser) {
-        guard var current = session, current.user.id == user.id, current.user != user else { return }
+    /// Stores what a `GET /v1/me` response says about the current session and reports it.
+    private func recordSync(_ user: BackendUser, _ serverTime: ServerTimeObservation?) {
+        guard var current = session, current.user.id == user.id else { return }
         current.user = user
-        session = current
-        try? tokenStore.save(current)
+        current.serverTime = serverTime ?? current.serverTime
+        if current != session {
+            session = current
+            try? tokenStore.save(current)
+        }
+        if let serverTime {
+            broadcast(.synced(user, serverTime))
+        }
     }
 
     private func broadcast(_ change: SessionChange) {
@@ -246,10 +270,14 @@ extension BackendClient {
             throw BackendError.sessionExpired
         }
         let wire = try WireCoding.decode(Wire.SessionResponse.self, from: response.body)
-        let next = try StoredSession(wire, receivedAt: now())
+        var next = try StoredSession(wire, receivedAt: now())
+        next.serverTime = next.serverTime ?? stale.serverTime
         // Persist the rotated refresh token before the new access token is used (docs/API.md).
         try? tokenStore.save(next)
         session = next
+        if let serverTime = next.serverTime, serverTime != stale.serverTime {
+            broadcast(.synced(next.user, serverTime))
+        }
         return next
     }
 

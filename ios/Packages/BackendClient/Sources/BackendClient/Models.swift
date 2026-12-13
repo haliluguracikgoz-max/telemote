@@ -8,11 +8,24 @@ public struct BackendUser: Codable, Hashable, Sendable, Identifiable {
     /// The normalized (lower-case) address.
     public var email: String
     public var createdAt: Date?
+    /// The account's first successful sign-in (ADR 0002); set once by the server.
+    public var firstLoginAt: Date?
+    /// The end of the account's free window (ADR 0002); equal to `firstLoginAt` when there is
+    /// none. It is server time: compare it with `ServerTimeObservation`, not the device clock.
+    public var trialEndsAt: Date?
 
-    public init(id: String, email: String, createdAt: Date? = nil) {
+    public init(
+        id: String,
+        email: String,
+        createdAt: Date? = nil,
+        firstLoginAt: Date? = nil,
+        trialEndsAt: Date? = nil
+    ) {
         self.id = id
         self.email = email
         self.createdAt = createdAt
+        self.firstLoginAt = firstLoginAt
+        self.trialEndsAt = trialEndsAt
     }
 }
 
@@ -54,9 +67,32 @@ public struct SignInResult: Hashable, Sendable {
     }
 }
 
-/// A session starting or ending, as reported by `BackendClient.sessionChanges()`.
+/// The server's clock as one response reported it (`serverTime` in verify, refresh and
+/// `GET /v1/me`), with the device time the response arrived. The free window is measured in
+/// server time (ADR 0002): a device time plus `offset`.
+public struct ServerTimeObservation: Codable, Hashable, Sendable {
+    /// The server clock when the response was made.
+    public var serverTime: Date
+    /// The device clock when the response arrived.
+    public var receivedAt: Date
+
+    public init(serverTime: Date, receivedAt: Date) {
+        self.serverTime = serverTime
+        self.receivedAt = receivedAt
+    }
+
+    /// `serverTime - receivedAt`: add it to a device time to estimate the server time.
+    public var offset: TimeInterval { serverTime.timeIntervalSince(receivedAt) }
+}
+
+/// Session events, as reported by `BackendClient.sessionChanges()`.
 public enum SessionChange: Hashable, Sendable {
+    /// A session started (a code was verified).
     case signedIn(BackendUser)
+    /// A response for the current session arrived (verify, refresh, `GET /v1/me`): the user as the
+    /// server knows it now, free window included, and the server clock.
+    case synced(BackendUser, ServerTimeObservation)
+    /// The session ended.
     case signedOut(SignOutReason)
 }
 

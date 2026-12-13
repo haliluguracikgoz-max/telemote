@@ -6,9 +6,10 @@ import TransportTesting
 @testable import BackendClient
 
 @Suite struct RemoteConfigTests {
+    /// The documented shape, plus retired (`freeTier`, `paywall`) and unknown keys.
     private static let document = """
-        {"minimumAppVersion":"0.1.0","freeTier":{"maxTVs":1,"maxMacros":"two"},\
-        "paywall":{"placement":"after_first_session","variant":"default"},\
+        {"minimumAppVersion":"0.1.0","freeWindowHours":24,"freeTier":{"maxTVs":1},\
+        "paywall":{"placement":"after_first_session"},\
         "killSwitches":{"samsung":false,"lg":true,"newBrand":false},\
         "features":{"aiAssistant":true,"casting":false,"mirroring":"yes"},"future":{"x":1}}
         """
@@ -26,10 +27,7 @@ import TransportTesting
 
         #expect(first.etag == #""v1""#)
         #expect(first.config.minimumAppVersion == "0.1.0")
-        #expect(first.config.freeTier == ["maxTVs": 1])
-        #expect(first.config.maxFreeTVs == 1)
-        #expect(first.config.paywallPlacement == "after_first_session")
-        #expect(first.config.paywallVariant == "default")
+        #expect(first.config.freeWindowHours == 24)
         #expect(first.config.isKillSwitchOn("lg"))
         #expect(!first.config.isKillSwitchOn("samsung"))
         #expect(!first.config.isKillSwitchOn("unknown"))
@@ -57,8 +55,29 @@ import TransportTesting
         #expect(!config.requiresUpdate(appVersion: "0.1.0"))
     }
 
+    static let invalidHours = [
+        #"{"freeWindowHours":721}"#,
+        #"{"freeWindowHours":-1}"#,
+        #"{"freeWindowHours":"24"}"#,
+        #"{"freeWindowHours":24.5}"#,
+        #"{"freeWindowHours":null}"#,
+    ]
+
+    @Test(arguments: RemoteConfigTests.invalidHours)
+    func anInvalidFreeWindowIsDropped(json: String) throws {
+        let config = try JSONDecoder().decode(RemoteConfig.self, from: Data(json.utf8))
+        #expect(config.freeWindowHours == nil)
+    }
+
+    @Test func theFreeWindowRangeIsInclusive() throws {
+        let none = try JSONDecoder().decode(RemoteConfig.self, from: Data(#"{"freeWindowHours":0}"#.utf8))
+        let longest = try JSONDecoder().decode(RemoteConfig.self, from: Data(#"{"freeWindowHours":720}"#.utf8))
+        #expect(none.freeWindowHours == 0)
+        #expect(longest.freeWindowHours == 720)
+    }
+
     @Test func snapshotsRoundTripThroughJSON() throws {
-        let snapshot = RemoteConfigSnapshot(config: RemoteConfig(freeTier: ["maxTVs": 1]), etag: "abc")
+        let snapshot = RemoteConfigSnapshot(config: RemoteConfig(freeWindowHours: 24), etag: "abc")
         let data = try JSONEncoder().encode(snapshot)
         #expect(try JSONDecoder().decode(RemoteConfigSnapshot.self, from: data) == snapshot)
     }

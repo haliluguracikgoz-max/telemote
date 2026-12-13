@@ -1,15 +1,18 @@
 import Foundation
 
-/// The remote configuration (`GET /v1/config`): free-tier limits, paywall placement, per-brand
-/// kill switches and feature flags. Keys the app does not know are kept but unused; values of the
-/// wrong type are skipped, so a server-side typo never breaks the app.
+/// The remote configuration (`GET /v1/config`): the minimum app version, the free window new
+/// accounts get, per-brand kill switches and feature flags. Keys the app does not know are
+/// ignored; values of the wrong type are skipped, so a server-side typo never breaks the app.
 public struct RemoteConfig: Codable, Hashable, Sendable {
+    /// The longest free window the server hands out (`freeWindowHours`, 0 to 720 hours).
+    public static let freeWindowHoursRange = 0...720
+
     /// `major[.minor[.patch]]`; older apps must update (enforced from Phase 2).
     public var minimumAppVersion: String
-    /// Integer limits, e.g. `maxTVs`.
-    public var freeTier: [String: Int]
-    /// Paywall settings, e.g. `placement` and `variant`.
-    public var paywall: [String: String]
+    /// Whole hours of free use a new account gets (ADR 0002), for display such as "24 hours free".
+    /// Each account's own end is `BackendUser.trialEndsAt`; never derive it from this value. Nil
+    /// when missing or out of range.
+    public var freeWindowHours: Int?
     /// `true` hides that brand's adapter (keys: `samsung`, `lg`, `roku`, `androidtv`, ...).
     public var killSwitches: [String: Bool]
     /// Feature flags, e.g. `aiAssistant`, `casting`, `mirroring`.
@@ -17,22 +20,19 @@ public struct RemoteConfig: Codable, Hashable, Sendable {
 
     public init(
         minimumAppVersion: String = "0",
-        freeTier: [String: Int] = [:],
-        paywall: [String: String] = [:],
+        freeWindowHours: Int? = nil,
         killSwitches: [String: Bool] = [:],
         features: [String: Bool] = [:]
     ) {
         self.minimumAppVersion = minimumAppVersion
-        self.freeTier = freeTier
-        self.paywall = paywall
+        self.freeWindowHours = freeWindowHours
         self.killSwitches = killSwitches
         self.features = features
     }
 
     private enum CodingKeys: String, CodingKey {
         case minimumAppVersion
-        case freeTier
-        case paywall
+        case freeWindowHours
         case killSwitches
         case features
     }
@@ -40,20 +40,11 @@ public struct RemoteConfig: Codable, Hashable, Sendable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         minimumAppVersion = (try? container.decode(String.self, forKey: .minimumAppVersion)) ?? "0"
-        freeTier = Self.lenientMap(container, .freeTier)
-        paywall = Self.lenientMap(container, .paywall)
+        let hours = try? container.decodeIfPresent(Int.self, forKey: .freeWindowHours)
+        freeWindowHours = hours.flatMap { Self.freeWindowHoursRange.contains($0) ? $0 : nil }
         killSwitches = Self.lenientMap(container, .killSwitches)
         features = Self.lenientMap(container, .features)
     }
-
-    /// The free tier's TV limit (`freeTier.maxTVs`).
-    public var maxFreeTVs: Int? { freeTier["maxTVs"] }
-
-    /// When the paywall appears (`paywall.placement`, e.g. `after_first_session`).
-    public var paywallPlacement: String? { paywall["placement"] }
-
-    /// Which paywall design to show (`paywall.variant`).
-    public var paywallVariant: String? { paywall["variant"] }
 
     /// True when the server disabled the brand `key` (missing keys are enabled).
     public func isKillSwitchOn(_ key: String) -> Bool {
