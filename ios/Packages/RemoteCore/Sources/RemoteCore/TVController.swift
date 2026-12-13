@@ -180,6 +180,12 @@ public protocol TVController: Actor {
 
     /// Channels (needs `.channelList`).
     func channels() async throws -> [TVChannel]
+
+    /// `device` updated with what the TV reported about itself while connecting (MAC address for
+    /// Wake TV, model, hardware id, firmware), or nil when it reported nothing beyond `device`.
+    /// The session manager reads it after each successful connect and saves it, keeping what the
+    /// user chose (such as a name they gave the TV).
+    func refreshedDevice() -> TVDevice?
 }
 
 extension TVController {
@@ -188,6 +194,8 @@ extension TVController {
     public func inputs() async throws -> [TVInput] { throw TVError.unsupported }
 
     public func channels() async throws -> [TVChannel] { throw TVError.unsupported }
+
+    public func refreshedDevice() -> TVDevice? { nil }
 }
 
 /// Creates the adapter for a device. The app registers one factory that knows every protocol.
