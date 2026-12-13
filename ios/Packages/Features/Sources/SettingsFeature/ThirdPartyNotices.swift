@@ -31,27 +31,6 @@ public struct ThirdPartyNotices: Hashable, Sendable {
         self = parser.finish()
     }
 
-    /// A license text split at its blank lines, so the screen can show it, and VoiceOver read it,
-    /// one paragraph at a time. Lines keep their indentation; blank lines are left out.
-    public static func paragraphs(in text: String) -> [String] {
-        var paragraphs: [String] = []
-        var lines: [Substring] = []
-        for line in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
-            if line.trimmingCharacters(in: .whitespaces).isEmpty {
-                if !lines.isEmpty {
-                    paragraphs.append(lines.joined(separator: "\n"))
-                    lines = []
-                }
-            } else {
-                lines.append(line)
-            }
-        }
-        if !lines.isEmpty {
-            paragraphs.append(lines.joined(separator: "\n"))
-        }
-        return paragraphs
-    }
-
     /// Reads the notices file. Nil when there is no URL, the file can't be read or isn't UTF-8, or
     /// it has no sections: the screen then shows an error instead of an empty page.
     public static func load(from url: URL?) -> ThirdPartyNotices? {

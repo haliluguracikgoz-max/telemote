@@ -51,7 +51,10 @@ struct ThirdPartyNoticesTests {
         }
         #expect(licenseTexts == Self.fencedTexts(in: markdown))
         for text in licenseTexts {
-            #expect(Self.shownLines(of: text) == Self.nonBlankLines(of: text))
+            #expect(Self.shownWords(of: text) == Self.words(of: text))
+            for case .verbatim(let layout) in ThirdPartyNotices.paragraphs(in: text) {
+                #expect(text.contains(layout))
+            }
         }
     }
 
@@ -117,12 +120,56 @@ struct ThirdPartyNoticesTests {
         #expect(notices.sections == [NoticeSection(title: "A", blocks: [.preformatted("line one\n\nline three")])])
     }
 
-    @Test func licenseTextsSplitIntoParagraphsAtBlankLines() {
-        let text = "  Centered title\n\nFirst paragraph\n  continues\n   \n\t\nLast"
+    @Test func handWrappedLinesJoinAndLayoutsKeepTheirSpacing() {
+        let text = """
+                                Example License
+                          Version 1.0, January 2030
+                       https://example.com/licenses/example-license-1.0
 
-        #expect(ThirdPartyNotices.paragraphs(in: text) == ["  Centered title", "First paragraph\n  continues", "Last"])
+                ==========================================
+                ==  A box keeps its spacing           ==
+                ==========================================
+
+            Copyright (c) 2030 Example Authors
+            All rights reserved.
+
+            Permission is hereby granted, free of charge, to any person obtaining a copy
+            of this software and associated documentation files (the "Software"), to
+            deal in the Software without restriction.
+
+               1. Definitions. A first line long enough that the author wrapped it, with
+                  the rest indented under it, as in the Apache License; then a
+               2. second item that starts at the first line's indentation.
+            """
+        let title = "Example License\nVersion 1.0, January 2030\nhttps://example.com/licenses/example-license-1.0"
+        let box = """
+                ==========================================
+                ==  A box keeps its spacing           ==
+                ==========================================
+            """
+        let permission = """
+            Permission is hereby granted, free of charge, to any person obtaining a copy of this software and \
+            associated documentation files (the "Software"), to deal in the Software without restriction.
+            """
+        let items = """
+            1. Definitions. A first line long enough that the author wrapped it, with the rest indented under \
+            it, as in the Apache License; then a
+            2. second item that starts at the first line's indentation.
+            """
+
+        let paragraphs = ThirdPartyNotices.paragraphs(in: text)
+
+        #expect(
+            paragraphs == [
+                .prose(title),
+                .verbatim(box),
+                .prose("Copyright (c) 2030 Example Authors\nAll rights reserved."),
+                .prose(permission),
+                .prose(items),
+            ]
+        )
         #expect(ThirdPartyNotices.paragraphs(in: "").isEmpty)
-        #expect(ThirdPartyNotices.paragraphs(in: " \n\n").isEmpty)
+        #expect(ThirdPartyNotices.paragraphs(in: " \n\t\n").isEmpty)
     }
 
     @Test func loadingFailsWithoutAFileWithSections() throws {
@@ -163,8 +210,13 @@ struct ThirdPartyNoticesTests {
                 case .bullet(let text, let level):
                     #expect(!text.isEmpty && (0...4).contains(level), "\(markdown.debugDescription)")
                 case .preformatted(let text):
-                    let isShownWhole = Self.shownLines(of: text) == Self.nonBlankLines(of: text)
-                    #expect(!text.isEmpty && isShownWhole, "\(markdown.debugDescription)")
+                    let keepsEveryWord = Self.shownWords(of: text) == Self.words(of: text)
+                    #expect(!text.isEmpty && keepsEveryWord, "\(markdown.debugDescription)")
+                    for case .prose(let prose) in ThirdPartyNotices.paragraphs(in: text) {
+                        let lines = prose.split(separator: "\n", omittingEmptySubsequences: false)
+                        let isTrimmed = lines.allSatisfy { $0 == $0.trimmingCharacters(in: .whitespaces) }
+                        #expect(isTrimmed && !lines.contains(where: \.isEmpty), "\(markdown.debugDescription)")
+                    }
                 }
             }
         }
@@ -194,14 +246,19 @@ struct ThirdPartyNoticesTests {
         return headings
     }
 
-    /// The lines of a license text that are not blank.
-    private static func nonBlankLines(of text: String) -> [Substring] {
-        text.split(whereSeparator: \.isNewline).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// The words of a text, whatever the spacing.
+    private static func words(of text: String) -> [Substring] {
+        text.split(whereSeparator: \.isWhitespace)
     }
 
-    /// The lines the screen shows for a license text, paragraph by paragraph.
-    private static func shownLines(of text: String) -> [Substring] {
-        ThirdPartyNotices.paragraphs(in: text).flatMap { $0.split(whereSeparator: \.isNewline) }
+    /// The words the screen shows for a license text, paragraph by paragraph.
+    private static func shownWords(of text: String) -> [Substring] {
+        ThirdPartyNotices.paragraphs(in: text).flatMap { paragraph -> [Substring] in
+            switch paragraph {
+            case .prose(let shown), .verbatim(let shown):
+                return words(of: shown)
+            }
+        }
     }
 
     /// The text of every fenced block, as written.

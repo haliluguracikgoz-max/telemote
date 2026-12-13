@@ -3,9 +3,9 @@ import SettingsFeature
 import SwiftUI
 
 /// The open-source licenses screen: the third-party notices that ship with the app
-/// (`THIRD_PARTY_NOTICES.md`, which CI keeps identical to the repository's file), shown unchanged.
-/// The notices are English legal text and are not translated, so they are laid out left to right
-/// in every language; only the title and the error come from the string catalog.
+/// (`THIRD_PARTY_NOTICES.md`, which CI keeps identical to the repository's file), with every word
+/// unchanged. The notices are English legal text and are not translated, so they are laid out left
+/// to right in every language; only the title and the error come from the string catalog.
 struct LicensesView: View {
     /// What the screen shows.
     private enum Content {
@@ -135,8 +135,10 @@ private struct NoticeBlockView: View {
     }
 }
 
-/// A license text exactly as written, in a monospaced font and wrapped to the screen width. Each
-/// paragraph is its own text, so VoiceOver can move through it; the text can be selected and copied.
+/// A license text in a monospaced font. Running text wraps to the screen width (lines the author
+/// wrapped by hand are joined first); a layout such as an ASCII box keeps its spacing and scrolls
+/// sideways. Each paragraph is its own text, so VoiceOver can move through it; the text can be
+/// selected and copied.
 private struct LicenseTextView: View {
     let text: String
 
@@ -144,8 +146,17 @@ private struct LicenseTextView: View {
         let shape = RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
         VStack(alignment: .leading, spacing: Tokens.Spacing.md) {
             ForEach(Array(ThirdPartyNotices.paragraphs(in: text).enumerated()), id: \.offset) { _, paragraph in
-                Text(verbatim: paragraph)
-                    .fixedSize(horizontal: false, vertical: true)
+                switch paragraph {
+                case .prose(let prose):
+                    Text(verbatim: prose)
+                        .fixedSize(horizontal: false, vertical: true)
+                case .verbatim(let layout):
+                    ScrollView(.horizontal) {
+                        Text(verbatim: layout)
+                            .fixedSize()
+                    }
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                }
             }
         }
         .font(Tokens.Typography.footnote.font.monospaced())
