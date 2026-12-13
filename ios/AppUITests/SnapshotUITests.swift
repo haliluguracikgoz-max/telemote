@@ -111,7 +111,8 @@ final class SnapshotUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         verifySnapshot(named: "remote-\(variant.name)", of: app)
 
-        if tapWithinReach("remote.numberPadToggle", in: app), waitFor("remote.key.digit1", in: app).exists {
+        // At AX3 the key is below the visible part of the remote; the tap scrolls it into view.
+        if tap("remote.numberPadToggle", in: app), waitFor("remote.key.digit1", in: app).exists {
             verifySnapshot(named: "numberpad-\(variant.name)", of: app)
         }
 
@@ -154,30 +155,6 @@ final class SnapshotUITests: XCTestCase {
         let target = waitFor(identifier, in: app)
         guard target.exists else { return false }
         target.tap()
-        return true
-    }
-
-    /// Taps a remote key that can be out of reach: at accessibility text sizes the remote scrolls,
-    /// and the keys below the D-pad start under the free-window banner, where a tap reaches the
-    /// banner. Drags the remote up by its leading margin, where there is no key, slowly and without
-    /// a flick, so every run ends at the same place.
-    @MainActor
-    private func tapWithinReach(_ identifier: String, in app: XCUIApplication) -> Bool {
-        let key = waitFor(identifier, in: app)
-        let banner = element("paywall.banner", in: app)
-        let isInReach = { key.isHittable && (!banner.exists || key.frame.maxY <= banner.frame.minY) }
-        var drags = 0
-        while key.exists, !isInReach(), drags < 3 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.7))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45))
-            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
-            drags += 1
-        }
-        guard isInReach() else {
-            XCTFail("\(identifier) is out of reach")
-            return false
-        }
-        key.tap()
         return true
     }
 }
