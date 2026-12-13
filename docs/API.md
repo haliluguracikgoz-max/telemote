@@ -172,7 +172,8 @@ code and every check after it: request a new code), `429 rate_limited`.
 
 - No account enumeration: the answers, their timing and every limit are the same for known and
   unknown addresses. Each start stores a code and counts towards the limits; for an unknown address
-  that code is random and never sent. The email is sent after the answer.
+  that code is random and never sent. The email is sent in the background: the answer never waits
+  for it.
 - The limits of sign-in codes, counted separately from them: per address one code per 60 s and 5
   per hour; per IP 30 codes per hour; requests per IP: start 10 per 10 min, confirm 20 per 10 min.
 - A deletion code never signs in and a sign-in code never confirms a deletion; neither replaces a

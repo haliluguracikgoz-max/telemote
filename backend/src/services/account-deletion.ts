@@ -5,8 +5,9 @@
  *
  * Nothing tells whether an account exists for an address: not the answer, not its timing, not the
  * limits. Every start stores a code row with the sign-in limits (services/login-codes.ts), holding
- * a random code that is never sent when there is no account; the email goes out after the answer;
- * and confirm treats both kinds of rows the same. No account is ever created here.
+ * a random code that is never sent when there is no account; the email is sent in the background,
+ * so the answer never waits for it; and confirm treats both kinds of rows the same. No account is
+ * ever created here.
  *
  * The App Review address behaves as in the app: no email, its fixed REVIEW_DEMO_CODE confirms, and
  * the demo account is deleted like any other (the next demo sign-in creates it again).

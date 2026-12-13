@@ -211,9 +211,9 @@ overridden: it always equals `FREE_WINDOW_HOURS`, the window the server grants.
 Each code email is sent with a Resend idempotency key (`login-code/<code id>` or
 `account-deletion-code/<code id>`), so client retries never send duplicates. A failed sign-in code
 send answers `503 email_unavailable` and does not count towards the per-email cooldown. An account
-deletion code is sent after the answer (so the answer does not show whether the account exists): a
-failed send is only logged (`account deletion code email failed`), and the person asks again after
-the cooldown.
+deletion code is sent in the background, so the answer never waits for it and does not show whether
+the account exists: a failed send is only logged (`account deletion code email failed`), and the
+person asks again after the cooldown.
 
 ### Support mail (Resend receiving)
 
