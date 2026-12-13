@@ -22,6 +22,9 @@ runtime or the device changes, remove the old folder in the commit that adds the
   and stopped pulsing.
 - A screen is shot once two screenshots in a row are equal. A screen that differs in at most 5% of
   its pixels (still settling) gets up to three more tries, a second apart, before it fails.
+- The AX3 number pad is shot with the remote dragged back to its top (beside the keys; the test
+  checks that the drag sent no command). Opened, the pad scrolls into view a fraction of a point
+  higher or lower from run to run, enough to fail the comparison (run 49165052078).
 - ios.yml fixes the status bar (9:41, Wi-Fi, full battery) in every test run.
 - The app sets light or dark itself (`--ui-appearance=`, DEBUG builds only): `XCUIDevice.appearance`
   does not switch the CI simulator.
@@ -35,16 +38,17 @@ newest commit of a push that touches ios.yml's paths), or ios.yml's dispatch inp
 ## Recording and accepting changes
 
 A missing reference fails with "Recorded"; a changed screen fails with the share of changed
-pixels. Either way the run's `ios-screenshots` artifact has the new shot as
-`snapshot--<folder>--<name>.png`, and a changed screen also has `snapshot-diff--<folder>--<name>.png`
-(the reference faded, changed pixels in magenta). Look at every shot before accepting it, then copy
-the accepted ones here:
+pixels. Either way the run's result bundle has the new shot as an attachment named
+`snapshot--<folder>--<name>`, and a changed screen also `snapshot-diff--<folder>--<name>` (the
+reference faded, changed pixels in magenta). The `ios-screenshots` artifact does not carry them:
+download the failed run's `ios-test-failure` artifact (about 800 MB) and take them out of
+`Telemote.xcresult`.
 
-```bash
-gh run download <run id> -n ios-screenshots -D /tmp/shots
-for file in /tmp/shots/snapshot--*.png; do
-  rest=${file##*/snapshot--}
-  mkdir -p "ios/AppUITests/Snapshots/${rest%%--*}"
-  cp "$file" "ios/AppUITests/Snapshots/${rest%%--*}/${rest#*--}"
-done
-```
+- On a Mac: `xcrun xcresulttool export attachments --path Telemote.xcresult --output-path shots`;
+  `shots/manifest.json` maps each exported file to its attachment name.
+- Elsewhere: the bundle's `database.sqlite3` maps each name to its file, a PNG:
+  `select name, xcResultKitPayloadRefId from Attachments where name like 'snapshot--%'` gives
+  `Data/data.<xcResultKitPayloadRefId>`.
+
+Look at every shot before accepting it (contact sheets of each screen in its 5 languages and 4 looks
+make that quick), then copy each accepted shot here as `<folder>/<name>.png`.
