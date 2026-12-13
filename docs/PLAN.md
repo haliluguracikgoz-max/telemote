@@ -146,8 +146,10 @@
   (db36ddd, d82ddd6, ab6013d, cad573c; 91 tests in 9 suites, Linux CI 49133481720)
 - [ ] RevenueCat `purchases-ios` in the app target: configure with the backend user id, offerings, purchase, restore, customer info updates
   (purchase verified: the owner bought Premium Annual in the sandbox on TestFlight build 6, 2026-12-13 21:36 UTC;
-  RevenueCat shows `premium` active on the customer aliased to the backend user id. Open: restore after a
-  reinstall, and why that customer's original App User ID is anonymous, from the morning's first build)
+  RevenueCat shows `premium` active on the customer aliased to the backend user id. After deleting and
+  reinstalling the app and signing in again, premium came back on its own, on the same customer. Open: a fresh
+  install configures RevenueCat anonymously before sign-in, and `signOut()` calls `logOut()`; both leave
+  orphan anonymous customers. Two of them appeared during the reinstall, 21:48 and 21:49 UTC)
 - [x] One product: auto-renewable annual subscription 3.99 USD (`app.telemote.premium.annual`), entitlement `premium`, offering `default`; price only from the store
   (App Store Connect metadata complete, RevenueCat Ready to Submit; the price is the store's `localizedPriceString`, a fixed
   stub only in DEBUG and UI tests)
