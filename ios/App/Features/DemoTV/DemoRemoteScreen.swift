@@ -1,0 +1,45 @@
+import DemoTV
+import DesignSystem
+import RemoteFeature
+import SwiftUI
+
+/// The remote for the Demo TV, with the virtual TV's screen above it in portrait and beside it
+/// in landscape. Everything the remote does shows up on the screen: App Review and the store
+/// screenshots use it, and so can anyone without a supported TV.
+///
+/// Use it in place of `RemoteScreen` for a device whose protocol is `.demo`; the model follows
+/// the session as for any TV:
+///
+/// ```swift
+/// DemoRemoteScreen(model: remoteModel)
+///     .task { await remoteModel.follow(session.stateUpdates()) }
+/// ```
+///
+/// The session reaches the same Demo TV through `DemoTVAdapter`, which the controller factory
+/// registers with the brand adapters.
+struct DemoRemoteScreen: View {
+    private let model: RemoteScreenModel
+    private let station: DemoTVStation
+
+    init(model: RemoteScreenModel, station: DemoTVStation = .shared) {
+        self.model = model
+        self.station = station
+    }
+
+    var body: some View {
+        RemoteScreen(model: model) {
+            VStack(spacing: Tokens.Spacing.sm) {
+                DemoTVScreen(controller: station.controller(for: model.device))
+                Text(L10n.Demo.intro)
+                    .font(Tokens.Typography.footnote.font)
+                    .foregroundStyle(Tokens.Color.textSecondary.color)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .task {
+            await station.useNames(.localized)
+        }
+    }
+}

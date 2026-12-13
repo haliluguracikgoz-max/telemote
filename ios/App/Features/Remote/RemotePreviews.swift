@@ -1,0 +1,58 @@
+#if DEBUG
+import DemoTV
+import RemoteCore
+import RemoteFeature
+import SwiftUI
+
+/// A Demo TV driven by the real command engine, for previews of the remote and the Demo TV
+/// screen. Its own station keeps previews apart from the app's Demo TV.
+private struct DemoRemotePreview: View {
+    private let device = DemoTVController.makeDevice(name: String(localized: L10n.Demo.deviceName))
+    private let connection: ConnectionState
+
+    @State private var station = DemoTVStation(names: .localized)
+    @State private var model: RemoteScreenModel?
+
+    init(connection: ConnectionState = .connected) {
+        self.connection = connection
+    }
+
+    var body: some View {
+        Group {
+            if let model {
+                DemoRemoteScreen(model: model, station: station)
+            } else {
+                Color.clear
+            }
+        }
+        .task {
+            let controller = station.controller(for: device)
+            let model = RemoteScreenModel(
+                device: device,
+                state: ControllerState(connection: connection),
+                sink: EngineCommandSink(engine: CommandEngine(controller: controller))
+            )
+            self.model = model
+            guard connection == .connected else { return }
+            try? await controller.connect(pairing: nil)
+            await model.follow(controller.stateUpdates())
+        }
+    }
+}
+
+#Preview("Demo TV") {
+    DemoRemotePreview()
+}
+
+#Preview("Demo TV, landscape", traits: .landscapeLeft) {
+    DemoRemotePreview()
+}
+
+#Preview("TV is off") {
+    DemoRemotePreview(connection: .asleep)
+}
+
+#Preview("Cannot reach the TV") {
+    DemoRemotePreview(connection: .failed(.unreachable))
+}
+#endif

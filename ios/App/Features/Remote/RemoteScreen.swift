@@ -1,0 +1,220 @@
+import DesignSystem
+import RemoteCore
+import RemoteFeature
+import SwiftUI
+
+/// The remote for one TV: the connection chip and the power key, then the controls the TV
+/// supports (D-pad, Back, Home and Menu, volume and channel rockers, number pad, media
+/// transport), arranged for portrait and landscape phones and for iPad. While the controls cannot
+/// be used, a panel says why and offers the next step. A failed press shows an inline toast with
+/// the error haptic.
+///
+/// Create the model once per TV, not in a `body`, and keep it current from the session:
+///
+/// ```swift
+/// RemoteScreen(model: remoteModel)  // RemoteScreenModel(device:, sink: SessionCommandSink(session:))
+///     .task { await remoteModel.follow(session.stateUpdates()) }
+/// ```
+///
+/// Pass a companion (the Demo TV screen) to show it above the remote in portrait and beside it in
+/// landscape.
+struct RemoteScreen<Companion: View>: View {
+    private let model: RemoteScreenModel
+    private let companion: Companion?
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverRunning
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// The design tokens the layout scales from.
+    static var metrics: RemoteMetrics {
+        RemoteMetrics(
+            keySize: Tokens.Size.remoteButton,
+            dpadDiameter: Tokens.Size.dpadDiameter,
+            spacing: Tokens.Spacing.xl,
+            minimumKeySize: Tokens.Size.minTouchTarget,
+            minimumDPadDiameter: DPadGeometry.minimumDiameter
+        )
+    }
+
+    init(model: RemoteScreenModel) where Companion == EmptyView {
+        self.model = model
+        companion = nil
+    }
+
+    init(model: RemoteScreenModel, @ViewBuilder companion: () -> Companion) {
+        self.model = model
+        self.companion = companion()
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            arrangement(layout(for: proxy.size), in: proxy.size)
+        }
+        .padding(.horizontal, Tokens.Spacing.lg)
+        .padding(.vertical, Tokens.Spacing.md)
+        .screenBackground()
+        .overlay(alignment: .bottom) { toastOverlay }
+        .animation(.easeInOut(duration: Tokens.Motion.normal), value: model.toast)
+        .animation(.easeInOut(duration: Tokens.Motion.fast), value: model.isNumberPadShown)
+        .animation(.easeInOut(duration: Tokens.Motion.normal), value: model.panel)
+        .onAppear { HapticEngine.shared.prepare() }
+        .onDisappear { model.releaseAll() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                model.releaseAll()
+            }
+        }
+        .onChange(of: isVoiceOverRunning, initial: true) { _, isRunning in
+            model.setKeepsToastsVisible(isRunning)
+        }
+        .onChange(of: model.failureCount) { HapticEngine.shared.play(.error) }
+        .onChange(of: model.longPressCount) { HapticEngine.shared.play(.firmPress) }
+    }
+
+    // MARK: - Layout
+
+    private func layout(for size: CGSize) -> RemoteLayout {
+        RemoteLayout(
+            RemoteLayoutInput(
+                width: size.width,
+                height: size.height,
+                isRegularWidth: horizontalSizeClass == .regular,
+                isRegularHeight: verticalSizeClass == .regular,
+                isAccessibilityTextSize: dynamicTypeSize.isAccessibilitySize,
+                hasCompanion: companion != nil
+            ),
+            controls: model.controls,
+            metrics: Self.metrics
+        )
+    }
+
+    @ViewBuilder
+    private func arrangement(_ layout: RemoteLayout, in size: CGSize) -> some View {
+        let spacing = CGFloat(layout.spacing)
+        let fraction = CGFloat(layout.companionFraction)
+        switch layout.companion {
+        case .hidden:
+            remote(layout)
+                .frame(width: size.width, height: size.height)
+        case .above:
+            VStack(spacing: spacing) {
+                companionView
+                    .frame(height: max(0, size.height * fraction - spacing))
+                remote(layout)
+                    .frame(maxHeight: .infinity)
+            }
+            .frame(width: size.width, height: size.height)
+        case .leading:
+            HStack(spacing: spacing) {
+                companionView
+                    .frame(width: max(0, size.width * fraction - spacing))
+                remote(layout)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(width: size.width, height: size.height)
+        }
+    }
+
+    @ViewBuilder
+    private var companionView: some View {
+        if let companion {
+            companion
+        }
+    }
+
+    @ViewBuilder
+    private func remote(_ layout: RemoteLayout) -> some View {
+        if layout.scrolls {
+            // Only accessibility text sizes and very small windows scroll: a scroll view delays
+            // the press state a little while it tells taps from scrolls.
+            ScrollView {
+                remoteStack(layout)
+                    .padding(.bottom, Tokens.Spacing.xxxl)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        } else {
+            remoteStack(layout)
+        }
+    }
+
+    private func remoteStack(_ layout: RemoteLayout) -> some View {
+        VStack(spacing: CGFloat(layout.spacing)) {
+            RemoteHeader(model: model, keySize: CGFloat(layout.keySize))
+            if let panel = model.panel {
+                RemotePanelView(model: model, panel: panel)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity)
+            } else {
+                RemoteControlsView(model: model, layout: layout)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    // MARK: - Toast
+
+    @ViewBuilder
+    private var toastOverlay: some View {
+        if let toast = model.toast {
+            InlineToast(
+                style: .error,
+                message: toast.issue.message,
+                action: toast.action.map { action in
+                    LabeledAction(action.title) { model.performToastAction() }
+                },
+                dismiss: LabeledAction(L10n.Remote.Toast.dismiss) { model.dismissToast() }
+            )
+            .id(toast.id)
+            .frame(maxWidth: 560)
+            .padding(.horizontal, Tokens.Spacing.lg)
+            .padding(.bottom, Tokens.Spacing.lg)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+}
+
+/// The chip that says how the connection is doing (with its button, while the controls are
+/// shown) and the power key.
+struct RemoteHeader: View {
+    let model: RemoteScreenModel
+    let keySize: CGFloat
+
+    var body: some View {
+        let chip = model.chip
+        HStack(spacing: Tokens.Spacing.md) {
+            StatusChip(chip.status.title, tone: chip.tone.statusTone, action: chipAction(chip))
+            Spacer(minLength: 0)
+            if let power = model.powerButton {
+                RemoteButton(systemImage: "power", action: powerAction(power), prominence: .destructive)
+                    .frame(width: keySize, height: keySize)
+            }
+        }
+        .frame(minHeight: keySize)
+    }
+
+    /// A panel offers its own buttons: the chip keeps its button only while the controls show.
+    private func chipAction(_ chip: ConnectionChip) -> LabeledAction? {
+        guard model.panel == nil, let action = chip.action else { return nil }
+        return LabeledAction(action.title) { model.performChipAction() }
+    }
+
+    private func powerAction(_ power: PowerButton) -> RemoteControlAction {
+        RemoteControlAction(
+            label: powerLabel(power),
+            identifier: "remote.power",
+            haptic: .firmPress,
+            onActivate: { model.activatePowerButton() }
+        )
+    }
+
+    private func powerLabel(_ power: PowerButton) -> LocalizedStringResource {
+        switch power {
+        case .key(let key): key.label ?? L10n.Remote.Key.power
+        case .wake: L10n.Remote.Key.wake
+        }
+    }
+}
