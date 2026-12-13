@@ -1,8 +1,8 @@
 # Checks Icon Composer app icon packages with Xcode's own tools, without building the app:
 # actool compiles each package the way an Xcode build does (deployment target iOS 18, so it also
 # generates the flat icons for iOS 18 to 25), assetutil lists what it produced, and ictool renders
-# every appearance. Results (logs, Assets.car, generated PNGs, renders) go to the app-icon
-# artifact; the job summary has one row per package.
+# every appearance (also as iOS 26 draws it). Results (logs, Assets.car, generated PNGs, renders)
+# go to the app-icon artifact; the job summary has one row per package.
 #
 # Manual only (macOS minutes). Packages come from the dispatched ref, or from the branch or commit
 # given as "ref" (the workflow itself then comes from the dispatched ref, normally main).
@@ -121,12 +121,19 @@ jobs:
                     >> "$dir/ictool.txt" 2>&1; then
                   rendered=$((rendered + 1))
                 fi
+                # The same appearance as iOS 26 draws it (ictool --design-generation 26).
+                if "$ictool" "$dir/input/AppIcon.icon" --export-image \
+                    --output-file "$dir/$name-$rendition-ios26.png" --platform iOS \
+                    --rendition "$rendition" --width 1024 --height 1024 --scale 1 \
+                    --design-generation 26 >> "$dir/ictool.txt" 2>&1; then
+                  rendered=$((rendered + 1))
+                fi
               done
-              echo "::group::ictool, $pkg ($rendered of 6 renders)"
+              echo "::group::ictool, $pkg ($rendered of 12 renders)"
               cat "$dir/ictool.txt"
               echo "::endgroup::"
             fi
-            echo "$row | $rendered of 6 |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$row | $rendered of 12 |" >> "$GITHUB_STEP_SUMMARY"
           done < "$out/packages.txt"
           exit $status
 
