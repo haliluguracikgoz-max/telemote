@@ -77,8 +77,8 @@ comment that explains why it is safe.
 
 Everything in RemoteCore, Transport contracts, encoders/decoders, Discovery parsing and
 BackendClient logic is Foundation-only and builds on Linux (CI `packages` job). Network.framework,
-Security, CryptoKit, os.Logger, SwiftUI and UIKit code sits behind `#if canImport(...)` and is
-compiled by the macOS job (`ios.yml`).
+Security, CryptoKit, os.Logger, SwiftUI and UIKit code sits behind `#if canImport(...)`. It is
+compiled and tested by `macos-packages.yml` (Transport, Protocols) and compiled in the app by `ios.yml`.
 
 ## Tests
 
@@ -86,8 +86,10 @@ compiled by the macOS job (`ios.yml`).
 - Adapter tests use `TransportTesting` fakes (`FakeWebSocketConnection`, `FakeHTTPClient`,
   `FakeStreamConnection`, `FakeDatagramSender`) and read fixtures with
   `Fixtures.data("shared/protocol-fixtures/<brand>/<file>")`.
-- Mock TVs (`tools/mock-tvs/<brand>`, Node, zero dependencies) back integration tests that run on
-  the macOS job against the real Network.framework transports.
+- Mock TVs (`tools/mock-tvs/<brand>`, Node, zero dependencies) back integration tests that run in
+  `macos-packages.yml` (`TELEMOTE_INTEGRATION=1`) against the real Network.framework transports.
+  Transport's tests start their mocks themselves; that workflow starts the Roku (port 8060) and
+  Android TV (6466/6467, `--nonce a1b2`) mocks before the Protocols tests.
 
 ## Sessions and git
 
@@ -100,9 +102,11 @@ git push origin main                                               # retry after
 ```
 
 Never `git add -A`, `git commit -a`, `pull`, `stash`, `reset`, `checkout`, `rebase` or a force
-push. Never put `[ios]` in a message (it starts the macOS job; the CEO batches those).
+push. Never put `[ios]` or `[ios-build]` in a message (they start the iOS job; only the CEO and the
+app session use them).
 
-CI minutes are paid, so push coherent pieces (about one push per 30 minutes per session at most).
+Actions minutes are free while the repository is public, but at most 5 macOS jobs run at a time
+across the account, so push coherent, self-reviewed pieces rather than every small fix.
 `ci.yml` is one job; pushes to main coalesce (one running run plus one pending run, which always
 carries the newest push), and each run checks everything changed since the last green run. After a
 push, `python tools/ci/ci_wait.py` finds the run that checks your HEAD, waits for it (polling the

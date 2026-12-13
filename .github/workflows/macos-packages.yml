@@ -1,0 +1,109 @@
+# Runs the package tests that need Apple frameworks, on macOS: the Network.framework transports
+# (Transport) and the protocol adapters (Protocols), including the integration tests against the
+# Node mock TVs in tools/mock-tvs (TELEMOTE_INTEGRATION=1). Linux CI (ci.yml) never compiles the
+# Apple-only code, and the iOS workflow compiles it only inside the app and runs none of these tests.
+#
+# Runs on pushes to main that touch these packages, their dependencies, the mock TVs or the
+# fixtures, and on demand. One run at a time: pushes during a run wait as one pending run (GitHub
+# keeps only the newest pending run of a group), so a later run always covers every change.
+# After a push: python tools/ci/ci_wait.py --workflow macos-packages.yml
+name: macOS packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ios/Packages/RemoteCore/**
+      - ios/Packages/Transport/**
+      - ios/Packages/Protocols/**
+      - tools/mock-tvs/**
+      - shared/protocol-fixtures/**
+      - .nvmrc
+      - .github/workflows/macos-packages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-packages-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Transport and Protocols (macOS)
+    # GitHub's Xcode 27 image, as in ios.yml.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      XCODE_APP: /Applications/Xcode_27.2.app
+      TELEMOTE_INTEGRATION: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      # Transport's integration tests start the Node mock TVs themselves; Protocols' talk to the
+      # ones started below.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Tests that add keys, certificates or TLS identities to the file-based keychain get a
+      # throwaway, unlocked default keychain, so nothing waits on a keychain prompt.
+      - name: Test keychain
+        run: |
+          kc="$RUNNER_TEMP/telemote-tests.keychain-db"
+          security create-keychain -p "" "$kc"
+          security set-keychain-settings "$kc"
+          security unlock-keychain -p "" "$kc"
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          security default-keychain -d user -s "$kc"
+
+      - name: Transport build
+        run: swift build --build-tests --package-path ios/Packages/Transport
+
+      - name: Transport tests
+        run: swift test --skip-build --package-path ios/Packages/Transport
+
+      - name: Protocols build
+        id: protocols-build
+        if: ${{ !cancelled() }}
+        run: swift build --build-tests --package-path ios/Packages/Protocols
+
+      # Protocols' integration suites expect their mocks on fixed ports: Roku ECP on 8060, and
+      # Android TV on 6466 and 6467 with the pairing nonce the test types (a1b2).
+      - name: Start the mock TVs
+        if: ${{ !cancelled() && steps.protocols-build.outcome == 'success' }}
+        run: |
+          logs="$RUNNER_TEMP/mock-tvs"
+          mkdir -p "$logs"
+          nohup node tools/mock-tvs/roku/server.mjs --port 8060 --ssdp-port off --quiet > "$logs/roku.log" 2>&1 &
+          nohup node tools/mock-tvs/androidtv/server.mjs --nonce a1b2 > "$logs/androidtv.log" 2>&1 &
+          for port in 8060 6466 6467; do
+            for _ in $(seq 1 50); do
+              nc -z 127.0.0.1 "$port" 2> /dev/null && break
+              sleep 0.2
+            done
+            if ! nc -z 127.0.0.1 "$port" 2> /dev/null; then
+              echo "::error::mock TV port $port did not open"
+              tail -n 50 "$logs"/*.log
+              exit 1
+            fi
+          done
+
+      - name: Protocols tests
+        if: ${{ !cancelled() && steps.protocols-build.outcome == 'success' }}
+        run: swift test --skip-build --package-path ios/Packages/Protocols
+
+      - name: Mock TV logs
+        if: ${{ failure() }}
+        run: tail -n 100 "$RUNNER_TEMP"/mock-tvs/*.log 2> /dev/null || true
