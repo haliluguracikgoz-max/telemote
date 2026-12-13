@@ -1,0 +1,264 @@
+{
+  "strings": {
+    "settings.title": {
+      "comment": "Navigation title of the app's settings screen.",
+      "values": {
+        "en": "Settings",
+        "fr": "Réglages",
+        "es": "Ajustes",
+        "tr": "Ayarlar",
+        "ar": "الإعدادات"
+      }
+    },
+    "settings.done": {
+      "comment": "Settings screen: button that closes the screen when it is shown as a sheet.",
+      "values": {
+        "en": "Done",
+        "fr": "OK",
+        "es": "Listo",
+        "tr": "Bitti",
+        "ar": "تم"
+      }
+    },
+    "settings.account.header": {
+      "comment": "Settings screen: header of the section about the user's account.",
+      "values": {
+        "en": "Account",
+        "fr": "Compte",
+        "es": "Cuenta",
+        "tr": "Hesap",
+        "ar": "الحساب"
+      }
+    },
+    "settings.account.email": {
+      "comment": "Settings screen, account section: label of the row that shows the account's email address.",
+      "values": {
+        "en": "Email",
+        "fr": "Adresse e‑mail",
+        "es": "Correo electrónico",
+        "tr": "E‑posta",
+        "ar": "البريد الإلكتروني"
+      }
+    },
+    "settings.account.sign_out": {
+      "comment": "Settings screen, account section: button that signs the user out; also the confirm button of the sign-out question.",
+      "values": {
+        "en": "Sign Out",
+        "fr": "Se déconnecter",
+        "es": "Cerrar sesión",
+        "tr": "Çıkış yap",
+        "ar": "تسجيل الخروج"
+      }
+    },
+    "settings.account.sign_out_title": {
+      "comment": "Title of the question shown before signing out.",
+      "values": {
+        "en": "Sign out?",
+        "fr": "Se déconnecter ?",
+        "es": "¿Cerrar sesión?",
+        "tr": "Çıkış yapılsın mı?",
+        "ar": "هل تريد تسجيل الخروج؟"
+      }
+    },
+    "settings.account.sign_out_message": {
+      "comment": "Text of the question shown before signing out: signing in again needs a new one-time code sent by email.",
+      "values": {
+        "en": "To sign in again, you’ll need a new code from your email.",
+        "fr": "Pour vous reconnecter, vous aurez besoin d’un nouveau code envoyé par e‑mail.",
+        "es": "Para volver a iniciar sesión, necesitarás un código nuevo que te enviaremos por correo.",
+        "tr": "Tekrar giriş yapmak için e‑postanıza gönderilecek yeni bir koda ihtiyacınız olacak.",
+        "ar": "لتسجيل الدخول مرة أخرى، ستحتاج إلى رمز جديد يُرسل إلى بريدك الإلكتروني."
+      }
+    },
+    "settings.account.delete": {
+      "comment": "Settings screen, account section: destructive button that deletes the account; also the confirm button of the deletion question.",
+      "values": {
+        "en": "Delete Account",
+        "fr": "Supprimer le compte",
+        "es": "Eliminar cuenta",
+        "tr": "Hesabı sil",
+        "ar": "حذف الحساب"
+      }
+    },
+    "settings.account.delete_footer": {
+      "comment": "Settings screen: footer under the account section explaining what deleting the account does.",
+      "values": {
+        "en": "Deleting your account removes it and its data from our servers, and removes your saved TVs from this phone.",
+        "fr": "La suppression du compte efface celui-ci et ses données de nos serveurs, ainsi que vos téléviseurs enregistrés sur ce téléphone.",
+        "es": "Al eliminar tu cuenta, se borran la cuenta y sus datos de nuestros servidores, y los televisores guardados en este teléfono.",
+        "tr": "Hesabınızı silmek hesabı ve verilerini sunucularımızdan, kayıtlı TV’lerinizi de bu telefondan kaldırır.",
+        "ar": "يؤدي حذف حسابك إلى إزالته هو وبياناته من خوادمنا، وإزالة أجهزة التلفاز المحفوظة من هذا الهاتف."
+      }
+    },
+    "settings.delete.confirm_title": {
+      "comment": "Title of the question shown before the account is deleted.",
+      "values": {
+        "en": "Delete your account?",
+        "fr": "Supprimer votre compte ?",
+        "es": "¿Eliminar tu cuenta?",
+        "tr": "Hesabınız silinsin mi?",
+        "ar": "هل تريد حذف حسابك؟"
+      }
+    },
+    "settings.delete.confirm_message": {
+      "comment": "Text of the question shown before the account is deleted. Mentions that a subscription billed by Apple continues until the user cancels it in their Apple Account settings.",
+      "values": {
+        "en": "Your account and its data will be deleted permanently. This can’t be undone. A subscription billed by Apple isn’t canceled automatically: cancel it in your Apple Account settings.",
+        "fr": "Votre compte et ses données seront définitivement supprimés. Cette action est irréversible. Un abonnement facturé par Apple n’est pas résilié automatiquement : résiliez-le dans les réglages de votre compte Apple.",
+        "es": "Tu cuenta y sus datos se eliminarán de forma permanente. Esta acción no se puede deshacer. Si tienes una suscripción facturada por Apple, no se cancela automáticamente: cancélala en los ajustes de tu cuenta de Apple.",
+        "tr": "Hesabınız ve verileri kalıcı olarak silinecek. Bu işlem geri alınamaz. Apple tarafından faturalandırılan bir abonelik otomatik olarak iptal edilmez; aboneliği Apple Hesabı ayarlarınızdan iptal edin.",
+        "ar": "سيُحذف حسابك وبياناته نهائيًا، ولا يمكن التراجع عن ذلك. لا يُلغى الاشتراك الذي تحاسبك عليه Apple تلقائيًا، لذا ألغِه من إعدادات حساب Apple."
+      }
+    },
+    "settings.delete.deleting": {
+      "comment": "Settings screen: progress text (also read by VoiceOver) while the account is being deleted.",
+      "values": {
+        "en": "Deleting your account…",
+        "fr": "Suppression du compte…",
+        "es": "Eliminando la cuenta…",
+        "tr": "Hesabınız siliniyor…",
+        "ar": "جارٍ حذف حسابك…"
+      }
+    },
+    "settings.delete.failed_title": {
+      "comment": "Title of the alert shown when deleting the account failed; the account was not deleted. The alert text explains why.",
+      "values": {
+        "en": "Couldn’t delete your account",
+        "fr": "Impossible de supprimer votre compte",
+        "es": "No se pudo eliminar tu cuenta",
+        "tr": "Hesabınız silinemedi",
+        "ar": "تعذّر حذف حسابك"
+      }
+    },
+    "settings.cancel": {
+      "comment": "Settings screen: button that closes a question without doing anything.",
+      "values": {
+        "en": "Cancel",
+        "fr": "Annuler",
+        "es": "Cancelar",
+        "tr": "Vazgeç",
+        "ar": "إلغاء"
+      }
+    },
+    "settings.ok": {
+      "comment": "Settings screen: button that closes an error alert.",
+      "values": {
+        "en": "OK",
+        "fr": "OK",
+        "es": "Aceptar",
+        "tr": "Tamam",
+        "ar": "حسنًا"
+      }
+    },
+    "settings.language.header": {
+      "comment": "Settings screen: header of the section about the app's language.",
+      "values": {
+        "en": "Language",
+        "fr": "Langue",
+        "es": "Idioma",
+        "tr": "Dil",
+        "ar": "اللغة"
+      }
+    },
+    "settings.language.row": {
+      "comment": "Settings screen: label of the row that opens the system page for choosing this app's language. The current language's name is shown next to it.",
+      "values": {
+        "en": "App Language",
+        "fr": "Langue de l’app",
+        "es": "Idioma de la app",
+        "tr": "Uygulama dili",
+        "ar": "لغة التطبيق"
+      }
+    },
+    "settings.language.footer": {
+      "comment": "Settings screen: footer under the language row.",
+      "values": {
+        "en": "Opens Settings, where you can choose the language for this app.",
+        "fr": "Ouvre Réglages, où vous pouvez choisir la langue de cette app.",
+        "es": "Abre Ajustes, donde puedes elegir el idioma de esta app.",
+        "tr": "Bu uygulamanın dilini seçebileceğiniz Ayarlar’ı açar.",
+        "ar": "يفتح الإعدادات حيث يمكنك اختيار لغة هذا التطبيق."
+      }
+    },
+    "settings.language.hint": {
+      "comment": "VoiceOver hint of the app language row: activating it leaves the app for the system Settings.",
+      "values": {
+        "en": "Opens Settings.",
+        "fr": "Ouvre Réglages.",
+        "es": "Abre Ajustes.",
+        "tr": "Ayarlar’ı açar.",
+        "ar": "يفتح الإعدادات."
+      }
+    },
+    "settings.help.header": {
+      "comment": "Settings screen: header of the section with support and legal links.",
+      "values": {
+        "en": "Help & Legal",
+        "fr": "Aide et mentions légales",
+        "es": "Ayuda e información legal",
+        "tr": "Yardım ve yasal bilgiler",
+        "ar": "المساعدة والمعلومات القانونية"
+      }
+    },
+    "settings.help.support": {
+      "comment": "Settings screen: row that writes an email to customer support.",
+      "values": {
+        "en": "Contact Support",
+        "fr": "Contacter l’assistance",
+        "es": "Contactar con soporte",
+        "tr": "Destekle iletişime geç",
+        "ar": "التواصل مع الدعم"
+      }
+    },
+    "settings.help.privacy": {
+      "comment": "Settings screen: row that opens the privacy policy web page.",
+      "values": {
+        "en": "Privacy Policy",
+        "fr": "Politique de confidentialité",
+        "es": "Política de privacidad",
+        "tr": "Gizlilik Politikası",
+        "ar": "سياسة الخصوصية"
+      }
+    },
+    "settings.help.terms": {
+      "comment": "Settings screen: row that opens the terms of use web page.",
+      "values": {
+        "en": "Terms of Use",
+        "fr": "Conditions d’utilisation",
+        "es": "Términos de uso",
+        "tr": "Kullanım Koşulları",
+        "ar": "شروط الاستخدام"
+      }
+    },
+    "settings.about.header": {
+      "comment": "Settings screen: header of the section with the app version.",
+      "values": {
+        "en": "About",
+        "fr": "À propos",
+        "es": "Información",
+        "tr": "Hakkında",
+        "ar": "حول التطبيق"
+      }
+    },
+    "settings.about.version": {
+      "comment": "Settings screen, about section: label of the row showing the app version (for example 1.0.0).",
+      "values": {
+        "en": "Version",
+        "fr": "Version",
+        "es": "Versión",
+        "tr": "Sürüm",
+        "ar": "الإصدار"
+      }
+    },
+    "settings.about.build": {
+      "comment": "Settings screen, about section: label of the row showing the app's build number (for example 42).",
+      "values": {
+        "en": "Build",
+        "fr": "Build",
+        "es": "Compilación",
+        "tr": "Derleme",
+        "ar": "رقم البناء"
+      }
+    }
+  }
+}
