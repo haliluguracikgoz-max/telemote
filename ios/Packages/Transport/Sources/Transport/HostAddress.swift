@@ -2,8 +2,8 @@ import Foundation
 
 /// IP literal parsing and the address ranges where trust on first use (TOFU) is allowed.
 public enum HostAddress {
-    /// The four octets of a dotted-quad IPv4 literal. Leading zeros are rejected (they would be
-    /// octal to some parsers).
+    /// The four octets of a dotted-quad IPv4 literal. Each octet is 1 to 3 ASCII decimal digits: no
+    /// sign, no whitespace, no `0x`, and no leading zero (some parsers read that as octal).
     public static func ipv4Octets(_ host: String) -> [UInt8]? {
         let parts = host.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count == 4 else { return nil }
@@ -17,14 +17,18 @@ public enum HostAddress {
         return octets
     }
 
-    /// The 16 bytes of an IPv6 literal. Accepts `::` compression, an IPv4 tail, brackets and a
-    /// zone id (`fe80::1%en0`). Each group is 1 to 4 ASCII hex digits: no sign, no whitespace.
+    /// The 16 bytes of an IPv6 literal. Accepts `::` compression, an IPv4 tail (octets as in
+    /// `ipv4Octets`), brackets and a zone id. Each group is 1 to 4 ASCII hex digits: no sign, no
+    /// whitespace, no `0x`. A zone id is an interface name (`fe80::1%en0`: an ASCII letter, then
+    /// ASCII letters, digits, `.`, `_` or `-`) or an interface index (`fe80::1%4`: decimal digits
+    /// only), at most 32 characters.
     public static func ipv6Bytes(_ host: String) -> [UInt8]? {
         var text = Substring(host)
         if text.hasPrefix("["), text.hasSuffix("]") {
             text = text.dropFirst().dropLast()
         }
         if let percent = text.firstIndex(of: "%") {
+            guard isZone(text[text.index(after: percent)...]) else { return nil }
             text = text[..<percent]
         }
         guard text.contains(":") else { return nil }
@@ -76,6 +80,15 @@ public enum HostAddress {
         default:
             false
         }
+    }
+
+    /// An interface name (`en0`, `bridge100`) or an interface index (`4`), as `ipv6Bytes` describes.
+    private static func isZone(_ zone: Substring) -> Bool {
+        guard let first = zone.first, zone.count <= 32, zone.allSatisfy(\.isASCII) else { return false }
+        if first.isNumber {
+            return zone.allSatisfy(\.isNumber)
+        }
+        return first.isLetter && zone.allSatisfy { $0.isLetter || $0.isNumber || "._-".contains($0) }
     }
 
     private static func groups(_ text: String, allowIPv4Tail: Bool) -> [UInt8]? {
