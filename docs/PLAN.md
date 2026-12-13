@@ -77,7 +77,8 @@
   keep-alive in the adapters, backoff in the session manager)
 - [x] TOFU certificate pinning, only for RFC 1918 / link-local / ULA addresses (§12) (#4: `HostAddress` decides the ranges;
   host names never qualify; IPv6 groups of 1 to 4 hex digits only, dba12a7)
-- [ ] Credential store in the Keychain with a shared access group
+- [x] Credential store in the Keychain with a shared access group (cc3fa98, e20b707; "Keychain credential store"
+  incl. aTVsSecretsLiveInTheSharedAccessGroup, iOS run 49137592499)
 - [x] Session manager: one foreground session, auto-reconnect, ping replies, close after 5 min in background, wake-and-retry
 - [x] Discovery: Bonjour (`NSBonjourServices`), SSDP gated on the multicast entitlement, unicast TCP probe + unicast M-SEARCH, manual IP; dedupe by MAC/UUID/IP; results in < 3 s (§5)
 - [x] Local-network pre-permission explainer and denied-permission recovery to Settings (#11; iOS run 49099157421)
@@ -95,7 +96,8 @@
 - [x] Android TV Remote v2: pairing (TLS 6467, client cert, code, secret), control (TLS 6466, protobuf, ping/pong, long press, IME, app links, volume, power) (§6.4)
 
 ### iOS app
-- [ ] BackendClient: start/verify code, Keychain token storage, refresh, logout, account deletion, config fetch
+- [x] BackendClient: start/verify code, Keychain token storage, refresh, logout, account deletion, config fetch
+  (2eae0de, 4fe1218; "Keychain token store" 5/5 in iOS run 49137592499; sign-in on TestFlight 0.1.0 (5); #10 closed)
 - [x] Onboarding: value screen -> email -> code (one-time-code autofill) -> local-network explainer -> live discovery list
   (#11 closed by 7b21ce0; `FirstRunUITests` in 5 languages, iOS run 49099157421 at 802dffd)
 - [x] Pairing flows with illustrated, localized instructions (Samsung Allow, LG prompt, Android TV code, Roku guide)
