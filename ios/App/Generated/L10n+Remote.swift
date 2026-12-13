@@ -216,24 +216,14 @@ extension L10n {
         }
 
         nonisolated enum Panel {
-            /// A request from this phone appears on your TV. Select Accept with the TV remote to reconnect.
-            static var acceptBody: LocalizedStringResource {
-                LocalizedStringResource("remote.panel.accept_body", defaultValue: "A request from this phone appears on your TV. Select Accept with the TV remote to reconnect.", table: "Remote")
-            }
-
-            /// Choose Accept on Your TV
+            /// If your TV asks, choose Accept.
             static var acceptTitle: LocalizedStringResource {
-                LocalizedStringResource("remote.panel.accept_title", defaultValue: "Choose Accept on Your TV", table: "Remote")
+                LocalizedStringResource("remote.panel.accept_title", defaultValue: "If your TV asks, choose Accept.", table: "Remote")
             }
 
-            /// Your TV is asking whether to allow this phone. Select Allow with the TV remote to reconnect.
-            static var allowBody: LocalizedStringResource {
-                LocalizedStringResource("remote.panel.allow_body", defaultValue: "Your TV is asking whether to allow this phone. Select Allow with the TV remote to reconnect.", table: "Remote")
-            }
-
-            /// Choose Allow on Your TV
+            /// If your TV asks, choose Allow.
             static var allowTitle: LocalizedStringResource {
-                LocalizedStringResource("remote.panel.allow_title", defaultValue: "Choose Allow on Your TV", table: "Remote")
+                LocalizedStringResource("remote.panel.allow_title", defaultValue: "If your TV asks, choose Allow.", table: "Remote")
             }
 
             /// Turn it on with its own remote, then try again.
@@ -276,6 +266,11 @@ extension L10n {
                 LocalizedStringResource("remote.panel.problem_title", defaultValue: "Connection Problem", table: "Remote")
             }
 
+            /// This phone is reconnecting to your TV. If nothing appears on the TV, you don’t need to do anything.
+            static var promptBody: LocalizedStringResource {
+                LocalizedStringResource("remote.panel.prompt_body", defaultValue: "This phone is reconnecting to your TV. If nothing appears on the TV, you don’t need to do anything.", table: "Remote")
+            }
+
             /// A request from this phone appeared on your TV, but no one answered in time. Tap Try Again, then select Accept with the TV remote.
             static var unansweredAcceptBody: LocalizedStringResource {
                 LocalizedStringResource("remote.panel.unanswered_accept_body", defaultValue: "A request from this phone appeared on your TV, but no one answered in time. Tap Try Again, then select Accept with the TV remote.", table: "Remote")
@@ -305,9 +300,9 @@ extension L10n {
         }
 
         nonisolated enum Status {
-            /// Waiting for Approval
+            /// Waiting for Your TV
             static var acceptOnTv: LocalizedStringResource {
-                LocalizedStringResource("remote.status.accept_on_tv", defaultValue: "Waiting for Approval", table: "Remote")
+                LocalizedStringResource("remote.status.accept_on_tv", defaultValue: "Waiting for Your TV", table: "Remote")
             }
 
             /// TV Is Off

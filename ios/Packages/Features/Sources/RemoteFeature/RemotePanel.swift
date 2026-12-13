@@ -20,8 +20,9 @@ public enum RemotePanel: Hashable, Sendable {
     case connecting
     /// The TV is off or asleep. `canWake`: this phone can turn it on.
     case asleep(canWake: Bool)
-    /// The TV shows its own prompt asking whether to allow this phone (during a reconnect, for
-    /// example). Once the user chooses this button on the TV, the connection completes.
+    /// Reconnecting and waiting for the TV to answer: it may show its own prompt asking whether to
+    /// allow this phone, or nothing at all while it is slow. The text names the button to choose if
+    /// it asks; once the user chooses it on the TV, the connection completes (#21).
     case acceptOnTV(TVPromptButton)
     /// The TV explicitly refused this phone's stored pairing: pair again.
     case pairingLost

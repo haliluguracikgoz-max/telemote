@@ -40,8 +40,8 @@ public struct ConnectionChip: Hashable, Sendable {
         case reconnecting
         /// The user asked to wake the TV; waiting for it to answer.
         case waking
-        /// The TV shows its own prompt asking whether to allow this phone; the user answers it on
-        /// the TV.
+        /// Reconnecting and waiting for the TV to answer: it may show its own prompt asking whether
+        /// to allow this phone, or nothing at all while it is slow (#21).
         case acceptOnTV
         /// Pairing with a code is in progress on the pairing screen.
         case pairing

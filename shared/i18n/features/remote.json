@@ -341,13 +341,13 @@
       }
     },
     "remote.status.accept_on_tv": {
-      "comment": "Connection status chip on the remote screen while the TV shows its own prompt asking whether to allow this phone, for example when the phone reconnects; the user answers it with the TV remote.",
+      "comment": "Connection status chip on the remote screen while the phone reconnects and waits for the TV to answer. The TV may show its own prompt asking whether to allow this phone, but often it shows nothing at all, so do not say that it asks for approval.",
       "values": {
-        "en": "Waiting for Approval",
-        "fr": "Autorisation en attente",
-        "es": "Autorización pendiente",
-        "tr": "Onay bekleniyor",
-        "ar": "بانتظار الموافقة"
+        "en": "Waiting for Your TV",
+        "fr": "En attente du téléviseur",
+        "es": "Esperando al televisor",
+        "tr": "TV bekleniyor",
+        "ar": "بانتظار التلفاز"
       }
     },
     "remote.status.pairing": {
@@ -581,43 +581,33 @@
       }
     },
     "remote.panel.allow_title": {
-      "comment": "Title on the remote screen in place of the buttons while the TV shows its prompt asking whether to allow this phone (for example after the connection dropped). Allow is the label of the button on the TV's prompt; use the word the TV most likely shows in this language.",
+      "comment": "Title on the remote screen in place of the buttons while the phone reconnects to the TV (a text and a Get Help button follow). The TV may show its prompt asking whether to allow this phone, but often it shows nothing at all, so keep the condition (if the TV asks). Allow is the label of the button on the TV's prompt; use the word the TV most likely shows in this language. A complete sentence with a final period.",
       "values": {
-        "en": "Choose Allow on Your TV",
-        "fr": "Sélectionnez Autoriser sur le téléviseur",
-        "es": "Selecciona Permitir en el televisor",
-        "tr": "TV’nizde İzin Ver’i seçin",
-        "ar": "اختر «السماح» على التلفاز"
-      }
-    },
-    "remote.panel.allow_body": {
-      "comment": "Text under the Choose Allow title on the remote screen; use the same word for Allow as in the title. The phone reconnects once the user chooses Allow on the TV; a Get Help button follows.",
-      "values": {
-        "en": "Your TV is asking whether to allow this phone. Select Allow with the TV remote to reconnect.",
-        "fr": "Votre téléviseur demande s’il doit autoriser ce téléphone. Sélectionnez Autoriser avec la télécommande du téléviseur pour rétablir la connexion.",
-        "es": "Tu televisor pregunta si quieres permitir este teléfono. Selecciona Permitir con el control remoto del televisor para restablecer la conexión.",
-        "tr": "TV’niz bu telefona izin verilip verilmeyeceğini soruyor. Yeniden bağlanmak için TV kumandasıyla İzin Ver’i seçin.",
-        "ar": "يسأل التلفاز عمّا إذا كنت تسمح لهذا الهاتف بالاتصال. اختر «السماح» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز لإعادة الاتصال."
+        "en": "If your TV asks, choose Allow.",
+        "fr": "Si votre téléviseur le demande, sélectionnez Autoriser.",
+        "es": "Si tu televisor lo pide, selecciona Permitir.",
+        "tr": "TV’niz sorarsa İzin Ver’i seçin.",
+        "ar": "إذا سألك التلفاز، فاختر «السماح»."
       }
     },
     "remote.panel.accept_title": {
-      "comment": "Title on the remote screen in place of the buttons while the TV shows a request from this phone (for example after the connection dropped). Accept is the label of the button on the TV's request; use the word the TV most likely shows in this language.",
+      "comment": "Title on the remote screen in place of the buttons while the phone reconnects to the TV (a text and a Get Help button follow). The TV may show a request from this phone, but often it shows nothing at all, so keep the condition (if the TV asks). Accept is the label of the button on the TV's request; use the word the TV most likely shows in this language. A complete sentence with a final period.",
       "values": {
-        "en": "Choose Accept on Your TV",
-        "fr": "Sélectionnez Accepter sur le téléviseur",
-        "es": "Selecciona Aceptar en el televisor",
-        "tr": "TV’nizde Kabul Et’i seçin",
-        "ar": "اختر «قبول» على التلفاز"
+        "en": "If your TV asks, choose Accept.",
+        "fr": "Si votre téléviseur le demande, sélectionnez Accepter.",
+        "es": "Si tu televisor lo pide, selecciona Aceptar.",
+        "tr": "TV’niz sorarsa Kabul Et’i seçin.",
+        "ar": "إذا سألك التلفاز، فاختر «قبول»."
       }
     },
-    "remote.panel.accept_body": {
-      "comment": "Text under the Choose Accept title on the remote screen; use the same word for Accept as in the title. The phone reconnects once the user chooses Accept on the TV; a Get Help button follows.",
+    "remote.panel.prompt_body": {
+      "comment": "Text under the title that says which button to choose if the TV asks (remote.panel.allow_title or remote.panel.accept_title), while the phone reconnects to the TV; a Get Help button follows. It reassures the user that nothing is needed when the TV shows nothing.",
       "values": {
-        "en": "A request from this phone appears on your TV. Select Accept with the TV remote to reconnect.",
-        "fr": "Une demande de ce téléphone s’affiche sur votre téléviseur. Sélectionnez Accepter avec la télécommande du téléviseur pour rétablir la connexion.",
-        "es": "En tu televisor aparece una solicitud de este teléfono. Selecciona Aceptar con el control remoto del televisor para restablecer la conexión.",
-        "tr": "TV’nizde bu telefondan gelen bir istek görünüyor. Yeniden bağlanmak için TV kumandasıyla Kabul Et’i seçin.",
-        "ar": "يظهر على التلفاز طلب من هذا الهاتف. اختر «قبول» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز لإعادة الاتصال."
+        "en": "This phone is reconnecting to your TV. If nothing appears on the TV, you don’t need to do anything.",
+        "fr": "Ce téléphone se reconnecte à votre téléviseur. Si rien ne s’affiche sur le téléviseur, vous n’avez rien à faire.",
+        "es": "Este teléfono se está reconectando a tu televisor. Si no aparece nada en el televisor, no necesitas hacer nada.",
+        "tr": "Bu telefon TV’nize yeniden bağlanıyor. TV’de hiçbir şey görünmezse bir şey yapmanıza gerek yok.",
+        "ar": "جارٍ إعادة اتصال هذا الهاتف بالتلفاز. إذا لم يظهر شيء على التلفاز، فلا حاجة إلى فعل أي شيء."
       }
     },
     "remote.panel.unanswered_title": {

@@ -1477,146 +1477,74 @@
         }
       }
     },
-    "remote.panel.accept_body" : {
-      "comment" : "Text under the Choose Accept title on the remote screen; use the same word for Accept as in the title. The phone reconnects once the user chooses Accept on the TV; a Get Help button follows.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يظهر على التلفاز طلب من هذا الهاتف. اختر «قبول» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز لإعادة الاتصال."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A request from this phone appears on your TV. Select Accept with the TV remote to reconnect."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En tu televisor aparece una solicitud de este teléfono. Selecciona Aceptar con el control remoto del televisor para restablecer la conexión."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une demande de ce téléphone s’affiche sur votre téléviseur. Sélectionnez Accepter avec la télécommande du téléviseur pour rétablir la connexion."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TV’nizde bu telefondan gelen bir istek görünüyor. Yeniden bağlanmak için TV kumandasıyla Kabul Et’i seçin."
-          }
-        }
-      }
-    },
     "remote.panel.accept_title" : {
-      "comment" : "Title on the remote screen in place of the buttons while the TV shows a request from this phone (for example after the connection dropped). Accept is the label of the button on the TV's request; use the word the TV most likely shows in this language.",
+      "comment" : "Title on the remote screen in place of the buttons while the phone reconnects to the TV (a text and a Get Help button follow). The TV may show a request from this phone, but often it shows nothing at all, so keep the condition (if the TV asks). Accept is the label of the button on the TV's request; use the word the TV most likely shows in this language. A complete sentence with a final period.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اختر «قبول» على التلفاز"
+            "value" : "إذا سألك التلفاز، فاختر «قبول»."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose Accept on Your TV"
+            "value" : "If your TV asks, choose Accept."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selecciona Aceptar en el televisor"
+            "value" : "Si tu televisor lo pide, selecciona Aceptar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sélectionnez Accepter sur le téléviseur"
+            "value" : "Si votre téléviseur le demande, sélectionnez Accepter."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TV’nizde Kabul Et’i seçin"
-          }
-        }
-      }
-    },
-    "remote.panel.allow_body" : {
-      "comment" : "Text under the Choose Allow title on the remote screen; use the same word for Allow as in the title. The phone reconnects once the user chooses Allow on the TV; a Get Help button follows.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يسأل التلفاز عمّا إذا كنت تسمح لهذا الهاتف بالاتصال. اختر «السماح» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز لإعادة الاتصال."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your TV is asking whether to allow this phone. Select Allow with the TV remote to reconnect."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu televisor pregunta si quieres permitir este teléfono. Selecciona Permitir con el control remoto del televisor para restablecer la conexión."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre téléviseur demande s’il doit autoriser ce téléphone. Sélectionnez Autoriser avec la télécommande du téléviseur pour rétablir la connexion."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TV’niz bu telefona izin verilip verilmeyeceğini soruyor. Yeniden bağlanmak için TV kumandasıyla İzin Ver’i seçin."
+            "value" : "TV’niz sorarsa Kabul Et’i seçin."
           }
         }
       }
     },
     "remote.panel.allow_title" : {
-      "comment" : "Title on the remote screen in place of the buttons while the TV shows its prompt asking whether to allow this phone (for example after the connection dropped). Allow is the label of the button on the TV's prompt; use the word the TV most likely shows in this language.",
+      "comment" : "Title on the remote screen in place of the buttons while the phone reconnects to the TV (a text and a Get Help button follow). The TV may show its prompt asking whether to allow this phone, but often it shows nothing at all, so keep the condition (if the TV asks). Allow is the label of the button on the TV's prompt; use the word the TV most likely shows in this language. A complete sentence with a final period.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اختر «السماح» على التلفاز"
+            "value" : "إذا سألك التلفاز، فاختر «السماح»."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose Allow on Your TV"
+            "value" : "If your TV asks, choose Allow."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selecciona Permitir en el televisor"
+            "value" : "Si tu televisor lo pide, selecciona Permitir."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sélectionnez Autoriser sur le téléviseur"
+            "value" : "Si votre téléviseur le demande, sélectionnez Autoriser."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TV’nizde İzin Ver’i seçin"
+            "value" : "TV’niz sorarsa İzin Ver’i seçin."
           }
         }
       }
@@ -1909,6 +1837,42 @@
         }
       }
     },
+    "remote.panel.prompt_body" : {
+      "comment" : "Text under the title that says which button to choose if the TV asks (remote.panel.allow_title or remote.panel.accept_title), while the phone reconnects to the TV; a Get Help button follows. It reassures the user that nothing is needed when the TV shows nothing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ إعادة اتصال هذا الهاتف بالتلفاز. إذا لم يظهر شيء على التلفاز، فلا حاجة إلى فعل أي شيء."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This phone is reconnecting to your TV. If nothing appears on the TV, you don’t need to do anything."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este teléfono se está reconectando a tu televisor. Si no aparece nada en el televisor, no necesitas hacer nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce téléphone se reconnecte à votre téléviseur. Si rien ne s’affiche sur le téléviseur, vous n’avez rien à faire."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu telefon TV’nize yeniden bağlanıyor. TV’de hiçbir şey görünmezse bir şey yapmanıza gerek yok."
+          }
+        }
+      }
+    },
     "remote.panel.unanswered_accept_body" : {
       "comment" : "Text under the Request Not Answered title on the remote screen, for TVs whose request has an Accept button. Use the same word for Accept as in remote.panel.accept_title and the same label for Try Again as in remote.action.reconnect.",
       "extractionState" : "manual",
@@ -2090,37 +2054,37 @@
       }
     },
     "remote.status.accept_on_tv" : {
-      "comment" : "Connection status chip on the remote screen while the TV shows its own prompt asking whether to allow this phone, for example when the phone reconnects; the user answers it with the TV remote.",
+      "comment" : "Connection status chip on the remote screen while the phone reconnects and waits for the TV to answer. The TV may show its own prompt asking whether to allow this phone, but often it shows nothing at all, so do not say that it asks for approval.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "بانتظار الموافقة"
+            "value" : "بانتظار التلفاز"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Waiting for Approval"
+            "value" : "Waiting for Your TV"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorización pendiente"
+            "value" : "Esperando al televisor"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisation en attente"
+            "value" : "En attente du téléviseur"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onay bekleniyor"
+            "value" : "TV bekleniyor"
           }
         }
       }

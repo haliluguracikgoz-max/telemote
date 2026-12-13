@@ -179,7 +179,7 @@ extension RemotePanel {
         switch self {
         case .connecting: nil
         case .asleep(let canWake): canWake ? L10n.Remote.Panel.asleepWakeBody : L10n.Remote.Panel.asleepBody
-        case .acceptOnTV(let button): button == .allow ? L10n.Remote.Panel.allowBody : L10n.Remote.Panel.acceptBody
+        case .acceptOnTV: L10n.Remote.Panel.promptBody
         case .pairingLost: L10n.Remote.Issue.pairingLost
         case .paused: L10n.Remote.Issue.pausedRemotely
         case .unreachable: L10n.Remote.Issue.unreachable
