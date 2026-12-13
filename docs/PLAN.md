@@ -30,7 +30,12 @@
 - [x] Railway `api`: `RESEND_FROM` = `Telemote <login@telemote.help>` (used from the next deploy)
 - [x] Railway `api`: `RESEND_API_KEY` (set by the owner). Verified 2026-12-13: `POST /v1/auth/email/start` answered 202 and Resend delivered the Turkish code email from `login@telemote.help` to its test inbox and to a real Gmail inbox (inbox, not spam)
 - [ ] Make the repository private again when the whole project (iOS and Android) is complete
-- [ ] Trademark search for "Telemote"
+- [ ] RevenueCat secret API key -> Railway variable `REVENUECAT_SECRET_API_KEY` on `api`, so account deletion also
+  deletes the RevenueCat customer (steps in `backend/README.md` once backend adds it)
+- [ ] Store badges on the website until launch: official badges with "Coming soon" (no link), or text only
+- [ ] Legal review of the privacy policy and terms before launch, including whether a geographic address must be
+  published (EU e-Commerce Directive art. 5; the App Store's EU trader status shows the seller's address)
+- [ ] Trademark search for "Telemote" (screening done 2026-12-13, see #16; an attorney's check is advised)
 - [ ] Real-device tests through TestFlight on as many TV brands and model years as possible; fill `docs/COMPATIBILITY.md`
 
 ## Phase 0: Scaffolding (iOS, shared tooling, backend)
@@ -95,6 +100,10 @@
 - [x] `support@telemote.help` receives mail and it reaches the owner's inbox (#18; verified 2026-12-13: Resend
   receiving, `email.received` webhook, backend forward with Reply-To, delivered to the inbox)
 - [ ] The app (`PRIVACY_URL`, `TERMS_URL`, `API_BASE_URL`) and App Store Connect point at the live pages and `api.telemote.help`
+- [ ] Self-service account deletion without the app: the website's delete-account page sends an email code and
+  deletes the account through the backend (`/v1/account/deletion/*`, CORS for www only), and every account deletion
+  also deletes the RevenueCat customer (before the App Store launch)
+- Every December: move `securityTxtExpires` and `copyrightYear` in `website/site.config.mjs` forward a year.
 
 ## Phase 2: Subscription, paywall, design polish, full localization (ADR 0002, issue #15)
 
