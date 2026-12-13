@@ -4,6 +4,43 @@ import Foundation
 
 extension L10n {
     nonisolated enum Onboarding {
+        nonisolated enum Analytics {
+            /// Share
+            static var allowButton: LocalizedStringResource {
+                LocalizedStringResource("onboarding.analytics.allow_button", defaultValue: "Share", table: "Onboarding")
+            }
+
+            /// Anonymous usage events and crash and performance reports help us fix crashes and make pairing with your TV more reliable.
+            static var body: LocalizedStringResource {
+                LocalizedStringResource("onboarding.analytics.body", defaultValue: "Anonymous usage events and crash and performance reports help us fix crashes and make pairing with your TV more reliable.", table: "Onboarding")
+            }
+
+            /// Don’t Share
+            static var declineButton: LocalizedStringResource {
+                LocalizedStringResource("onboarding.analytics.decline_button", defaultValue: "Don’t Share", table: "Onboarding")
+            }
+
+            /// Nothing is linked to your account: the data stays anonymous.
+            static var pointAnonymous: LocalizedStringResource {
+                LocalizedStringResource("onboarding.analytics.point_anonymous", defaultValue: "Nothing is linked to your account: the data stays anonymous.", table: "Onboarding")
+            }
+
+            /// Usage events are things like pairing results, the subscription offer being shown, and purchases.
+            static var pointEvents: LocalizedStringResource {
+                LocalizedStringResource("onboarding.analytics.point_events", defaultValue: "Usage events are things like pairing results, the subscription offer being shown, and purchases.", table: "Onboarding")
+            }
+
+            /// You can change your choice at any time in Settings.
+            static var pointSettings: LocalizedStringResource {
+                LocalizedStringResource("onboarding.analytics.point_settings", defaultValue: "You can change your choice at any time in Settings.", table: "Onboarding")
+            }
+
+            /// Share Usage and Diagnostics
+            static var title: LocalizedStringResource {
+                LocalizedStringResource("onboarding.analytics.title", defaultValue: "Share Usage and Diagnostics", table: "Onboarding")
+            }
+        }
+
         nonisolated enum LocalNetwork {
             /// To find and control your TV, the app needs access to devices on your local network.
             static var body: LocalizedStringResource {

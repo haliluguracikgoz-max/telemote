@@ -252,6 +252,76 @@
         "tr": "İzin Verme",
         "ar": "عدم السماح"
       }
+    },
+    "onboarding.analytics.title": {
+      "comment": "Usage and diagnostics consent (first launch, after sign-in, shown in every country): large title. The choice is whether anonymous usage events and crash and performance reports are sent to the developer. The Settings switch for the same choice uses the same words.",
+      "values": {
+        "en": "Share Usage and Diagnostics",
+        "fr": "Partager les données d’utilisation et de diagnostic",
+        "es": "Compartir datos de uso y diagnóstico",
+        "tr": "Kullanım ve tanılama verilerini paylaş",
+        "ar": "مشاركة بيانات الاستخدام والتشخيص"
+      }
+    },
+    "onboarding.analytics.body": {
+      "comment": "Usage and diagnostics consent: the sentence under the title, naming what is shared and why. Pairing is connecting the phone to the TV for the first time.",
+      "values": {
+        "en": "Anonymous usage events and crash and performance reports help us fix crashes and make pairing with your TV more reliable.",
+        "fr": "Des événements d’utilisation anonymes et des rapports de plantage et de performances nous aident à corriger les plantages et à rendre l’association avec votre téléviseur plus fiable.",
+        "es": "Los eventos de uso anónimos y los informes de fallos y de rendimiento nos ayudan a corregir errores y a que la vinculación con tu televisor sea más fiable.",
+        "tr": "Anonim kullanım olayları ile çökme ve performans raporları, çökmeleri gidermemize ve televizyonunuzla eşleştirmeyi daha güvenilir hâle getirmemize yardımcı olur.",
+        "ar": "تساعدنا أحداث الاستخدام المجهولة الهوية وتقارير الأعطال والأداء على إصلاح الأعطال وجعل إقران تلفازك أكثر موثوقية."
+      }
+    },
+    "onboarding.analytics.point_events": {
+      "comment": "Usage and diagnostics consent: first point in the card, examples of usage events. The subscription offer is the screen that offers the yearly subscription.",
+      "values": {
+        "en": "Usage events are things like pairing results, the subscription offer being shown, and purchases.",
+        "fr": "Les événements d’utilisation sont par exemple le résultat d’une association, l’affichage de l’offre d’abonnement ou un achat.",
+        "es": "Los eventos de uso son, por ejemplo, el resultado de una vinculación, la aparición de la oferta de suscripción o una compra.",
+        "tr": "Kullanım olaylarına örnek olarak eşleştirme sonuçları, abonelik teklifinin gösterilmesi ve satın almalar sayılabilir.",
+        "ar": "من أمثلة أحداث الاستخدام: نتائج الإقران، وظهور عرض الاشتراك، وعمليات الشراء."
+      }
+    },
+    "onboarding.analytics.point_anonymous": {
+      "comment": "Usage and diagnostics consent: second point in the card. The data carries no account, name, IP address or device identifier.",
+      "values": {
+        "en": "Nothing is linked to your account: the data stays anonymous.",
+        "fr": "Rien n’est lié à votre compte\u00a0: les données restent anonymes.",
+        "es": "Nada se asocia a tu cuenta: los datos son anónimos.",
+        "tr": "Hiçbir veri hesabınızla ilişkilendirilmez; veriler anonim kalır.",
+        "ar": "لا يُربط أي شيء بحسابك، وتبقى البيانات مجهولة الهوية."
+      }
+    },
+    "onboarding.analytics.point_settings": {
+      "comment": "Usage and diagnostics consent: last point in the card. Settings is the app's own settings screen.",
+      "values": {
+        "en": "You can change your choice at any time in Settings.",
+        "fr": "Vous pouvez modifier ce choix à tout moment dans Réglages.",
+        "es": "Puedes cambiar tu elección en cualquier momento en Ajustes.",
+        "tr": "Seçiminizi istediğiniz zaman Ayarlar'dan değiştirebilirsiniz.",
+        "ar": "يمكنك تغيير اختيارك في أي وقت من الإعدادات."
+      }
+    },
+    "onboarding.analytics.allow_button": {
+      "comment": "Usage and diagnostics consent: the button that agrees to share. It has the same style and size as 'Don’t Share', so neither choice stands out.",
+      "values": {
+        "en": "Share",
+        "fr": "Partager",
+        "es": "Compartir",
+        "tr": "Paylaş",
+        "ar": "مشاركة"
+      }
+    },
+    "onboarding.analytics.decline_button": {
+      "comment": "Usage and diagnostics consent: the button that refuses to share. It has the same style and size as 'Share'.",
+      "values": {
+        "en": "Don’t Share",
+        "fr": "Ne pas partager",
+        "es": "No compartir",
+        "tr": "Paylaşma",
+        "ar": "عدم المشاركة"
+      }
     }
   }
 }

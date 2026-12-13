@@ -72,9 +72,10 @@ public struct OnboardingRoutes: Sendable {
 }
 
 /// The first-run flow (spec §8.1, ADR 0001): the value screen, sign-in (shown by the app), the
-/// Apple Ads measurement consent where it is needed (#23), the local network explainer, then the
-/// live discovery list. The value screen, the consent and the explainer are shown once; the list
-/// stays until a TV is paired.
+/// consent steps, the local network explainer, then the live discovery list. The consent steps are
+/// the Apple Ads measurement where it is needed (#23), then usage and diagnostics in every
+/// storefront (ADR 0004). The value screen, the consent steps and the explainer are shown once; the
+/// list stays until a TV is paired.
 @MainActor
 @Observable
 public final class OnboardingModel {
@@ -85,6 +86,9 @@ public final class OnboardingModel {
         case signIn
         /// The Apple Ads measurement consent, only while `MeasurementConsentPrompt.isNeeded()`.
         case measurementConsent
+        /// The usage and diagnostics consent (ADR 0004), in every storefront, only while
+        /// `AnalyticsConsentPrompt.isNeeded()`.
+        case analyticsConsent
         /// The local network explainer, before the iOS prompt.
         case localNetwork
         /// The live discovery list, including the denied-permission recovery.
@@ -99,6 +103,7 @@ public final class OnboardingModel {
     @ObservationIgnored private let store: any OnboardingProgressStore
     @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
     @ObservationIgnored private let measurementConsent: MeasurementConsentPrompt
+    @ObservationIgnored private let analyticsConsent: AnalyticsConsentPrompt
     @ObservationIgnored private let routes: OnboardingRoutes
 
     /// - Parameters:
@@ -106,17 +111,20 @@ public final class OnboardingModel {
     ///   - measurementConsent: Read once the user is signed in and before the explainer was seen, to
     ///     decide whether the consent step comes first. A launch reads it only when the first run
     ///     stopped at or before that step.
+    ///   - analyticsConsent: Read the same way, for the usage and diagnostics step that follows.
     public init(
         store: any OnboardingProgressStore,
         discovery dependencies: DiscoveryDependencies,
         isSignedIn: @escaping @MainActor () -> Bool,
         measurementConsent: MeasurementConsentPrompt = .notNeeded,
+        analyticsConsent: AnalyticsConsentPrompt = .notNeeded,
         routes: OnboardingRoutes
     ) {
         let progress = store.load()
         self.store = store
         self.isSignedIn = isSignedIn
         self.measurementConsent = measurementConsent
+        self.analyticsConsent = analyticsConsent
         self.routes = routes
         self.progress = progress
         welcome = WelcomeContent(
@@ -127,15 +135,16 @@ public final class OnboardingModel {
             dependencies: dependencies,
             routes: DiscoveryRoutes(selectTV: routes.selectTV, needHelp: routes.needHelp, tryDemo: routes.tryDemo)
         )
-        // A launch asks only when the first run stopped at or before the consent step: past the
-        // explainer it was answered or not needed, and at launch the storefront may not be known
-        // yet, which would count as a consent region.
-        let resumesBeforeExplainer = progress.hasSeenWelcome && !progress.hasSeenLocalNetworkExplainer
+        // A launch asks only when the first run stopped at or before the consent steps: past the
+        // explainer they were answered or not needed, and at launch the storefront may not be known
+        // yet, which would count as a consent region for Apple Ads measurement.
         let signedIn = isSignedIn()
+        let asksConsent = signedIn && progress.hasSeenWelcome && !progress.hasSeenLocalNetworkExplainer
         step = OnboardingModel.firstStep(
             for: progress,
             isSignedIn: signedIn,
-            needsMeasurementConsent: resumesBeforeExplainer && signedIn && measurementConsent.isNeeded()
+            needsMeasurementConsent: asksConsent && measurementConsent.isNeeded(),
+            needsAnalyticsConsent: asksConsent && analyticsConsent.isNeeded()
         )
     }
 
@@ -156,12 +165,20 @@ public final class OnboardingModel {
         step = stepAfterWelcome(isSignedIn: true)
     }
 
-    /// The consent step's two buttons, Allow (`true`) and Don't Allow (`false`): the answer is
+    /// The Apple Ads step's two buttons, Allow (`true`) and Don't Allow (`false`): the answer is
     /// stored, and both go on to the same next step.
     public func answerMeasurementConsent(isAllowed: Bool) {
         guard step == .measurementConsent else { return }
         measurementConsent.record(isAllowed)
-        step = Self.stepAfterWelcome(progress, isSignedIn: true, needsMeasurementConsent: false)
+        step = Self.stepAfterWelcome(progress, isSignedIn: true, needsAnalyticsConsent: analyticsConsent.isNeeded())
+    }
+
+    /// The usage and diagnostics step's two buttons, Share (`true`) and Don't Share (`false`): the
+    /// answer is stored, and both go on to the explainer. Nothing is recorded before this call.
+    public func answerAnalyticsConsent(isAllowed: Bool) {
+        guard step == .analyticsConsent else { return }
+        analyticsConsent.record(isAllowed)
+        step = Self.stepAfterWelcome(progress, isSignedIn: true)
     }
 
     /// The explainer's button: the discovery list appears and its scan triggers the iOS prompt.
@@ -181,30 +198,47 @@ public final class OnboardingModel {
         routes.finished()
     }
 
-    /// Asks about measurement only once the user is signed in, and only before the explainer.
+    /// Asks for consent only once the user is signed in, and only before the explainer.
     private func stepAfterWelcome(isSignedIn: Bool) -> Step {
-        let needsConsent = isSignedIn && !progress.hasSeenLocalNetworkExplainer && measurementConsent.isNeeded()
-        return Self.stepAfterWelcome(progress, isSignedIn: isSignedIn, needsMeasurementConsent: needsConsent)
+        let asksConsent = isSignedIn && !progress.hasSeenLocalNetworkExplainer
+        return Self.stepAfterWelcome(
+            progress,
+            isSignedIn: isSignedIn,
+            needsMeasurementConsent: asksConsent && measurementConsent.isNeeded(),
+            needsAnalyticsConsent: asksConsent && analyticsConsent.isNeeded()
+        )
     }
 
     nonisolated static func firstStep(
         for progress: OnboardingProgress,
         isSignedIn: Bool,
-        needsMeasurementConsent: Bool = false
+        needsMeasurementConsent: Bool = false,
+        needsAnalyticsConsent: Bool = false
     ) -> Step {
         guard progress.hasSeenWelcome else { return .welcome }
-        return stepAfterWelcome(progress, isSignedIn: isSignedIn, needsMeasurementConsent: needsMeasurementConsent)
+        return stepAfterWelcome(
+            progress,
+            isSignedIn: isSignedIn,
+            needsMeasurementConsent: needsMeasurementConsent,
+            needsAnalyticsConsent: needsAnalyticsConsent
+        )
     }
 
+    /// After sign-in, the consent steps still needed come first, Apple Ads measurement before usage
+    /// and diagnostics, then the explainer.
     nonisolated static func stepAfterWelcome(
         _ progress: OnboardingProgress,
         isSignedIn: Bool,
-        needsMeasurementConsent: Bool = false
+        needsMeasurementConsent: Bool = false,
+        needsAnalyticsConsent: Bool = false
     ) -> Step {
         guard isSignedIn else { return .signIn }
-        // The consent step comes before the explainer: once the explainer was seen, the consent was
+        // The consent steps come before the explainer: once the explainer was seen, they were
         // answered or not needed.
         guard !progress.hasSeenLocalNetworkExplainer else { return .discovery }
-        return needsMeasurementConsent ? .measurementConsent : .localNetwork
+        if needsMeasurementConsent {
+            return .measurementConsent
+        }
+        return needsAnalyticsConsent ? .analyticsConsent : .localNetwork
     }
 }

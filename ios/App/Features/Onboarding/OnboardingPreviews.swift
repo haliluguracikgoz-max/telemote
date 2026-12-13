@@ -17,6 +17,10 @@ import SwiftUI
     MeasurementConsentView { _ in }
 }
 
+#Preview("Usage and diagnostics") {
+    AnalyticsConsentView { _ in }
+}
+
 #Preview("First run") {
     OnboardingFlowView(
         model: OnboardingModel(
