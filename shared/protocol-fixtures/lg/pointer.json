@@ -205,6 +205,22 @@
       ]
     },
     {
+      "name": "session.input-hub",
+      "description": "INPUT_HUB opens the TV's own input picker (Home Dashboard, later Home Hub): seen opening LG's input list on two 2025 TVs (release 10.3.2) and working on an OLED C5 (release 11.2.0). The adapter offers it from release major 10 (docs/protocols/lg.md section 9.3).",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/Seagey/couch-tv/issues/89",
+        "https://github.com/Seagey/couch-tv/issues/136",
+        "https://github.com/Seagey/couch-tv/blob/HEAD/bridge/lg.py",
+        "https://github.com/chros73/bscpylgtv/blob/HEAD/bscpylgtv/buttons.py"
+      ],
+      "firmware": "release 10.3.2 and 11.2.0",
+      "replay": {"profile":"webos26","registered":true,"pointer":true},
+      "steps": [
+        {"from":"client","on":"pointer","text":"type:button\nname:INPUT_HUB\n\n","meaning":{"type":"button","name":"INPUT_HUB"}}
+      ]
+    },
+    {
       "name": "session.volume-buttons",
       "description": "Volume and mute over the pointer socket change the TV state like the physical remote (the mock pushes volume updates).",
       "evidence": "reference",

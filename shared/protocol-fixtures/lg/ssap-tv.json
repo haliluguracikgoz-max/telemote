@@ -132,6 +132,20 @@
       ]
     },
     {
+      "name": "getExternalInputList.renamed",
+      "description": "Decode-only: label is the name the user sees and may change on the TV, in any script; an entry without a label is named by its id. Synthetic: no capture with non-Latin labels was found.",
+      "evidence": "synthetic",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py",
+        "https://github.com/home-assistant/core/blob/55fac39dc04c9cff0ac4271ff7263376b6f63024/homeassistant/components/webostv/media_player.py#L200-L245"
+      ],
+      "replay": null,
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":41,"uri":"ssap://tv/getExternalInputList","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":41,"payload":{"returnValue":true,"devices":[{"id":"HDMI_1","label":"PlayStation 5","port":1,"connected":true,"appId":"com.webos.app.hdmi1","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/hdmi.png","modified":true,"lastUniqueId":255,"hdmiPlugIn":true,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false},{"id":"HDMI_2","label":"Oturma odası – Apple TV","port":2,"connected":true,"appId":"com.webos.app.hdmi2","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/hdmi.png","modified":true,"lastUniqueId":255,"hdmiPlugIn":true,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false},{"id":"HDMI_3","label":"جهاز الألعاب","port":3,"connected":false,"appId":"com.webos.app.hdmi3","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/hdmi.png","modified":true,"lastUniqueId":0,"hdmiPlugIn":false,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false},{"id":"HDMI_4","port":4,"connected":false,"appId":"com.webos.app.hdmi4","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/hdmi.png","modified":false,"lastUniqueId":0,"hdmiPlugIn":false,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false}],"subscribed":true}}}
+      ]
+    },
+    {
       "name": "switchInput",
       "description": "",
       "evidence": "reference",
@@ -140,6 +154,17 @@
       "steps": [
         {"from":"client","on":"main","json":{"type":"request","id":"39","uri":"ssap://tv/switchInput","payload":{"inputId":"HDMI_2"}}},
         {"from":"tv","on":"main","json":{"type":"response","id":"39","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "switchInput.unknown-input",
+      "description": "No capture of a refused switchInput was found: the documented 500 shape (docs/protocols/lg.md section 4) with the mock's text. The adapter reports it as TVError.protocolViolation, like any other 500.",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"40","uri":"ssap://tv/switchInput","payload":{"inputId":"HDMI_9"}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"40","error":"500 Application error","payload":{"returnValue":false,"errorCode":-1000,"errorText":"unknown inputId (mock)"}}}
       ]
     }
   ]

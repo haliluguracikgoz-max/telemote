@@ -98,8 +98,13 @@ enum LGKeyRoute: Hashable, Sendable {
 enum LGKeyMap {
     /// The route for `key`: volume through SSAP (the reply feeds the volume subscription), most
     /// keys as pointer-socket buttons, a few SSAP requests when there is no pointer socket. Nil when
-    /// the TV offers no way to send the key.
-    static func route(for key: RemoteKey, pointer: Bool, services: Set<String>) -> LGKeyRoute? {
+    /// the TV offers no way to send the key. `releaseMajor` is the TV's `LGHelloInfo.releaseMajor`.
+    static func route(
+        for key: RemoteKey,
+        pointer: Bool,
+        services: Set<String>,
+        releaseMajor: Int? = nil
+    ) -> LGKeyRoute? {
         switch key {
         case .volumeUp:
             return .request(LGURI.volumeUp)
@@ -114,11 +119,23 @@ enum LGKeyMap {
         default:
             break
         }
-        if pointer, let name = buttonName(for: key) {
+        if pointer, let name = buttonName(for: key), hasButton(for: key, releaseMajor: releaseMajor) {
             return .button(name)
         }
         guard let fallback = requestFallback(for: key), services.contains(fallback.service) else { return nil }
         return .request(fallback.uri)
+    }
+
+    /// The first `deviceOSReleaseVersion` major with `INPUT_HUB`, the TV's own input picker (Home
+    /// Dashboard, later Home Hub): seen working on releases 10.3 and 11.2. No source shows it on an
+    /// older release, and the pointer socket reports no error for an unknown button, so older TVs
+    /// get no Input key until a report shows it there (docs/protocols/lg.md section 9.3).
+    static let inputHubReleaseMajor = 10
+
+    /// Whether the TV's firmware has the pointer button for `key`. An unknown release has no
+    /// `INPUT_HUB`.
+    static func hasButton(for key: RemoteKey, releaseMajor: Int?) -> Bool {
+        key != .input || (releaseMajor ?? 0) >= inputHubReleaseMajor
     }
 
     /// Button names verified across aiowebostv, lgtv2, bscpylgtv and Connect SDK (section 9.3).

@@ -84,7 +84,7 @@ extension LGWebOSController {
 
     private func press(_ key: RemoteKey) async throws {
         guard let current = link else { throw TVError.unreachable }
-        let route = LGKeyMap.route(for: key, pointer: current.pointerAvailable, services: current.services)
+        let route = current.route(for: key)
         switch route {
         case .button(let name)?:
             try await sendPointer(.button(name))

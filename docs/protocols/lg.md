@@ -57,6 +57,7 @@ Learned from (permissive licenses only; GPL/LGPL/AGPL code was never read for co
 | [Tenzer/alga](https://github.com/Tenzer/alga) | Python | MIT | 2026-12-11 | webOS 26 unsigned migration, permissions that stay unavailable |
 | [JPersson77/LGTVCompanion](https://github.com/JPersson77/LGTVCompanion) | C++ | MIT | 2026-12-13 | webOS 26 evidence (unsigned prompt, pointer socket permission) |
 | [Orishas/webostv-webos26-fix](https://github.com/Orishas/webostv-webos26-fix) | Python | Apache-2.0 | 2026 | list of calls that work unsigned on webOS 26 |
+| [Seagey/couch-tv](https://github.com/Seagey/couch-tv) | JavaScript, Python | MIT | 2026-12-13 | real-TV reports from releases 4.10.2 to 11.2.0 ([docs/LG.md](https://github.com/Seagey/couch-tv/blob/HEAD/docs/LG.md)); `INPUT_HUB` over the pointer socket ([bridge/lg.py](https://github.com/Seagey/couch-tv/blob/HEAD/bridge/lg.py)) |
 
 Observation sources (issues, logs; facts cited, nothing copied): Home Assistant core issues
 [#131981](https://github.com/home-assistant/core/issues/131981),
@@ -79,6 +80,7 @@ aiowebostv issues/PRs linked inline;
 only); [homebridge-lgwebos-tv#101](https://github.com/grzegorz914/homebridge-lgwebos-tv/issues/101);
 [PyWebOSTV#29](https://github.com/supersaiyanmode/PyWebOSTV/issues/29);
 [LGWebOSRemote#71](https://github.com/klattimer/LGWebOSRemote/issues/71);
+[couch-tv#89](https://github.com/Seagey/couch-tv/issues/89), [#136](https://github.com/Seagey/couch-tv/issues/136);
 [omarchytv#173](https://github.com/piermark/omarchytv/issues/173) (no license: observation only).
 
 Not used: GPL-3.0 projects (for example canapestudio/webmote) were at most used to find primary
@@ -487,8 +489,8 @@ Every row has fixtures in the file named in its heading.
 | `ssap://tv/getChannelList` | `{}` | `{"returnValue":true,"channelList":[{"channelId":"…","channelNumber":"15","channelName":"…","channelModeId":0,"channelModeName":"Terrestrial","channelTypeId":1,"channelTypeName":"Terrestrial Digital TV","physicalNumber":25,"majorNumber":15,"minorNumber":0,"isSkipped":false,"isLocked":false,"isScrambled":false,"isInvisible":false,"favoriteGroup":null,…}],"channelListCount":1}` | Item fields from Connect SDK's parser and the getCurrentChannel captures; the list-level fields other than `channelList` (`channelListCount`, …) are **[unverified]**. Can be megabytes (aiowebostv's 8 MiB limit). On TVs without tuned channels (HDMI-only setups, webOS 6.0) the TV **closes the WebSocket** (lgtv2 README): only request it while the foreground app is Live TV, and treat a close as "no channel list". |
 | `ssap://tv/getCurrentChannel` (subscribe) | `{}` | `{"subscribed":true,"channelId":"1_25_15_15_2_515_8442","physicalNumber":25,"isScrambled":false,"channelTypeName":"Terrestrial Digital TV","isLocked":false,"dualChannel":{"dualChannelId":null,"dualChannelTypeName":null,"dualChannelTypeId":null,"dualChannelNumber":null},"isChannelChanged":false,"channelModeName":"Terrestrial","channelNumber":"15","isFineTuned":false,"channelTypeId":1,"isDescrambled":false,"isReplaceChannel":false,"isSkipped":false,"isHEVCChannel":false,"hybridtvType":null,"isInvisible":false,"favoriteGroup":null,"channelName":"BFM TV","channelModeId":0,"signalChannelId":"2_515_8442"}` | [verified] capture ([openhab-addons#7243](https://github.com/openhab/openhab-addons/issues/7243)), same fields in [homebridge-lgwebos-tv#101](https://github.com/grzegorz914/homebridge-lgwebos-tv/issues/101) and [PyWebOSTV#29](https://github.com/supersaiyanmode/PyWebOSTV/issues/29). `500 Application error` outside Live TV (lgtv2). See section 8 for the stalled-subscription quirk. |
 | `ssap://tv/getChannelProgramInfo` | `{}` | `{"returnValue":true,"channel":{…},"programList":[…]}` | EPG; 500 without tuned channels. Shape **[unverified]**; not needed for Phase 1. |
-| `ssap://tv/getExternalInputList` (subscribe) | `{}` | `{"returnValue":true,"devices":[{"id":"HDMI_1","label":"HDMI 1","port":1,"connected":true,"appId":"com.webos.app.hdmi1","icon":"http://<ip>:3000/resources/<hash>/pc.png","modified":true,"lastUniqueId":255,"hdmiPlugIn":true,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false}, …]}` | Source of the input picker. Show `label` (user-renamed) and mark `connected`. |
-| `ssap://tv/switchInput` | `{"inputId":"HDMI_1"}` | `{"returnValue":true}` | Alternative: launch the input's `appId` with `system.launcher/launch`. |
+| `ssap://tv/getExternalInputList` (subscribe) | `{}` | `{"returnValue":true,"devices":[{"id":"HDMI_1","label":"HDMI 1","port":1,"connected":true,"appId":"com.webos.app.hdmi1","icon":"http://<ip>:3000/resources/<hash>/pc.png","modified":true,"lastUniqueId":255,"hdmiPlugIn":true,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false}, …]}` | Source of the input picker. `label` is the name the user sees, changed on the TV when they renamed the input (HDMI_1 `"PC"`, `modified:true`); an entry without a label is named by its id. `connected` says whether a device is plugged in. Current input: an input on screen is the foreground app, so the input whose `appId` is the foreground app id is the current one, as Home Assistant picks its current source ([media_player.py](https://github.com/home-assistant/core/blob/55fac39dc04c9cff0ac4271ff7263376b6f63024/homeassistant/components/webostv/media_player.py#L223-L234)) **[single source]**. |
+| `ssap://tv/switchInput` | `{"inputId":"HDMI_1"}` | `{"returnValue":true}` | Home Assistant switches inputs with it ([media_player.py](https://github.com/home-assistant/core/blob/55fac39dc04c9cff0ac4271ff7263376b6f63024/homeassistant/components/webostv/media_player.py#L342-L343)). Alternative: launch the input's `appId` with `system.launcher/launch` (couch-tv opens `com.webos.app.hdmi<N>` this way, [couch-tv#89](https://github.com/Seagey/couch-tv/issues/89)). No capture of a refused switch exists; the mock answers an unknown `inputId` with `500 Application error` (`switchInput.unknown-input`). |
 
 ### 7.4 Power and screen ([`ssap-power.json`](../../shared/protocol-fixtures/lg/ssap-power.json))
 
@@ -620,6 +622,24 @@ transport `PLAY/PAUSE/STOP/REWIND/FASTFORWARD`, channel `CHANNELUP/CHANNELDOWN`.
 remain a fallback. What `POWER` does over the pointer socket is **[unverified]**: use
 `system/turnOff`.
 
+Input key (`INPUT_HUB`, issue #27): the button opens the TV's own input picker. bscpylgtv added it
+in 2021 as "Home Dashboard" ([buttons.py](https://github.com/chros73/bscpylgtv/blob/HEAD/bscpylgtv/buttons.py));
+aiowebostv and LGTVCompanion carry the same list.
+
+- **[verified]** on two 2025 TVs (QNED88T6A, NANO83A6A, release 10.3.2): it "opened LG's input
+  list" ([couch-tv#89](https://github.com/Seagey/couch-tv/issues/89)).
+- **[single source]** on an OLED C5 with release 11.2.0: couch-tv's input button, which sends
+  `INPUT_HUB` over the pointer socket ([bridge/lg.py](https://github.com/Seagey/couch-tv/blob/HEAD/bridge/lg.py)),
+  worked ([couch-tv#136](https://github.com/Seagey/couch-tv/issues/136)).
+- No source shows it on an older release (release 9 and below, webOS 24 and before). The
+  pointer socket answers nothing, so an unknown button cannot be detected.
+
+Telemote offers `.input` only from release major 10 (`LGKeyMap.inputHubReleaseMajor`), and not
+when `hello` has no `deviceOSReleaseVersion`. Every other TV still gets the Source button's input
+list (`.inputList` and `.inputSwitch`: `getExternalInputList` and `switchInput`, section 7.3),
+which works on every version. Lower the bound once a TV on an older release is seen opening its
+picker with `INPUT_HUB` (section 16).
+
 ## 10. Keyboard live sync (spec §7.2 item 2)
 
 Subscribe to `registerRemoteKeyboard`; when `currentWidget.focus` becomes true show the keyboard
@@ -659,6 +679,7 @@ is one-way (phone to TV) **[verified]** by the absence of any text field in Conn
 | webOS 22+ (2022+) | ws:3000 refused: wss:3001 required | aiowebostv#112 |
 | webOS 23 | prompt auto-cancels after 120 s with `403 cancelled` | aiowebostv#818 |
 | webOS 25 (fw 33.20.60) | ignores `hello` without `payload` | HA core#147557, aiowebostv#500 |
+| webOS 25+ (release 10.3.2, 11.2.0) | `INPUT_HUB` opens the input picker over the pointer socket; not seen on older releases | couch-tv#89, #136 (section 9.3) |
 | webOS 26 (fw 43.x; 11.2.0 on upgraded 2022–2025 models) | signed manifest blacklisted (403); `LGSWITCH-PIN` advertised; ws:3000 accepts TCP then closes (C6 43.21.60); on-TV web apps get 1008 "invalid origin" | section 6.2, aiowebostv#783, omarchytv#173 |
 
 The mapping from `deviceOSReleaseVersion` majors to marketing years (7 → webOS 22, 8 → 23, 9 → 24,
@@ -702,7 +723,7 @@ not on version numbers, wherever possible.
   `webos6`, `legacy`) and malformed-frame injection, plus `ssap://mock/*` test-control URIs.
   `node tools/mock-tvs/lg/selftest.mjs` validates every fixture file, replays every replayable case
   (also with server-side fragmentation and with user actions sent over the wire), injects every fuzz
-  case and checks the behaviours above: 201 checks, loopback only. Behaviour the mock had to invent
+  case and checks the behaviours above: 205 checks, loopback only. Behaviour the mock had to invent
   (no capture exists) is listed in its README and its error texts end in `(mock)`.
 
 ## 15. Spec claims found wrong or outdated
@@ -745,10 +766,16 @@ not on version numbers, wherever possible.
 6. Pointer `scroll` sign/units, fractional `move` values on webOS 26, a safe move rate.
 7. Whether `socketPath` can name ws:3000 while only wss:3001 works.
 8. Whether launch-point icon URLs on port 3000 load on firmware that closed ws:3000.
-9. Which permission each of `turnOffScreen` / `switchInput` really checks (section 6.3).
+9. Which permission each of `turnOffScreen` / `switchInput` really checks (section 6.3), and what
+   `switchInput` answers for an unknown or unplugged input (the mock's `500` is invented,
+   section 7.3).
 10. Whether a unicast magic packet to the last IP wakes a TV in standby (iOS without the multicast
     entitlement).
 11. `getChannelList` list-level fields and `registerRemoteKeyboard` first reply.
+12. Whether `INPUT_HUB` opens the input picker on releases 9 and below (webOS 4.5 to 24). If it
+    does, `LGKeyMap.inputHubReleaseMajor` can go down (section 9.3).
+13. Whether an input on screen is always the foreground app with that input's `appId` (the
+    current input, section 7.3).
 
 ## 17. Telemote implementation (iOS adapter)
 
@@ -763,7 +790,8 @@ not on version numbers, wherever possible.
     are checked before they go back to the TV.
   - `LGPointer.swift`: the pointer socket (section 9). A `socketPath` is followed only to the TV's
     own address, only as ws/wss with a `/resources/<token>/netinput.pointer.sock` path, and a ws path
-    is opened as wss when the main socket uses TLS.
+    is opened as wss when the main socket uses TLS. `.input` (`INPUT_HUB`) only from release
+    major 10 (section 9.3).
   - `LGVocabulary.swift`: URIs, our unsigned manifest (section 6), the credential keys.
   - `LGWebOS.swift` (`LGTiming`: the section 13 values), `LGLink.swift`, `LGWebOSController*.swift`:
     connection and handshake (sections 3, 5), the services after registration, commands (7, 9, 11).
@@ -809,12 +837,19 @@ not on version numbers, wherever possible.
     `register` shows whether the TV still knows it. Any other `401`/`403`/`404` means
     `.unsupported`. Any other code is `.protocolViolation`, so for now launching an app that is
     not installed (`500`) is a protocol violation.
+  - Inputs (#27): `inputs()` names each input by its `label` (else its id), in the TV's order. A
+    failed `switchInput` throws what any request throws: `.unsupported` for `401`/`404`,
+    `.protocolViolation` for a `500` or `returnValue:false`, `.timedOut` without an answer and
+    `.unreachable` when the link ends; the remote has a toast for each. The current input
+    (section 7.3) is not reported: `ControllerState` has no field for it yet.
   - `holdableKeys` is empty: the pointer socket has no key down/up.
   - `refreshedDevice()` reports the model, the capabilities and one MAC for `TVDevice.macAddress`
     (wired first; one chosen before stays). All known MACs stay with the credentials
     (`lg.macAddresses`), and the controller wakes all of them.
 - Tests: [`ios/Packages/Protocols/Tests/LGWebOSTests/`](../../ios/Packages/Protocols/Tests/LGWebOSTests/).
   - Fixture replay through the `TransportTesting` fakes.
+  - `LGInputTests` (#27): the Input key per release, the TV's labels as input names, and every
+    way `switchInput` fails.
   - Fuzzing (`LGFuzzTests` and its extensions `+Structure`, `+Bounds`) covers every parser of TV
     data, with fixed seeds:
     - Frames (`SSAPCodec.decode`): the `fuzz-messages.json` corpus with its expectations, mutated

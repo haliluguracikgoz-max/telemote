@@ -63,6 +63,13 @@ struct LGLink: Sendable {
     }
 }
 
+extension LGLink {
+    /// How `key` reaches this TV; nil when it cannot.
+    func route(for key: RemoteKey) -> LGKeyRoute? {
+        LGKeyMap.route(for: key, pointer: pointerAvailable, services: services, releaseMajor: hello.releaseMajor)
+    }
+}
+
 /// Capabilities and keys from what the TV answered (capability-driven UI: nothing is reported
 /// that the TV did not confirm).
 enum LGCapabilities {
@@ -85,10 +92,8 @@ enum LGCapabilities {
 
     /// Keys the TV accepts. None is holdable: SSAP has no press-and-hold.
     static func keys(of link: LGLink, capabilities: Set<Capability>) -> Set<RemoteKey> {
-        let pointer = link.pointerAvailable
-        let services = link.services
         var keys: Set<RemoteKey> = []
-        for key in RemoteKey.allCases where LGKeyMap.route(for: key, pointer: pointer, services: services) != nil {
+        for key in RemoteKey.allCases where link.route(for: key) != nil {
             keys.insert(key)
         }
         if !capabilities.contains(.powerOn) {

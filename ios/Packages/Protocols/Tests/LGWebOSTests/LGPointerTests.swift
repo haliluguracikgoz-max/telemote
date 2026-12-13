@@ -102,7 +102,7 @@ struct LGKeyMapTests {
         #expect(LGKeyMap.route(for: .select, pointer: true, services: []) == .button("ENTER"))
         #expect(LGKeyMap.route(for: .settings, pointer: true, services: []) == .button("MENU"))
         #expect(LGKeyMap.route(for: .captions, pointer: true, services: []) == .button("CC"))
-        #expect(LGKeyMap.route(for: .input, pointer: true, services: []) == .button("INPUT_HUB"))
+        #expect(LGKeyMap.route(for: .input, pointer: true, services: [], releaseMajor: 11) == .button("INPUT_HUB"))
         #expect(LGKeyMap.route(for: .digit7, pointer: true, services: []) == .button("7"))
         #expect(LGKeyMap.route(for: .channelUp, pointer: true, services: Self.services) == .button("CHANNELUP"))
     }
@@ -123,6 +123,21 @@ struct LGKeyMapTests {
         #expect(LGKeyMap.route(for: .play, pointer: false, services: Self.services) == .request(LGURI.mediaPlay))
         #expect(LGKeyMap.route(for: .channelUp, pointer: false, services: ["media.controls"]) == nil)
         #expect(LGKeyMap.route(for: .up, pointer: false, services: Self.services) == nil)
+    }
+
+    /// `INPUT_HUB` is seen working only from release 10, and the pointer socket reports no error for
+    /// an unknown button (lg.md section 9.3).
+    @Test func theInputKeyNeedsReleaseTen() {
+        let hub = LGKeyRoute.button("INPUT_HUB")
+        for release: Int? in [nil, 0, 4, 5, 9] {
+            #expect(LGKeyMap.route(for: .input, pointer: true, services: Self.services, releaseMajor: release) == nil)
+            #expect(LGKeyMap.route(for: .home, pointer: true, services: [], releaseMajor: release) == .button("HOME"))
+        }
+        for release in [10, 11, 12] {
+            #expect(LGKeyMap.route(for: .input, pointer: true, services: [], releaseMajor: release) == hub)
+        }
+        #expect(LGKeyMap.route(for: .input, pointer: false, services: Self.services, releaseMajor: 11) == nil)
+        #expect(LGKeyMap.inputHubReleaseMajor == 10)
     }
 
     @Test func someKeysHaveNoRoute() {
@@ -171,6 +186,7 @@ struct LGKeyMapTests {
         let keys = LGCapabilities.keys(of: link, capabilities: capabilities)
         #expect(keys.isSuperset(of: [.up, .select, .back, .home, .digit0, .red, .play, .captions]))
         #expect(!keys.contains(.powerOn))
+        #expect(!keys.contains(.input))
     }
 
     static func link() -> LGLink {

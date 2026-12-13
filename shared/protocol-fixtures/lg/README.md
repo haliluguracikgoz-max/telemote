@@ -17,12 +17,12 @@ also fails when a JSON file and the generator disagree (`--check`).
 | `handshake.json` | hello (webOS 26 / 6 / legacy), hello without payload, getSystemInfo before register, every register outcome: prompt accepted / declined / timed out, key reuse, `registered` without key, unknown key, PIN, wrong PIN, signed manifest blacklisted, TV booting, request before register. |
 | `ssap-audio.json` | volumeUp/Down, setVolume, setMute, getVolume (webOS 5+ and webOS 3.5 shapes, update captures), getStatus captures, sound output. |
 | `ssap-apps.json` | launch (with params), close, open (browser), listLaunchPoints, listApps, foreground app (applicationManager and media). |
-| `ssap-tv.json` | channelUp/Down, openChannel (id / number), getChannelList (and the socket close without channels), getCurrentChannel (capture, outside Live TV, stalled subscription), external inputs, switchInput. |
+| `ssap-tv.json` | channelUp/Down, openChannel (id / number), getChannelList (and the socket close without channels), getCurrentChannel (capture, outside Live TV, stalled subscription), external inputs (and labels a user renamed, in several scripts), switchInput (and an unknown input). |
 | `ssap-power.json` | turnOff, missing turnOn, getPowerState, screen off/on on webOS 5+ (tvpower) and webOS 4.x (tv.power with `standbyMode`, its error quirks). |
 | `ssap-ime.json` | registerRemoteKeyboard (focus push), insertText (ASCII and Unicode), deleteCharacters, sendEnterKey. |
 | `ssap-system.json` | getServiceList, getinfo (MACs), media.controls, createToast, the signed-only calls that answer 401 unsigned, decode-only captures. |
 | `subscriptions.json` | volume updates (TV remote vs this client, unsubscribe), foreground app after launch, power state during turnOff / Quick Start / screen off-on, processing values, launch point delta. |
-| `pointer.json` | getPointerInputSocket (wss, ws, missing permission), pointer sessions (buttons, move/drag/click/scroll, fractional move, volume buttons), malformed pointer messages; `buttonNames` / `buttonNamesExtra`. |
+| `pointer.json` | getPointerInputSocket (wss, ws, missing permission), pointer sessions (buttons, the Input key `INPUT_HUB`, move/drag/click/scroll, fractional move, volume buttons), malformed pointer messages; `buttonNames` / `buttonNamesExtra`. |
 | `errors.json` | Every observed error frame, plus defensive cases. |
 | `wol.json` | Wake-on-LAN magic packets. |
 | `ssdp.json` | M-SEARCH request and the two kinds of SSDP replies an LG TV sends. |

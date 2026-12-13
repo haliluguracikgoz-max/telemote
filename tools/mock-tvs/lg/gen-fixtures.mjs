@@ -73,6 +73,11 @@ const S = {
   lgtvc351: 'https://github.com/JPersson77/LGTVCompanion/issues/351',
   webosclient: 'https://github.com/jareksedy/WebOSClient',
   orishas: 'https://github.com/Orishas/webostv-webos26-fix',
+  couchtv89: 'https://github.com/Seagey/couch-tv/issues/89',
+  couchtv136: 'https://github.com/Seagey/couch-tv/issues/136',
+  couchtvBridge: 'https://github.com/Seagey/couch-tv/blob/HEAD/bridge/lg.py',
+  bscpyButtons: 'https://github.com/chros73/bscpylgtv/blob/HEAD/bscpylgtv/buttons.py',
+  haWebostvSources: 'https://github.com/home-assistant/core/blob/55fac39dc04c9cff0ac4271ff7263376b6f63024/homeassistant/components/webostv/media_player.py#L200-L245',
   rfc6455: 'https://www.rfc-editor.org/rfc/rfc6455',
   rfc7042: 'https://www.rfc-editor.org/rfc/rfc7042#section-2.1.2',
 };
@@ -132,6 +137,14 @@ const APPS = [
 ];
 const input = (n, label, connected, iconName) => ({ id: `HDMI_${n}`, label, port: n, connected, appId: `com.webos.app.hdmi${n}`, icon: icon(iconName), modified: label !== `HDMI ${n}`, lastUniqueId: connected ? 255 : 0, hdmiPlugIn: connected, dongleConnected: false, subList: [], subCount: 0, favorite: false });
 const INPUTS = [input(1, 'PC', true, 'pc.png'), input(2, 'HDMI 2', true, 'hdmi.png'), input(3, 'HDMI 3', false, 'hdmi.png'), input(4, 'HDMI 4', false, 'hdmi.png')];
+// Labels as a user could type them when renaming inputs on the TV, and an entry without a label.
+const withoutLabel = ({ label, ...rest }) => rest;
+const RENAMED_INPUTS = [
+  input(1, 'PlayStation 5', true, 'hdmi.png'),
+  input(2, 'Oturma odası – Apple TV', true, 'hdmi.png'),
+  input(3, 'جهاز الألعاب', false, 'hdmi.png'),
+  withoutLabel(input(4, 'HDMI 4', false, 'hdmi.png')),
+];
 const DUAL_NULL = { dualChannelId: null, dualChannelTypeName: null, dualChannelTypeId: null, dualChannelNumber: null };
 // Exact getCurrentChannel subscription payload from openhab-addons#7243 (TV not identified).
 const CURRENT_CHANNEL_CAPTURE = { subscribed: true, channelId: '1_25_15_15_2_515_8442', physicalNumber: 25, isScrambled: false, channelTypeName: 'Terrestrial Digital TV', isLocked: false, dualChannel: DUAL_NULL, isChannelChanged: false, channelModeName: 'Terrestrial', channelNumber: '15', isFineTuned: false, channelTypeId: 1, isDescrambled: false, isReplaceChannel: false, isSkipped: false, isHEVCChannel: false, hybridtvType: null, isInvisible: false, favoriteGroup: null, channelName: 'BFM TV', channelModeId: 0, signalChannelId: '2_515_8442' };
@@ -277,8 +290,12 @@ files['ssap-tv.json'] = {
       steps: [C(sub(16, 'ssap://tv/getCurrentChannel')), T(res(16, { returnValue: true }))] },
     { name: 'getExternalInputList', description: 'HDMI_1 follows a captured entry (renamed "PC"); the others are synthetic in the same shape.', evidence: 'synthetic', sources: [S.aiowebostv], replay: { profile: 'webos26', registered: true },
       steps: [C(sub('38', 'ssap://tv/getExternalInputList')), T(res('38', { returnValue: true, devices: INPUTS, subscribed: true }))] },
+    { name: 'getExternalInputList.renamed', description: 'Decode-only: label is the name the user sees and may change on the TV, in any script; an entry without a label is named by its id. Synthetic: no capture with non-Latin labels was found.', evidence: 'synthetic', sources: [S.aiowebostv, S.haWebostvSources], replay: null,
+      steps: [C(sub(41, 'ssap://tv/getExternalInputList')), T(res(41, { returnValue: true, devices: RENAMED_INPUTS, subscribed: true }))] },
     { name: 'switchInput', description: '', evidence: 'reference', sources: [S.lgtv2Readme], replay: { profile: 'webos26', registered: true },
       steps: [C(req('39', 'ssap://tv/switchInput', { inputId: 'HDMI_2' })), T(res('39', OK))] },
+    { name: 'switchInput.unknown-input', description: 'No capture of a refused switchInput was found: the documented 500 shape (docs/protocols/lg.md section 4) with the mock\'s text. The adapter reports it as TVError.protocolViolation, like any other 500.', evidence: 'synthetic', sources: [S.aiowebostv], replay: { profile: 'webos26', registered: true },
+      steps: [C(req('40', 'ssap://tv/switchInput', { inputId: 'HDMI_9' })), T(err('40', '500 Application error', { returnValue: false, errorCode: -1000, errorText: 'unknown inputId (mock)' }))] },
   ],
 };
 
@@ -462,6 +479,8 @@ files['pointer.json'] = {
       ] },
     { name: 'session.fractional-move', description: 'Connect SDK formats doubles; accepted by older firmware, unverified on webOS 26.', evidence: 'reference', sources: [S.connectsdkMouse], replay: { profile: 'webos26', registered: true, pointer: true },
       steps: [P('type:move\ndx:1.5\ndy:-0.25\ndown:0\n\n', { type: 'move', dx: 1.5, dy: -0.25, down: 0 })] },
+    { name: 'session.input-hub', description: 'INPUT_HUB opens the TV\'s own input picker (Home Dashboard, later Home Hub): seen opening LG\'s input list on two 2025 TVs (release 10.3.2) and working on an OLED C5 (release 11.2.0). The adapter offers it from release major 10 (docs/protocols/lg.md section 9.3).', evidence: 'reference', sources: [S.couchtv89, S.couchtv136, S.couchtvBridge, S.bscpyButtons], firmware: 'release 10.3.2 and 11.2.0', replay: { profile: 'webos26', registered: true, pointer: true },
+      steps: [btn('INPUT_HUB')] },
     { name: 'session.volume-buttons', description: 'Volume and mute over the pointer socket change the TV state like the physical remote (the mock pushes volume updates).', evidence: 'reference', sources: [S.aiowebostv], replay: { profile: 'webos26', registered: true, pointer: true },
       steps: [btn('VOLUMEUP'), btn('VOLUMEDOWN'), btn('MUTE')] },
     { name: 'malformed', description: 'Messages a correct client never sends. Real TV behaviour is unknown; the mock ignores them and records a "malformed" event. Use to test the encoder (must never produce these) and the mock.', evidence: 'synthetic', sources: [], replay: { profile: 'webos26', registered: true, pointer: true, expectMalformed: true },
