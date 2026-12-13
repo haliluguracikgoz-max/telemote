@@ -45,11 +45,14 @@ larger sizes and fade out cleanly.
   chevrons `#85EBF7` for the palette's `#86ECF8`. Without the key, Icon Composer reads plain SVG
   colours as sRGB. `render_icon.py` refuses any value those files do not use.
 - Checks before the package went into the app: `actool` for iPhone and the simulator with no
-  warnings, `ictool` renders of all six appearances (runs 49100392188 and 49101474076), and an
-  `ios.yml` run with the package in the app (49101471219): build and tests green, no icon warning
-  in the build log, the icon on the iOS 27.2 simulator's home screen as `ictool` draws it.
-- Open: the home screen in dark appearance. The UI test's dark screenshot still showed the light
-  home screen (issue #20).
+  warnings, `ictool` renders of all six appearances (runs 49100392188, 49101474076 and, for the
+  package as it landed, 49104864692), and `ios.yml` runs with the package in the app (49101471219
+  and 49104867074): build and tests green, no icon warning in the build log, the icon on the iOS
+  27.2 simulator's home screen as `ictool` draws it.
+- Dark, tinted and clear are checked in `ictool`'s renders, not on the home screen: on iOS 26 and
+  later the home screen's Default icon style stays light in dark mode, and the Dark style
+  (Customize > Dark) cannot be set with `simctl`. In the dark screenshot of `ios.yml` run
+  49104867074 the wallpaper was dark and Apple's own icons were still light (issue #20).
 
 ## Changing the icon
 
@@ -63,7 +66,8 @@ only after Xcode's own tools have accepted it:
    under `design/icon` as an Xcode build does, `ictool` renders the six appearances, and the
    `app-icon` artifact holds the results.
 3. Copy the package into the app with `python design/icon/render_icon.py --install`, push that to
-   a branch, and run `ios.yml` (mode `test`) on it: build, tests and the home-screen screenshots.
+   a branch, and run `ios.yml` (mode `test`) on it: build, tests and the home-screen screenshot
+   (light; dark, tinted and clear are checked in step 2's renders, see Status).
 4. When both are green, the change goes to `main` as one commit.
 
 ## Liquid Glass icon
