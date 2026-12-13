@@ -45,6 +45,10 @@ struct RemoteSessionTests {
         #expect(!state.capabilities.contains(.absoluteVolume))
         #expect(!state.capabilities.contains(.appList))
         #expect(!state.capabilities.contains(.powerOn))
+        // No input key, list or switch: Remote v2 cannot read a TV's inputs (androidtv.md §7.9, #27).
+        #expect(!state.capabilities.contains(.inputList))
+        #expect(!state.capabilities.contains(.inputSwitch))
+        #expect(state.currentInputID == nil)
         #expect(state.supportedKeys == AndroidKeyCode.supportedKeys)
         #expect(state.holdableKeys == AndroidKeyCode.supportedKeys)
         #expect(state.volume == VolumeState(level: 10, isMuted: false))

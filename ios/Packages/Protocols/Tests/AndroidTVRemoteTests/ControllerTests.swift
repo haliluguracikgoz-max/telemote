@@ -201,6 +201,12 @@ struct ControllerControlTests {
         await #expect(throws: TVError.unsupported) {
             try await harness.controller.perform(.key(.input, .tap))
         }
+        await #expect(throws: TVError.unsupported) {
+            try await harness.controller.perform(.switchInput(id: "hdmi1"))
+        }
+        await #expect(throws: TVError.unsupported) {
+            _ = try await harness.controller.inputs()
+        }
     }
 
     @Test func reportsFromTheTVUpdateTheState() async throws {
