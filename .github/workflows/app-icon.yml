@@ -1,0 +1,140 @@
+# Checks Icon Composer app icon packages with Xcode's own tools, without building the app:
+# actool compiles each package the way an Xcode build does (deployment target iOS 18, so it also
+# generates the flat icons for iOS 18 to 25), assetutil lists what it produced, and ictool renders
+# every appearance. Results (logs, Assets.car, generated PNGs, renders) go to the app-icon
+# artifact; the job summary has one row per package.
+#
+# Manual only (macOS minutes). Packages come from the dispatched ref, or from the branch or commit
+# given as "ref" (the workflow itself then comes from the dispatched ref, normally main).
+# Example: gh workflow run app-icon.yml --ref main -f ref=design/app-icon-check
+name: App icon
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or commit to check out (empty: the dispatched ref)'
+        default: ''
+      packages:
+        description: 'Folder searched for *.icon packages; each one is checked'
+        default: design/icon
+      required:
+        description: 'Package that must compile without errors (the job fails otherwise)'
+        default: design/icon/AppIcon.icon
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: App icon (actool, ictool)
+    # GitHub's Xcode 27 image, Xcode pinned below (as in ios.yml).
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      XCODE_APP: /Applications/Xcode_27.2.app
+      PACKAGES: ${{ inputs.packages }}
+      REQUIRED: ${{ inputs.required }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          xcrun actool --version || true
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' \
+            "$XCODE_APP/Contents/Applications/Icon Composer.app/Contents/Info.plist" || true
+
+      - name: Check every package
+        run: |
+          set +e    # every tool's failure is recorded, not fatal; the exit status comes last
+          out="$RUNNER_TEMP/app-icon"
+          mkdir -p "$out"
+          ictool=""
+          for candidate in ictool icontool; do
+            path="$XCODE_APP/Contents/Applications/Icon Composer.app/Contents/Executables/$candidate"
+            if [ -x "$path" ]; then ictool="$path"; break; fi
+          done
+          echo "ictool: ${ictool:-not found}"
+          if [ -n "$ictool" ]; then "$ictool" --help > "$out/ictool-help.txt" 2>&1; fi
+          if [ ! -d "$REQUIRED" ]; then
+            echo "::error::$REQUIRED does not exist"
+            exit 1
+          fi
+
+          status=0
+          {
+            echo "| Package | actool iphoneos | actool iphonesimulator | ictool renders |"
+            echo "| --- | --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          find "$PACKAGES" -maxdepth 3 -type d -name '*.icon' | sort > "$out/packages.txt"
+          while IFS= read -r pkg; do
+            name=$(basename "$pkg" .icon)
+            dir="$out/$name"
+            mkdir -p "$dir/input"
+            # actool needs the package name to match --app-icon.
+            cp -R "$pkg" "$dir/input/AppIcon.icon"
+            row="| \`$pkg\`"
+            for platform in iphoneos iphonesimulator; do
+              target="$dir/$platform"
+              mkdir -p "$target"
+              xcrun actool "$dir/input/AppIcon.icon" --compile "$target" --platform "$platform" \
+                --minimum-deployment-target 18.0 --target-device iphone --target-device ipad \
+                --app-icon AppIcon --development-region en --compress-pngs \
+                --output-partial-info-plist "$target/partial-Info.plist" \
+                --output-format human-readable-text --notices --warnings --errors \
+                > "$target/actool.txt" 2>&1
+              code=$?
+              echo "::group::actool $platform, $pkg (exit $code)"
+              cat "$target/actool.txt"
+              ls -la "$target"
+              echo "::endgroup::"
+              if [ "$code" -ne 0 ] || grep -q "actool.errors" "$target/actool.txt"; then
+                result="failed"
+                if [ "$pkg" = "$REQUIRED" ]; then
+                  status=1
+                  echo "::error::actool ($platform) cannot compile $pkg"
+                fi
+              elif grep -q "warnings \*/" "$target/actool.txt"; then
+                result="ok, with warnings"
+              else
+                result="ok"
+              fi
+              if [ -f "$target/Assets.car" ]; then
+                xcrun assetutil --info "$target/Assets.car" > "$target/assetutil.json" 2>&1
+              fi
+              row="$row | $result"
+            done
+            rendered=0
+            if [ -n "$ictool" ]; then
+              for rendition in Default Dark TintedLight TintedDark ClearLight ClearDark; do
+                if "$ictool" "$dir/input/AppIcon.icon" --export-image \
+                    --output-file "$dir/$name-$rendition.png" --platform iOS \
+                    --rendition "$rendition" --width 1024 --height 1024 --scale 1 \
+                    >> "$dir/ictool.txt" 2>&1; then
+                  rendered=$((rendered + 1))
+                fi
+              done
+              echo "::group::ictool, $pkg ($rendered of 6 renders)"
+              cat "$dir/ictool.txt"
+              echo "::endgroup::"
+            fi
+            echo "$row | $rendered of 6 |" >> "$GITHUB_STEP_SUMMARY"
+          done < "$out/packages.txt"
+          exit $status
+
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-icon
+          path: ${{ runner.temp }}/app-icon
+          if-no-files-found: ignore
+          retention-days: 14
