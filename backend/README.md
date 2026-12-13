@@ -1,0 +1,241 @@
+# Telemote backend
+
+The server side of Telemote, hosted on Railway: passwordless email-code sign-in (Resend), sessions,
+account deletion, remote config with per-brand kill switches, and the RevenueCat webhook that
+mirrors the `premium` entitlement. The HTTP contract is [`docs/API.md`](../docs/API.md).
+
+Stack: Node 22, TypeScript (ESM), Fastify 5, @fastify/rate-limit, Drizzle ORM + node-postgres,
+zod, jose (JWT), Resend; tests with vitest on PGlite (in-memory Postgres); bundled with tsup.
+
+## Layout
+
+```
+src/
+  server.ts            process entry: config, Postgres pool, mailer, maintenance timer, shutdown
+  migrate.ts           applies drizzle/*.sql (Railway pre-deploy command)
+  app.ts               Fastify instance: error handler, JSON parser, rate limits, /health, routes
+  config.ts            zod-validated environment
+  routes/              HTTP layer (auth, me, config, webhooks, bearer guard)
+  services/            login codes, users, sessions, remote config, RevenueCat, maintenance
+  email/               Resend mailer + localized code email (en, fr, es, tr, ar)
+  db/                  Drizzle schema and pool
+  lib/                 crypto, logging/redaction, validation, time helpers
+drizzle/               generated SQL migrations (committed)
+test/                  vitest suites, one per area
+```
+
+## Run locally
+
+Requires Node >= 22.12 and pnpm 10 (`corepack enable` picks the version from `package.json`).
+
+```sh
+cd backend
+pnpm install
+pnpm test          # whole suite on in-memory PGlite, no database needed
+pnpm typecheck
+```
+
+To run the server you need a Postgres database:
+
+```sh
+cp .env.example .env          # set DATABASE_URL; leave the secrets empty for random dev values
+pnpm migrate:dev              # apply migrations
+pnpm dev                      # http://localhost:3000, restarts on change
+curl localhost:3000/health
+```
+
+Without `RESEND_API_KEY` email sign-in answers `503 email_unavailable`; set `REVIEW_DEMO_EMAIL` and
+`REVIEW_DEMO_CODE` in `.env` to sign in locally without email.
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Run `src/server.ts` with tsx in watch mode (loads `.env` if present) |
+| `pnpm build` | Bundle `src/server.ts` and `src/migrate.ts` into `dist/` |
+| `pnpm start` | Run the bundle (`node dist/server.js`) |
+| `pnpm migrate` / `pnpm migrate:dev` | Apply migrations from the bundle / from source |
+| `pnpm db:generate` | Generate a new SQL migration after editing `src/db/schema.ts` |
+| `pnpm typecheck` | `tsc` over `src/` and `test/` |
+| `pnpm test` | vitest |
+
+### Tests against a real Postgres
+
+The suite uses PGlite by default. To run it against Postgres (as CI could), point
+`TEST_DATABASE_URL` at a disposable database whose name contains `test`; the suite drops and
+recreates its schema on every run:
+
+```sh
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/telemote_test pnpm test
+```
+
+## Environment variables
+
+Every variable, with an empty value, is listed in [`.env.example`](.env.example). Empty strings
+count as unset. The process refuses to start when a value is invalid.
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | The Docker image sets `production`, which makes both secrets below mandatory |
+| `HOST` / `PORT` | `0.0.0.0` / `3000` | Railway injects `PORT` |
+| `LOG_LEVEL` | `info` | `fatal` ... `trace`, or `silent` |
+| `TRUST_PROXY_HOPS` | `1` | Proxies in front of the API (Railway edge = 1); decides the client IP for rate limits |
+| `DATABASE_URL` | none | Without it only `/health` is served (503) |
+| `DB_POOL_MAX` | `10` | Connections per replica |
+| `JWT_SECRET` | random per process | HS256 key, 32+ chars; rotating it signs everyone out of their access tokens (refresh still works) |
+| `CODE_HMAC_SECRET` | random per process | Keys code, email and IP hashes, 32+ chars; rotating it invalidates pending codes and resets the per-email limits |
+| `RESEND_API_KEY` | none | Set by the owner. Without it email start answers `503 email_unavailable` (review demo still works) |
+| `RESEND_FROM` | `Telemote <onboarding@resend.dev>` | Must be an address on a domain verified in Resend |
+| `APP_NAME` | `Telemote` | Product name inside the email |
+| `REVENUECAT_WEBHOOK_AUTH` | none | 16+ chars; without it the webhook answers 503 |
+| `REVIEW_DEMO_EMAIL` / `REVIEW_DEMO_CODE` | none | Both or neither; the code is 6 digits |
+| `REMOTE_CONFIG_JSON` | none | Partial JSON merged over the built-in config defaults |
+| `REMOTE_CONFIG_CACHE_SECONDS` | `30` | How long one replica reuses a computed config document |
+| `REFRESH_REUSE_GRACE_SECONDS` | `60` | Retry window after a lost refresh response; `0` = strict |
+
+`RAILWAY_GIT_COMMIT_SHA` / `RAILWAY_DEPLOYMENT_ID` (set by Railway) become the `version` in `/health`.
+
+## Deploy (Railway)
+
+Production base URL: `https://api-production-7463280a.up.railway.app` (region us-west2).
+
+Project `telemote`, environment `production`, two services:
+
+- **Postgres**: Railway's Postgres template.
+- **api**: this folder, built with the `Dockerfile`.
+
+Settings of the `api` service (set in the dashboard or through the Railway API; Railway's config
+as code files are deprecated, so the repository carries no `railway.json`):
+
+| Setting | Value |
+| --- | --- |
+| Source | `railway up` from `backend/` for now; later the GitHub repo with root directory `/backend` |
+| Builder | Dockerfile, path `Dockerfile` |
+| Pre-deploy command | `node dist/migrate.js` (a failure stops the deploy; the old version keeps serving) |
+| Healthcheck path | `/health`, timeout 120 s |
+| Restart policy | On failure, 10 retries |
+| Draining | 10 s between SIGTERM and SIGKILL (the server finishes in-flight requests) |
+| Networking | A Railway-generated public domain |
+
+Variables of the `api` service (names only; values live in Railway):
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Reference `${{Postgres.DATABASE_URL}}` (private network) |
+| `JWT_SECRET`, `CODE_HMAC_SECRET`, `REVENUECAT_WEBHOOK_AUTH` | Random, generated server-side |
+| `REVIEW_DEMO_EMAIL` | `review@telemote.app` |
+| `REVIEW_DEMO_CODE` | Random 6 digits, generated server-side; give it to App Review in App Store Connect |
+| `RESEND_FROM` | `Telemote <onboarding@resend.dev>` until the sending domain is verified |
+| `APP_NAME` | `Telemote` |
+| `RESEND_API_KEY` | Set by the owner |
+
+Deploy a new version from this folder (`--path-as-root` makes `backend/` the build context even when
+the CLI is linked from the repository root):
+
+```sh
+cd backend
+railway link --project telemote --environment production --service api   # once per machine
+railway up . --path-as-root --service api --detach
+```
+
+Railway builds the image, runs the pre-deploy migrations against the new image, starts it and
+switches traffic once `/health` answers 200.
+
+## Database migrations
+
+1. Edit `src/db/schema.ts`.
+2. `pnpm db:generate` writes `drizzle/NNNN_<name>.sql` and updates `drizzle/meta/`; review the SQL.
+3. Commit both. The next deploy applies it in the pre-deploy step (`node dist/migrate.js`), before
+   the new version receives traffic, so keep migrations backward compatible with the running
+   version (add columns as nullable or with defaults; drop in a later release).
+
+## Operations
+
+### Remote config and kill switches
+
+`GET /v1/config` is built from the defaults in `src/services/remote-config.ts`, then
+`REMOTE_CONFIG_JSON`, then rows of the `config_overrides` table (platform `*` first, then the
+requested platform). A row sets one dotted key; a row that would make the document invalid is
+skipped and logged (`config override skipped`), so a typo never takes the endpoint down.
+Changes are visible within `REMOTE_CONFIG_CACHE_SECONDS` (30 s) on every replica. Run SQL from
+the Postgres service's Data tab or `railway connect Postgres`:
+
+```sql
+-- Kill the LG adapter on every platform (firmware broke the protocol)
+INSERT INTO config_overrides (platform, key, value, note)
+VALUES ('*', 'killSwitches.lg', 'true', 'webOS 25 pairing broken')
+ON CONFLICT (platform, key) DO UPDATE SET value = EXCLUDED.value, note = EXCLUDED.note, updated_at = now();
+
+-- Raise the minimum iOS version
+INSERT INTO config_overrides (platform, key, value) VALUES ('ios', 'minimumAppVersion', '"1.2.0"')
+ON CONFLICT (platform, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();
+
+-- Undo an override
+DELETE FROM config_overrides WHERE platform = '*' AND key = 'killSwitches.lg';
+```
+
+`value` is JSON: booleans and numbers bare, strings in double quotes. New keys are allowed inside
+`freeTier` (integers), `paywall` (strings), `killSwitches` and `features` (booleans); the top level
+is fixed.
+
+### Email (Resend)
+
+1. The owner creates a Resend API key with sending access and sets `RESEND_API_KEY` on the `api`
+   service. Until then email sign-in answers `503 email_unavailable`.
+2. `onboarding@resend.dev` only delivers to the Resend account's own address. For real users,
+   verify a sending domain in Resend (SPF/DKIM DNS records) and set `RESEND_FROM`, for example
+   `Telemote <login@telemote.app>`.
+
+Each code email is sent with a Resend idempotency key (`login-code/<code id>`), so client retries
+never send duplicates. A failed send answers `503 email_unavailable` and does not count towards the
+per-email cooldown.
+
+### RevenueCat
+
+In RevenueCat: Project settings -> Integrations -> Webhooks -> URL
+`https://<api domain>/v1/webhooks/revenuecat`, Authorization header value
+`Bearer <REVENUECAT_WEBHOOK_AUTH>` (copy the value from the Railway variable yourself), all events,
+both environments. The app configures the RevenueCat SDK with the backend user id as app user id.
+The mirror lives in the `entitlements` table; processed event ids in `revenuecat_events`.
+
+### App Review demo
+
+App Store Connect -> App Review Information -> sign-in: email `review@telemote.app`, code = the
+`REVIEW_DEMO_CODE` variable. No email is sent for that address and the per-email hourly limit is
+skipped (the 60 s cooldown and per-IP limits still apply). Every demo sign-in is logged as
+`review demo login` with the user id.
+
+### Logs and privacy
+
+Logs are JSON (pino). Request logs carry the method, the route pattern and the status, never the
+URL query, headers or bodies. Email addresses, codes, tokens and IPs are never logged; error
+messages and database errors are redacted before logging (`src/lib/log.ts`). Emails and IPs are
+stored only as keyed hashes in `login_codes`; `users.email` is the only plain email.
+
+### Account deletion
+
+`DELETE /v1/me` deletes the user row; sessions, refresh tokens and entitlements cascade, the
+user's login codes are deleted and RevenueCat event records lose their link to the user (they keep
+only event id, type, environment and times, for idempotency). Customer data stored at RevenueCat is
+not deleted by the backend.
+
+### Background maintenance
+
+Every replica runs a cleanup one minute after start and then hourly: login codes older than a day,
+expired refresh tokens, session families revoked over 30 days ago or without tokens, and
+RevenueCat event records older than 180 days.
+
+### Rate limits
+
+Per IP, in memory per replica: 300 requests/min overall; email start 10 per 10 min; verify 20 per
+10 min; refresh 60/min. In the database: one code per email per 60 s and 5 per hour, 30 codes per
+IP per hour. Limited requests answer `429 rate_limited` with `details.retryAfterSeconds` and a
+`Retry-After` header. With several replicas, the in-memory limits apply per replica.
+
+### Secrets
+
+Change a secret by setting a new random value on the service (Railway redeploys):
+
+- `JWT_SECRET`: access tokens stop verifying; apps refresh transparently.
+- `CODE_HMAC_SECRET`: pending codes stop working and the per-email limits reset.
+- `REVENUECAT_WEBHOOK_AUTH`: update the RevenueCat webhook header at the same time; RevenueCat
+  retries failed deliveries.
+- `REVIEW_DEMO_CODE`: update App Store Connect too.
