@@ -1,0 +1,157 @@
+#if canImport(Network) && canImport(Security)
+import Foundation
+import Network
+
+/// What a frame sent through `NWConnectionDriver` is.
+enum FrameKind: Sendable {
+    /// Bytes on a TCP or TLS stream, or one UDP datagram.
+    case bytes
+    /// A WebSocket text message.
+    case text
+    /// A WebSocket binary message.
+    case binary
+    /// A WebSocket close frame with status 1000 (normal closure).
+    case close
+}
+
+/// Runs one `NWConnection`: opens it with a timeout and task cancellation, reports once when it
+/// fails or ends afterwards, and sends with a completion.
+final class NWConnectionDriver: @unchecked Sendable {
+    // @unchecked: NWConnection is thread-safe and calls back on `queue`; the mutable state lives in
+    // `opening` and `terminationHandler`, which are lock-protected.
+    let connection: NWConnection
+    let queue: DispatchQueue
+    let handshake: TLSHandshakeRecord
+    private let opening = OneShot<Void>()
+    private let terminationHandler = Locked<(@Sendable (TransportError?) -> Void)?>(nil)
+
+    init(connection: NWConnection, handshake: TLSHandshakeRecord, queue: DispatchQueue) {
+        self.connection = connection
+        self.handshake = handshake
+        self.queue = queue
+    }
+
+    deinit {
+        connection.cancel()
+    }
+
+    /// Runs once when the open connection fails (with the error) or ends (nil).
+    func onTermination(_ handler: @escaping @Sendable (TransportError?) -> Void) {
+        terminationHandler.set(handler)
+    }
+
+    /// Starts the connection and returns when it is ready. A connection that has to wait (no route,
+    /// refused, local network access denied) fails at once instead: a remote must not hang.
+    func open(timeout: Duration) async throws {
+        connection.stateUpdateHandler = { [weak self] state in
+            self?.handle(state)
+        }
+        let opening = self.opening
+        try await withTaskCancellationHandler {
+            connection.start(queue: queue)
+            let timer = Task {
+                do {
+                    try await Task.sleep(for: timeout)
+                } catch {
+                    return
+                }
+                opening.resolve(.failure(TransportError.timedOut))
+            }
+            defer { timer.cancel() }
+            do {
+                try await opening.value()
+            } catch {
+                connection.cancel()
+                throw error
+            }
+        } onCancel: {
+            opening.resolve(.failure(CancellationError()))
+        }
+    }
+
+    /// Cancels the connection and reports `error` to the termination handler, once.
+    func terminate(with error: TransportError?) {
+        let handler: (@Sendable (TransportError?) -> Void)? = terminationHandler.withLock { current in
+            let handler = current
+            current = nil
+            return handler
+        }
+        connection.cancel()
+        handler?(error)
+    }
+
+    /// Sends `content` and returns once Network.framework has handed it to the network stack.
+    func send(_ content: Data?, as kind: FrameKind) async throws {
+        let context = Self.context(for: kind)
+        let handshake = self.handshake
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            connection.send(
+                content: content,
+                contentContext: context,
+                isComplete: true,
+                completion: .contentProcessed { error in
+                    if let error {
+                        continuation.resume(throwing: NetworkErrors.transportError(error, handshake: handshake))
+                    } else {
+                        continuation.resume()
+                    }
+                }
+            )
+        }
+    }
+
+    /// Sends a WebSocket ping. `onPong` runs with nil when the pong arrives, or with the error.
+    func sendPing(onPong: @escaping @Sendable (NWError?) -> Void) {
+        let metadata = NWProtocolWebSocket.Metadata(opcode: .ping)
+        metadata.setPongHandler(queue) { error in
+            onPong(error)
+        }
+        let context = NWConnection.ContentContext(identifier: "ping", metadata: [metadata])
+        connection.send(
+            content: Data(),
+            contentContext: context,
+            isComplete: true,
+            completion: .contentProcessed { _ in }
+        )
+    }
+
+    private func handle(_ state: NWConnection.State) {
+        switch state {
+        case .ready:
+            opening.resolve(.success(()))
+        case .waiting(let error), .failed(let error):
+            let failure = NetworkErrors.transportError(error, handshake: handshake)
+            if !opening.resolve(.failure(failure)) {
+                terminate(with: failure)
+            }
+        case .cancelled:
+            if !opening.resolve(.failure(TransportError.closed)) {
+                terminate(with: nil)
+            }
+        default:
+            break
+        }
+    }
+
+    private static func context(for kind: FrameKind) -> NWConnection.ContentContext {
+        switch kind {
+        case .bytes:
+            return .defaultMessage
+        case .text:
+            return NWConnection.ContentContext(
+                identifier: "text",
+                metadata: [NWProtocolWebSocket.Metadata(opcode: .text)]
+            )
+        case .binary:
+            return NWConnection.ContentContext(
+                identifier: "binary",
+                metadata: [NWProtocolWebSocket.Metadata(opcode: .binary)]
+            )
+        case .close:
+            let metadata = NWProtocolWebSocket.Metadata(opcode: .close)
+            metadata.closeCode = .protocolCode(.normalClosure)
+            return NWConnection.ContentContext(identifier: "close", metadata: [metadata])
+        }
+    }
+}
+#endif

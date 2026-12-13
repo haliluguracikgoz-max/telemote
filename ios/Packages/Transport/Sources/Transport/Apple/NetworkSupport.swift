@@ -1,0 +1,141 @@
+#if canImport(Network) && canImport(Security)
+import Foundation
+import Network
+import RemoteCore
+import Security
+
+/// What the TLS verify block saw: the leaf certificate it accepted, or why it refused the server.
+final class TLSHandshakeRecord: Sendable {
+    let accepted = Locked<PeerCertificate?>(nil)
+    let rejection = Locked<TransportError?>(nil)
+}
+
+/// TLS options for the Network.framework connectors.
+enum TLSOptionsFactory {
+    /// `.system` keeps the platform's chain and host name validation untouched. Trust on first use
+    /// replaces it, for this connection only, with a pin check on the leaf certificate
+    /// (`ServerTrust.verdict`); callers run `ServerTrust.preflight` first, so it only applies to
+    /// private IP literals.
+    static func make(
+        trust: ServerTrust,
+        host: String,
+        identity: SecIdentity?,
+        record: TLSHandshakeRecord,
+        queue: DispatchQueue
+    ) throws -> NWProtocolTLS.Options {
+        let options = NWProtocolTLS.Options()
+        let security = options.securityProtocolOptions
+        sec_protocol_options_set_min_tls_protocol_version(security, .TLSv12)
+        if let identity {
+            guard let localIdentity = sec_identity_create(identity) else { throw TransportError.tlsHandshakeFailed }
+            sec_protocol_options_set_local_identity(security, localIdentity)
+        }
+        if case .trustOnFirstUse = trust {
+            sec_protocol_options_set_verify_block(
+                security,
+                { _, secTrust, complete in
+                    let leaf = PeerCertificates.leafDER(of: sec_trust_copy_ref(secTrust).takeRetainedValue())
+                    switch trust.verdict(host: host, leafDER: leaf) {
+                    case .accept(let certificate):
+                        record.accepted.set(certificate)
+                        complete(true)
+                    case .reject(let error):
+                        record.rejection.set(error)
+                        complete(false)
+                    case .systemValidation:
+                        complete(false)
+                    }
+                },
+                queue
+            )
+        }
+        return options
+    }
+}
+
+/// TCP options shared by the WebSocket and stream connectors.
+enum TCPOptionsFactory {
+    static func make(connectTimeout: Duration) -> NWProtocolTCP.Options {
+        let options = NWProtocolTCP.Options()
+        options.noDelay = true
+        options.enableKeepalive = true
+        options.keepaliveIdle = 10
+        options.keepaliveInterval = 5
+        options.keepaliveCount = 3
+        options.connectionTimeout = max(1, Int(connectTimeout.secondsValue.rounded(.up)))
+        return options
+    }
+}
+
+/// Server certificates seen on TLS connections.
+enum PeerCertificates {
+    /// DER of the leaf certificate in `trust`.
+    static func leafDER(of trust: SecTrust) -> Data? {
+        guard let chain = SecTrustCopyCertificateChain(trust), CFArrayGetCount(chain) > 0,
+            let first = CFArrayGetValueAtIndex(chain, 0)
+        else { return nil }
+        let certificate = Unmanaged<SecCertificate>.fromOpaque(first).takeUnretainedValue()
+        return SecCertificateCopyData(certificate) as Data
+    }
+
+    /// The leaf certificate the server presented on an open TLS connection.
+    static func leaf(of connection: NWConnection) -> PeerCertificate? {
+        guard let metadata = connection.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata
+        else { return nil }
+        let leaf = Locked<Data?>(nil)
+        _ = sec_protocol_metadata_access_peer_certificate_chain(metadata.securityProtocolMetadata) { certificate in
+            guard leaf.value == nil else { return }
+            let reference = sec_certificate_copy_ref(certificate).takeRetainedValue()
+            leaf.set(SecCertificateCopyData(reference) as Data)
+        }
+        return leaf.value.map { PeerCertificate(der: $0) }
+    }
+}
+
+/// Maps Network.framework errors to `TransportError`.
+enum NetworkErrors {
+    static func transportError(_ error: NWError, handshake: TLSHandshakeRecord?) -> TransportError {
+        if let rejection = handshake?.rejection.value {
+            return rejection
+        }
+        switch error {
+        case .posix(let code):
+            return transportError(posix: code)
+        case .tls:
+            return .tlsHandshakeFailed
+        default:
+            return .connectionFailed
+        }
+    }
+
+    static func transportError(posix code: POSIXErrorCode) -> TransportError {
+        switch code {
+        case .ECONNREFUSED:
+            .connectionRefused
+        case .ETIMEDOUT:
+            .timedOut
+        case .ECANCELED, .ECONNRESET, .ECONNABORTED, .EPIPE, .ENOTCONN:
+            .closed
+        default:
+            .connectionFailed
+        }
+    }
+}
+
+/// Network.framework endpoints.
+enum Endpoints {
+    /// The host of an IP literal (brackets allowed for IPv6) or a name.
+    static func host(_ text: String) -> NWEndpoint.Host {
+        if text.hasPrefix("["), text.hasSuffix("]") {
+            return NWEndpoint.Host(String(text.dropFirst().dropLast()))
+        }
+        return NWEndpoint.Host(text)
+    }
+
+    /// The port, or `TransportError.invalidURL` for port 0.
+    static func port(_ value: UInt16) throws -> NWEndpoint.Port {
+        guard value != 0, let port = NWEndpoint.Port(rawValue: value) else { throw TransportError.invalidURL }
+        return port
+    }
+}
+#endif

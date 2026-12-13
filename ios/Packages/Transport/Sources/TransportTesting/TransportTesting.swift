@@ -30,6 +30,52 @@ public enum Fixtures {
         }
         return text
     }
+
+    /// A JSON fixture file as `FixtureJSON`.
+    public static func json(_ relativePath: String) throws -> FixtureJSON {
+        guard let value = FixtureJSON(parsing: try data(relativePath)) else {
+            throw CocoaError(.propertyListReadCorrupt)
+        }
+        return value
+    }
+
+    /// A JSON fixture file decoded as `type`.
+    public static func decode<T: Decodable>(_ type: T.Type, from relativePath: String) throws -> T {
+        try JSONDecoder().decode(type, from: try data(relativePath))
+    }
+
+    /// The DER of the first certificate in a PEM file (`tools/mock-tvs/androidtv/certs/*.cert.pem`).
+    public static func pemCertificate(_ relativePath: String) throws -> Data {
+        let lines = try string(relativePath).split(whereSeparator: \.isNewline).map(String.init)
+        guard let begin = lines.firstIndex(of: "-----BEGIN CERTIFICATE-----"),
+            let end = lines[begin...].firstIndex(of: "-----END CERTIFICATE-----"),
+            let der = Data(base64Encoded: lines[(begin + 1)..<end].joined())
+        else { throw CocoaError(.fileReadCorruptFile) }
+        return der
+    }
+
+    /// Bytes from hex text. Whitespace and colons are ignored; anything else must be hex digits.
+    public static func bytes(hex: String) throws -> Data {
+        let digits = hex.filter { !$0.isWhitespace && $0 != ":" }
+        guard digits.count.isMultiple(of: 2), digits.allSatisfy(\.isHexDigit) else {
+            throw CocoaError(.formatting)
+        }
+        var bytes = Data(capacity: digits.count / 2)
+        var index = digits.startIndex
+        while index < digits.endIndex {
+            let next = digits.index(index, offsetBy: 2)
+            guard let byte = UInt8(digits[index..<next], radix: 16) else { throw CocoaError(.formatting) }
+            bytes.append(byte)
+            index = next
+        }
+        return bytes
+    }
+
+    /// Lower-case hex of `data`.
+    public static func hex(_ data: Data) -> String {
+        let digits = Array("0123456789abcdef")
+        return String(data.flatMap { [digits[Int($0 >> 4)], digits[Int($0 & 0x0F)]] })
+    }
 }
 
 // MARK: - WebSocket
@@ -203,22 +249,56 @@ public final class FakeStreamConnector: StreamConnecting {
 
 // MARK: - Datagrams
 
-/// Records datagrams instead of sending them.
-public final class FakeDatagramSender: DatagramSending {
+/// Records datagrams instead of sending them. It also plays a sender that may broadcast:
+/// `broadcastAddresses` maps a TV address to the directed broadcast address of its subnet.
+public final class FakeDatagramSender: DirectedBroadcastSending {
     public struct Datagram: Hashable, Sendable {
         public var payload: Data
         public var host: String
         public var port: UInt16
+
+        public init(payload: Data, host: String, port: UInt16) {
+            self.payload = payload
+            self.host = host
+            self.port = port
+        }
     }
 
+    private let broadcastAddresses: [String: String]
+    private let failure: (any Error)?
     private let log = Mutex<[Datagram]>([])
+    private let broadcastLog = Mutex<[Datagram]>([])
 
-    public init() {}
+    /// - Parameters:
+    ///   - broadcastAddresses: TV address to directed broadcast address; empty means no broadcast.
+    ///   - failure: When set, every send throws it (and records nothing).
+    public init(broadcastAddresses: [String: String] = [:], failure: (any Error)? = nil) {
+        self.broadcastAddresses = broadcastAddresses
+        self.failure = failure
+    }
 
+    /// Unicast datagrams, in order.
     public var sent: [Datagram] { log.withLock { $0 } }
 
+    /// Directed broadcast datagrams, in order.
+    public var broadcasts: [Datagram] { broadcastLog.withLock { $0 } }
+
     public func send(_ payload: Data, to host: String, port: UInt16) async throws {
+        if let failure {
+            throw failure
+        }
         log.withLock { $0.append(Datagram(payload: payload, host: host, port: port)) }
+    }
+
+    public func directedBroadcastAddress(for host: String) -> String? {
+        broadcastAddresses[host]
+    }
+
+    public func sendBroadcast(_ payload: Data, to address: String, port: UInt16) async throws {
+        if let failure {
+            throw failure
+        }
+        broadcastLog.withLock { $0.append(Datagram(payload: payload, host: address, port: port)) }
     }
 }
 
