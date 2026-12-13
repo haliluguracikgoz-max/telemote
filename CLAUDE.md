@@ -27,9 +27,11 @@ Telemote (working name; trademark search pending) is a premium native smart-TV r
    Actions is free; then it becomes private again. Everything pushed (code, issues, CI logs,
    artifacts) is world-readable: never commit secrets, personal data or real user data. Secret
    scanning and push protection are on; commits use the GitHub noreply email.
-10. **Persistent pairing:** once a TV is paired it stays paired until the user removes it. The app
-    reconnects by itself (on foreground within 2 s, after drops with backoff) and never deletes a
-    TV's secrets on its own; only an explicit refusal by the TV means pairing is lost (#21).
+10. **Pair once (all brands):** a TV is paired once and stays paired until the user removes it in the
+    app. The app never asks for the TV's approval or a pairing code again on its own, never deletes a
+    TV's secrets itself, and reconnects silently (on foreground within 2 s, after drops with backoff).
+    Only an explicit refusal by the TV (after a TV reset, or removal in the TV's own settings) means
+    pairing is lost (#21).
 
 ## Ownership map
 Each session edits only its own paths; anything else is requested through the CEO (main) session.
