@@ -6,10 +6,12 @@ import Testing
 /// A private `UserDefaults` suite, removed when the test ends.
 @MainActor
 private final class TemporaryDefaults {
-    let name = "app.telemote.tests.\(UUID().uuidString)"
+    let name: String
     let defaults: UserDefaults?
 
     init() {
+        let name = "app.telemote.tests.\(UUID().uuidString)"
+        self.name = name
         defaults = UserDefaults(suiteName: name)
     }
 

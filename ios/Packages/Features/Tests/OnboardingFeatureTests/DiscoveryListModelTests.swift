@@ -212,7 +212,8 @@ struct DiscoveryListModelTests {
         await expectEventually { harness.model.phase == .permissionDenied }
         harness.model.needHelpTapped()
         #expect(harness.recorder.helpRequests.map(\.reason) == [.tvNotFound, .localNetworkDenied])
-        #expect(harness.recorder.helpRequests.allSatisfy { $0.tvProtocol == nil && $0.issue == nil })
+        let withoutDetails = harness.recorder.helpRequests.allSatisfy { $0.tvProtocol == nil && $0.issue == nil }
+        #expect(withoutDetails)
         await harness.stop()
     }
 

@@ -8,7 +8,8 @@ struct LocalNetworkPermissionTests {
         var permission = LocalNetworkPermission()
         #expect(permission.status == .unknown)
         #expect(!permission.isBlocking)
-        #expect(permission.handle(.scanStarted) == false)
+        let restart = permission.handle(.scanStarted)
+        #expect(!restart)
         #expect(permission.status == .requested)
     }
 
@@ -35,7 +36,8 @@ struct LocalNetworkPermissionTests {
         permission.handle(.accessReported(.denied))
         #expect(permission.status == .inSettings)
 
-        #expect(permission.handle(.appBecameActive))
+        let restart = permission.handle(.appBecameActive)
+        #expect(restart)
         #expect(permission.status == .rechecking)
         #expect(permission.isBlocking)
     }
@@ -57,13 +59,17 @@ struct LocalNetworkPermissionTests {
 
     @Test func checkAgainRestartsOnlyFromRecovery() {
         var denied = LocalNetworkPermission(status: .denied)
-        #expect(denied.handle(.checkAgainTapped))
+        let first = denied.handle(.checkAgainTapped)
+        #expect(first)
         #expect(denied.status == .rechecking)
-        #expect(denied.handle(.checkAgainTapped) == false)
+        let second = denied.handle(.checkAgainTapped)
+        #expect(!second)
 
         var granted = LocalNetworkPermission(status: .granted)
-        #expect(granted.handle(.checkAgainTapped) == false)
-        #expect(granted.handle(.appBecameActive) == false)
+        let checkAgain = granted.handle(.checkAgainTapped)
+        let cameBack = granted.handle(.appBecameActive)
+        #expect(!checkAgain)
+        #expect(!cameBack)
         #expect(granted.status == .granted)
     }
 
