@@ -53,6 +53,14 @@ export class Secrets {
     return this.#hmac(`ip:${ip}`);
   }
 
+  /**
+   * Key of a deleted account's free-window marker (ADR 0003). Its own purpose prefix, so it never
+   * equals the login-code hash of the same address.
+   */
+  deletedAccountHash(normalizedEmail: string): string {
+    return this.#hmac(`deleted-account:${normalizedEmail}`);
+  }
+
   codeHash(codeId: string, code: string): string {
     return this.#hmac(`code:${codeId}:${code}`);
   }

@@ -1,8 +1,8 @@
 # Telemote backend
 
 The server side of Telemote, hosted on Railway: passwordless email-code sign-in (Resend), sessions,
-the free window after an account's first sign-in (ADR 0002), account deletion (in the app and on the
-website, the RevenueCat customer included), remote config with per-brand kill switches, the
+the free window after an account's first sign-in (ADR 0002), once per email address (ADR 0003),
+account deletion (in the app and on the website, the RevenueCat customer included), remote config with per-brand kill switches, the
 RevenueCat webhook that mirrors the `premium` entitlement, and the forwarding of mail sent to
 support@telemote.help (Resend receiving). The HTTP contract is
 [`docs/API.md`](../docs/API.md).
@@ -86,7 +86,7 @@ count as unset. The process refuses to start when a value is invalid.
 | `DATABASE_URL` | none | Without it only `/health` is served (503) |
 | `DB_POOL_MAX` | `10` | Connections per replica |
 | `JWT_SECRET` | random per process | HS256 key, 32+ chars; rotating it signs everyone out of their access tokens (refresh still works) |
-| `CODE_HMAC_SECRET` | random per process | Keys code, email and IP hashes, 32+ chars; rotating it invalidates pending codes and resets the per-email limits |
+| `CODE_HMAC_SECRET` | random per process | Keys code, email and IP hashes and the deleted-account markers, 32+ chars; rotating it invalidates pending codes, resets the per-email limits and makes existing markers unmatchable |
 | `RESEND_API_KEY` | none | Set by the owner; a full access key (support mail forwarding reads received emails). Without it email start answers `503 email_unavailable` (review demo still works) |
 | `RESEND_FROM` | `Telemote <login@telemote.help>` | Must be an address on a domain verified in the Resend account of the key (`telemote.help` for ours) |
 | `APP_NAME` | `Telemote` | Product name inside the email |
@@ -97,7 +97,7 @@ count as unset. The process refuses to start when a value is invalid.
 | `REVENUECAT_SECRET_API_KEY` | none | Set by the owner: a RevenueCat REST API v2 secret key (`sk_...`) with only `customer_information:customers:read_write`, used to delete the RevenueCat customer of a deleted account. Without it (or without `REVENUECAT_PROJECT_ID`) accounts are still deleted and their RevenueCat deletions wait in `revenuecat_deletions` |
 | `REVENUECAT_PROJECT_ID` | none | Set by the owner: the RevenueCat Project ID (`proj...`, not secret), part of the v2 URL |
 | `REVIEW_DEMO_EMAIL` / `REVIEW_DEMO_CODE` | none | Both or neither; the code is 6 digits |
-| `FREE_WINDOW_HOURS` | `24` | Free window after an account's first sign-in, whole hours 0 to 720 (ADR 0002). Fixed per account when it is created, so a change applies to new accounts only; served as `freeWindowHours` by `/v1/config` |
+| `FREE_WINDOW_HOURS` | `24` | Free window after an account's first sign-in, whole hours 0 to 720 (ADR 0002). Fixed per account when it is created, so a change applies to new accounts only; a deleted account's marker can make it shorter (ADR 0003); served as `freeWindowHours` by `/v1/config` |
 | `REMOTE_CONFIG_JSON` | none | Partial JSON merged over the built-in config defaults |
 | `REMOTE_CONFIG_CACHE_SECONDS` | `30` | How long one replica reuses a computed config document |
 | `REFRESH_REUSE_GRACE_SECONDS` | `60` | Retry window after a lost refresh response; `0` = strict |
@@ -314,7 +314,10 @@ messages and database errors are redacted before logging (`src/lib/log.ts`). Ema
 stored only as keyed hashes in `login_codes`; `users.email` is the only plain email. Support mail
 is not stored: `forwarded_emails` keeps Resend ids and times only. RevenueCat customer deletion
 logs carry outcomes, statuses and error types only; `revenuecat_deletions` keeps the user id until
-RevenueCat accepts the deletion.
+RevenueCat accepts the deletion. `deleted_account_markers` keeps a keyed hash of a deleted
+account's address (purpose prefix `deleted-account:`, so it never equals the `login_codes` hash)
+and its `trialEndsAt`, for 12 months; logs only say whether a marker was kept or used
+(`freeWindowMarker`), never the address or the hash.
 
 ### Account deletion
 
@@ -328,12 +331,23 @@ RevenueCat, Customer deletion). The web endpoints allow CORS only from `https://
 Deletion codes are separate from sign-in codes (neither works for the other) and have their own
 limits with the same numbers.
 
+The free window is once per email address (ADR 0003). In the same transaction, either way writes a
+row to `deleted_account_markers`: the keyed hash of the address and the account's `trial_ends_at`,
+expiring 12 months after the deletion (a marker still in force keeps the earlier end). When an
+account is created for an address with an unexpired marker, its `trial_ends_at` becomes the earlier
+of the new window's end and the marker's, and the marker is deleted in the same transaction; so a
+new account may start with its free window already over. Expired markers are ignored and purged
+hourly. The App Review demo address never gets a marker (ADR 0002 gives it a fresh window at every
+sign-in). The log lines `account deleted` and `user created` carry `freeWindowMarker: true` when a
+marker was written or used.
+
 ### Background maintenance
 
 Every replica runs a cleanup one minute after start and then hourly: codes (sign-in and deletion)
-older than a day,
-expired refresh tokens, session families revoked over 30 days ago or without tokens, RevenueCat
-event records older than 180 days, and forwarded support email ids older than 90 days.
+older than a day, expired refresh tokens, session families revoked over 30 days ago or without
+tokens, RevenueCat event records older than 180 days, forwarded support email ids older than 90
+days, and deleted-account markers 12 months after the deletion. The counts are logged as
+`maintenance done`.
 
 ### Rate limits
 
@@ -348,7 +362,9 @@ separately: one code per email per 60 s and 5 per hour, 30 codes per IP per hour
 Change a secret by setting a new random value on the service (Railway redeploys):
 
 - `JWT_SECRET`: access tokens stop verifying; apps refresh transparently.
-- `CODE_HMAC_SECRET`: pending codes stop working and the per-email limits reset.
+- `CODE_HMAC_SECRET`: pending codes stop working, the per-email limits reset, and the
+  deleted-account markers no longer match their addresses (those addresses get a new free window;
+  accepted in ADR 0003). Rotate it only when it may have leaked.
 - `REVENUECAT_WEBHOOK_AUTH`: update the RevenueCat webhook header at the same time; RevenueCat
   retries failed deliveries.
 - `REVIEW_DEMO_CODE`: update App Store Connect too.

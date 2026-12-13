@@ -60,4 +60,36 @@ describe('SQL migrations', () => {
       await db.close();
     }
   });
+
+  it('0004_deleted_account_markers holds only a unique hash and two times', async () => {
+    const db = new PGlite();
+    try {
+      for (const file of [
+        '0000_init.sql',
+        '0001_free_window.sql',
+        '0002_forwarded_emails.sql',
+        '0003_account_deletion.sql',
+        '0004_deleted_account_markers.sql',
+      ]) {
+        await db.exec(migration(file));
+      }
+      const { rows } = await db.query<{ column_name: string; is_nullable: string }>(
+        `select column_name, is_nullable from information_schema.columns
+         where table_name = 'deleted_account_markers' order by column_name`,
+      );
+      expect(rows).toEqual([
+        { column_name: 'email_hash', is_nullable: 'NO' },
+        { column_name: 'expires_at', is_nullable: 'NO' },
+        { column_name: 'trial_ends_at', is_nullable: 'NO' },
+      ]);
+      const insert = () =>
+        db.exec(
+          `insert into deleted_account_markers (email_hash, trial_ends_at, expires_at) values ('h', now(), now())`,
+        );
+      await insert();
+      await expect(insert()).rejects.toThrow(/deleted_account_markers_pkey/);
+    } finally {
+      await db.close();
+    }
+  });
 });

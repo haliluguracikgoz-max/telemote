@@ -95,6 +95,7 @@ const TABLES = [
   'config_overrides',
   'forwarded_emails',
   'revenuecat_deletions',
+  'deleted_account_markers',
 ];
 
 async function openTestDb(): Promise<TestDb> {

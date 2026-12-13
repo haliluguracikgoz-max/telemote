@@ -1,7 +1,8 @@
-import { and, isNotNull, lt, or, sql } from 'drizzle-orm';
+import { and, isNotNull, lt, lte, or, sql } from 'drizzle-orm';
 
 import type { Ctx } from '../context';
 import {
+  deletedAccountMarkers,
   forwardedEmails,
   loginCodes,
   refreshTokenFamilies,
@@ -23,6 +24,7 @@ export interface MaintenanceResult {
   families: number;
   revenuecatEvents: number;
   forwardedEmails: number;
+  deletedAccountMarkers: number;
 }
 
 /** Families without any refresh token left can never be used again. */
@@ -31,7 +33,8 @@ const hasNoToken = sql`not exists (select 1 from ${refreshTokens} where ${refres
 /**
  * Housekeeping, run hourly by server.ts (idempotent, safe on several replicas): login codes older
  * than a day, expired refresh tokens, families revoked long ago or left without tokens, old
- * webhook event ids and old forwarded email ids.
+ * webhook event ids, old forwarded email ids, and free-window markers of deleted accounts 12
+ * months after the deletion (ADR 0003; the lookup also ignores expired markers).
  */
 export async function runMaintenance(ctx: Ctx): Promise<MaintenanceResult> {
   const now = ctx.now().getTime();
@@ -69,12 +72,17 @@ export async function runMaintenance(ctx: Ctx): Promise<MaintenanceResult> {
       lt(forwardedEmails.forwardedAt, new Date(now - FORWARDED_EMAIL_RETENTION_DAYS * DAY_MS)),
     )
     .returning({ emailId: forwardedEmails.emailId });
+  const markers = await ctx.db
+    .delete(deletedAccountMarkers)
+    .where(lte(deletedAccountMarkers.expiresAt, new Date(now)))
+    .returning({ expiresAt: deletedAccountMarkers.expiresAt });
   const result = {
     loginCodes: codes.length,
     refreshTokens: tokens.length,
     families: families.length,
     revenuecatEvents: events.length,
     forwardedEmails: forwarded.length,
+    deletedAccountMarkers: markers.length,
   };
   ctx.log.info(result, 'maintenance done');
   return result;

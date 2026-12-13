@@ -24,6 +24,7 @@ describe('runMaintenance', () => {
       families: 0,
       revenuecatEvents: 0,
       forwardedEmails: 0,
+      deletedAccountMarkers: 0,
     });
     expect((await refresh(t, session.refreshToken)).statusCode).toBe(200);
   });

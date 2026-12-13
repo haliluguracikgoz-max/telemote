@@ -71,7 +71,8 @@ hyphens in `code` are ignored.
 
 `isNewUser` is `true` only on the verify that created the account. `user.email` is the normalized
 (lowercase) address. `user.firstLoginAt`, `user.trialEndsAt` and `serverTime` are described under
-[Free window](#free-window).
+[Free window](#free-window). A new account's free window may already be over (`trialEndsAt` at or
+before `serverTime`, with `isNewUser: true`) when the address had an account before.
 
 Errors: `400 invalid_email`, `400 invalid_request` (no `code`), `400 invalid_code`
 (`details.attemptsRemaining`, 1 to 4), `410 code_expired` (expired, already used, replaced by a
@@ -108,29 +109,41 @@ is queued in the same transaction and retried until RevenueCat accepts it, so th
 waits for or depends on RevenueCat. After `204` the app calls the RevenueCat SDK's `logOut()`, as
 on sign-out, so the SDK does not create the customer again under the deleted id. Deleting the
 account does not cancel a subscription: subscriptions are billed by Apple, and the app explains how
-to cancel them. No email is kept, so an address that signs up again gets a new free window. The
-website offers the same deletion without the app: [Account deletion on the web](#account-deletion-on-the-web).
+to cancel them. The free window is once per email address: the deletion keeps a keyed hash of the
+address and the account's `trialEndsAt` for 12 months, so an account created again for the address
+does not get a new free window ([Free window](#free-window)). The website offers the same deletion
+without the app: [Account deletion on the web](#account-deletion-on-the-web).
 
 ### Free window
 
 ADR 0002: Telemote is one annual subscription; the first 24 hours after an account's first sign-in
-are free.
+are free. ADR 0003: once per email address.
 
 - `user.firstLoginAt`: the account's first successful code verification. Set once, for every
   account including the review demo.
 - `user.trialEndsAt`: the end of its free window, `firstLoginAt` + `FREE_WINDOW_HOURS` (server
-  setting, default 24, served as `freeWindowHours` by `/v1/config`). Fixed when the account is
-  created: a later change of the setting applies to new accounts only. `trialEndsAt` equal to
-  `firstLoginAt` means no free window. `trialEndsAt` is authoritative: clients never derive it
-  from `firstLoginAt` and `freeWindowHours`, which differ from it for the review demo account and
-  after a change of the setting.
+  setting, default 24, served as `freeWindowHours` by `/v1/config`), or earlier when the address
+  had an account before (below). Fixed when the account is created: a later change of the setting
+  applies to new accounts only. `trialEndsAt` at or before `firstLoginAt` means no free window.
+  `trialEndsAt` is authoritative: clients never derive it from `firstLoginAt` and
+  `freeWindowHours`, which differ from it for the review demo account, for an address that had an
+  account before, and after a change of the setting.
 - `serverTime`: the server clock when the response was made, in verify, refresh and `GET /v1/me`
   responses. The app keeps `serverTime - deviceTime` as its clock offset and compares
   `trialEndsAt` with device time plus that offset.
 - The free window is over when that time is at or after `trialEndsAt`; then access needs the
   RevenueCat entitlement `premium`. The server does not gate any endpoint on it.
+- Once per email address (ADR 0003): deleting an account, in the app or on the website, keeps a
+  marker for 12 months: a keyed hash of the normalized address and the account's `trialEndsAt`,
+  nothing else. An account created again for the address within those 12 months gets the earlier
+  of `firstLoginAt` + `FREE_WINDOW_HOURS` and the marker's `trialEndsAt`, and the marker is
+  removed. So a new account (`isNewUser: true`) may start with `trialEndsAt` at or before
+  `serverTime`: its free window is already over, and the app shows the paywall at once (an active
+  subscription comes back with Restore Purchases). An account deleted during its free window passes
+  only the remaining time to the next account. A different address gets its own free window.
 - The App Review demo account (`REVIEW_DEMO_EMAIL`) gets a fresh window of at least 24 hours at
-  every sign-in (verify), not on refresh; its `firstLoginAt` stays its first sign-in.
+  every sign-in (verify), not on refresh; its `firstLoginAt` stays its first sign-in. Deleting it
+  keeps no marker.
 
 ## Account deletion on the web
 
@@ -160,8 +173,9 @@ Request: `{ "email": "user@example.com", "code": "123456" }`. Spaces and hyphens
 ignored.
 
 `204`: the account and all its server data are deleted, as with `DELETE /v1/me`: every session
-ends at once (a signed-in app is signed out at its next call), and the RevenueCat customer is
-deleted in the background. Deleting the account does not cancel a subscription.
+ends at once (a signed-in app is signed out at its next call), the RevenueCat customer is deleted
+in the background, and the same free-window marker is kept ([Free window](#free-window)). Deleting
+the account does not cancel a subscription.
 
 Errors, as for `POST /v1/auth/email/verify`: `400 invalid_email`, `400 invalid_request` (no
 `code`), `400 invalid_code` (`details.attemptsRemaining`, 1 to 4), `410 code_expired` (expired,
@@ -179,8 +193,8 @@ code and every check after it: request a new code), `429 rate_limited`.
 - A deletion code never signs in and a sign-in code never confirms a deletion; neither replaces a
   pending code of the other kind.
 - The App Review demo address (`REVIEW_DEMO_EMAIL`) behaves as in the app: no email is sent,
-  `REVIEW_DEMO_CODE` confirms, and the demo account is deleted (the next demo sign-in creates it
-  again).
+  `REVIEW_DEMO_CODE` confirms, and the demo account is deleted without a free-window marker (the
+  next demo sign-in creates it again, with a fresh window).
 
 ### CORS
 

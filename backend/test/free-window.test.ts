@@ -1,7 +1,8 @@
 /**
  * The free window (ADR 0002): starts at an account's first sign-in, lasts FREE_WINDOW_HOURS, is
  * returned as user.firstLoginAt / user.trialEndsAt with serverTime by verify, refresh and
- * GET /v1/me, and is renewed at every sign-in for the App Review demo account only.
+ * GET /v1/me, and is renewed at every sign-in for the App Review demo account only. Once per email
+ * address (ADR 0003): free-window-marker.test.ts.
  */
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
@@ -61,7 +62,7 @@ describe('free window (FREE_WINDOW_HOURS default 24)', () => {
     expect(fresh.user.trialEndsAt).toBe(at(2 * AFTER_LOGIN + 72 * HOUR));
   });
 
-  it('starts again for a new account on the same address after deletion', async () => {
+  it('does not start again for a new account on the same address after deletion (ADR 0003)', async () => {
     const t = env();
     const first = await login(t, 'again@example.com');
     const del = await t.app.inject({ method: 'DELETE', url: '/v1/me', headers: bearer(first.accessToken) });
@@ -70,7 +71,9 @@ describe('free window (FREE_WINDOW_HOURS default 24)', () => {
     const second = await login(t, 'again@example.com');
     expect(second.isNewUser).toBe(true);
     expect(second.user.firstLoginAt).toBe(at(AFTER_LOGIN + 3 * DAY));
-    expect(second.user.trialEndsAt).toBe(at(AFTER_LOGIN + 4 * DAY));
+    // The used-up free day stays used up: the new account starts with its window already over.
+    expect(second.user.trialEndsAt).toBe(first.user.trialEndsAt);
+    expect(second.user.trialEndsAt < second.serverTime).toBe(true);
   });
 
   it('renews the review demo window at every sign-in, but not on refresh', async () => {

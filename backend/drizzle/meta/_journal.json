@@ -29,6 +29,13 @@
       "when": 1797150866603,
       "tag": "0003_account_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797155261663,
+      "tag": "0004_deleted_account_markers",
+      "breakpoints": true
     }
   ]
 }

@@ -29,7 +29,9 @@ export const users = pgTable('users', {
   firstLoginAt: ts('first_login_at').notNull(),
   /**
    * End of the free window: first_login_at + FREE_WINDOW_HOURS, fixed when the account is
-   * created. The App Review demo account gets a fresh window at every sign-in.
+   * created, or earlier when a deleted account of the same address left a marker
+   * (deleted_account_markers, ADR 0003), so it may lie before first_login_at. The App Review demo
+   * account gets a fresh window at every sign-in.
    */
   trialEndsAt: ts('trial_ends_at').notNull(),
 });
@@ -240,4 +242,21 @@ export const configOverrides = pgTable(
     primaryKey({ columns: [t.platform, t.key] }),
     check('config_overrides_platform_check', sql`platform in ('*', 'ios', 'android')`),
   ],
+);
+
+/**
+ * The free window is once per email address (ADR 0003). Deleting an account leaves a marker:
+ * a keyed hash of the address (Secrets.deletedAccountHash, its own purpose prefix, unlike the
+ * login-code hashes) and the deleted account's trial end. An account created again for the
+ * address inherits the earlier end and removes the marker. Markers expire 12 months after the
+ * deletion. No address, user id, IP or device data. Never for the App Review demo address.
+ */
+export const deletedAccountMarkers = pgTable(
+  'deleted_account_markers',
+  {
+    emailHash: text('email_hash').primaryKey(),
+    trialEndsAt: ts('trial_ends_at').notNull(),
+    expiresAt: ts('expires_at').notNull(),
+  },
+  (t) => [index('deleted_account_markers_expires_idx').on(t.expiresAt)],
 );
