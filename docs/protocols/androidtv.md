@@ -724,7 +724,7 @@ If a device asks to pair again and again, clear the Remote Service storage on th
   `node tools/mock-tvs/androidtv/gen-fixtures.mjs --check`.
 - **Swift tests** (Linux CI): `swift test --package-path ios/Packages/Protocols --filter AndroidTVRemoteTests`.
   They cover the wire codec and framing, every fixture, fuzzing with fixed seeds, the pairing and
-  control state machines, and the controller against a scripted fake TV. All 82 tests in 11 suites
+  control state machines, and the controller against a scripted fake TV. All 84 tests in 11 suites
   passed on Linux CI on 2026-12-13.
 - **Integration with the mock** (macOS only): start
   `node tools/mock-tvs/androidtv/server.mjs --nonce a1b2`, then run
