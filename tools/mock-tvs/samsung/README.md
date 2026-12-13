@@ -83,6 +83,7 @@ Use `0` for any free port; the banner shows the ports chosen.
 | `--prompt <mode>` | `accept` | Allow prompt outcome, see Prompt modes |
 | `--prompt-delay <ms>` | `1500` | Time until the simulated user answers (accept/deny) |
 | `--prompt-timeout <ms>` | `30000` | Time until `ms.channel.timeOut` (`timeout` and `manual` modes); `0` = at once, without a prompt |
+| `--connect-delay <ms>` | `0` | Time until a client the TV already allowed (valid token or remembered name) gets `ms.channel.connect`: a set that is slow to check a token [M] |
 | `--pair <name:token>` | none | A client the TV already allowed (repeatable; `name` is the decoded client name) |
 | `--deny <name>` | none | A client the TV already denied (repeatable) |
 | `--rotate-token` | off | A connect with a valid token gets a new token in `data.token` |
@@ -91,7 +92,7 @@ Use `0` for any free port; the banner shows the ports chosen.
 | `--app-list on\|off` | profile | Answer `ed.installedApp.get` |
 | `--launch-ack on\|off` | profile | Acknowledge `ed.apps.launch` |
 | `--pre-events <list>` | profile | Comma-separated events sent before the pairing result, or `none` |
-| `--ping-interval <ms>` | `5000` | TV-initiated WebSocket pings (`0` = off) |
+| `--ping-interval <ms>` | `5000` | TV-initiated WebSocket pings (`0` = off: a TV that stays silent; the library default) |
 | `--answer-client-pings` | off | Answer client pings (real TVs do not, docs §4.3) |
 | `--require-pong` | off | Drop a client that misses two pings [M] |
 | `--max-message <bytes>` | `1048576` | Largest accepted client message (larger: close 1009) |
@@ -122,9 +123,9 @@ Device info bodies follow the profile (model codes, `TokenAuthSupport`, `isSuppo
 | `close` | The TV ends TCP right after the upgrade, without a close frame |
 | `manual` | The prompt waits for `POST /__mock/prompt`; `ms.channel.timeOut` after `--prompt-timeout` |
 
-Known clients skip the prompt: a matching token on 8002 connects at once (no `data.token`, the token
-is echoed in the client's `attributes`); a known name without a token gets the stored token again;
-a denied name gets `ms.channel.unauthorized` at once.
+Known clients skip the prompt: a matching token on 8002 connects at once, or after `--connect-delay`
+(no `data.token`, the token is echoed in the client's `attributes`); a known name without a token
+gets the stored token again; a denied name gets `ms.channel.unauthorized` at once.
 
 ## What the channel does
 
@@ -158,7 +159,7 @@ JSON over HTTP on the HTTP port; a test drives the TV's side of the world with i
 | --- | --- | --- |
 | `GET /__mock/state` | | Everything recorded: power, prompts, paired and denied names, clients, keys, texts, mouse, launches, emits, icons, errors sent, ignored messages, pongs, client pings, protocol errors, Wake-on-LAN packets, REST calls, apps |
 | `POST /__mock/reset` | `{ "pairing": true? }` | Clears the records (and the pairing state with `pairing`) |
-| `POST /__mock/config` | `{ "prompt": "deny", ... }` | Changes runtime options: `prompt`, `promptDelayMs`, `promptTimeoutMs`, `appList`, `launchAck`, `preEvents`, `rotateToken`, `maxTokenIssues`, `pingIntervalMs`, `answerClientPings`, `requirePong`, `frameHoldMs`, `standbyWindowMs`, `bootDelayMs`, `powerOffDelayMs`, `tokenType` |
+| `POST /__mock/config` | `{ "prompt": "deny", ... }` | Changes runtime options: `prompt`, `promptDelayMs`, `promptTimeoutMs`, `connectDelayMs`, `appList`, `launchAck`, `preEvents`, `rotateToken`, `maxTokenIssues`, `pingIntervalMs`, `answerClientPings`, `requirePong`, `frameHoldMs`, `standbyWindowMs`, `bootDelayMs`, `powerOffDelayMs`, `tokenType` |
 | `POST /__mock/prompt` | `{ "decision": "accept" \| "deny" \| "timeout" }` | Answers the oldest pending prompt (`manual` mode); returns `{ "resolved": bool }` |
 | `POST /__mock/ime` | `{ "action": "start" \| "update" \| "end", "text": "..." }` | Focuses a text field (`imeStart`, plus `imeUpdate` when it has text), changes its text, or ends it |
 | `POST /__mock/touch` | `{ "enabled": bool }` | Sends `ms.remote.touchEnable` / `touchDisable` |

@@ -36,6 +36,7 @@ Pairing
   --prompt <mode>           ${PROMPT_MODES.join(' | ')} (default accept)
   --prompt-delay <ms>       time until accept/deny (default 1500)
   --prompt-timeout <ms>     time until ms.channel.timeOut (default 30000; 0 = instant)
+  --connect-delay <ms>      time until a client the TV already allowed is connected (default 0)
   --pair <name:token>       a client the TV already allowed (repeatable)
   --deny <name>             a client the TV already denied (repeatable)
   --rotate-token            a connect with a valid token gets a new token
@@ -79,6 +80,7 @@ try {
       prompt: { type: 'string', default: 'accept' },
       'prompt-delay': { type: 'string', default: '1500' },
       'prompt-timeout': { type: 'string', default: '30000' },
+      'connect-delay': { type: 'string', default: '0' },
       pair: { type: 'string', multiple: true, default: [] },
       deny: { type: 'string', multiple: true, default: [] },
       'rotate-token': { type: 'boolean', default: false },
@@ -150,6 +152,7 @@ const options = {
   prompt: values.prompt,
   promptDelayMs: int('prompt-delay'),
   promptTimeoutMs: int('prompt-timeout'),
+  connectDelayMs: int('connect-delay'),
   paired,
   denied: values.deny,
   rotateToken: values['rotate-token'],

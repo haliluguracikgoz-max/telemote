@@ -36,6 +36,7 @@ export const DEFAULT_OPTIONS = Object.freeze({
   prompt: 'accept',
   promptDelayMs: 1500,
   promptTimeoutMs: 30000,
+  connectDelayMs: 0, // a client the TV already allowed gets ms.channel.connect after this long [M]
   appList: null, // null = profile default
   launchAck: null,
   preEvents: null,
@@ -65,7 +66,7 @@ export const DEFAULT_OPTIONS = Object.freeze({
 });
 
 const CONFIG_KEYS = new Set([
-  'prompt', 'promptDelayMs', 'promptTimeoutMs', 'appList', 'launchAck', 'preEvents', 'rotateToken',
+  'prompt', 'promptDelayMs', 'promptTimeoutMs', 'connectDelayMs', 'appList', 'launchAck', 'preEvents', 'rotateToken',
   'maxTokenIssues', 'pingIntervalMs', 'answerClientPings', 'requirePong', 'frameHoldMs',
   'standbyWindowMs', 'bootDelayMs', 'powerOffDelayMs', 'tokenType',
 ]);
@@ -507,6 +508,7 @@ export class MockSamsungTV {
       useTokens: false,
       connectTime: null,
       promptTimer: null,
+      connectTimer: null,
       pingTimer: null,
       pingSeq: 0,
       lastPongAt: Date.now(),
@@ -547,7 +549,7 @@ export class MockSamsungTV {
     const name = client.name ?? '';
     const entry = this.allowed.get(name);
     if (client.useTokens && client.tokenParam !== null && entry && entry.token !== null && entry.token === client.tokenParam) {
-      this.#connect(client, this.opts.rotateToken ? this.#issueToken(name) : null);
+      this.#connectKnown(client, () => (this.opts.rotateToken ? this.#issueToken(name) : null));
       return;
     }
     if (this.denied.has(name)) {
@@ -555,10 +557,22 @@ export class MockSamsungTV {
       return;
     }
     if (entry) {
-      this.#connect(client, client.useTokens ? this.#tokenFor(name) : null);
+      this.#connectKnown(client, () => (client.useTokens ? this.#tokenFor(name) : null));
       return;
     }
     this.#prompt(client);
+  }
+
+  // A client the TV already allowed: ms.channel.connect at once, or after connectDelayMs (a set
+  // that is slow to check a token; issue #21).
+  #connectKnown(client, token) {
+    if (!(this.opts.connectDelayMs > 0)) {
+      this.#connect(client, token());
+      return;
+    }
+    client.connectTimer = this.#later(this.opts.connectDelayMs, () => {
+      if (this.clients.has(client) && client.conn.isOpen) this.#connect(client, token());
+    });
   }
 
   #prompt(client) {
@@ -668,6 +682,7 @@ export class MockSamsungTV {
   #onClientClose(client) {
     this.clients.delete(client);
     this.#cancel(client.promptTimer);
+    this.#cancel(client.connectTimer);
     this.#cancel(client.pingTimer);
     this.pendingPrompts = this.pendingPrompts.filter((c) => c !== client);
     if (client.authorized) {

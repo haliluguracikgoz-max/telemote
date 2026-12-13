@@ -729,6 +729,52 @@ test('token issuance stops after maxTokenIssues (the "about 50 requests" report)
   }
 });
 
+test('connectDelayMs: a known token gets ms.channel.connect only after the delay, without a prompt', async () => {
+  const mock = await startMock({ profile: '2020', paired: [{ name: 'Telemote', token: '48213750' }], connectDelayMs: 400 });
+  try {
+    const conn = await connectWebSocket(`wss://127.0.0.1:${mock.ports.https}${CHANNEL_PATH}?name=VGVsZW1vdGU%3D&token=48213750`, { pinSha256: MOCK_CERT_SHA256 });
+    const q = track(conn);
+    await sleep(200);
+    assert.equal(q.items.length, 0, 'nothing before the delay');
+    const { item } = await q.until(['text']);
+    assert.equal(JSON.parse(item.text).event, 'ms.channel.connect');
+    assert.equal(mock.snapshot().promptsShown, 0, 'a known token never brings up the prompt');
+    conn.terminate();
+  } finally {
+    await mock.stop();
+  }
+});
+
+test('connectDelayMs: a client that leaves during the delay is never connected', async () => {
+  const mock = await startMock({ profile: '2020', paired: [{ name: 'Telemote', token: '48213750' }], connectDelayMs: 150 });
+  try {
+    const conn = await connectWebSocket(`wss://127.0.0.1:${mock.ports.https}${CHANNEL_PATH}?name=VGVsZW1vdGU%3D&token=48213750`, { pinSha256: MOCK_CERT_SHA256 });
+    conn.terminate();
+    await sleep(300);
+    assert.equal(mock.clients.size, 0);
+  } finally {
+    await mock.stop();
+  }
+});
+
+test('TV pings: every pingIntervalMs once connected, none at all with 0', async () => {
+  for (const interval of [0, 60]) {
+    const mock = await startMock({ profile: '2020', paired: [{ name: 'Telemote', token: '48213750' }], pingIntervalMs: interval });
+    try {
+      const conn = await connectWebSocket(`wss://127.0.0.1:${mock.ports.https}${CHANNEL_PATH}?name=VGVsZW1vdGU%3D&token=48213750`, { pinSha256: MOCK_CERT_SHA256 });
+      const q = track(conn);
+      await q.until(['text']);
+      await sleep(250);
+      const pings = q.items.filter((i) => i.type === 'ping');
+      if (interval === 0) assert.equal(pings.length, 0, 'a silent TV sends no pings');
+      else assert.ok(pings.length >= 2, `pings every ${interval} ms (got ${pings.length})`);
+      conn.terminate();
+    } finally {
+      await mock.stop();
+    }
+  }
+});
+
 // Raw client frames against the mock's server side.
 async function rawSession(mock, requestText) {
   const socket = net.connect(mock.ports.http, '127.0.0.1');
