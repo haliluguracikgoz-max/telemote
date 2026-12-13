@@ -2,6 +2,7 @@
 import Foundation
 import Synchronization
 import Testing
+import TransportTesting
 
 /// The handling of the mock TV's process. A time limit cannot end a blocking wait, so a mock that
 /// hangs has to fail its test by itself instead of stopping the whole run (macOS run 49104213201).
