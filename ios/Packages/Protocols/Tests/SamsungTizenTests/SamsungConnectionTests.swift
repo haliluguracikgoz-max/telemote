@@ -291,6 +291,20 @@ struct SamsungConnectionTests {
         #expect(!state.isTextInputFocused)
     }
 
+    @Test func theRefreshedDeviceCarriesWhatTheTVReported() async throws {
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        #expect(await tv.controller.refreshedDevice() == nil)
+        try await tv.connectPaired()
+        let refreshed = try #require(await tv.controller.refreshedDevice())
+        #expect(refreshed.id == SamsungTestTV.deviceID)
+        #expect(refreshed.name == "[TV] Samsung 6 Series (55)")
+        #expect(refreshed.manufacturer == "Samsung")
+        #expect(refreshed.model == "UE55MU6400")
+        #expect(refreshed.macAddress == MACAddress(SamsungTestTV.mac))
+        #expect(refreshed.hardwareIDs == ["uuid:3f688ac0-3687-4145-b4ff-da4c40c6eb6d"])
+        #expect(refreshed.capabilities == SamsungTizenController.baseCapabilities.union([.powerOn]))
+    }
+
     @Test func theAdapterMakesASamsungController() {
         let device = TVDevice(tvProtocol: .samsungTizen, name: "TV", host: SamsungTestTV.host)
         let dependencies = AdapterDependencies(

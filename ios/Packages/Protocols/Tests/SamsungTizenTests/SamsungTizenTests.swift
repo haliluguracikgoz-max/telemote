@@ -88,6 +88,19 @@ struct SamsungDeviceInfoTests {
         #expect(!SamsungDeviceInfo.needsEncryptedPairing("UE4"))
         #expect(!SamsungDeviceInfo.needsEncryptedPairing(nil))
     }
+
+    @Test func namesAndIDsFromTheTVAreSafeToStore() {
+        let disguised = "  [TV] Living\nroom\u{202E}  "
+        #expect(SamsungDeviceInfo.displayText(disguised, maximumLength: 100) == "[TV] Living room")
+        #expect(SamsungDeviceInfo.displayText("\u{0007}\u{200F}", maximumLength: 100) == nil)
+        #expect(SamsungDeviceInfo.displayText(String(repeating: "a", count: 300), maximumLength: 40)?.count == 40)
+        #expect(SamsungDeviceInfo.displayText(nil, maximumLength: 40) == nil)
+        let uuid = "3f688ac0-3687-4145-b4ff-da4c40c6eb6d"
+        #expect(SamsungDeviceInfo.uuid("uuid:" + uuid.uppercased()) == uuid)
+        #expect(SamsungDeviceInfo.uuid(uuid) == uuid)
+        #expect(SamsungDeviceInfo.uuid("uuid:not a uuid") == nil)
+        #expect(SamsungDeviceInfo.uuid(nil) == nil)
+    }
 }
 
 @Suite("Samsung keys")

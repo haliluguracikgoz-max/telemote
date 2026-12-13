@@ -35,6 +35,8 @@ public actor SamsungTizenController: TVController {
     var installedApps: [SamsungApp]?
     /// For Wake-on-LAN: from discovery, else the stored credentials, else the device info.
     var wakeOnLANAddress: MACAddress?
+    /// The last device info the TV answered, for `refreshedDevice()`.
+    var reportedInfo: SamsungDeviceInfo?
     var generation = 0
     var readerTask: Task<Void, Never>?
     var holdTask: Task<Void, Never>?
@@ -65,6 +67,25 @@ public actor SamsungTizenController: TVController {
 
     public func stateUpdates() -> AsyncStream<ControllerState> {
         broadcaster.stream()
+    }
+
+    /// `device` with what the TV's device info reported (docs/protocols/samsung.md §3): its name,
+    /// model, Wake-on-LAN address and UPnP UUID (as discovery records it), and the capabilities
+    /// while connected. Nil before the device info answered.
+    public func refreshedDevice() -> TVDevice? {
+        guard let info = reportedInfo else { return nil }
+        var updated = device
+        updated.name = SamsungDeviceInfo.displayText(info.name, maximumLength: 100) ?? updated.name
+        updated.manufacturer = "Samsung"
+        updated.model = SamsungDeviceInfo.displayText(info.modelName, maximumLength: 40) ?? updated.model
+        updated.macAddress = info.wakeOnLANAddress ?? updated.macAddress
+        if let uuid = SamsungDeviceInfo.uuid(info.deviceID) {
+            updated.hardwareIDs.insert("uuid:" + uuid)
+        }
+        if state.connection == .connected {
+            updated.capabilities = state.capabilities
+        }
+        return updated
     }
 
     public func connect(pairing: (any PairingInteraction)?) async throws {
@@ -364,7 +385,9 @@ extension SamsungTizenController {
                 continue
             }
             guard response.status == 200 else { throw .protocolViolation("Unexpected device info status") }
-            return try SamsungDeviceInfo.parse(response.body)
+            let info = try SamsungDeviceInfo.parse(response.body)
+            reportedInfo = info
+            return info
         }
         throw failure
     }

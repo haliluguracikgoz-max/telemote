@@ -139,3 +139,43 @@ extension SamsungDeviceInfo {
         (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) ? Int(byte - UInt8(ascii: "0")) : nil
     }
 }
+
+// Text and identifiers for `TVDevice`, by the rules discovery applies to the same answer.
+extension SamsungDeviceInfo {
+    /// Text from the TV, safe to show: control characters become spaces, bidi controls are dropped
+    /// (they could disguise a name), the ends are trimmed and the length is capped. Nil when
+    /// nothing is left.
+    static func displayText(_ text: String?, maximumLength: Int) -> String? {
+        guard let text else { return nil }
+        var scalars = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars.prefix(maximumLength * 4) where !isBidiControl(scalar) {
+            scalars.append(scalar.properties.generalCategory == .control ? " " : scalar)
+        }
+        let trimmed = String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return String(trimmed.prefix(maximumLength))
+    }
+
+    /// The lower-cased UUID of `uuid:<uuid>` or a bare UUID (`device.id`), as discovery records it
+    /// in `TVDevice.hardwareIDs` (with the `uuid:` prefix); nil for anything else.
+    static func uuid(_ text: String?) -> String? {
+        guard let text else { return nil }
+        var body = Substring(text.trimmingCharacters(in: .whitespaces))
+        if body.lowercased().hasPrefix("uuid:") {
+            body = body.dropFirst(5)
+        }
+        guard (8...64).contains(body.count), body.allSatisfy({ $0.isASCII && ($0.isHexDigit || $0 == "-") }) else {
+            return nil
+        }
+        return body.lowercased()
+    }
+
+    private static func isBidiControl(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x061C, 0x200E, 0x200F, 0x202A...0x202E, 0x2066...0x2069:
+            true
+        default:
+            false
+        }
+    }
+}
