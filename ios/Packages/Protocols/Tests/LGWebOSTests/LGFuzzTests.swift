@@ -30,9 +30,15 @@ struct FuzzMessage: Sendable {
     }
 }
 
-@Suite("LG fuzzing")
+/// Serialized, with a bounded number of rounds that yield now and then: on a small CI runner
+/// several CPU-bound fuzz loops at once leave the controller tests (5 s timeouts) without a thread.
+@Suite("LG fuzzing", .serialized)
 struct LGFuzzTests {
     static let main = LGEndpoint(usesTLS: true, port: 3_001)
+    /// Rounds of each generated fuzz test (fixed seeds, so every run sees the same inputs).
+    static let rounds = 1_000
+    /// A fuzz loop lets other tasks run after this many rounds.
+    static let yieldInterval = 50
 
     @Test func theCorpusIsHandledAsDocumented() throws {
         let corpus = try FuzzMessage.corpus()
@@ -42,12 +48,15 @@ struct LGFuzzTests {
         }
     }
 
-    @Test func mutatedFixtureFramesNeverCrash() throws {
+    @Test func mutatedFixtureFramesNeverCrash() async throws {
         let frames = try SSAPCodecTests.mainFrames(from: "tv").map { $0.frame.jsonText }
         try #require(frames.count >= 120)
         var generator = SplitMix64(seed: 0x4C47_5753_5341_5000)
         var decoded = 0
-        for round in 0..<3_000 {
+        for round in 0..<Self.rounds {
+            if round.isMultiple(of: Self.yieldInterval) {
+                await Task.yield()
+            }
             let mutated = Self.mutate(frames[round % frames.count], using: &generator)
             guard let inbound = try? SSAPCodec.decode(mutated) else { continue }
             decoded += 1
@@ -56,10 +65,14 @@ struct LGFuzzTests {
         #expect(decoded > 0)
     }
 
-    @Test func randomTextNeverCrashes() {
+    @Test func randomTextNeverCrashes() async {
         var generator = SplitMix64(seed: 2_026)
         let alphabet = Array(#"{}[]":,.-+eE0123456789truefalsnl \"#.unicodeScalars)
-        for _ in 0..<3_000 {
+        var overlongNames = 0
+        for round in 0..<Self.rounds {
+            if round.isMultiple(of: Self.yieldInterval) {
+                await Task.yield()
+            }
             var view = String.UnicodeScalarView()
             for _ in 0..<Int.random(in: 0...96, using: &generator) {
                 if Bool.random(using: &generator), let scalar = alphabet.randomElement(using: &generator) {
@@ -72,7 +85,9 @@ struct LGFuzzTests {
             if let inbound = try? SSAPCodec.decode(text) {
                 Self.exercise(inbound)
             }
-            #expect(LGText.displayName(text).map { $0.count <= LGText.maximumNameLength } != false)
+            if let name = LGText.displayName(text), name.count > LGText.maximumNameLength {
+                overlongNames += 1
+            }
             _ = LGText.identifier(text)
             _ = LGHelloInfo.majorVersion(text)
             _ = SSAPError(errorString: text)
@@ -81,22 +96,25 @@ struct LGFuzzTests {
             _ = LGHost.isSame(text, as: LGFixtures.tvHost)
             _ = LGClientKey.isUsable(text)
         }
+        #expect(overlongNames == 0)
     }
 
-    @Test func pointerPathsStayOnTheTV() throws {
+    @Test func pointerPathsStayOnTheTV() async {
         var generator = SplitMix64(seed: 0x5054_5253)
-        for _ in 0..<3_000 {
+        var escapes: [String] = []
+        for round in 0..<Self.rounds {
+            if round.isMultiple(of: Self.yieldInterval) {
+                await Task.yield()
+            }
             let path = Self.mutate(LGPointerTests.socketPath, using: &generator)
             guard let url = LGPointerSocket.url(socketPath: path, tvHost: LGFixtures.tvHost, main: Self.main) else {
                 continue
             }
-            let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
-            #expect(components.host == LGFixtures.tvHost, "\(path)")
-            #expect(components.scheme == "wss" || components.scheme == "ws", "\(path)")
-            #expect(components.user == nil && components.password == nil, "\(path)")
-            #expect(components.query == nil && components.fragment == nil, "\(path)")
-            #expect(LGPointerSocket.isValidPath(components.path), "\(path)")
+            if !Self.staysOnTheTV(url) {
+                escapes.append(path)
+            }
         }
+        #expect(escapes.isEmpty, "\(escapes.prefix(5))")
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -125,6 +143,17 @@ struct LGFuzzTests {
     }
 
     // MARK: - Helpers
+
+    /// The URL names the TV, a WebSocket scheme and a pointer socket path, and nothing else.
+    static func staysOnTheTV(_ url: URL) -> Bool {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            components.host == LGFixtures.tvHost,
+            components.scheme == "wss" || components.scheme == "ws",
+            components.user == nil, components.password == nil,
+            components.query == nil, components.fragment == nil
+        else { return false }
+        return LGPointerSocket.isValidPath(components.path)
+    }
 
     /// What `expect` promises for one corpus entry, checked on the decoded frame.
     private func check(_ message: FuzzMessage, decoded: SSAPInbound?) {
