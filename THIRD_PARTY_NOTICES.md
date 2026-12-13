@@ -42,13 +42,32 @@ SOFTWARE.
 - Sources:
   - `polo.proto` from the Android Open Source Project, google-tv-pairing-protocol, commit c731915e:
     https://android.googlesource.com/platform/external/google-tv-pairing-protocol/
-    Copyright 2009 Google Inc. License: Apache License 2.0 (text below).
+    Copyright 2009 Google Inc. All Rights Reserved. License: Apache License 2.0 (text below).
   - Modified copies of both files in tronikos/androidtvremote2, commit 387de891:
-    https://github.com/tronikos/androidtvremote2. License: Apache License 2.0 (text below). Their key
-    code comments come from the Android Open Source Project's `keycodes.h`, Copyright The Android
-    Open Source Project, Apache License 2.0.
+    https://github.com/tronikos/androidtvremote2. License: Apache License 2.0 (text below).
+  - The key code comments in `remotemessage.proto` come from the Android Open Source Project's
+    frameworks/native, `include/android/keycodes.h`: Copyright (C) 2010 The Android Open Source
+    Project. License: Apache License 2.0 (text below), with the NOTICE below.
   - `remotemessage.proto` and `pairingmessage.proto` from louis49/androidtv-remote, commit 0e82d72e:
     https://github.com/louis49/androidtv-remote. License: MIT (text below).
+
+NOTICE of the Android Open Source Project, frameworks/native (Apache License 2.0, section 4(d)):
+
+```text
+   =========================================================================
+   ==  NOTICE file corresponding to the section 4 d of                    ==
+   ==  the Apache License, Version 2.0,                                   ==
+   ==  in this case for the Android-specific code.                        ==
+   =========================================================================
+
+Android Code
+Copyright 2005-2008 The Android Open Source Project
+
+This product includes software developed as part of
+The Android Open Source Project (http://source.android.com).
+```
+
+License of louis49/androidtv-remote:
 
 ```text
 MIT License
