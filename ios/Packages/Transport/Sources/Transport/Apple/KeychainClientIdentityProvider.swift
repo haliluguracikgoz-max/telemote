@@ -85,7 +85,32 @@ public actor KeychainClientIdentityProvider: ClientIdentityProviding {
     }
 
     private func createIdentity(_ label: String, commonName: String) throws -> KeychainClientIdentity {
-        let privateKey = try Self.generateKey()
+        // Leftovers of an interrupted creation would pair with the wrong key.
+        try deleteItems(kSecClassCertificate, label: label)
+        try deleteItems(kSecClassKey, label: label)
+        // The file-based macOS keychain pairs a certificate only with a key whose application label
+        // is the public key hash, which it sets for keys generated inside it, not for added ones.
+        let generatesInKeychain = !usesDataProtectionKeychain
+        let privateKey = try Self.generateKey(storedUnder: generatesInKeychain ? label : nil)
+        do {
+            let certificate = try makeCertificate(for: privateKey, commonName: commonName)
+            if !generatesInKeychain {
+                try add(privateKey, itemClass: kSecClassKey, label: label)
+            }
+            try add(certificate, itemClass: kSecClassCertificate, label: label)
+            guard let identity = try findIdentity(label) else {
+                throw ClientIdentityError.keychain(status: errSecItemNotFound)
+            }
+            return identity
+        } catch {
+            _ = try? deleteItems(kSecClassCertificate, label: label)
+            _ = try? deleteItems(kSecClassKey, label: label)
+            throw error
+        }
+    }
+
+    /// The self-signed client certificate for `privateKey`.
+    private func makeCertificate(for privateKey: SecKey, commonName: String) throws -> SecCertificate {
         guard let publicKey = SecKeyCopyPublicKey(privateKey) else { throw ClientIdentityError.keyGenerationFailed }
         var error: Unmanaged<CFError>?
         guard let publicData = SecKeyCopyExternalRepresentation(publicKey, &error) as Data?,
@@ -103,20 +128,7 @@ public actor KeychainClientIdentityProvider: ClientIdentityProviding {
         guard let certificate = SecCertificateCreateWithData(nil, certificateDER as CFData) else {
             throw ClientIdentityError.invalidCertificate
         }
-        // Leftovers of an interrupted creation would pair with the wrong key.
-        try deleteItems(kSecClassCertificate, label: label)
-        try deleteItems(kSecClassKey, label: label)
-        try add(privateKey, itemClass: kSecClassKey, label: label)
-        do {
-            try add(certificate, itemClass: kSecClassCertificate, label: label)
-        } catch {
-            _ = try? deleteItems(kSecClassKey, label: label)
-            throw error
-        }
-        guard let identity = try findIdentity(label) else {
-            throw ClientIdentityError.keychain(status: errSecItemNotFound)
-        }
-        return identity
+        return certificate
     }
 
     private func findIdentity(_ label: String) throws -> KeychainClientIdentity? {
@@ -126,7 +138,7 @@ public actor KeychainClientIdentityProvider: ClientIdentityProviding {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound {
-            return nil
+            return try findIdentityThroughCertificate(label)
         }
         guard status == errSecSuccess else { throw ClientIdentityError.keychain(status: status) }
         guard let result, CFGetTypeID(result) == SecIdentityGetTypeID() else {
@@ -140,6 +152,36 @@ public actor KeychainClientIdentityProvider: ClientIdentityProviding {
         }
         let certificateDER = SecCertificateCopyData(certificate) as Data
         return KeychainClientIdentity(secIdentity: identity, certificateDER: certificateDER)
+    }
+
+    /// The file-based macOS keychain does not always match identities by label: find the
+    /// certificate, and let Security pair it with its private key. Nil when either is missing, and
+    /// always nil elsewhere.
+    private func findIdentityThroughCertificate(_ label: String) throws -> KeychainClientIdentity? {
+        #if os(macOS)
+        guard !usesDataProtectionKeychain else { return nil }
+        var query = baseQuery(kSecClassCertificate, label: label)
+        query[kSecReturnRef as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound {
+            return nil
+        }
+        guard status == errSecSuccess else { throw ClientIdentityError.keychain(status: status) }
+        guard let result, CFGetTypeID(result) == SecCertificateGetTypeID() else {
+            throw ClientIdentityError.invalidCertificate
+        }
+        let certificate = unsafeDowncast(result, to: SecCertificate.self)
+        var identity: SecIdentity?
+        guard SecIdentityCreateWithCertificate(nil, certificate, &identity) == errSecSuccess, let identity else {
+            return nil
+        }
+        let certificateDER = SecCertificateCopyData(certificate) as Data
+        return KeychainClientIdentity(secIdentity: identity, certificateDER: certificateDER)
+        #else
+        return nil
+        #endif
     }
 
     private func add(_ value: AnyObject, itemClass: CFString, label: String) throws {
@@ -179,11 +221,17 @@ public actor KeychainClientIdentityProvider: ClientIdentityProviding {
         return query
     }
 
-    private static func generateKey() throws -> SecKey {
-        let attributes: [String: Any] = [
+    /// An RSA 2048 key, in memory; with `label`, generated straight into the default keychain
+    /// (the file-based one on macOS), private and public key both under that label.
+    private static func generateKey(storedUnder label: String?) throws -> SecKey {
+        var attributes: [String: Any] = [
             kSecAttrKeyType as String: kSecAttrKeyTypeRSA,
             kSecAttrKeySizeInBits as String: 2048,
         ]
+        if let label {
+            attributes[kSecAttrIsPermanent as String] = true
+            attributes[kSecAttrLabel as String] = label
+        }
         var error: Unmanaged<CFError>?
         guard let key = SecKeyCreateRandomKey(attributes as CFDictionary, &error) else {
             _ = error?.takeRetainedValue()

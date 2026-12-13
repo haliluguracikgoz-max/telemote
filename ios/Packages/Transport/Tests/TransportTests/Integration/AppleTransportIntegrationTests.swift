@@ -244,7 +244,7 @@ struct URLSessionHTTPIntegrationTests {
         #expect(info.headers["content-type"]?.contains("xml") == true)
 
         let press = try await client.send(HTTPRequest(method: .post, url: base.appending(path: "keypress/Home")))
-        #expect(press.status == 200)
+        #expect((200..<300).contains(press.status))  // Roku answers 202 or 200 (docs/protocols/roku.md)
 
         let deviceInfo = base.appending(path: "query/device-info")
         await #expect(throws: TransportError.responseTooLarge) {
