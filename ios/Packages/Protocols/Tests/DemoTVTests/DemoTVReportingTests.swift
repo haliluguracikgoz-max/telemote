@@ -46,8 +46,10 @@ struct DemoTVReportingTests {
     @Test func aCancelledConnectThrowsAndStaysDisconnected() async {
         let controller = DemoTVController(device: DemoTVController.makeDevice(name: "Demo TV"), names: Fixtures.names)
         let result = await Task {
-            withUnsafeCurrentTask { task -> Void in
-                task?.cancel()
+            withUnsafeCurrentTask { task in
+                if let task {
+                    task.cancel()
+                }
             }
             try await controller.connect(pairing: nil)
         }.result
