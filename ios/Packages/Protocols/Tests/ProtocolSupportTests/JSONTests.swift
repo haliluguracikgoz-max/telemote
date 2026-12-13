@@ -148,11 +148,11 @@ struct JSONFuzzTests {
             }
             let data = Data(bytes)
             let read = try? JSONValue.parse(data)
-            let text = String(decoding: bytes, as: UTF8.self)
+            let text = String(bytes: bytes, encoding: .utf8)
             if let decoded = try? BoundedJSON.decode(JSONValue.self, from: data) {
                 compared += 1
-                #expect(read == decoded, "\(text)")
-            } else if String(bytes: bytes, encoding: .utf8) != nil, !text.contains(#"\u"#) {
+                #expect(read == decoded, "\(text ?? bytes.description)")
+            } else if let text, !text.contains(#"\u"#) {
                 #expect(read == nil, "\(text)")
             }
         }

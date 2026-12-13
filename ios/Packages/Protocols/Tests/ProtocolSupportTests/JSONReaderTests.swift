@@ -62,12 +62,14 @@ struct JSONReaderTests {
     }
 
     @Test func readsTheSameValuesAsTheDecoder() throws {
-        let appList = try String(decoding: Self.appList(count: 20), as: UTF8.self)
-        let documents = JSONFuzzTests.seeds + [
-            #"{"s":"\u00e9\n\"q\"\/","n":[0,-0,-1,2.5,1E+2,1e-2,1e300,-9223372036854775808],"b":[true,false]}"#,
-            #"{"z":null,"o":{},"a":[],"nested":[[{"k":[1,{"m":"v"}]}]],"u":"\uD83D\uDE00 \u20AC"}"#,
-            appList,
-        ]
+        let appListData = try Self.appList(count: 20)
+        let appList = try #require(String(data: appListData, encoding: .utf8))
+        let documents =
+            JSONFuzzTests.seeds + [
+                #"{"s":"\u00e9\n\"q\"\/","n":[0,-0,-1,2.5,1E+2,1e-2,1e300,-9223372036854775808],"b":[true,false]}"#,
+                #"{"z":null,"o":{},"a":[],"nested":[[{"k":[1,{"m":"v"}]}]],"u":"\uD83D\uDE00 \u20AC"}"#,
+                appList,
+            ]
         for text in documents {
             let decoded = try BoundedJSON.decode(JSONValue.self, from: text, limits: .document)
             #expect(try JSONValue.parse(text, limits: .document) == decoded)

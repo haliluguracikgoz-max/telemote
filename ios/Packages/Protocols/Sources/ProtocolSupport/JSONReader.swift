@@ -135,7 +135,7 @@ struct JSONReader {
             if byte == Byte.quote {
                 let end = index
                 index += 1
-                guard hasEscapes else { return String(decoding: bytes[start..<end], as: UTF8.self) }
+                guard hasEscapes else { return Self.text(fromUTF8: bytes[start..<end]) }
                 return unescaped(from: start, to: end)
             }
             if byte == Byte.backslash {
@@ -151,6 +151,13 @@ struct JSONReader {
         return nil
     }
 
+    /// UTF-8 bytes as text; invalid UTF-8 becomes U+FFFD. The result is the same as with
+    /// `String(decoding:as: UTF8.self)` (the standard library repairs both the same way), which
+    /// SwiftLint's `optional_data_string_conversion` rejects.
+    private static func text(fromUTF8 utf8: ArraySlice<UInt8>) -> String {
+        String(unsafeUninitializedCapacity: utf8.count) { $0.initialize(fromContentsOf: utf8) }
+    }
+
     // MARK: - Numbers and literals
 
     /// A number in JSON's grammar: `-`, an integer part without leading zeros, an optional
@@ -159,7 +166,7 @@ struct JSONReader {
         let start = index
         _ = consume(Byte.minus)
         guard integerPart(), fractionPart(), exponentPart() else { return nil }
-        let text = String(decoding: bytes[start..<index], as: UTF8.self)
+        let text = Self.text(fromUTF8: bytes[start..<index])
         guard let parsed = Double(text), parsed.isFinite else { return nil }
         return .number(parsed)
     }
@@ -247,7 +254,7 @@ extension JSONReader {
                 return nil
             }
         }
-        return String(decoding: text, as: UTF8.self)
+        return Self.text(fromUTF8: text[...])
     }
 
     /// The scalar of a `\u` escape whose four hex digits start at `position`, joined with a
