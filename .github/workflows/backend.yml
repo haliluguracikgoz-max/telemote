@@ -87,6 +87,9 @@ jobs:
 
       - name: Test (Postgres 18)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        # The suite takes about 20 s. A synchronous hang, which vitest's test timeout cannot
+        # interrupt, fails here instead of holding the runner for the job's 15 minutes.
+        timeout-minutes: 5
         run: |
           for attempt in $(seq 60); do
             docker exec postgres pg_isready --host localhost --username postgres --quiet 2> /dev/null && break
