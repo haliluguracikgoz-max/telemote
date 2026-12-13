@@ -356,11 +356,13 @@ extension AppEnvironment {
     /// The UI-test environment: the in-process stub backend, and the session, the first-run progress,
     /// the measurement choice, the rating prompt's record and the TV secrets in memory, so a test
     /// never reaches the backend or the user's data. The TV list finds no TV, or only the stub TV
-    /// (`--stub-tv`). Unit tests pass a directory of their own.
+    /// (`--stub-tv`). Unit tests pass a directory of their own, and may pass a store of their own
+    /// (`store`) in place of `StubPurchaseProvider`.
     static func uiTesting(
         configuration: AppConfiguration,
         options: LaunchOptions,
-        storage: StorageLocation
+        storage: StorageLocation,
+        store: (any PurchaseProviding)? = nil
     ) -> AppEnvironment {
         var behavior = StubBackend.Behavior(
             emailUnavailable: options.stubEmailUnavailable,
@@ -405,7 +407,7 @@ extension AppEnvironment {
             // Events go to the stub; the answer is `usageSharingAnswer(for:)`.
             usageSharing: InMemoryUsageSharingChoiceStore(usageSharingAnswer(for: options)),
             // Made-up stub accounts never reach RevenueCat or the App Store.
-            purchases: { _, _ in StubPurchaseProvider() }
+            purchases: { _, _ in store ?? StubPurchaseProvider() }
         )
         environment.analytics.setEnvironment(.development)
         if options.startsWithDemoTV, environment.devices.saved.lastUsed == nil {

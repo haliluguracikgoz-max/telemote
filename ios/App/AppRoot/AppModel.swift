@@ -111,7 +111,7 @@ final class AppModel {
             // The saved TVs stay for the next sign-in; the connection to the TV ends now.
             await environment.sessions.disconnect()
             if access.userID != nil {
-                await access.signOut()
+                await access.signOut(keepsStoreLinked: Self.keepsStoreLinked(after: reason))
             }
         }
     }
@@ -153,6 +153,8 @@ final class AppModel {
             subscription: SubscriptionActions(
                 openPaywall: { [weak self] in self?.openPaywall(from: .settings) },
                 restorePurchases: {
+                    // On the signed-in account, never on an earlier sign-in's (as the paywall does).
+                    try await access.linkPurchases()
                     let status = try await purchases.restore()
                     access.apply(status)
                     return status
@@ -340,6 +342,18 @@ final class AppModel {
         }
         await followMinimumVersion()
         await environment.sessions.killSwitchesDidChange()
+    }
+}
+
+// MARK: - Purchases
+
+extension AppModel {
+    /// Whether the store stays on the account that signed out (`AccessService.signOut(keepsStoreLinked:)`):
+    /// only after the user's own sign-out, so that RevenueCat makes no anonymous customer before the next
+    /// sign-in. After account deletion or an ended session the account may be gone, and without a
+    /// known reason nothing says otherwise: purchases are unlinked (#15).
+    static func keepsStoreLinked(after reason: SignOutReason?) -> Bool {
+        reason == .userInitiated
     }
 }
 
