@@ -1,0 +1,108 @@
+# Telemote: universal smart TV remote (iOS first, Android later)
+
+Telemote (working name; trademark search pending) is a premium native smart-TV remote.
+- Master spec: `TV_Remote_Claude_Code_Prompt.md` ("the spec"). The product owner's amendments in
+  `docs/adr/0001-scope-amendments.md` override it wherever they differ.
+- Task checklist: `docs/PLAN.md`. Tick a box only when the work is done and verified.
+- Talk to the user in Turkish. Code, comments, docs and commit messages are in English.
+
+## Product owner decisions (2026-12-13), overriding the spec
+1. **iOS first** (Track A, phases 0-10), then Android (Track B). No Android code before Track B.
+2. **Login is required at first launch:** email -> 6-digit code sent with **Resend** -> signed in.
+   App Review uses a demo email + fixed code (server config). In-app account deletion is mandatory.
+3. **Railway hosts everything server-side** (`backend/`, Fastify + Postgres): auth, remote config,
+   per-brand kill switches, paywall placement, consented analytics, diagnostics. **No Firebase.**
+4. **RevenueCat** for purchases (entitlement `premium`); RevenueCat app user id = backend user id.
+5. Name **Telemote**; App Store name "Telemote: Universal TV Remote"; the icon is a TV remote.
+6. After each phase: a short report to the user, then continue. Stop only for what needs the human.
+
+## Ownership map
+Each session edits only its own paths; anything else is requested through the CEO (main) session.
+
+| Owner | Paths |
+| --- | --- |
+| CEO (main session) | root files, `CLAUDE.md`, `docs/PLAN.md`, `docs/adr/**`, `docs/ARCHITECTURE.md`, `docs/PROTOCOLS.md` (index), `docs/REVIEW_NOTES.md`, `.github/workflows/{ci,ios,ios-release}.yml`, `ios/Telemote.xcodeproj/**`, `ios/Config/**`, every `ios/Packages/*/Package.swift`, `THIRD_PARTY_NOTICES.md` |
+| backend | `backend/**`, `docs/API.md`, `.github/workflows/backend.yml`, the Railway project `telemote` |
+| i18n + tokens | `tools/i18n-gen/**`, `tools/tokens-gen/**`, `shared/i18n/strings.json`, `shared/design-tokens/**` |
+| brand `<b>` (samsung, lg, roku, androidtv, ...) | `docs/protocols/<b>.md`, `shared/protocol-fixtures/<b>/**`, `tools/mock-tvs/<b>/**`, `ios/Packages/Protocols/Sources/<Target>/**`, `ios/Packages/Protocols/Tests/<Target>Tests/**` |
+| design | `design/**`, `ios/App/Resources/Assets.xcassets/AppIcon.appiconset/**` |
+| feature `<f>` | `shared/i18n/features/<f>.json` plus the code paths named in its brief |
+
+Generated files (`ios/App/Generated/**`, `ios/App/Resources/*.xcstrings`,
+`ios/Packages/DesignSystem/Sources/DesignSystem/Generated/**`) are never edited by hand: change the
+JSON source and rerun the generator (anyone may rerun it; output is deterministic).
+Git: stage explicit paths only (`git add <paths>`), never `git add -A` / `git add .`. Commit or push
+only if your brief says so. Never rewrite history on `main`.
+
+## Non-negotiable rules (spec §1)
+- Native: Swift 6 language mode (strict concurrency) + SwiftUI. No cross-platform UI framework.
+- Capability-driven UI: show a control only if the active TV supports it; never disabled-and-broken.
+- Latency: tap -> socket write < 30 ms; reconnect after foreground < 2 s; cold start -> remote < 1 s.
+- Haptic + visual press state on every press; error haptic + inline toast when a command fails.
+- No fake buttons, placeholder screens or "coming soon": a feature works end to end or is hidden.
+- Every user-facing string comes from the generator (see Localization). No hard-coded UI strings.
+- Defensive, fuzz-tested parsing. No force unwraps (`!`, `try!`, `as!`) in production Swift.
+- Verify protocols against current reference implementations; record findings + links in `docs/protocols/`.
+- Licenses: MIT, Apache-2.0, BSD, ISC, zlib only. No GPL/LGPL/AGPL code or data. Attribution goes in
+  `THIRD_PARTY_NOTICES.md` (via the CEO) and the in-app licenses screen.
+- Ask (CEO -> user) before adding a dependency that is not listed below.
+- Conventional Commits, small and reviewable. Tests green before a phase is called done.
+
+## iOS architecture (spec §4)
+- `ios/Telemote.xcodeproj`: app target `Telemote` (folder `ios/App/` is a synchronized group: add files
+  on disk, no project edits needed), `TelemoteTests` (Swift Testing, `ios/AppTests/`),
+  `TelemoteUITests` (XCUITest, `ios/AppUITests/`). Shared scheme `Telemote`.
+- Local packages in `ios/Packages/`: `RemoteCore` (domain, capabilities, command engine, no UI),
+  `Transport` (WebSocket/TLS/HTTP/UDP, TOFU pinning), `Discovery` (Bonjour, SSDP, unicast probe,
+  manual IP), `Protocols` (one target per brand), `Casting`, `Entitlements` (RevenueCat wrapper,
+  paywall logic), `BackendClient` (Railway API: auth, config, analytics), `DesignSystem` (tokens,
+  components, haptics), `AIAssistant`.
+- Layers: Domain -> Transport -> protocol adapters (`TVController`) -> session manager -> credential
+  store (Keychain, shared access group) -> features (MVVM / unidirectional state, `@Observable`).
+- Keep pure logic platform-independent (Foundation only) so packages build and test on Linux CI.
+  Apple-only code (`Network`, `Security`, `CryptoKit`, `SwiftUI`, `UIKit`) sits behind `#if canImport(...)`.
+- Toolchain: Xcode 27 (CI image `xcode-27`, Xcode 27.2), iOS SDK >= 26, deployment iOS 18.0,
+  watchOS 11. Liquid Glass on iOS 26+, graceful fallback on 18-25. `swift-tools-version: 6.2`.
+- Allowed iOS dependencies: RevenueCat `purchases-ios`, SwiftProtobuf, Google Cast iOS SDK (Phase 6).
+  Write our own local HTTP server on `NWListener`. Tests: Swift Testing / XCTest / XCUITest.
+- Allowed backend dependencies (backend session): fastify, @fastify/rate-limit, drizzle-orm,
+  drizzle-kit, pg, zod, resend, jose, tsup, tsx, vitest, typescript, @types/*, and pglite or pg-mem
+  for tests. Mock TVs and tools: Node >= 22 or Python 3 standard library, no runtime dependencies.
+
+## Localization (spec §10)
+- Languages: en (base), fr, es, tr, ar. Sources: `shared/i18n/strings.json` (common) and
+  `shared/i18n/features/<feature>.json` (one file per feature). Run `python tools/i18n-gen/i18n_gen.py`
+  to regenerate `Localizable.xcstrings`, `InfoPlist.xcstrings` and the typed accessors in
+  `ios/App/Generated/L10n.swift`. UI code uses `L10n.<Group>.<name>` only;
+  `Text(verbatim:)` only for non-language data (IP addresses, codes, numbers from a TV).
+- Every key: English text, a translator comment, all 5 languages, native-level (never literal).
+  Arabic: Modern Standard Arabic. Spanish: neutral. Turkish: correct letters and locale-aware casing.
+  French: U+202F before `! ? ;` and U+00A0 before `:`. Never concatenate numbers into strings: use
+  placeholders `{name}` and full CLDR plural categories (ar: zero/one/two/few/many/other).
+- RTL: the UI mirrors, EXCEPT controls with physical or temporal direction (D-pad, touchpad gestures,
+  media transport, seek bars, number pad, keyboard arrows): wrap them in `.physicalDirection()` (LTR).
+- Never put the app name inside a string; pass it as an argument when needed.
+
+## Privacy and security (spec §12, amended)
+- The account is an email address only. No tracking, no ads, no IDFA/ATT. Analytics and diagnostics
+  go to our backend only with consent and never contain IPs, MACs, device names, SSIDs or TV ids.
+- Never log tokens, codes or email addresses; redact them in diagnostics and crash data.
+- Secrets: Keychain on iOS; Railway variables on the server. Never commit secrets, and never type an
+  API key or token anywhere yourself: the user sets them.
+- TLS: TOFU pinning for self-signed TV certificates ONLY for RFC 1918 / link-local / ULA addresses.
+- Trademarks: no brand logos anywhere; brand names only as plain text in compatibility lists and
+  store text, with the non-affiliation disclaimer from spec §12.
+
+## Commands
+- Strings: `python tools/i18n-gen/i18n_gen.py` (CI runs `--check`). Tokens: `python tools/tokens-gen/tokens_gen.py`.
+- Tool tests: `python -m unittest discover -s tools -p "test_*.py"`.
+- Swift packages (CI only): `swift test --package-path ios/Packages/<Name>`.
+- App (CI only): `.github/workflows/ios.yml` runs `xcodebuild test -scheme Telemote` on a simulator.
+- Backend: `cd backend && pnpm install && pnpm test` (details in `backend/README.md`).
+- Mock TVs: `node tools/mock-tvs/<brand>/server.mjs` (details in each README).
+
+## Working from Windows
+This machine has no Xcode and no Swift toolchain: Swift is compiled only in GitHub Actions
+(`ci.yml` on Linux is cheap; `ios.yml` runs on the `xcode-27` macOS image at 10x minutes, so batch
+pushes). Read failures with `gh run view <id> --log-failed`. Write Swift carefully and keep
+Linux-buildable code free of Apple-only imports. Repo: `haliluguracikgoz-max/telemote` (private).

@@ -1,0 +1,178 @@
+# Telemote delivery plan
+
+`[ ]` todo, `[x]` done and verified. Section numbers (§) point to `TV_Remote_Claude_Code_Prompt.md`;
+`docs/adr/0001-scope-amendments.md` overrides it. Track A = iOS (now), Backend = Railway service
+(alongside Track A), Track B = Android (after iOS ships). Spec phase numbers are kept.
+
+## Human action items (the product owner does these; Claude lists the open ones in every report)
+
+- [ ] Request the iOS Multicast Networking entitlement (text: `docs/REVIEW_NOTES.md`, "Multicast entitlement request")
+- [ ] Register App IDs `app.telemote` (+ `.widgets`, `.broadcast`, `.watchkitapp` later), App Group `group.app.telemote`, Keychain group `app.telemote.shared`
+- [ ] Create the App Store Connect app "Telemote: Universal TV Remote" (bundle id `app.telemote`)
+- [ ] App Store Connect API key -> GitHub secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8`; GitHub variable `APPLE_TEAM_ID`
+- [ ] RevenueCat project, products (weekly + 3-day trial, annual + trial, lifetime), entitlement `premium`, offering; public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY`
+- [ ] Resend: verify a sending domain, then set `RESEND_API_KEY` and `RESEND_FROM` in Railway (`telemote` project, `api` service)
+- [ ] Domain for support, privacy policy and terms (or keep the Railway URL)
+- [ ] Trademark search for "Telemote"
+- [ ] Real-device tests through TestFlight on as many TV brands and model years as possible; fill `docs/COMPATIBILITY.md`
+
+## Phase 0: Scaffolding (iOS, shared tooling, backend)
+
+- [ ] Git repo, private GitHub repo `telemote`, `.gitignore`, `.gitattributes`, `.editorconfig`
+- [ ] `CLAUDE.md`, `docs/PLAN.md`, ADR 0001, `docs/API.md` contract, `docs/REVIEW_NOTES.md` (multicast text)
+- [ ] i18n generator: `shared/i18n/strings.json` + `features/*.json` -> `Localizable.xcstrings`, `InfoPlist.xcstrings`, `L10n.swift`; validation (languages, CLDR plurals, placeholders, French spacing); `--check`; unit tests
+- [ ] Design-token generator: `shared/design-tokens/tokens.json` -> `DesignSystem/Generated/Tokens.swift`; `--check`; unit tests
+- [ ] Xcode project: app, unit-test and UI-test targets, shared scheme, `Telemote.xcconfig` (all placeholders), Info.plist
+- [ ] Local packages: RemoteCore, Transport, Discovery, Protocols (brand targets), Casting, Entitlements, BackendClient, DesignSystem, AIAssistant
+- [ ] App icon: TV remote (light, dark, tinted)
+- [ ] Localized Hello screen (5 languages, RTL Arabic, LTR physical-direction row) + UI test with screenshots
+- [ ] Lint: SwiftLint (hard-coded UI string rule) + swift-format
+- [ ] CI: `ci.yml` (Linux: generators `--check`, tool tests, lint, Swift packages), `ios.yml` (macOS `xcode-27`: build, unit + UI tests, screenshots), `ios-release.yml` (TestFlight, manual)
+- [ ] Backend skeleton on Railway: project `telemote`, Postgres, `/health`, `backend.yml` CI
+- [ ] Done when: CI is green on Linux and macOS and the Hello screen is correct in en, fr, es, tr, ar (RTL) on screenshots
+
+## Phase 1: Core engine, login, free remote
+
+### Backend
+- [ ] `POST /v1/auth/email/start`, `/verify`, `/refresh`, `/logout`; `GET` + `DELETE /v1/me` (`docs/API.md`)
+- [ ] Localized code emails via Resend (en, fr, es, tr, ar RTL); plain text + HTML
+- [ ] Rate limits, hashed codes, attempt limits, refresh rotation with reuse detection
+- [ ] App Review demo account (`REVIEW_DEMO_EMAIL`, `REVIEW_DEMO_CODE`)
+- [ ] `GET /v1/config` (free-tier limits, paywall placement, kill switches, minimum version)
+- [ ] Deployed on Railway with health checks; tests green in CI
+
+### iOS core
+- [ ] RemoteCore: `TVDevice`, `Capability`, `RemoteKey`, `Command`, `CommandPlan`, errors (§4)
+- [ ] `TVController` protocol: connect, pair, send key, send text, list apps, launch, set volume, power on, observe state; capability report after connect
+- [ ] Transport: WebSocket (ws + wss), raw TLS with client certificates, HTTP(S), UDP unicast/multicast; keep-alive and backoff
+- [ ] TOFU certificate pinning, only for RFC 1918 / link-local / ULA addresses (§12)
+- [ ] Credential store in the Keychain with a shared access group
+- [ ] Session manager: one foreground session, auto-reconnect, ping replies, close after 5 min in background, wake-and-retry
+- [ ] Discovery: Bonjour (`NSBonjourServices`), SSDP gated on the multicast entitlement, unicast TCP probe + unicast M-SEARCH, manual IP; dedupe by MAC/UUID/IP; results in < 3 s (§5)
+- [ ] Local-network pre-permission explainer and denied-permission recovery to Settings
+- [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV
+- [ ] Fuzz tests for every parser (malformed JSON, truncated protobuf, oversized frames)
+
+### Brand adapters (each: verified `docs/protocols/<b>.md`, fixtures, mock server, unit + integration tests)
+- [ ] Samsung Tizen: wss 8002 + token, ws 8001 fallback, Click/Press/Release keys, text, app list, launch, device info, WOL (§6.1)
+- [ ] LG webOS: wss 3001, register + client-key, SSAP URIs, pointer socket, WOL (§6.2)
+- [ ] Roku ECP: keys, launch, apps, icons, device info, active app, media player, `Lit_` text, TV inputs; Limited-mode detection + guided fix + re-test on foreground (§6.3)
+- [ ] Android TV Remote v2: pairing (TLS 6467, client cert, code, secret), control (TLS 6466, protobuf, ping/pong, long press, IME, app links, volume, power) (§6.4)
+
+### iOS app
+- [ ] BackendClient: start/verify code, Keychain token storage, refresh, logout, account deletion, config fetch
+- [ ] Onboarding: value screen -> email -> code (one-time-code autofill) -> local-network explainer -> live discovery list
+- [ ] Pairing flows with illustrated, localized instructions (Samsung Allow, LG prompt, Android TV code, Roku guide)
+- [ ] Free remote: d-pad, OK, Back, Home, Menu, volume, mute, channel, power, media transport, number pad; haptics; error toast; status chip; landscape + iPad layouts
+- [ ] Troubleshooting center, brand-aware (§8.3)
+- [ ] Demo TV mode reacting to every command (§8.4)
+- [ ] Settings: account (email, sign out, delete account), language (system per-app page), about
+- [ ] Done when: adapters pass mock integration tests, latency budget met against mocks, demo mode fully usable, login works against Railway
+
+## Phase 2: Monetization, design polish, full localization
+
+- [ ] `EntitlementService` (entitlement `premium`) on RevenueCat; app user id = backend user id
+- [ ] Products: weekly with 3-day trial, annual with trial (highlighted), lifetime; prices only from the store
+- [ ] Intro eligibility, grace period, billing retry, refunds/revocation, upgrades/downgrades, family sharing (configurable), win-back offers, offer codes
+- [ ] Paywall: after the first successful session + contextual; features, price per period, trial terms, restore, terms/privacy links, visible close; no dark patterns (§8.5)
+- [ ] Paywall variants and placement from `/v1/config`; free-tier limits remote-configurable
+- [ ] Attribution: AdServices token -> RevenueCat
+- [ ] RevenueCat webhook -> backend entitlement mirror
+- [ ] Per-brand kill switches and minimum version enforced in the app
+- [ ] Consent screen (EEA/UK) + consented analytics -> `POST /v1/events`; MetricKit diagnostics -> `POST /v1/diagnostics`
+- [ ] Design system final: Liquid Glass on iOS 26+, fallback 18-25, components, haptics
+- [ ] All strings native-level in fr, es, tr, ar; RTL QA
+- [ ] Snapshot tests: key screens x 5 languages x light/dark x Dynamic Type sizes
+- [ ] Guideline 3.1.2 subscription disclosures
+
+## Phase 3: Premium input features
+
+- [ ] Keyboard: live sync to the TV text field, paste, clear, enter (Samsung, LG, Roku, Android TV)
+- [ ] Touchpad: swipe d-pad with acceleration, tap OK, long-press, two-finger volume, sensitivity, haptic ticks
+- [ ] LG pointer/mouse mode via the pointer socket
+- [ ] Voice search: SpeechAnalyzer / SFSpeechRecognizer in the app language -> text or brand search endpoint
+- [ ] App launcher: real icons, favorites row, drag to reorder, recent apps
+- [ ] Channels: list + favorites, direct entry (LG, Roku TV, others where supported)
+- [ ] Inputs: HDMI switcher with rename
+- [ ] Wake-on-LAN auto-wake before the first command
+- [ ] Unlimited TVs + rooms, quick TV switcher, auto-select by room / Wi-Fi
+- [ ] Macros / scenes with delays (runnable from widgets and App Intents in Phase 5)
+- [ ] Sleep timer: TV-native where available; honest note about iOS background limits
+- [ ] Game pad layout for Android TV (and Fire TV in Phase 4)
+- [ ] Customization: themes (OLED black, high contrast), button size, layout editor, left-handed mode, large-button simple mode, haptic strength
+- [ ] Backup and sync through the account (rooms, macros, layouts; TV secrets stay on the device)
+- [ ] Premium gating of every item above through `EntitlementService`
+
+## Phase 4: More brands
+
+- [ ] Fire TV: on-screen PIN pairing (study Firehose Remote, MIT), wake-and-retry for idle devices, DIAL launch (no ADB on iOS)
+- [ ] Vizio SmartCast: HTTPS 7345 (9000 fallback), PIN pairing, keys, apps, inputs, volume
+- [ ] Sony Bravia REST: PIN / pre-shared key, IRCC codes, input switching, power status
+- [ ] Philips JointSpace v6: HTTPS 1926, digest-auth pairing
+- [ ] Spike + ADR: Panasonic Viera
+- [ ] Spike + ADR: Hisense VIDAA (no extracted keys; DLNA fallback)
+- [ ] `docs/COMPATIBILITY.md`: matrix + unsupported list (Samsung pre-2016 H/J series)
+
+## Phase 5: iOS system integrations
+
+- [ ] Interactive Home Screen widgets (S/M/L mini remotes, macro buttons) and Lock Screen widgets
+- [ ] Control Center controls (`ControlWidget`): volume, play/pause, power, macros
+- [ ] StandBy layouts
+- [ ] Live Activity + Dynamic Island mini remote (`LiveActivityIntent`)
+- [ ] App Intents: Siri, Shortcuts, Spotlight, Action Button; App Shortcuts phrases in 5 languages
+- [ ] Widget / control intents send commands without opening the app (App Group + Keychain group)
+- [ ] Apple Watch app: d-pad, Digital Crown volume, play/pause, macros, complications; WatchConnectivity relay
+- [ ] iPad adaptive layout (split remote + app grid); optional Mac (Apple silicon) check
+
+## Phase 6: Casting and mirroring
+
+- [ ] Local HTTP media server on `NWListener` (byte ranges, MIME detection, background-safe)
+- [ ] DLNA renderer control: AVTransport (DIDL-Lite, play, pause, seek, stop, position), RenderingControl, `GetProtocolInfo` checks (§6.10)
+- [ ] Google Cast (Default Media Receiver)
+- [ ] AirPlay route picker
+- [ ] Photos (HEIC -> JPEG), videos (H.264 export if HEVC unsupported), music, slideshows with music, PDF presentation mode
+- [ ] Mirroring: AirPlay explainer; Broadcast Upload Extension -> VideoToolbox H.264 + AAC -> HLS / MPEG-TS -> DLNA; low-latency mode; DRM note; memory budget
+- [ ] Universal fallback: WebRTC/MJPEG page + QR code for the TV browser
+- [ ] Google Cast custom Web Receiver (needs Cast developer registration)
+- [ ] Camera to TV
+- [ ] 6b (optional): Roku channel / Fire TV receiver apps
+
+## Phase 7: IR mode and Apple TV control (Android only -> Track B)
+
+## Phase 8: AI assistant
+
+- [ ] `CommandPlan` JSON schema + validator + executor (never free-form actions)
+- [ ] Apple Foundation Models guided generation on supported devices
+- [ ] Rule-based multilingual parser (en, fr, es, tr, ar) for open app, volume, mute, channel, input, power, search, play/pause
+- [ ] Confirmation before disruptive actions
+- [ ] Cloud fallback through the backend: off by default, not in v1
+
+## Phase 9: Hardening
+
+- [ ] Instruments profiling: cold start < 1 s, tap -> write < 30 ms, reconnect < 2 s
+- [ ] Battery and memory (broadcast extension limits)
+- [ ] Accessibility audit: VoiceOver labels, 44 pt targets, contrast AA, Reduce Motion, Dynamic Type XXL
+- [ ] Security review: credentials, TLS pinning scope, backend auth and rate limits
+- [ ] Crash-free sessions >= 99.8% in TestFlight
+
+## Phase 10: App Store readiness
+
+- [ ] fastlane metadata: en-US, fr-FR, es-ES, es-MX, tr, ar-SA (name, subtitle, keywords, description, promo text, release notes)
+- [ ] Automated screenshots in Demo TV mode: 5 languages, light/dark, iPhone 6.9" and iPad 13"
+- [ ] Review notes: demo login, Demo TV, path to every premium screen, screen-recording script, 4.3 differentiation
+- [ ] `PrivacyInfo.xcprivacy`, App Privacy answers, privacy policy + terms in 5 languages (served by the backend)
+- [ ] In-app open-source licenses screen
+- [ ] Final compliance checklist: guidelines 2.1, 3.1.2, 4.3, 5.1.1, trademark disclaimer
+
+## Track B: Android (after iOS ships)
+
+- [ ] B0 scaffolding: Gradle modules, i18n Android output (`values-*`, plurals, `locales_config.xml`), tokens Kotlin output, CI
+- [ ] B1 core engine + login + free remote (reuse fixtures, mock TVs, backend)
+- [ ] B2 RevenueCat, design (Material 3 Expressive), localization
+- [ ] B3 premium input features
+- [ ] B4 more brands, incl. Fire TV ADB fallback (`dadb`)
+- [ ] B5 Glance widgets, Quick Settings tile, notification remote, hardware volume keys, shortcuts, Wear OS app + Tile
+- [ ] B6 casting and mirroring (MediaProjection)
+- [ ] B7 IR mode (`ConsumerIrManager`, flipperdevices/irdb) + Apple TV control (stretch)
+- [ ] B8 AI assistant (Gemini Nano / ML Kit GenAI + rule-based fallback)
+- [ ] B9 hardening, B10 Google Play readiness (Data safety, metadata, screenshots)

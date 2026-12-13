@@ -1,0 +1,60 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+.vscode/
+*.code-workspace
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+ios/Config/Secrets.xcconfig
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+GoogleService-Info.plist
+google-services.json
+
+# Xcode / Swift
+DerivedData/
+*.xcresult
+xcuserdata/
+*.xcuserstate
+.swiftpm/
+.build/
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Node
+node_modules/
+dist/
+coverage/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Claude Code
+.claude/worktrees/
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+
+# Local scratch output
+/out/
+/tmp/
+
+# Android (Track B)
+.gradle/
+local.properties
+*.iml
+captures/
+.cxx/
+android/**/build/
