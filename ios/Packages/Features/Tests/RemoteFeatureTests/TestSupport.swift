@@ -11,13 +11,26 @@ actor RecordingSink: RemoteCommandSink {
         case release(RemoteKey)
         case wake
         case reconnect
+        case inputs
+        case switchInput(String)
     }
 
     private(set) var calls: [Call] = []
     private var failures: [Call: TVError] = [:]
+    private var tvInputs: [TVInput] = []
 
     func fail(_ call: Call, with error: TVError) {
         failures[call] = error
+    }
+
+    /// Lets `call` work again after `fail(_:with:)`.
+    func succeed(_ call: Call) {
+        failures[call] = nil
+    }
+
+    /// What `inputs()` returns.
+    func setInputs(_ inputs: [TVInput]) {
+        tvInputs = inputs
     }
 
     func tap(_ key: RemoteKey) async throws(TVError) {
@@ -38,6 +51,15 @@ actor RecordingSink: RemoteCommandSink {
 
     func reconnect() async throws(TVError) {
         try record(.reconnect)
+    }
+
+    func inputs() async throws(TVError) -> [TVInput] {
+        try record(.inputs)
+        return tvInputs
+    }
+
+    func switchInput(id: String) async throws(TVError) {
+        try record(.switchInput(id))
     }
 
     private func record(_ call: Call) throws(TVError) {

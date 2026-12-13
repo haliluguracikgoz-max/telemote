@@ -2,9 +2,10 @@ import Foundation
 import RemoteCore
 
 /// Which controls the remote screen shows, from the keys the TV accepts
-/// (`ControllerState.supportedKeys`, or `TVDevice.supportedKeys` before it reports them). The UI
-/// is capability-driven: it never shows a disabled or broken control. A group appears only when
-/// the TV accepts all of its keys (all four arrows, both volume keys, all ten digits).
+/// (`ControllerState.supportedKeys`, or `TVDevice.supportedKeys` before it reports them) and, for
+/// the Source key, the capabilities it reports. The UI is capability-driven: it never shows a
+/// disabled or broken control. A group appears only when the TV accepts all of its keys (all four
+/// arrows, both volume keys, all ten digits).
 public struct RemoteControls: Hashable, Sendable {
     /// What the power button sends: `.power` (toggle) when the TV accepts it, else `.powerOff`.
     public let powerKey: RemoteKey?
@@ -24,13 +25,15 @@ public struct RemoteControls: Hashable, Sendable {
     public let transportKeys: [RemoteKey]
     /// The smaller transport row: skip back, stop, record, skip forward.
     public let secondaryTransportKeys: [RemoteKey]
+    /// The Source key (#27): the TV's own Source key, or the list of its inputs.
+    public let source: SourceButton?
     /// Every key a visible control sends. Presses of other keys are ignored.
     public let visibleKeys: Set<RemoteKey>
 
     /// No controls at all.
     public static let empty = RemoteControls(supportedKeys: [])
 
-    public init(supportedKeys keys: Set<RemoteKey>) {
+    public init(supportedKeys keys: Set<RemoteKey>, capabilities: Set<Capability> = []) {
         if keys.contains(.power) {
             powerKey = .power
         } else if keys.contains(.powerOff) {
@@ -62,6 +65,7 @@ public struct RemoteControls: Hashable, Sendable {
         }
         transportKeys = transport
         secondaryTransportKeys = [RemoteKey.skipBackward, .stop, .record, .skipForward].filter { keys.contains($0) }
+        source = SourceButton(keys: keys, capabilities: capabilities)
 
         var visible = Set(navigationKeys + transport + secondaryTransportKeys)
         if let powerKey {
@@ -75,6 +79,8 @@ public struct RemoteControls: Hashable, Sendable {
             (hasChannel, [.channelUp, .channelDown]),
             (hasNumberPad, digits),
             (hasPreviousChannel, [.previousChannel]),
+            // The Source key sends it, or the input list offers it for the TV's own menu.
+            (keys.contains(.input), [.input]),
         ]
         for group in groups where group.isShown {
             visible.formUnion(group.keys)

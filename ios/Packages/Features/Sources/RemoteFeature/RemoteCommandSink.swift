@@ -23,6 +23,12 @@ public protocol RemoteCommandSink: Sendable {
 
     /// Tries to connect to the TV again now ("Try again").
     func reconnect() async throws(TVError)
+
+    /// The TV's inputs (`Capability.inputList`), for the Source list (#27).
+    func inputs() async throws(TVError) -> [TVInput]
+
+    /// Switches the TV to the input with `id` (`Capability.inputSwitch`).
+    func switchInput(id: String) async throws(TVError)
 }
 
 /// Sends to the app's session: commands go through its command engine in order, and the power
@@ -53,6 +59,14 @@ public struct SessionCommandSink: RemoteCommandSink {
     public func reconnect() async throws(TVError) {
         try await session.reconnect()
     }
+
+    public func inputs() async throws(TVError) -> [TVInput] {
+        try await session.inputs()
+    }
+
+    public func switchInput(id: String) async throws(TVError) {
+        try await session.send(.switchInput(id: id))
+    }
 }
 
 /// Sends straight to a `CommandEngine`, for a TV driven without a session (Demo TV, previews).
@@ -60,9 +74,13 @@ public struct SessionCommandSink: RemoteCommandSink {
 /// `TVError.unsupported`.
 public struct EngineCommandSink: RemoteCommandSink {
     private let engine: CommandEngine
+    private let controller: (any TVController)?
 
-    public init(engine: CommandEngine) {
+    /// - Parameter controller: the engine's TV, which answers questions such as its inputs;
+    ///   without it, `inputs()` throws `TVError.unsupported`.
+    public init(engine: CommandEngine, controller: (any TVController)? = nil) {
         self.engine = engine
+        self.controller = controller
     }
 
     public func tap(_ key: RemoteKey) async throws(TVError) {
@@ -83,6 +101,19 @@ public struct EngineCommandSink: RemoteCommandSink {
 
     public func reconnect() async throws(TVError) {
         throw .unsupported
+    }
+
+    public func inputs() async throws(TVError) -> [TVInput] {
+        guard let controller else { throw .unsupported }
+        do {
+            return try await controller.inputs()
+        } catch {
+            throw .fromSink(error)
+        }
+    }
+
+    public func switchInput(id: String) async throws(TVError) {
+        try await engine.send(.switchInput(id: id))
     }
 }
 

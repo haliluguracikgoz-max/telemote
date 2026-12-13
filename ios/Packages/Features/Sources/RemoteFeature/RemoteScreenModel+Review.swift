@@ -26,7 +26,10 @@ extension RemoteScreenModel {
     /// key is held down, and the policy allows it.
     private func reviewPauseElapsed() {
         reviewPause = nil
-        guard state.connection == .connected, cycles.isEmpty, let prompter = reviewPrompter else { return }
+        // Never over the Source list: the user is choosing an input.
+        guard state.connection == .connected, cycles.isEmpty, inputPicker == nil, let prompter = reviewPrompter else {
+            return
+        }
         if prompter.requestIfDue() {
             reviewRequestCount += 1
         }

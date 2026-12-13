@@ -24,7 +24,7 @@ public final class RemoteScreenModel {
     /// The message about the last failed command, while it is shown.
     public private(set) var toast: RemoteToast?
     /// Goes up by one for every failed command: play the error haptic when it changes.
-    public private(set) var failureCount = 0
+    public internal(set) var failureCount = 0
     /// Goes up by one when a held key becomes a long press: play a firm haptic when it changes.
     public internal(set) var longPressCount = 0
     /// Goes up by one each time the remote should ask for an App Store rating: call SwiftUI's
@@ -40,6 +40,9 @@ public final class RemoteScreenModel {
     public private(set) var keepsToastsVisible = false
     /// The capabilities the TV reported last (they are empty while it is not connected).
     public private(set) var reportedCapabilities: Set<Capability>
+    /// The Source list while it shows (#27): present it as a sheet while it is not nil, and call
+    /// `closeSourceList()` when the user dismisses the sheet.
+    public internal(set) var inputPicker: InputPicker?
     /// Called when the user picks something that leaves the remote: troubleshooting or pairing.
     @ObservationIgnored public var onRoute: (@MainActor (RemoteRoute) -> Void)?
 
@@ -51,6 +54,7 @@ public final class RemoteScreenModel {
     @ObservationIgnored var reviewPause: RemoteScheduledWork?
     @ObservationIgnored var cycles: [RemoteKey: PressCycle] = [:]
     @ObservationIgnored var nextCycleID = 0
+    @ObservationIgnored var inputsTask: Task<Void, Never>?
     @ObservationIgnored private var reportedKeys: Set<RemoteKey>
     @ObservationIgnored private var pending: [QueuedCommand] = []
     @ObservationIgnored private var drainTask: Task<Void, Never>?
@@ -78,7 +82,11 @@ public final class RemoteScreenModel {
         self.reviewPrompter = device.tvProtocol == .demo ? nil : reviewPrompter
         reportedKeys = state.supportedKeys
         reportedCapabilities = state.capabilities
-        controls = Self.makeControls(for: device, reportedKeys: state.supportedKeys)
+        controls = Self.makeControls(
+            for: device,
+            reportedKeys: state.supportedKeys,
+            reportedCapabilities: state.capabilities
+        )
     }
 
     // MARK: - What the screen shows
@@ -235,8 +243,10 @@ public final class RemoteScreenModel {
         }
     }
 
-    /// Waits until every queued command and the last wake or reconnect have finished (tests).
+    /// Waits until every queued command, the last wake or reconnect and the Source list's request
+    /// have finished (tests).
     func waitUntilIdle() async {
+        await inputsTask?.value
         await activityTask?.value
         while let task = drainTask {
             await task.value
@@ -307,40 +317,60 @@ public final class RemoteScreenModel {
             self.toastTimeout = nil
         }
     }
+}
 
+// MARK: - Controls
+
+extension RemoteScreenModel {
     private func refreshControls() {
-        let newControls = Self.makeControls(for: device, reportedKeys: reportedKeys)
+        let newControls = Self.makeControls(
+            for: device,
+            reportedKeys: reportedKeys,
+            reportedCapabilities: reportedCapabilities
+        )
         if newControls != controls {
             controls = newControls
         }
         if isNumberPadShown, !controls.hasNumberPad {
             isNumberPadShown = false
         }
+        if inputPicker != nil, sourceButton?.listsInputs != true {
+            // The TV went to sleep, was lost, or no longer lists its inputs.
+            closeSourceList()
+        }
     }
 
     /// The live keys win. Until the TV reports them, the keys saved at its last connection; for a
     /// TV never connected, the keys its capabilities imply. With none, the connecting panel shows.
-    private static func makeControls(for device: TVDevice, reportedKeys: Set<RemoteKey>) -> RemoteControls {
+    /// The live capabilities win over the saved ones in the same way (they decide the Source key).
+    private static func makeControls(
+        for device: TVDevice,
+        reportedKeys: Set<RemoteKey>,
+        reportedCapabilities: Set<Capability>
+    ) -> RemoteControls {
+        let capabilities = reportedCapabilities.isEmpty ? device.capabilities : reportedCapabilities
         if !reportedKeys.isEmpty {
-            return RemoteControls(supportedKeys: reportedKeys)
+            return RemoteControls(supportedKeys: reportedKeys, capabilities: capabilities)
         }
         if !device.supportedKeys.isEmpty {
-            return RemoteControls(supportedKeys: device.supportedKeys)
+            return RemoteControls(supportedKeys: device.supportedKeys, capabilities: capabilities)
         }
-        return RemoteControls(supportedKeys: RemoteControls.impliedKeys(for: device.capabilities))
+        let impliedKeys = RemoteControls.impliedKeys(for: device.capabilities)
+        return RemoteControls(supportedKeys: impliedKeys, capabilities: capabilities)
     }
 }
 
-/// A press waiting for the sink.
+/// A press, or an input switch from the Source list, waiting for the sink.
 enum QueuedCommand: Hashable, Sendable {
     case tap(RemoteKey)
     case hold(RemoteKey)
     case release(RemoteKey)
+    case switchInput(id: String)
 
     var isRelease: Bool {
         switch self {
         case .release: true
-        case .tap, .hold: false
+        case .tap, .hold, .switchInput: false
         }
     }
 
@@ -349,6 +379,7 @@ enum QueuedCommand: Hashable, Sendable {
         case .tap(let key): try await sink.tap(key)
         case .hold(let key): try await sink.hold(key)
         case .release(let key): try await sink.release(key)
+        case .switchInput(let id): try await sink.switchInput(id: id)
         }
     }
 }

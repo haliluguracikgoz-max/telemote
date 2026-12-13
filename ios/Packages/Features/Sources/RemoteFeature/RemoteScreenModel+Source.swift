@@ -1,0 +1,91 @@
+import Foundation
+import RemoteCore
+
+// The Source key (#27): the TV's own Source key, or the list of the TV's inputs.
+
+extension RemoteScreenModel {
+    /// The Source key, while the controls show and pressing it can do something now.
+    public var sourceButton: SourceButton? {
+        guard availability == .ready, panel == nil else { return nil }
+        return controls.source
+    }
+
+    /// The Source key was pressed. It sends the TV's Source key, and the TV shows its own source
+    /// menu, which the user moves through with the D-pad; or it shows the TV's inputs
+    /// (`inputPicker`).
+    public func activateSourceButton() {
+        switch sourceButton {
+        case .key:
+            activate(.input)
+        case .list(let hasMenuKey):
+            restartReviewPause()
+            inputPicker = InputPicker(content: .loading, offersTVMenu: hasMenuKey)
+            loadInputs()
+        case nil:
+            break
+        }
+    }
+
+    /// Asks the TV for its inputs again: the list's Try Again.
+    public func reloadInputs() {
+        guard inputPicker != nil else { return }
+        inputPicker?.content = .loading
+        loadInputs()
+    }
+
+    /// Closes the list and switches the TV to `input`. A failure gives the error haptic and a
+    /// toast, like a key press.
+    public func chooseInput(_ input: TVInput) {
+        guard inputPicker != nil else { return }
+        closeSourceList()
+        guard availability == .ready else { return }
+        restartReviewPause()
+        enqueue(.switchInput(id: input.id))
+    }
+
+    /// Closes the list and sends the TV's Source key, so the TV shows its own source menu.
+    public func openTVSourceMenu() {
+        guard inputPicker?.offersTVMenu == true else { return }
+        closeSourceList()
+        activate(.input)
+    }
+
+    /// Closes the list: the user dismissed it, or the TV can no longer be reached.
+    public func closeSourceList() {
+        inputsTask?.cancel()
+        inputsTask = nil
+        inputPicker = nil
+    }
+
+    private func loadInputs() {
+        inputsTask?.cancel()
+        let sink = self.sink
+        inputsTask = Task { [weak self] in
+            let result: Result<[TVInput], TVError>
+            do {
+                let inputs = try await sink.inputs()
+                result = .success(inputs)
+            } catch {
+                result = .failure(.fromSink(error))
+            }
+            guard !Task.isCancelled else { return }
+            self?.inputsLoaded(result)
+        }
+    }
+
+    /// A failure shows in the list, with Try Again, and plays the error haptic (through
+    /// `failureCount`): the toast would be hidden behind the list.
+    private func inputsLoaded(_ result: Result<[TVInput], TVError>) {
+        inputsTask = nil
+        guard inputPicker != nil else { return }
+        switch result {
+        case .success(let inputs):
+            inputPicker?.content = .inputs(InputPicker.listing(inputs))
+        case .failure(let error):
+            // The list is still waiting, so even a cancellation the TV reports is a failure here.
+            inputPicker?.content = .failed(RemoteIssue(error) ?? .unreachable)
+            failureCount += 1
+            reviewPrompter?.commandFailed()
+        }
+    }
+}
