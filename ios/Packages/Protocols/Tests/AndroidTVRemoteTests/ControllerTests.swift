@@ -244,7 +244,8 @@ struct ControllerForgottenRemoteTests {
         #expect(harness.tv.ports == refused)
         // Nothing is left that could try again: no timer and no open connection.
         #expect(harness.clock.sleeperCount == 0)
-        #expect(harness.tv.controlConnections.allSatisfy(\.closed))
+        let stillOpen = harness.tv.controlConnections.filter { !$0.closed }
+        #expect(stillOpen.isEmpty)
         // The re-pair flow: refused again, then a new code, and the pin is taken anew.
         try await harness.controller.connect(pairing: ScriptedPairing(codes: ["FCA1B2"]))
         #expect(await harness.connection == .connected)
