@@ -11,6 +11,8 @@ struct CodeEntryView: View {
     /// The field's own text, synced with `model.code` so filtered input never stays on screen.
     @State private var fieldText = ""
     @FocusState private var isFieldFocused: Bool
+    /// The digit boxes' height; the field under them gets the same height.
+    @ScaledMetric(relativeTo: .title) private var boxHeight: CGFloat = 56
 
     var body: some View {
         ScrollView {
@@ -95,14 +97,15 @@ struct CodeEntryView: View {
             .focused($isFieldFocused)
             .foregroundStyle(.clear)
             .tint(.clear)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: boxHeight)
             .accessibilityIdentifier("auth.code.field")
             HStack(spacing: Tokens.Spacing.sm) {
                 ForEach(0..<model.codeLength, id: \.self) { index in
                     DigitBox(
                         digit: digit(at: index),
                         isCurrent: isFieldFocused && index == min(model.code.count, model.codeLength - 1),
-                        hasIssue: model.codeIssue != nil
+                        hasIssue: model.codeIssue != nil,
+                        height: boxHeight
                     )
                 }
             }
@@ -186,8 +189,7 @@ private struct DigitBox: View {
     let digit: String?
     let isCurrent: Bool
     let hasIssue: Bool
-
-    @ScaledMetric(relativeTo: .title) private var height: CGFloat = 56
+    let height: CGFloat
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)

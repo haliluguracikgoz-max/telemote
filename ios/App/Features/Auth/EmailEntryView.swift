@@ -38,7 +38,9 @@ struct EmailEntryView: View {
             isFieldFocused = true
         }
         .onChange(of: model.emailIssue) { _, issue in
-            issue?.announce()
+            guard let issue else { return }
+            issue.announce()
+            isFieldFocused = true
         }
     }
 
