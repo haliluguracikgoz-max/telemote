@@ -67,20 +67,41 @@ struct AppModelTVTests: AppModelTesting {
         #expect(paired === again)
     }
 
-    @Test func pairingTheTVAgainForgetsItsSecretsAndCanBeCancelled() async throws {
+    @Test func pairingTheTVAgainKeepsItsSecretsAndCanBeCancelled() async throws {
         let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
         defer { remove(environment) }
         let tv = virtualTV("Bedroom")
-        try await environment.credentials.setCredentials(DeviceCredentials(token: "fixture-token"), for: tv.id)
+        let paired = DeviceCredentials(token: "fixture-token")
+        try await environment.credentials.setCredentials(paired, for: tv.id)
         let model = AppModel(environment: environment, lastDevice: tv)
         #expect(model.screen == .remote(tv))
 
+        // A paired TV stays paired: only a pairing that succeeds replaces its secrets.
         await model.pairAgain(tv)
         #expect(model.screen == .pairing(tv))
-        #expect(try await environment.credentials.credentials(for: tv.id) == nil)
+        #expect(try await environment.credentials.credentials(for: tv.id) == paired)
 
         model.handle(.pairingCancelled)
         #expect(model.screen == .remote(tv))
+        #expect(try await environment.credentials.credentials(for: tv.id) == paired)
+    }
+
+    @Test func aConfirmedCertificateChangeForgetsOnlyThePin() async throws {
+        let store = InMemoryCredentialStore()
+        let tv = virtualTV("Study")
+        let pin = Data(repeating: 7, count: 32)
+        let kept = DeviceCredentials(token: "fixture-token", extras: ["fixture": "value"])
+        var paired = kept
+        paired.pinnedCertificateSHA256 = pin
+        try await store.setCredentials(paired, for: tv.id)
+
+        try await store.forgetCertificatePin(of: tv.id)
+        #expect(try await store.credentials(for: tv.id) == kept)
+
+        // With nothing but the pin stored, nothing is left to keep.
+        try await store.setCredentials(DeviceCredentials(pinnedCertificateSHA256: pin), for: tv.id)
+        try await store.forgetCertificatePin(of: tv.id)
+        #expect(try await store.credentials(for: tv.id) == nil)
     }
 
     // MARK: - TV menu

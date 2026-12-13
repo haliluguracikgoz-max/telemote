@@ -20,7 +20,9 @@ final class PairingAttempt {
             connection: PairingConnection(
                 connect: { pairing in try await slot.connect(pairing: pairing) },
                 disconnect: { await slot.disconnect() },
-                forgetCredentials: { try await credentials.setCredentials(nil, for: deviceID) }
+                // Pairing calls this once the user confirms that the TV's certificate changed: the
+                // next attempt pins the new certificate, and the token and keys stay.
+                forgetCredentials: { try await credentials.forgetCertificatePin(of: deviceID) }
             )
         )
     }
@@ -89,5 +91,18 @@ actor PairingControllerSlot {
         let made = try await task.value
         controller = made
         return made
+    }
+}
+
+extension CredentialStore {
+    /// Forgets the certificate pinned for `device` and keeps its other secrets (token, client key,
+    /// extras), so the next connection pins the certificate the TV presents. Nothing left to keep
+    /// deletes the entry.
+    func forgetCertificatePin(of device: DeviceID) async throws {
+        guard var stored = try await credentials(for: device), stored.pinnedCertificateSHA256 != nil else {
+            return
+        }
+        stored.pinnedCertificateSHA256 = nil
+        try await setCredentials(stored == DeviceCredentials() ? nil : stored, for: device)
     }
 }

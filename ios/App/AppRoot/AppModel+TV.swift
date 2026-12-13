@@ -61,12 +61,13 @@ extension AppModel {
         Task { try? await devices.markUsed(device.id) }
     }
 
-    /// Pairs the remote's TV again from scratch: the session lets it go and its stored secrets are
-    /// deleted, so the TV asks again (spec §8.3 "Pair again").
+    /// Pairs the remote's TV again (spec §8.3 "Pair again"): the session lets it go and the pairing
+    /// screen connects with the TV's stored secrets. A TV that still accepts them connects without a
+    /// prompt; one that does not asks again, and its adapter replaces them only once the new pairing
+    /// succeeds. A paired TV stays paired until the user removes it.
     func pairAgain(_ device: TVDevice) async {
         guard case .remote = flow.route else { return }
         await environment.sessions.disconnect()
-        try? await environment.credentials.setCredentials(nil, for: device.id)
         handle(.pairAgain(device))
     }
 
