@@ -53,6 +53,14 @@ struct ProtobufWriter {
         message.encode(to: &nested)
         writeBytes(number, nested.bytes)
     }
+
+    /// An optional embedded message: embedded messages have explicit presence, so a message that
+    /// is set is written even when it is empty, and a missing one is not written.
+    mutating func writeMessageIfPresent<Message: WireMessage>(_ number: Int, _ message: Message?) {
+        if let message {
+            writeMessage(number, message)
+        }
+    }
 }
 
 // proto3 scalars have implicit presence: default values are not written.

@@ -19,7 +19,7 @@ struct RemoteConfigure: WireMessage, Hashable {
 
     func encode(to writer: inout ProtobufWriter) {
         writer.writeInt32IfSet(1, code1)
-        if let deviceInfo { writer.writeMessage(2, deviceInfo) }
+        writer.writeMessageIfPresent(2, deviceInfo)
     }
 }
 

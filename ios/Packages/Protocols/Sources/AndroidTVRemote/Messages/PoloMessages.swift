@@ -61,13 +61,13 @@ struct PoloOuterMessage: WireMessage, Hashable {
     func encode(to writer: inout ProtobufWriter) {
         if let protocolVersion { writer.writeUInt32(1, protocolVersion) }
         if let status { writer.writeInt32(2, status.rawValue) }
-        if let pairingRequest { writer.writeMessage(10, pairingRequest) }
-        if let pairingRequestAck { writer.writeMessage(11, pairingRequestAck) }
-        if let options { writer.writeMessage(20, options) }
-        if let configuration { writer.writeMessage(30, configuration) }
-        if let configurationAck { writer.writeMessage(31, configurationAck) }
-        if let secret { writer.writeMessage(40, secret) }
-        if let secretAck { writer.writeMessage(41, secretAck) }
+        writer.writeMessageIfPresent(10, pairingRequest)
+        writer.writeMessageIfPresent(11, pairingRequestAck)
+        writer.writeMessageIfPresent(20, options)
+        writer.writeMessageIfPresent(30, configuration)
+        writer.writeMessageIfPresent(31, configurationAck)
+        writer.writeMessageIfPresent(40, secret)
+        writer.writeMessageIfPresent(41, secretAck)
     }
 
     func validateRequiredFields() throws {
@@ -186,7 +186,7 @@ struct PoloConfiguration: WireMessage, Hashable {
     }
 
     func encode(to writer: inout ProtobufWriter) {
-        if let encoding { writer.writeMessage(1, encoding) }
+        writer.writeMessageIfPresent(1, encoding)
         if let clientRole { writer.writeInt32(2, clientRole.rawValue) }
     }
 

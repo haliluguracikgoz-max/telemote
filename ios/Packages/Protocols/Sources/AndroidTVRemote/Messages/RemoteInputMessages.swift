@@ -94,8 +94,8 @@ struct RemoteImeKeyInject: WireMessage, Hashable {
     }
 
     func encode(to writer: inout ProtobufWriter) {
-        if let appInfo { writer.writeMessage(1, appInfo) }
-        if let textFieldStatus { writer.writeMessage(2, textFieldStatus) }
+        writer.writeMessageIfPresent(1, appInfo)
+        writer.writeMessageIfPresent(2, textFieldStatus)
     }
 }
 
@@ -140,7 +140,7 @@ struct RemoteEditInfo: WireMessage, Hashable {
 
     func encode(to writer: inout ProtobufWriter) {
         writer.writeInt32IfSet(1, insert)
-        if let textFieldStatus { writer.writeMessage(2, textFieldStatus) }
+        writer.writeMessageIfPresent(2, textFieldStatus)
     }
 }
 
@@ -183,7 +183,7 @@ struct RemoteImeShowRequest: WireMessage, Hashable {
     }
 
     func encode(to writer: inout ProtobufWriter) {
-        if let textFieldStatus { writer.writeMessage(2, textFieldStatus) }
+        writer.writeMessageIfPresent(2, textFieldStatus)
     }
 }
 

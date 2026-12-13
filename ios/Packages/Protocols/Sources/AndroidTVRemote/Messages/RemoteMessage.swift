@@ -52,24 +52,24 @@ struct RemoteMessage: WireMessage, Hashable {
     }
 
     func encode(to writer: inout ProtobufWriter) {
-        if let configure { writer.writeMessage(1, configure) }
-        if let setActive { writer.writeMessage(2, setActive) }
-        if let error { writer.writeMessage(3, error) }
-        if let pingRequest { writer.writeMessage(8, pingRequest) }
-        if let pingResponse { writer.writeMessage(9, pingResponse) }
-        if let keyInject { writer.writeMessage(10, keyInject) }
-        if let imeKeyInject { writer.writeMessage(20, imeKeyInject) }
-        if let imeBatchEdit { writer.writeMessage(21, imeBatchEdit) }
-        if let imeShowRequest { writer.writeMessage(22, imeShowRequest) }
-        if let voiceBegin { writer.writeMessage(30, voiceBegin) }
-        if let voicePayload { writer.writeMessage(31, voicePayload) }
-        if let voiceEnd { writer.writeMessage(32, voiceEnd) }
-        if let start { writer.writeMessage(40, start) }
-        if let setVolumeLevel { writer.writeMessage(50, setVolumeLevel) }
-        if let adjustVolumeLevel { writer.writeMessage(51, adjustVolumeLevel) }
-        if let setPreferredAudioDevice { writer.writeMessage(60, setPreferredAudioDevice) }
-        if let resetPreferredAudioDevice { writer.writeMessage(61, resetPreferredAudioDevice) }
-        if let appLinkLaunchRequest { writer.writeMessage(90, appLinkLaunchRequest) }
+        writer.writeMessageIfPresent(1, configure)
+        writer.writeMessageIfPresent(2, setActive)
+        writer.writeMessageIfPresent(3, error)
+        writer.writeMessageIfPresent(8, pingRequest)
+        writer.writeMessageIfPresent(9, pingResponse)
+        writer.writeMessageIfPresent(10, keyInject)
+        writer.writeMessageIfPresent(20, imeKeyInject)
+        writer.writeMessageIfPresent(21, imeBatchEdit)
+        writer.writeMessageIfPresent(22, imeShowRequest)
+        writer.writeMessageIfPresent(30, voiceBegin)
+        writer.writeMessageIfPresent(31, voicePayload)
+        writer.writeMessageIfPresent(32, voiceEnd)
+        writer.writeMessageIfPresent(40, start)
+        writer.writeMessageIfPresent(50, setVolumeLevel)
+        writer.writeMessageIfPresent(51, adjustVolumeLevel)
+        writer.writeMessageIfPresent(60, setPreferredAudioDevice)
+        writer.writeMessageIfPresent(61, resetPreferredAudioDevice)
+        writer.writeMessageIfPresent(90, appLinkLaunchRequest)
     }
 }
 

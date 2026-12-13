@@ -77,7 +77,7 @@ struct FuzzTests {
     @Test func payloadCasesFailWithTheExpectedErrorCode() throws {
         for fuzz in try Self.fuzzFile().cases where fuzz.layer == "payload" {
             let bytes = try Hex.bytes(fuzz.bytesHex)
-            let result = Result { () throws -> Void in
+            let result = Result { () throws in
                 if fuzz.isPairing {
                     _ = try PoloOuterMessage(serialized: bytes)
                 } else {

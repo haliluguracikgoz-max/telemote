@@ -616,6 +616,7 @@ If a device asks to pair again and again, clear the Remote Service storage on th
   certificate with the same key (a certificate pin, unlike an SPKI pin, would then ask to pair again).
 
 **Telemote's controller** (`ios/Packages/Protocols/Sources/AndroidTVRemote`):
+- `TVDevice.port` is the control port (6466 when unknown). Pairing uses the next port (6467).
 - One client certificate per install (Keychain label `androidtv`), shared by every Android TV and
   kept when one TV is forgotten. After `SecretAck` the controller stores
   `extras["androidtv.pairing"] = "polo-v2"`, then opens the control port.
