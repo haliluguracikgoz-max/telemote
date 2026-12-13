@@ -228,6 +228,9 @@
 - [ ] Battery and memory (broadcast extension limits)
 - [ ] Accessibility audit: VoiceOver labels, 44 pt targets, contrast AA, Reduce Motion, Dynamic Type XXL
 - [ ] Security review: credentials, TLS pinning scope, backend auth and rate limits
+- [ ] Per-request WebSocket message cap (`WebSocketRequest.maximumMessageBytes`, a Transport contract change):
+  an adapter with a smaller cap (Samsung 1 MiB) stops the transport buffering up to the app's 8 MiB first
+  (from the samsung fuzz audit, #7)
 - [ ] Crash-free sessions >= 99.8% in TestFlight
 
 ## Phase 10: App Store readiness
