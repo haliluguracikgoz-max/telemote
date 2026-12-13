@@ -65,8 +65,10 @@ non-affiliation disclaimer, never as logos and not in the social images.
   URL adds Apple's Smart App Banner and the install URL in the structured data.
 - **A legal page changes:** edit it in every language, set its date in `site.dates`, and say what
   changed when the change matters (the privacy policy promises notice of material changes).
-- **Every year:** move `site.securityTxtExpires` forward (the tests fail once it has passed, and
-  when it is more than a year ahead) and `site.copyrightYear`.
+- **Every year:** move `site.securityTxtExpires` forward (RFC 9116: less than a year ahead; the
+  tests fail when it is further). From 60 days before the date, the build and the tests print a
+  warning (an annotation on the CI run) and keep passing. The copyright year needs nothing: it is
+  the year of the build, so the first deploy of a new year updates it.
 - **Price or free hours:** `site.pricing` and `meta.price` in each content file.
 
 ## Hosting

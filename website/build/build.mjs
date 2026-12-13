@@ -87,6 +87,24 @@ ${urls.join('\n')}
 
 const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
 
+/** How many days before security.txt expires the build and the tests start to warn. */
+export const SECURITY_TXT_WARN_DAYS = 60;
+const DAY = 86_400_000;
+
+/**
+ * The warning to print when security.txt expires within SECURITY_TXT_WARN_DAYS days of `now`
+ * or has expired; null otherwise. A warning, not a failure: CI keeps working while someone
+ * moves the date forward.
+ */
+export function securityTxtWarning(expires = site.securityTxtExpires, now = Date.now()) {
+  const left = new Date(expires).getTime() - now;
+  if (left > SECURITY_TXT_WARN_DAYS * DAY) return null;
+  const date = new Date(expires).toISOString().slice(0, 10);
+  const days = Math.ceil(left / DAY);
+  const when = left <= 0 ? `expired on ${date}` : `expires in ${days} day${days === 1 ? '' : 's'}, on ${date}`;
+  return `security.txt ${when}: move site.securityTxtExpires in site.config.mjs forward (less than a year ahead).`;
+}
+
 const securityTxt = () =>
   [
     `Contact: mailto:${site.supportEmail}`,
@@ -204,6 +222,9 @@ export async function build({ outDir = DIST, siteOverrides = {}, quiet = false }
 
   if (!quiet) {
     console.log(`Built ${written.length} pages and 404.html in ${Date.now() - started} ms -> ${path.relative(process.cwd(), outDir) || '.'}`);
+    const warning = securityTxtWarning();
+    // In GitHub Actions the warning becomes an annotation on the run.
+    if (warning) console.log(process.env.GITHUB_ACTIONS === 'true' ? `::warning title=security.txt::${warning}` : `Warning: ${warning}`);
   }
   return { outDir, pages: written, env };
 }

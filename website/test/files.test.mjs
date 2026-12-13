@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
 
-import { assetHeaders, securityHeaders } from '../build/build.mjs';
+import { assetHeaders, securityHeaders, securityTxtWarning } from '../build/build.mjs';
 import { decodePng } from '../build/lib/png.mjs';
 import { site } from '../site.config.mjs';
 import { ORIGIN, allPages, buildSite, fileOf, languages, listFiles, pagePath, readText } from './helpers.mjs';
@@ -75,14 +75,16 @@ test('robots.txt allows everything and names the sitemap', async () => {
   assert.match(robots, new RegExp(`^Sitemap: ${ORIGIN}/sitemap.xml$`, 'm'));
 });
 
-test('security.txt follows RFC 9116 and has not expired', async () => {
+test('security.txt follows RFC 9116 and expires less than a year ahead', async (t) => {
   const text = await readText(out('.well-known/security.txt'));
   assert.match(text, new RegExp(`^Contact: mailto:${site.supportEmail}$`, 'm'));
   assert.match(text, new RegExp(`^Canonical: ${ORIGIN}/.well-known/security.txt$`, 'm'));
-  const expires = new Date(text.match(/^Expires: (.+)$/m)[1]);
-  const days = (expires - Date.now()) / 86400000;
-  assert.ok(days > 0, 'security.txt has expired: move site.securityTxtExpires forward');
-  assert.ok(days <= 366, 'Expires should be less than a year away');
+  const expires = text.match(/^Expires: (.+)$/m)[1];
+  assert.equal(new Date(expires).toISOString(), expires, 'Expires is an ISO 8601 date and time in UTC');
+  assert.ok(new Date(expires) - Date.now() <= 366 * 86400000, 'Expires should be less than a year away');
+  // Close to the date (or past it) this warns instead of failing.
+  const warning = securityTxtWarning(expires);
+  if (warning) t.diagnostic(`Warning: ${warning}`);
 });
 
 test('the web app manifest is valid and its icons exist at their sizes', async () => {

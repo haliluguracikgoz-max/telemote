@@ -35,8 +35,8 @@ export const site = {
   /** iOS deployment target (CLAUDE.md, toolchain). */
   minimumOS: '18.0',
 
-  /** The year in the copyright line. */
-  copyrightYear: 2026,
+  /** The year in the copyright line: the year of the build (every deploy builds the site again). */
+  copyrightYear: new Date().getUTCFullYear(),
 
   /** Dates shown on the legal pages and used as `lastmod` in the sitemap (ISO 8601). */
   dates: {
@@ -46,7 +46,10 @@ export const site = {
     deleteAccount: '2026-12-13',
   },
 
-  /** RFC 9116: security.txt must expire within a year. The tests fail once this date has passed. */
+  /**
+   * RFC 9116: security.txt must expire less than a year ahead, so move this forward once a year.
+   * From 60 days before the date, the build and the tests print a warning (nothing fails).
+   */
   securityTxtExpires: '2027-12-01T00:00:00.000Z',
 };
 

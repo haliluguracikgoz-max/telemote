@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { fileForPath, minifyCss, redirectRules } from '../build/build.mjs';
+import { SECURITY_TXT_WARN_DAYS, fileForPath, minifyCss, redirectRules, securityTxtWarning } from '../build/build.mjs';
 import { esc, html, raw } from '../build/lib/html.mjs';
 import { context, inline, plain, withValues } from '../build/lib/i18n.mjs';
 import { decodePng, encodePng, visibleBox } from '../build/lib/png.mjs';
@@ -82,6 +82,22 @@ describe('build helpers', () => {
 
   test('redirects never point at themselves', () => {
     for (const [from, to] of redirectRules()) assert.notEqual(from, to);
+  });
+
+  test('warns about security.txt from 60 days before it expires', () => {
+    const expires = '2027-12-01T00:00:00.000Z';
+    const at = (days) => Date.parse(expires) - days * 86_400_000;
+    assert.equal(SECURITY_TXT_WARN_DAYS, 60);
+    assert.equal(securityTxtWarning(expires, at(61)), null);
+    assert.equal(securityTxtWarning(expires, at(60.5)), null);
+    assert.match(securityTxtWarning(expires, at(60)), /^security\.txt expires in 60 days, on 2027-12-01: /);
+    assert.match(securityTxtWarning(expires, at(0.5)), /^security\.txt expires in 1 day, on 2027-12-01: /);
+    assert.match(securityTxtWarning(expires, at(0)), /^security\.txt expired on 2027-12-01: /);
+    assert.match(securityTxtWarning(expires, at(-30)), /^security\.txt expired on 2027-12-01: .*site\.securityTxtExpires/);
+  });
+
+  test('takes the copyright year from the build date', () => {
+    assert.equal(site.copyrightYear, new Date().getUTCFullYear());
   });
 });
 
