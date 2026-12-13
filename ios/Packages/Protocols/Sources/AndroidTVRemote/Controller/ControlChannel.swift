@@ -7,8 +7,10 @@ import Transport
 // silence. Every event carries the connection's generation; events from an older connection are
 // ignored.
 extension AndroidTVRemoteController {
-    /// Starts the single reader of `connection.incoming`.
+    /// Starts the single reader of `connection.incoming`. The ready request may call this after a
+    /// hop to this actor; by then `disconnect()` may have ended that connection, and nothing starts.
     func startReading(_ connection: any StreamConnection, generation: Int) {
+        guard generation == self.generation else { return }
         readerTask?.cancel()
         readerTask = Task { [weak self] in
             var decoder = FrameDecoder()

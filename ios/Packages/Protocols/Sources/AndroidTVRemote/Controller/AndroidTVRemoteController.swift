@@ -286,7 +286,7 @@ extension AndroidTVRemoteController {
         lastEnd = nil
         do {
             try await ready.request(current, timeout: Self.readyTimeout) {
-                startReading(opened, generation: current)
+                await self.startReading(opened, generation: current)
             }
         } catch {
             return try await controlSessionFailed(TVError(mapping: error))

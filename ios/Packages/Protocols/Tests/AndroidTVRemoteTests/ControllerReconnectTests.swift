@@ -118,6 +118,15 @@ struct ControllerReconnectTests {
         #expect(harness.tv.ports == [6_466])
     }
 
+    /// The ready request may start the reader after a hop to the controller, once `disconnect()`
+    /// has ended that connection: no reader starts for it.
+    @Test func noReaderStartsForAnEndedConnection() async throws {
+        let harness = try ControllerHarness()
+        let ended = FakeStreamConnection(peerCertificate: harness.tv.certificate)
+        await harness.controller.startReading(ended, generation: 1)
+        #expect(await harness.controller.readerTask == nil)
+    }
+
     @Test func aRemoteForgottenWhileConnectedNeedsPairing() async throws {
         let script = FakeAndroidTV.Script(knowsClient: true)
         let harness = try ControllerHarness(script, credentials: ControllerHarness.paired)
