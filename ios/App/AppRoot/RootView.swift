@@ -7,13 +7,40 @@ import SwiftUI
 
 /// The app's root: the screen `AppModel` picks (the first run, sign-in, adding or pairing a TV, the
 /// remote, the hard paywall), the sheets screens ask for (Settings, the closable paywall,
-/// troubleshooting) and the free-window banner. It starts the launch work and reports session and
-/// scene changes to the model.
+/// troubleshooting) and the free-window banner, or only the update screen while this build is older
+/// than the server's minimum version. It starts the launch work and reports session and scene
+/// changes to the model.
 struct RootView: View {
     @Bindable var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        // A container, so the launch work keeps running when the update screen comes or goes.
+        ZStack {
+            if model.isUpdateRequired {
+                UpdateRequiredView(appStorePage: model.environment.configuration.appStorePageURL)
+            } else {
+                app
+            }
+        }
+        .task { await model.run() }
+        .task(id: model.session.state) { await model.sessionDidChange() }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                Task { await model.didBecomeActive() }
+            case .background:
+                Task { await model.didEnterBackground() }
+            case .inactive:
+                break
+            @unknown default:
+                break
+            }
+        }
+    }
+
+    /// Everything but the update screen.
+    private var app: some View {
         screen
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 FreeWindowBanner(remaining: model.environment.access.freeTimeRemaining) {
@@ -28,20 +55,6 @@ struct RootView: View {
                 onDismiss: { model.troubleshootingDismissed() },
                 content: { request in troubleshootingSheet(for: request) }
             )
-            .task { await model.run() }
-            .task(id: model.session.state) { await model.sessionDidChange() }
-            .onChange(of: scenePhase) { _, phase in
-                switch phase {
-                case .active:
-                    Task { await model.didBecomeActive() }
-                case .background:
-                    Task { await model.didEnterBackground() }
-                case .inactive:
-                    break
-                @unknown default:
-                    break
-                }
-            }
             .onChange(of: model.screen) { _, screen in
                 if screen == .paywall {
                     // Nothing covers the hard paywall: it shows the account dialogs itself.

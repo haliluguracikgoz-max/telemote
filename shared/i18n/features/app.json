@@ -49,6 +49,36 @@
         "tr": "Aboneliğiniz kontrol ediliyor…",
         "ar": "جارٍ التحقق من اشتراكك…"
       }
+    },
+    "app.update.title": {
+      "comment": "Full-screen notice shown when this version of the app is too old for the service (the server asks for a newer version): large title. Nothing else in the app can be used until the user updates it.",
+      "values": {
+        "en": "Update required",
+        "fr": "Mise à jour requise",
+        "es": "Actualización necesaria",
+        "tr": "Güncelleme gerekli",
+        "ar": "يلزم تحديث التطبيق"
+      }
+    },
+    "app.update.body": {
+      "comment": "Full-screen notice when this version of the app is too old for the service: the text under the title. \"App Store\" is Apple's store name: keep it in Latin letters, as Apple does. \"Remote\" is this app's TV remote.",
+      "values": {
+        "en": "This version of the app is no longer supported. Update to the latest version from the App\u00a0Store to keep using your remote.",
+        "fr": "Cette version de l’app n’est plus prise en charge. Installez la dernière version depuis l’App\u00a0Store pour continuer à utiliser votre télécommande.",
+        "es": "Esta versión de la app ya no es compatible. Actualiza a la versión más reciente desde App\u00a0Store para seguir usando tu control remoto.",
+        "tr": "Uygulamanın bu sürümü artık desteklenmiyor. Kumandanızı kullanmaya devam etmek için App\u00a0Store’dan en son sürüme güncelleyin.",
+        "ar": "لم يعد هذا الإصدار من التطبيق مدعومًا. حدِّث التطبيق إلى أحدث إصدار من App\u00a0Store لمواصلة استخدام جهاز التحكم."
+      }
+    },
+    "app.update.action": {
+      "comment": "Full-screen notice when this version of the app is too old for the service: button that opens the app's page in the App Store, where the user installs the update. Short.",
+      "values": {
+        "en": "Update",
+        "fr": "Mettre à jour",
+        "es": "Actualizar",
+        "tr": "Güncelle",
+        "ar": "تحديث"
+      }
     }
   }
 }

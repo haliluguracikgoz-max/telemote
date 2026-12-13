@@ -36,6 +36,9 @@ enum LaunchArgument {
     /// Followed by an ISO 3166-1 alpha-3 country: the App Store storefront that Apple Ads
     /// measurement sees. Without it the stub's storefront is "USA", where nothing is asked.
     static let stubStorefrontPrefix = "--stub-storefront="
+    /// Followed by a version: the stub configuration's `minimumAppVersion`. A version newer than the
+    /// app's brings up the update screen after the first configuration check.
+    static let stubMinimumVersionPrefix = "--stub-minimum-version="
 
     /// A fresh install talking to the stub backend: what most flows start from.
     static let freshInstall = [uiTesting, stubBackend, resetState]

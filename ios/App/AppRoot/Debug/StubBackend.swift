@@ -27,6 +27,9 @@ actor StubBackend: HTTPClient {
         /// New accounts signed in for the first time a free window and one hour ago, so their
         /// window has already ended (the hard paywall).
         var freeWindowEnded = false
+        /// `minimumAppVersion` in `GET /v1/config`: by default the first release, which every
+        /// build meets; a newer one shows the update screen.
+        var minimumAppVersion = "0.1.0"
     }
 
     /// An account as the stub keeps it. `email` is test data (`tester@example.com`).
@@ -190,13 +193,14 @@ actor StubBackend: HTTPClient {
         }
         let hours = Self.freeWindowHours(behavior)
         let document: [String: Any] = [
-            "minimumAppVersion": "0.1.0",
+            "minimumAppVersion": behavior.minimumAppVersion,
             "freeWindowHours": hours,
             "killSwitches": killSwitches,
             "features": ["aiAssistant": true, "casting": true, "mirroring": true],
         ]
         let body = Self.encode(document)
-        let etag = "\"stub-\(hours)-\(behavior.killSwitches.sorted().joined(separator: "-"))\""
+        let switches = behavior.killSwitches.sorted().joined(separator: "-")
+        let etag = "\"stub-\(hours)-\(behavior.minimumAppVersion)-\(switches)\""
         if Self.header("if-none-match", in: request) == etag {
             return HTTPResponse(status: 304, headers: ["etag": etag, "cache-control": "no-cache"])
         }

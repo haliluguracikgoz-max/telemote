@@ -38,6 +38,10 @@ final class AppModel {
     var isPaywallPresented = false
     /// The Settings sheet, opened from the remote's toolbar; the root view presents it while true.
     var isSettingsPresented = false
+    /// The server's minimum version (`minimumAppVersion`) is newer than this build: the update
+    /// screen covers the app and the TV stays disconnected until the user updates. Known from the
+    /// cached configuration at launch, then from each revalidation.
+    private(set) var isUpdateRequired: Bool
 
     /// Decides the first screen from local data only: a cold start never waits for the network.
     /// - Parameter lastDevice: the TV the remote opens with, from the saved TVs.
@@ -51,6 +55,7 @@ final class AppModel {
             lastDevice: lastDevice,
             isOnboardingComplete: environment.onboardingProgress.load().isCompleted
         )
+        isUpdateRequired = environment.remoteConfig.requiresUpdate(appVersion: environment.configuration.appVersion)
         updateFeatureModels()
         // Read only when the rating prompt decides; without the model, nothing asks.
         environment.reviewPrompter.isRemoteCovered = { [weak self] in self?.isRemoteCovered ?? true }
@@ -266,8 +271,13 @@ final class AppModel {
     }
 
     /// The app is back in the foreground: the TV reconnects, purchases are re-read (and linked if
-    /// that failed before) and the remote configuration revalidated.
+    /// that failed before) and the remote configuration revalidated. A build older than the
+    /// minimum version only revalidates the configuration, which may lift the minimum again.
     func didBecomeActive() async {
+        guard !isUpdateRequired else {
+            await refreshRemoteConfig()
+            return
+        }
         let sessions = environment.sessions
         async let foreground: Void = sessions.enterForeground()
         async let config: Void = refreshRemoteConfig()
@@ -298,14 +308,34 @@ final class AppModel {
         }
     }
 
-    /// Revalidates the remote configuration (kill switches, free window length) with the cached
-    /// ETag; the session manager then re-checks the active TV's kill switch. Offline, the cached
-    /// configuration stays.
+    /// Revalidates the remote configuration (minimum version, kill switches, free window length)
+    /// with the cached ETag; the update screen follows the minimum version, and the session manager
+    /// re-checks the active TV's kill switch. Offline, the cached configuration stays.
     func refreshRemoteConfig() async {
         let backend = environment.backend
-        if await environment.remoteConfig.refresh(using: { try await backend.remoteConfig(previous: $0) }) {
-            await environment.sessions.killSwitchesDidChange()
+        guard await environment.remoteConfig.refresh(using: { try await backend.remoteConfig(previous: $0) }) else {
+            return
         }
+        await followMinimumVersion()
+        await environment.sessions.killSwitchesDidChange()
+    }
+}
+
+// MARK: - Minimum version
+
+extension AppModel {
+    /// Applies the configuration's minimum version. A build that has just become too old closes
+    /// what was open over its screen and lets the TV go; the update screen then covers everything.
+    private func followMinimumVersion() async {
+        let required = environment.remoteConfig.requiresUpdate(appVersion: environment.configuration.appVersion)
+        guard required != isUpdateRequired else { return }
+        isUpdateRequired = required
+        guard required else { return }
+        isPaywallPresented = false
+        isSettingsPresented = false
+        troubleshootingHandOff = nil
+        troubleshooting = nil
+        await environment.sessions.disconnect()
     }
 }
 

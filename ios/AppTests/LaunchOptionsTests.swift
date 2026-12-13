@@ -32,6 +32,7 @@ struct LaunchOptionsTests {
         #expect(options.stubFreeWindowEnded)
         #expect(options.usesStubPurchases)
         #expect(options.stubKillSwitches.isEmpty)
+        #expect(options.stubMinimumAppVersion == nil)
     }
 
     @Test func stubPurchasesWorkWithTheRealBackendToo() {
@@ -49,6 +50,12 @@ struct LaunchOptionsTests {
         let prefix = LaunchOptions.Argument.stubKillSwitchPrefix
         let arguments = [prefix + "samsung", prefix + "lg", prefix, "--stub-kill-switch"]
         #expect(LaunchOptions(arguments: arguments).stubKillSwitches == ["samsung", "lg"])
+    }
+
+    @Test func readsTheStubMinimumVersion() {
+        let prefix = LaunchOptions.Argument.stubMinimumVersionPrefix
+        #expect(LaunchOptions(arguments: ["Telemote", prefix + "99.0"]).stubMinimumAppVersion == "99.0")
+        #expect(LaunchOptions(arguments: ["Telemote", prefix]).stubMinimumAppVersion == nil)
     }
 
     @Test func resumingTheFirstRunStartsSignedIn() {

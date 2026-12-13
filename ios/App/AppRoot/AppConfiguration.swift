@@ -73,6 +73,13 @@ extension AppConfiguration {
         return URL(string: "https://apps.apple.com/app/id\(appStoreID)?action=write-review")
     }
 
+    /// The app's App Store page, where an update installs (the update screen); nil without an App
+    /// Store id.
+    var appStorePageURL: URL? {
+        guard let appStoreID else { return nil }
+        return URL(string: "https://apps.apple.com/app/id\(appStoreID)")
+    }
+
     /// `text` when it can be an App Store id: 1 to 15 ASCII digits.
     static func validAppStoreID(_ text: String) -> String? {
         let digits = Set("0123456789")

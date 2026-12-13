@@ -171,12 +171,19 @@ struct StubBackendTests {
         #expect(killSwitches["samsung"] == true)
         #expect(killSwitches["lg"] == false)
         #expect(document["freeWindowHours"] as? Int == 24)
+        #expect(document["minimumAppVersion"] as? String == "0.1.0")
         #expect(document["freeTier"] == nil && document["paywall"] == nil)
         let etag = try #require(config.headers["etag"])
 
         let cached = try await backend.send(request(.get, "/v1/config?platform=ios", headers: ["If-None-Match": etag]))
         #expect(cached.status == 304)
         #expect(cached.body.isEmpty)
+    }
+
+    @Test func canAskForANewerVersion() async throws {
+        let backend = StubBackend(behavior: StubBackend.Behavior(minimumAppVersion: "99.0"))
+        let config = try await backend.send(request(.get, "/v1/config?platform=ios&appVersion=0.1.0"))
+        #expect(try object(config)["minimumAppVersion"] as? String == "99.0")
     }
 
     @Test func answersUnknownRoutesWithNotFound() async throws {

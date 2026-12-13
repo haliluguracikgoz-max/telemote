@@ -53,6 +53,25 @@ struct RemoteConfigStoreTests {
         #expect(store.freeWindowHours == 0)
     }
 
+    @Test func needsNoUpdateBeforeTheFirstDocument() {
+        #expect(!RemoteConfigStore(fileURL: nil).requiresUpdate(appVersion: "0.1.0"))
+    }
+
+    @Test(arguments: [
+        ("1.2.0", "1.1.9", true),
+        ("1.2.0", "1.2", false),
+        ("1.2.0", "1.10.0", false),
+        ("1.10", "1.9.5", true),
+        ("2", "1.99.99", true),
+        ("not a version", "0.1.0", false),
+        ("1.0.0", "1.0.0-beta", false),
+    ])
+    func comparesTheMinimumVersionNumerically(minimum: String, appVersion: String, requiresUpdate: Bool) async {
+        let store = RemoteConfigStore(fileURL: nil)
+        await store.refresh { _ in RemoteConfigSnapshot(config: RemoteConfig(minimumAppVersion: minimum), etag: nil) }
+        #expect(store.requiresUpdate(appVersion: appVersion) == requiresUpdate)
+    }
+
     @Test func neverSwitchesOffTheDemoTV() async {
         let store = RemoteConfigStore(fileURL: nil)
         await store.refresh { _ in

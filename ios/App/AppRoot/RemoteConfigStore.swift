@@ -34,6 +34,13 @@ final class RemoteConfigStore: KillSwitchProvider {
     /// ADR 0002's free window: 24 hours from the first sign-in.
     static let defaultFreeWindowHours = 24
 
+    /// True when the server's minimum version is newer than `appVersion`: the app must be updated
+    /// before it can be used. False before the first document and when either version does not
+    /// parse, so a server-side typo never locks anyone out.
+    func requiresUpdate(appVersion: String) -> Bool {
+        current?.config.requiresUpdate(appVersion: appVersion) ?? false
+    }
+
     func isDisabled(_ tvProtocol: TVProtocol) async -> Bool {
         isDisabledNow(tvProtocol)
     }

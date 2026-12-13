@@ -22,6 +22,9 @@ struct LaunchOptions: Hashable, Sendable {
     var stubEmailUnavailable = false
     /// Stub backend only: protocols whose kill switch is on (`TVProtocol` raw values).
     var stubKillSwitches: Set<String> = []
+    /// Stub backend only: the configuration's `minimumAppVersion` (the update screen when it is
+    /// newer than the app). nil keeps the stub's default, the first release.
+    var stubMinimumAppVersion: String?
     /// Stub backend only: accounts get a free window that has already ended (the hard paywall).
     var stubFreeWindowEnded = false
     /// Stub backend only: the App Store storefront's country (ISO 3166-1 alpha-3) that Apple Ads
@@ -47,6 +50,8 @@ struct LaunchOptions: Hashable, Sendable {
         static let stubPurchases = "--stub-purchases"
         /// Followed by `=<protocol>`, for example `--stub-kill-switch=samsung`; repeatable.
         static let stubKillSwitchPrefix = "--stub-kill-switch="
+        /// Followed by `=<version>`, for example `--stub-minimum-version=99.0`.
+        static let stubMinimumVersionPrefix = "--stub-minimum-version="
         /// Followed by `=<country>`, ISO 3166-1 alpha-3, for example `--stub-storefront=FRA`.
         static let stubStorefrontPrefix = "--stub-storefront="
     }
@@ -76,6 +81,10 @@ extension LaunchOptions {
         for argument in arguments where argument.hasPrefix(Argument.stubStorefrontPrefix) {
             let value = argument.dropFirst(Argument.stubStorefrontPrefix.count)
             stubStorefront = value.isEmpty ? nil : String(value)
+        }
+        for argument in arguments where argument.hasPrefix(Argument.stubMinimumVersionPrefix) {
+            let value = argument.dropFirst(Argument.stubMinimumVersionPrefix.count)
+            stubMinimumAppVersion = value.isEmpty ? nil : String(value)
         }
         #endif
     }

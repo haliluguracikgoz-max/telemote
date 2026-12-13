@@ -33,6 +33,7 @@ struct AppConfigurationTests {
         #expect(configuration.appStoreID == "1234567890")
         let review = URL(string: "https://apps.apple.com/app/id1234567890?action=write-review")
         #expect(configuration.writeReviewURL == review)
+        #expect(configuration.appStorePageURL == URL(string: "https://apps.apple.com/app/id1234567890"))
         #expect(configuration.appName == "Telemote")
         #expect(configuration.appVersion == "0.1.0")
         #expect(configuration.buildNumber == "7")
@@ -53,6 +54,7 @@ struct AppConfigurationTests {
         #expect(configuration.revenueCatAPIKey == nil)
         #expect(configuration.appStoreID == nil)
         #expect(configuration.writeReviewURL == nil)
+        #expect(configuration.appStorePageURL == nil)
         #expect(configuration.appName == "TelemoteBundle")
     }
 
@@ -70,6 +72,7 @@ struct AppConfigurationTests {
         let configuration = AppConfiguration(infoDictionary: ["TMAppStoreID": text])
         #expect((configuration.appStoreID != nil) == linked)
         #expect((configuration.writeReviewURL != nil) == linked)
+        #expect((configuration.appStorePageURL != nil) == linked)
     }
 
     @Test func anEmptyRevenueCatKeyMeansNoPurchases() {
@@ -124,7 +127,9 @@ struct AppConfigurationTests {
         // Telemote.xcconfig sets API_BASE_URL; a broken value would make sign-in impossible.
         #expect(AppConfiguration.main.apiBaseURL != nil)
         #expect(!AppConfiguration.main.appName.isEmpty)
-        // APP_STORE_ID: without it, Settings has no "Rate Telemote" row.
+        // APP_STORE_ID: without it, Settings has no "Rate Telemote" row and the update screen no
+        // Update button.
         #expect(AppConfiguration.main.writeReviewURL != nil)
+        #expect(AppConfiguration.main.appStorePageURL != nil)
     }
 }

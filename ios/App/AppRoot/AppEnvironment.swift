@@ -323,11 +323,14 @@ extension AppEnvironment {
         options: LaunchOptions,
         storage: StorageLocation
     ) -> AppEnvironment {
-        let behavior = StubBackend.Behavior(
+        var behavior = StubBackend.Behavior(
             emailUnavailable: options.stubEmailUnavailable,
             killSwitches: options.stubKillSwitches,
             freeWindowEnded: options.stubFreeWindowEnded
         )
+        if let minimum = options.stubMinimumAppVersion {
+            behavior.minimumAppVersion = minimum
+        }
         let stub = StubBackend(behavior: behavior, signedInEmail: options.startsSignedIn ? stubEmail : nil)
         let tokenStore = InMemoryTokenStore(stub.seed.map(storedSession))
         let progress = firstRunProgress(for: options)

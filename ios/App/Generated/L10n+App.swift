@@ -32,5 +32,22 @@ extension L10n {
                 LocalizedStringResource("app.tv_menu.title", defaultValue: "Your TVs", table: "App")
             }
         }
+
+        nonisolated enum Update {
+            /// Update
+            static var action: LocalizedStringResource {
+                LocalizedStringResource("app.update.action", defaultValue: "Update", table: "App")
+            }
+
+            /// This version of the app is no longer supported. Update to the latest version from the App Store to keep using your remote.
+            static var body: LocalizedStringResource {
+                LocalizedStringResource("app.update.body", defaultValue: "This version of the app is no longer supported. Update to the latest version from the App Store to keep using your remote.", table: "App")
+            }
+
+            /// Update required
+            static var title: LocalizedStringResource {
+                LocalizedStringResource("app.update.title", defaultValue: "Update required", table: "App")
+            }
+        }
     }
 }
