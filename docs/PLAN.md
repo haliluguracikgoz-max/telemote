@@ -134,7 +134,9 @@
 
 ## Phase 2: Subscription, paywall, design polish, full localization (ADR 0002, issue #15)
 
-- [ ] Backend: `firstLoginAt` + `trialEndsAt` (24 h after the first login) and `serverTime` on sign-in and `GET /v1/me`; review demo account gets a fresh window at each sign-in
+- [x] Backend: `firstLoginAt` + `trialEndsAt` (24 h after the first login) and `serverTime` on sign-in and `GET /v1/me`; review demo account gets a fresh window at each sign-in
+  (bf477cb, 10a3c1a, 5fd03ea, 73473d1; backend.yml 49137423512, 319 tests incl. "renews the review demo window at every
+  sign-in, but not on refresh"; production 0c0b4206 serves `freeWindowHours` 24)
 - [x] Free day once per email address (ADR 0003, #22): deletion marker (keyed email hash + `trialEndsAt`,
   12 months, never for the review demo account), privacy policy, terms, delete-account page and in-app
   deletion text in 5 languages; disclosure live before the backend deploys (website 3a51ad7 live 09:53 UTC,
