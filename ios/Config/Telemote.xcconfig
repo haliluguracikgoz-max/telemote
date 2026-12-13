@@ -13,8 +13,8 @@ KEYCHAIN_GROUP = app.telemote.shared
 // received by Resend and forwarded by the backend (#18).
 // "https:/$()/" keeps the "//" from starting an xcconfig comment.
 SUPPORT_EMAIL = support@telemote.help
-PRIVACY_URL = https:/$()/www.telemote.help/privacy
-TERMS_URL = https:/$()/www.telemote.help/terms
+PRIVACY_URL = https:/$()/www.telemote.help/privacy/
+TERMS_URL = https:/$()/www.telemote.help/terms/
 
 // Backend on Railway (docs/API.md): project telemote, service api, custom domain api.telemote.help.
 API_BASE_URL = https:/$()/api.telemote.help
