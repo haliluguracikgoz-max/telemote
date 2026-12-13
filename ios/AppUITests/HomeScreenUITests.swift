@@ -21,6 +21,7 @@ final class HomeScreenUITests: XCTestCase {
 
         // The home screen keeps the icons it shows when the appearance changes: switch while the
         // app is in front, so the home screen draws them anew when it comes back.
+        app.activate()
         XCUIDevice.shared.appearance = .dark
         showTheIcon(of: app, on: springboard)
         waitForTheScreen(toChangeFrom: light)
