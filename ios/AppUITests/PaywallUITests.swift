@@ -2,8 +2,9 @@ import XCTest
 
 /// ADR 0002 "done when": an account whose free window ended sees only the hard paywall, in every
 /// language, with no network and no StoreKit (the stub backend ends the window; purchases use a
-/// fixed offer), and its Terms and Privacy links need no scrolling. Screenshots
-/// `paywall-<language>` go to the ios-screenshots artifact.
+/// fixed offer). The offer shows the subscription's App Store name, and the renewal terms and the
+/// Terms and Privacy links need no scrolling. Screenshots `paywall-<language>` go to the
+/// ios-screenshots artifact.
 final class PaywallUITests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -44,8 +45,10 @@ final class PaywallUITests: XCTestCase {
         waitFor("paywall.screen.price", in: app)
 
         let reachable = [
+            "paywall.screen.offerName",
             "paywall.screen.price",
             "paywall.screen.subscribe",
+            "paywall.screen.renewalTerms",
             "paywall.screen.restore",
             "paywall.screen.terms",
             "paywall.screen.privacy",
@@ -62,9 +65,10 @@ final class PaywallUITests: XCTestCase {
         keepScreenshot(of: app, named: "paywall-\(language.rawValue)")
     }
 
-    /// App Review guideline 3.1.2: Terms of Use and the Privacy Policy sit in the pinned purchase bar
-    /// under Subscribe, tappable without scrolling. Terms reads first: on the leading side when the
-    /// links share a row (the right in Arabic), on top when larger text stacks them.
+    /// App Review guideline 3.1.2: the renewal terms, Terms of Use and the Privacy Policy sit in the
+    /// pinned purchase bar under Subscribe, readable and tappable without scrolling. Terms reads
+    /// first: on the leading side when the links share a row (the right in Arabic), on top when
+    /// larger text stacks them.
     @MainActor
     private func verifyLegalLinksArePinned(in app: XCUIApplication, language: TestLanguage) {
         let name = language.rawValue
@@ -72,6 +76,8 @@ final class PaywallUITests: XCTestCase {
         let privacy = element("paywall.screen.privacy", in: app)
         XCTAssertTrue(terms.isHittable, "Terms needs scrolling in \(name)")
         XCTAssertTrue(privacy.isHittable, "Privacy needs scrolling in \(name)")
+        let renewalTerms = element("paywall.screen.renewalTerms", in: app)
+        XCTAssertTrue(renewalTerms.isHittable, "The renewal terms need scrolling in \(name)")
 
         let shareARow = abs(terms.frame.midY - privacy.frame.midY) < 1
         if !shareARow {
