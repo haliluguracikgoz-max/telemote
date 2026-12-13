@@ -1,6 +1,7 @@
 #if canImport(Network) && os(macOS)
 import Foundation
 import Network
+import Security
 import Testing
 import TransportTesting
 
@@ -105,7 +106,9 @@ struct NWWebSocketIntegrationTests {
         try await server.start()
         defer { server.stop() }
 
-        let first = try await open(server, scheme: "wss", trust: .trustOnFirstUse(pinnedSHA256: nil))
+        let first = try await server.reportingEvents {
+            try await open(server, scheme: "wss", trust: .trustOnFirstUse(pinnedSHA256: nil))
+        }
         let certificate = try #require(first.peerCertificate)
         #expect(certificate.der == identity.certificateDER)
         #expect(certificate.sha256 == Hashing.sha256(identity.certificateDER))
@@ -172,13 +175,84 @@ struct NWStreamIntegrationTests {
             tls: .trustOnFirstUse(pinnedSHA256: nil),
             clientIdentity: clientIdentity
         )
-        let connection = try await NWStreamConnector().connect(request)
+        let connection = try await server.reportingEvents { try await NWStreamConnector().connect(request) }
         try await connection.send(Data("pairing".utf8))
         #expect(try await readAll(7, from: connection) == Data("pairing".utf8))
         #expect(server.clientCertificates.value == [clientIdentity.certificateDER])
         #expect(connection.peerCertificate?.der == serverIdentity.certificateDER)
         await connection.close()
         await TestIdentities.remove("tls-server", "tls-client")
+    }
+
+    /// The test server itself, with a bare NWConnection whose verify block evaluates nothing: the
+    /// handshake completes, and the verify block's metadata carries the server certificate.
+    @Test func echoServerCompletesTLSHandshakes() async throws {
+        let identity = try await TestIdentities.make("tls-probe")
+        let server = try EchoServer(.init(kind: .stream, identity: identity.secIdentity))
+        try await server.start()
+        defer { server.stop() }
+        let seen = Locked<Data?>(nil)
+        let options = NWProtocolTLS.Options()
+        sec_protocol_options_set_verify_block(
+            options.securityProtocolOptions,
+            { metadata, _, complete in
+                seen.set(PeerCertificates.leafDER(in: metadata))
+                complete(true)
+            },
+            .global()
+        )
+        let port = try #require(NWEndpoint.Port(rawValue: server.port))
+        let connection = NWConnection(host: "127.0.0.1", port: port, using: NWParameters(tls: options))
+        defer { connection.cancel() }
+        let ready = OneShot<Void>()
+        connection.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                ready.resolve(.success(()))
+            case .waiting(let error), .failed(let error):
+                ready.resolve(.failure(error))
+            default:
+                break
+            }
+        }
+        connection.start(queue: .global())
+        let timer = Task {
+            try? await Task.sleep(for: .seconds(5))
+            ready.resolve(.failure(TransportError.timedOut))
+        }
+        defer { timer.cancel() }
+        try await server.reportingEvents { try await ready.value() }
+        #expect(seen.value == identity.certificateDER)
+        await TestIdentities.remove("tls-probe")
+    }
+
+    /// TLS 1.3 peers sign the handshake with RSA-PSS: the private keys of Keychain identities must.
+    @Test func identityKeysSignLikeTLS13() async throws {
+        let identity = try await TestIdentities.make("pss")
+        let outcome = await blockingCall(within: .seconds(10)) { Self.signsLikeTLS13(identity) }
+        #expect(outcome == "ok")
+        await TestIdentities.remove("pss")
+    }
+
+    /// "ok", or what failed: signing with the identity's private key (RSA-PSS, SHA-256), then checking
+    /// the signature with the certificate's public key, as the TLS peer does.
+    static func signsLikeTLS13(_ identity: KeychainClientIdentity) -> String {
+        var privateKey: SecKey?
+        let status = SecIdentityCopyPrivateKey(identity.secIdentity, &privateKey)
+        guard status == errSecSuccess, let privateKey else { return "no private key: \(status)" }
+        guard let certificate = SecCertificateCreateWithData(nil, identity.certificateDER as CFData),
+            let publicKey = SecCertificateCopyKey(certificate)
+        else { return "no public key" }
+        let message = Data("TLS 1.3 CertificateVerify".utf8) as CFData
+        let algorithm = SecKeyAlgorithm.rsaSignatureMessagePSSSHA256
+        var error: Unmanaged<CFError>?
+        guard let signature = SecKeyCreateSignature(privateKey, algorithm, message, &error) else {
+            return "signing failed: \(String(describing: error?.takeRetainedValue()))"
+        }
+        guard SecKeyVerifySignature(publicKey, algorithm, message, signature, &error) else {
+            return "verification failed: \(String(describing: error?.takeRetainedValue()))"
+        }
+        return "ok"
     }
 
     @Test func connectTimeoutsAreHonoured() async {

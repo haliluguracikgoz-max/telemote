@@ -2,6 +2,7 @@
 import Foundation
 import Network
 import Security
+import Testing
 import TransportTesting
 
 @testable import Transport
@@ -25,6 +26,9 @@ final class EchoServer: @unchecked Sendable {
 
     let requestHeaders: Locked<[String: String]>
     let clientCertificates: Locked<[Data]>
+    /// What the server side saw, for failure messages: accepted connections, how they ended, and
+    /// verify blocks whose metadata had no peer chain.
+    let events: Locked<[String]>
     private let configuration: Configuration
     private let listener: NWListener
     private let queue: DispatchQueue
@@ -34,7 +38,10 @@ final class EchoServer: @unchecked Sendable {
         let queue = DispatchQueue(label: "app.telemote.tests.echo")
         let headers = Locked<[String: String]>([:])
         let certificates = Locked<[Data]>([])
-        let parameters = NWParameters(tls: try Self.tlsOptions(configuration, queue: queue, record: certificates))
+        let events = Locked<[String]>([])
+        let parameters = NWParameters(
+            tls: try Self.tlsOptions(configuration, queue: queue, record: certificates, events: events)
+        )
         if configuration.kind == .webSocket {
             let webSocket = NWProtocolWebSocket.Options()
             webSocket.autoReplyPing = true
@@ -52,6 +59,7 @@ final class EchoServer: @unchecked Sendable {
         self.queue = queue
         requestHeaders = headers
         clientCertificates = certificates
+        self.events = events
         listener = try NWListener(using: parameters, on: .any)
     }
 
@@ -85,6 +93,19 @@ final class EchoServer: @unchecked Sendable {
         }
     }
 
+    /// Runs `body`; when it throws, records what the server saw, so a failed connection shows why.
+    func reportingEvents<T>(
+        sourceLocation: SourceLocation = #_sourceLocation,
+        _ body: () async throws -> T
+    ) async throws -> T {
+        do {
+            return try await body()
+        } catch {
+            Issue.record("\(error); the server saw \(events.value)", sourceLocation: sourceLocation)
+            throw error
+        }
+    }
+
     /// Pings the first client; true when its pong arrives.
     func pingFirstClient() async -> Bool {
         guard let connection = connections.value.first else { return false }
@@ -100,6 +121,20 @@ final class EchoServer: @unchecked Sendable {
 
     private func accept(_ connection: NWConnection) {
         connections.withLock { $0.append(connection) }
+        let events = self.events
+        events.withLock { $0.append("accepted") }
+        connection.stateUpdateHandler = { [weak connection] state in
+            switch state {
+            case .ready:
+                events.withLock { $0.append("ready") }
+            case .waiting(let error), .failed(let error):
+                // Cancelled at once, so the client sees the end instead of waiting for its timeout.
+                events.withLock { $0.append("\(error)") }
+                connection?.cancel()
+            default:
+                break
+            }
+        }
         connection.start(queue: queue)
         switch configuration.kind {
         case .webSocket:
@@ -151,7 +186,8 @@ final class EchoServer: @unchecked Sendable {
     private static func tlsOptions(
         _ configuration: Configuration,
         queue: DispatchQueue,
-        record: Locked<[Data]>
+        record: Locked<[Data]>,
+        events: Locked<[String]>
     ) throws -> NWProtocolTLS.Options? {
         guard let identity = configuration.identity else { return nil }
         let options = NWProtocolTLS.Options()
@@ -161,9 +197,11 @@ final class EchoServer: @unchecked Sendable {
             sec_protocol_options_set_peer_authentication_required(options.securityProtocolOptions, true)
             sec_protocol_options_set_verify_block(
                 options.securityProtocolOptions,
-                { _, trust, complete in
-                    let secTrust = sec_trust_copy_ref(trust).takeRetainedValue()
-                    if let leaf = PeerCertificates.leafDER(of: secTrust) {
+                { metadata, trust, complete in
+                    if PeerCertificates.leafDER(in: metadata) == nil {
+                        events.withLock { $0.append("verify: no peer chain in the metadata") }
+                    }
+                    if let leaf = PeerCertificates.leafDER(metadata: metadata, trust: trust) {
                         record.withLock { $0.append(leaf) }
                     }
                     complete(true)
@@ -219,6 +257,22 @@ final class DatagramSink: @unchecked Sendable {
             receive(on: connection)
         }
     }
+}
+
+/// Runs a blocking call on a dispatch queue; nil when it has not returned within `limit` (the
+/// call then keeps its thread until it returns).
+func blockingCall<T: Sendable>(within limit: Duration, _ body: @escaping @Sendable () -> T) async -> T? {
+    let result = OneShot<T?>()
+    DispatchQueue.global().async {
+        result.resolve(.success(body()))
+    }
+    let timer = Task {
+        try? await Task.sleep(for: limit)
+        result.resolve(.success(nil))
+    }
+    defer { timer.cancel() }
+    guard let outcome = try? await result.value() else { return nil }
+    return outcome
 }
 
 /// Keychain identities for the tests, in the macOS file-based keychain.

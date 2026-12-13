@@ -33,8 +33,8 @@ enum TLSOptionsFactory {
         if case .trustOnFirstUse = trust {
             sec_protocol_options_set_verify_block(
                 security,
-                { _, secTrust, complete in
-                    let leaf = PeerCertificates.leafDER(of: sec_trust_copy_ref(secTrust).takeRetainedValue())
+                { metadata, secTrust, complete in
+                    let leaf = PeerCertificates.leafDER(metadata: metadata, trust: secTrust)
                     switch trust.verdict(host: host, leafDER: leaf) {
                     case .accept(let certificate):
                         record.accepted.set(certificate)
@@ -67,9 +67,27 @@ enum TCPOptionsFactory {
     }
 }
 
-/// Server certificates seen on TLS connections.
+/// Peer certificates seen on TLS connections.
 enum PeerCertificates {
-    /// DER of the leaf certificate in `trust`.
+    /// DER of the leaf certificate the peer presented, for a verify block: from the handshake
+    /// metadata when it carries the peer's chain, else from `trust`. Reading `trust` builds its
+    /// chain first, a trust evaluation (an XPC round trip to trustd) that a pin check does not need.
+    static func leafDER(metadata: sec_protocol_metadata_t, trust: sec_trust_t) -> Data? {
+        leafDER(in: metadata) ?? leafDER(of: sec_trust_copy_ref(trust).takeRetainedValue())
+    }
+
+    /// DER of the first certificate of the peer's chain in `metadata`; nil when it has none yet.
+    static func leafDER(in metadata: sec_protocol_metadata_t) -> Data? {
+        let leaf = Locked<Data?>(nil)
+        _ = sec_protocol_metadata_access_peer_certificate_chain(metadata) { certificate in
+            guard leaf.value == nil else { return }
+            let reference = sec_certificate_copy_ref(certificate).takeRetainedValue()
+            leaf.set(SecCertificateCopyData(reference) as Data)
+        }
+        return leaf.value
+    }
+
+    /// DER of the leaf certificate in `trust`, which is evaluated first if it has not been.
     static func leafDER(of trust: SecTrust) -> Data? {
         guard let chain = SecTrustCopyCertificateChain(trust), CFArrayGetCount(chain) > 0,
             let first = CFArrayGetValueAtIndex(chain, 0)
@@ -82,13 +100,7 @@ enum PeerCertificates {
     static func leaf(of connection: NWConnection) -> PeerCertificate? {
         guard let metadata = connection.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata
         else { return nil }
-        let leaf = Locked<Data?>(nil)
-        _ = sec_protocol_metadata_access_peer_certificate_chain(metadata.securityProtocolMetadata) { certificate in
-            guard leaf.value == nil else { return }
-            let reference = sec_certificate_copy_ref(certificate).takeRetainedValue()
-            leaf.set(SecCertificateCopyData(reference) as Data)
-        }
-        return leaf.value.map { PeerCertificate(der: $0) }
+        return leafDER(in: metadata.securityProtocolMetadata).map { PeerCertificate(der: $0) }
     }
 }
 
