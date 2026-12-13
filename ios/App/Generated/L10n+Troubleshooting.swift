@@ -162,9 +162,9 @@ extension L10n {
         }
 
         nonisolated enum PairAgain {
-            /// If the TV was reset or updated, or removed this phone from its list, pair it again. You’ll accept on the TV or enter a new code.
+            /// If the TV was reset or updated, or removed this phone from its list, pair it again. If the TV asks, accept on it or enter the code it shows.
             static var body: LocalizedStringResource {
-                LocalizedStringResource("troubleshooting.pair_again.body", defaultValue: "If the TV was reset or updated, or removed this phone from its list, pair it again. You’ll accept on the TV or enter a new code.", table: "Troubleshooting")
+                LocalizedStringResource("troubleshooting.pair_again.body", defaultValue: "If the TV was reset or updated, or removed this phone from its list, pair it again. If the TV asks, accept on it or enter the code it shows.", table: "Troubleshooting")
             }
 
             /// Pair the TV again

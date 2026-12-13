@@ -4,7 +4,8 @@ import RemoteCore
 public enum PairingAction: Hashable, Sendable {
     /// Start a new attempt. After Roku Limited mode this is "Test again".
     case tryAgain
-    /// Forget the TV's stored keys and certificate pin, then pair from scratch.
+    /// Pair again; the TV's stored secrets stay until a new pairing succeeds. After a changed
+    /// certificate the tap also confirms that the certificate the TV presents now can be trusted.
     case pairAgain
     /// Open the troubleshooting center for this TV and problem (`PairingModel.troubleshootingContext`).
     case troubleshoot

@@ -98,11 +98,18 @@ public final class PairingModel {
         }
     }
 
-    /// Forgets the TV's stored keys and certificate pin, then pairs from scratch. Offered after
-    /// `.unauthorized` and `.certificateChanged`.
+    /// Pairs again after `.unauthorized` or `.certificateChanged`, keeping the TV's stored secrets: a
+    /// TV that still accepts them connects without a prompt, and the adapter replaces them only when
+    /// a new pairing succeeds (issue #21). After `.certificateChanged` the tap is the user's
+    /// confirmation that this is their TV, so the old certificate pin is forgotten first and the
+    /// certificate the TV presents now is trusted.
     public func pairAgain() {
-        guard case .failed = phase else { return }
+        guard case .failed(let failure) = phase else { return }
         tearDown()
+        guard failure.reason == .certificateChanged else {
+            beginAttempt()
+            return
+        }
         let forget = connection.forgetCredentials
         beginAttempt {
             try? await forget()

@@ -1,3 +1,4 @@
+import Foundation
 import RemoteCore
 import Testing
 
@@ -75,11 +76,15 @@ struct PairingModelRecoveryTests {
         await waitUntil("paired") { model.phase == .paired }
     }
 
-    @Test("Unauthorized: Pair again forgets the stored keys, then pairs from scratch")
-    func pairAgainForgetsCredentials() async throws {
+    @Test("Unauthorized: Pair again keeps the stored keys and connects with them")
+    func pairAgainKeepsCredentials() async throws {
         let device = TVDevice.fixture(.lgWebOS)
-        let store = InMemoryCredentialStore([device.id: DeviceCredentials(clientKey: "stale-key")])
+        let stored = DeviceCredentials(clientKey: "stored-key", pinnedCertificateSHA256: Data([1, 2, 3]))
+        let store = InMemoryCredentialStore([device.id: stored])
+        let seen = Recorder<DeviceCredentials?>()
         let controller = FakeTVController(device: device) { attempt, pairing in
+            let current = try? await store.credentials(for: device.id)
+            await seen.append(current)
             if attempt == 1 {
                 throw TVError.unauthorized
             }
@@ -93,8 +98,76 @@ struct PairingModelRecoveryTests {
 
         model.pairAgain()
         await waitUntil("paired") { model.phase == .paired }
-        #expect(try await store.credentials(for: device.id) == nil)
+        #expect(await seen.values == [stored, stored])
+        #expect(try await store.credentials(for: device.id) == stored)
         #expect(model.attemptCount == 2)
+        #expect(await controller.disconnectCount == 1)
+    }
+
+    @Test("Changed certificate: only Pair again forgets the pin, and it keeps the token")
+    func pairAgainForgetsOnlyThePin() async throws {
+        let device = TVDevice.fixture(.samsungTizen)
+        let stored = DeviceCredentials(
+            token: "stored-token",
+            pinnedCertificateSHA256: Data([1, 2, 3]),
+            extras: ["pairing": "1"]
+        )
+        let store = InMemoryCredentialStore([device.id: stored])
+        let seen = Recorder<DeviceCredentials?>()
+        let controller = FakeTVController(device: device) { attempt, _ in
+            let current = try? await store.credentials(for: device.id)
+            await seen.append(current)
+            if attempt <= 2 {
+                throw TVError.certificateChanged
+            }
+        }
+        let model = makeModel(controller, credentials: store)
+        model.start()
+        await waitUntil("the failure") { model.phase.failure != nil }
+        #expect(model.phase.failure?.reason == .certificateChanged)
+        #expect(model.phase.failure?.primaryAction == .pairAgain)
+
+        model.retry()
+        await waitUntil("the second failure") { model.attemptCount == 2 && model.phase.failure != nil }
+        #expect(try await store.credentials(for: device.id) == stored)
+
+        model.pairAgain()
+        await waitUntil("paired") { model.phase == .paired }
+        var unpinned = stored
+        unpinned.pinnedCertificateSHA256 = nil
+        #expect(await seen.values == [stored, stored, unpinned])
+        #expect(try await store.credentials(for: device.id) == unpinned)
+    }
+
+    @Test("Changed certificate: a pin stored with nothing else is deleted")
+    func pairAgainDeletesALonePin() async throws {
+        let device = TVDevice.fixture(.samsungTizen)
+        let store = InMemoryCredentialStore([device.id: DeviceCredentials(pinnedCertificateSHA256: Data([1, 2, 3]))])
+        let controller = FakeTVController(device: device) { attempt, _ in
+            if attempt == 1 {
+                throw TVError.certificateChanged
+            }
+        }
+        let model = makeModel(controller, credentials: store)
+        model.start()
+        await waitUntil("the failure") { model.phase.failure != nil }
+
+        model.pairAgain()
+        await waitUntil("paired") { model.phase == .paired }
+        #expect(try await store.credentials(for: device.id) == nil)
+    }
+
+    @Test("Forgetting the pin leaves a TV without a pin, or without credentials, untouched")
+    func forgetPinWithoutPin() async throws {
+        let device = TVDevice.fixture(.lgWebOS)
+        let keyOnly = DeviceCredentials(clientKey: "stored-key")
+        let store = InMemoryCredentialStore([device.id: keyOnly])
+        try await store.forgetCertificatePin(for: device.id)
+        #expect(try await store.credentials(for: device.id) == keyOnly)
+
+        let other = DeviceID(rawValue: "bedroom")
+        try await store.forgetCertificatePin(for: other)
+        #expect(try await store.credentials(for: other) == nil)
     }
 
     @Test("Roku Limited mode tests again when the app returns to the foreground")

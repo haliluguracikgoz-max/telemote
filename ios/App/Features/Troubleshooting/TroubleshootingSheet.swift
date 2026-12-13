@@ -27,7 +27,7 @@ struct TroubleshootingSheet: View {
     ///   - context: where the center was opened from, the TV's protocol and the error, if any.
     ///   - test: runs "Test again" for a topic, for example a fresh probe of the TV.
     ///   - openSettings: opens this app's page in the Settings app (`SystemSettings.open`).
-    ///   - onPairAgain: forgets the TV's keys and pairs again; nil hides "Pair again".
+    ///   - onPairAgain: pairs the TV again (its stored keys stay until that succeeds); nil hides "Pair again".
     ///   - onEnterIPAddress: opens manual IP address entry; nil hides "Enter IP address".
     init(
         context: TroubleshootingContext,

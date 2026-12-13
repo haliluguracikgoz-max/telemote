@@ -494,7 +494,7 @@
       }
     },
     "pairing.action.pair_again" : {
-      "comment" : "Pairing screen button: forgets the TV's stored keys and pairs from scratch.",
+      "comment" : "Pairing screen button: pairs the TV again (the stored keys stay until the new pairing succeeds). After a changed TV certificate, tapping it confirms that this is the user's TV.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -1130,7 +1130,7 @@
       }
     },
     "pairing.failure.certificate_changed.body" : {
-      "comment" : "Pairing failure text: the TV's security certificate changed; the Pair again button follows.",
+      "comment" : "Pairing failure text: the TV's security certificate changed; the Pair again button follows, and tapping it confirms that this is the user's TV.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {

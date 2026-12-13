@@ -110,7 +110,7 @@
       }
     },
     "troubleshooting.action.pair_again" : {
-      "comment" : "Troubleshooting item button: pairs the TV again from scratch.",
+      "comment" : "Troubleshooting item button: pairs the TV again.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -938,43 +938,43 @@
       }
     },
     "troubleshooting.pair_again.body" : {
-      "comment" : "Troubleshooting item text: when pairing again helps, and what it involves.",
+      "comment" : "Troubleshooting item text: when pairing again helps, and what the TV may ask for (a TV that still knows the phone reconnects without asking).",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إذا أُعيد ضبط التلفاز أو حُدّث أو أزال هذا الهاتف من قائمته، فأعد إقرانه. ستحتاج إلى القبول على التلفاز أو إدخال رمز جديد."
+            "value" : "إذا أُعيد ضبط التلفاز أو حُدّث أو أزال هذا الهاتف من قائمته، فأعد إقرانه. وإذا طلب التلفاز ذلك، فاقبل على التلفاز أو أدخل الرمز الذي يعرضه."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If the TV was reset or updated, or removed this phone from its list, pair it again. You’ll accept on the TV or enter a new code."
+            "value" : "If the TV was reset or updated, or removed this phone from its list, pair it again. If the TV asks, accept on it or enter the code it shows."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si el televisor se restableció, se actualizó o quitó este teléfono de su lista, vuelve a vincularlo. Tendrás que aceptar en el televisor o escribir un código nuevo."
+            "value" : "Si el televisor se restableció, se actualizó o quitó este teléfono de su lista, vuelve a vincularlo. Si te lo pide, acepta en el televisor o escribe el código que muestra."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si le téléviseur a été réinitialisé, mis à jour ou a retiré ce téléphone de sa liste, associez-le à nouveau. Vous devrez accepter sur le téléviseur ou saisir un nouveau code."
+            "value" : "Si le téléviseur a été réinitialisé, mis à jour ou a retiré ce téléphone de sa liste, associez-le à nouveau. S’il vous le demande, acceptez sur le téléviseur ou saisissez le code qu’il affiche."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TV sıfırlandıysa, güncellendiyse veya bu telefonu listesinden kaldırdıysa yeniden eşleştirin. TV’de onay vermeniz ya da yeni bir kod girmeniz gerekecek."
+            "value" : "TV sıfırlandıysa, güncellendiyse veya bu telefonu listesinden kaldırdıysa yeniden eşleştirin. TV isterse TV’de onay verin ya da ekranda gösterilen kodu girin."
           }
         }
       }
     },
     "troubleshooting.pair_again.title" : {
-      "comment" : "Troubleshooting item title: pair the TV again from scratch.",
+      "comment" : "Troubleshooting item title: pair the TV again.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {

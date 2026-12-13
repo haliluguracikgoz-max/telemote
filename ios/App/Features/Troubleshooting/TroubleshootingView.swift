@@ -22,7 +22,7 @@ struct TroubleshootingView: View {
 
     /// - Parameters:
     ///   - openSettings: opens this app's page in the Settings app (`SystemSettings.open`).
-    ///   - onPairAgain: forgets the TV's keys and pairs again; nil hides "Pair again".
+    ///   - onPairAgain: pairs the TV again (its stored keys stay until that succeeds); nil hides "Pair again".
     ///   - onEnterIPAddress: opens manual IP address entry; nil hides "Enter IP address".
     ///   - onDone: the user tapped Done; close the center.
     init(

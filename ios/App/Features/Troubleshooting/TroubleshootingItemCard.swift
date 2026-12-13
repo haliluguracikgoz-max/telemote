@@ -6,7 +6,7 @@ import SwiftUI
 struct TroubleshootingActions {
     /// Opens this app's page in the Settings app (local network permission).
     let openSettings: @MainActor () -> Void
-    /// Forgets the TV's keys and pairs again.
+    /// Pairs the TV again; its stored keys stay until the new pairing succeeds.
     let pairAgain: (@MainActor () -> Void)?
     /// Opens manual IP address entry.
     let enterIPAddress: (@MainActor () -> Void)?
