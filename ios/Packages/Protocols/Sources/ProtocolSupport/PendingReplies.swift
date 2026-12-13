@@ -44,13 +44,12 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
         state.withLock { $0.entries.count }
     }
 
-    /// Registers a waiter for `key`, runs `send` in a task of its own, and waits for the reply.
-    /// Whatever comes first ends the request: the reply, the error `send` threw (mapped to
-    /// `TVError`), the error given to `fail` / `failAll`, or `TVError.timedOut` once `timeout` has
-    /// passed since the request started (#21). The request never waits for `send` past that
-    /// deadline, since a send can hang and Network.framework's ignores task cancellation: when the
-    /// request fails or times out, `send` is cancelled and its late result is dropped. After a
-    /// reply, `send` is left to finish.
+    /// Registers a waiter for `key`, runs `send` in a task of its own, then waits for the reply or
+    /// the error given to `fail` / `failAll`. What comes while `send` runs is kept until it returns;
+    /// an error from `send` (mapped to `TVError`) wins over it. The request throws
+    /// `TVError.timedOut` once `timeout` has passed since it started (#21), even when `send` never
+    /// returns: a send can hang, and Network.framework's ignores task cancellation. On a failure or
+    /// a timeout `send` is cancelled, and its late result is dropped.
     ///
     /// The timer is armed once `send` has started, for what is left of `timeout`, so `send` always
     /// runs before the request can time out. A cancelled request cancels `send` too, and skips it if
@@ -64,20 +63,23 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
         let sinceStart = Stopwatch(clock: clock)
         let id = register(key)
         let (started, markStarted) = AsyncStream<Void>.makeStream()
-        let sender = Task { [weak self] in
+        let (sent, reportSent) = AsyncStream<Result<Void, TVError>>.makeStream()
+        let sender = Task {
+            defer { reportSent.finish() }
             let isCancelled = Task.isCancelled
             markStarted.finish()
             guard !isCancelled else { return }
             do {
                 try await send()
+                reportSent.yield(.success(()))
             } catch {
-                self?.settle(id, with: .failure(TVError(mapping: error)))
+                reportSent.yield(.failure(TVError(mapping: error)))
             }
         }
         // Waits until the sender has started, or this task is cancelled.
         for await _ in started {}
         do throws(TVError) {
-            return try await wait(id, timeout: timeout - sinceStart.elapsed)
+            return try await wait(id, timeout: timeout - sinceStart.elapsed, after: sent)
         } catch {
             sender.cancel()
             throw error
@@ -125,20 +127,47 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
         continuation?.resume(throwing: CancellationError())
     }
 
-    private func wait(_ id: Int, timeout: Duration) async throws(TVError) -> Value {
+    /// A step of a wait: the send went out, or the reply came.
+    private enum Step: Sendable {
+        case sent
+        case reply(Value)
+    }
+
+    /// Waits for entry `id` until `timeout`, after the outcome of the send in `sent`, if any.
+    private func wait(
+        _ id: Int,
+        timeout: Duration,
+        after sent: AsyncStream<Result<Void, TVError>>? = nil
+    ) async throws(TVError) -> Value {
         let clock = self.clock
         do {
-            return try await withThrowingTaskGroup(of: Value.self) { group in
-                group.addTask {
-                    try await self.awaitSlot(id)
-                }
+            return try await withThrowingTaskGroup(of: Step.self) { group in
+                defer { group.cancelAll() }
                 group.addTask {
                     try await clock.sleep(for: timeout)
                     throw TVError.timedOut
                 }
-                defer { group.cancelAll() }
-                guard let value = try await group.next() else { throw TVError.cancelled }
-                return value
+                if let sent {
+                    // The send decides first: its error wins over a reply that came during it.
+                    group.addTask {
+                        for await result in sent {
+                            try result.get()
+                            return .sent
+                        }
+                        throw CancellationError()
+                    }
+                    _ = try await group.next()
+                }
+                group.addTask {
+                    let value = try await self.awaitSlot(id)
+                    return .reply(value)
+                }
+                while let step = try await group.next() {
+                    if case .reply(let value) = step {
+                        return value
+                    }
+                }
+                throw TVError.cancelled
             }
         } catch {
             discard(id)
@@ -187,14 +216,6 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
             }
         }
         continuation?.resume(throwing: CancellationError())
-    }
-
-    /// The outcome `send` gave request `id`, unless the request has one already.
-    private func settle(_ id: Int, with result: Result<Value, TVError>) {
-        let waiter = state.withLock { state in
-            Self.settle(id, with: result, in: &state).waiter
-        }
-        waiter?.resume(with: result.mapError { $0 as any Error })
     }
 
     /// Gives `result` to every entry whose key `matches` and has no outcome yet. Returns whether any

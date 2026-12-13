@@ -245,25 +245,33 @@ struct PendingRepliesTests {
     }
 
     @Test func aReplyBeforeTheSendReturnsWins() async throws {
-        let replies = PendingReplies<Int, Int>(clock: ManualClock())
+        let clock = ManualClock()
+        let replies = PendingReplies<Int, Int>(clock: clock)
         let release = AsyncCounter()
-        let value = try await replies.request(1, timeout: .seconds(10)) {
-            _ = replies.resolve(1, with: 42)
-            await release.wait(for: 1)
+        let task = Task {
+            try await replies.request(1, timeout: .seconds(10)) {
+                _ = replies.resolve(1, with: 42)
+                await release.wait(for: 1)
+            }
         }
-        // Returned while the send is still blocked.
-        #expect(value == 42)
-        #expect(replies.pendingCount == 0)
+        await clock.waitForSleepers(1)
+        // Nine seconds in, the send returns: the reply that came during it is the answer.
+        clock.advance(by: .seconds(9))
         release.increment()
+        #expect(try await task.value == 42)
+        #expect(replies.pendingCount == 0)
     }
 
-    @Test func aSendErrorAfterTheReplyIsDropped() async throws {
+    /// LG decides in its send whether a prompt may be shown at all: that error must win over the
+    /// TV's answer that came in the meantime.
+    @Test func aSendErrorWinsOverAnEarlierReply() async {
         let replies = PendingReplies<Int, Int>()
-        let value = try await replies.request(1, timeout: .seconds(5)) {
-            _ = replies.resolve(1, with: 42)
-            throw TransportError.closed
+        await #expect(throws: TVError.pairingRequired) {
+            try await replies.request(1, timeout: .seconds(5)) {
+                _ = replies.resolve(1, with: 42)
+                throw TVError.pairingRequired
+            }
         }
-        #expect(value == 42)
         #expect(replies.pendingCount == 0)
     }
 
@@ -286,7 +294,7 @@ struct PendingRepliesTests {
         #expect(clock.sleeperCount == 0)
     }
 
-    @Test func failAllEndsARequestWhoseSendHangs() async {
+    @Test func aFailureDuringTheSendIsKept() async {
         let replies = PendingReplies<Int, Int>(clock: ManualClock())
         let sends = AsyncCounter()
         let release = AsyncCounter()
@@ -297,13 +305,13 @@ struct PendingRepliesTests {
             }
         }
         await sends.wait(for: 1)
-        // The socket closed: the receive loop fails every waiter.
+        // The socket closed while the frame was going out.
         replies.failAll(.unreachable)
+        release.increment()
         await #expect(throws: TVError.unreachable) {
             try await task.value
         }
         #expect(replies.pendingCount == 0)
-        release.increment()
     }
 
     @Test func eventsReachEveryWaiter() async throws {
