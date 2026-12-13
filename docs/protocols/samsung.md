@@ -606,7 +606,8 @@ and the in-app licenses screen too once the app embeds the list.
 
 1. Is the 8002 certificate unique per TV? Validity dates? (pinning policy, §7)
 2. Ping interval of the TV; does it drop clients that miss pongs? (§4.3) A 2023 CU7100 evidently sent
-   no frame for 12 s at times [O, 2026-12-13, §14.1].
+   no frame for 12 s at times [O, 2026-12-13, §14.1]. Without the app's silence watchdog (build 5) it
+   stays connected [O, 2026-12-13, §14.1]; the interval is still unknown.
 3. `KEY_PLAY_BACK`, `KEY_CYAN` vs `KEY_BLUE`, `KEY_HDMI1-4`, `KEY_PRECH`, `KEY_AMBIENT` on 2020+ models.
 4. Shape of a failed `ed.apps.launch` reply; does `metaTag` deep-link work on 2022+?
 5. Exact effect of `SendInputEnd`; does `SendInputString` work without the `textReceived` broadcast?
@@ -621,7 +622,9 @@ and the in-app licenses screen too once the app embeds the list.
 12. How long does a 2023+ set take to answer a valid token with `ms.channel.connect`, and does it
     ever show the Allow prompt for one? In particular: does "Access Notification" set to ask every
     time (§4.2) prompt for a valid token too, and does "First Time Only" never prompt for it?
-    Telemote waits for the answer (§14); the owner's next test (§14.1) should tell.
+    Telemote waits for the answer (§14); the owner's next test (§14.1) should tell. Build 5 on the
+    owner's CU7100: no prompt for the stored token on reconnects [O, 2026-12-13, §14.1]; the answer
+    time and the set's Access Notification setting are still unknown.
 
 ## 13. Spec corrections
 
@@ -738,6 +741,12 @@ implements this document as follows.
   TV no longer uses 8001 at all. If this set still asks on reconnects, its "Access Notification"
   setting is the next suspect (§4.2). Not settled yet: whether this set sends pings at all, and how
   long it takes to answer a valid token (§12 items 2 and 12).
+- **2026-12-13, same TV, TestFlight build 5 (a2a88b8)** [O], not a protocol capture (issue #21,
+  closed). The owner reports that the TV now works without problems and stays fully connected
+  (translated from Turkish). Read against build 2: no more drops and no Allow prompt on reconnects,
+  so this set reuses the stored token without a prompt (§12 item 12) and keeps the channel open
+  without an app-side silence watchdog (§12 item 2). Not reported: how long the TV takes to answer
+  the token, whether it pings, power off and on, and which keys work.
 
 <!-- Reference links (pinned to the commits read on 2026-12-13) -->
 
