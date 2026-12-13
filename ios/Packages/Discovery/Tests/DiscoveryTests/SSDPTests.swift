@@ -66,7 +66,8 @@ struct SSDPTests {
     }
 
     @Test func acceptsAliveAnnouncements() throws {
-        let text = "NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nNT: roku:ecp\r\nNTS: ssdp:alive\r\n"
+        let text =
+            "NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nNT: roku:ecp\r\nNTS: ssdp:alive\r\n"
             + "USN: uuid:roku:ecp:P0A070000007\r\nLOCATION: http://192.168.1.134:8060/\r\n\r\n"
         let notify = try #require(SSDPParser.advertisement(Data(text.utf8), from: "192.168.1.134"))
         #expect(notify.kind == .aliveNotification)
@@ -80,10 +81,11 @@ struct SSDPTests {
         #expect(SSDPParser.advertisement(Data(search.utf8), from: "192.168.1.134") == nil)
     }
 
-    @Test(arguments: [
-        ("max-age=1800", 1800), ("max-age:1800", 1800), ("no-cache, MAX-AGE = 60", 60), ("max-age=", nil),
-        ("max-age=abc", nil), ("max-age=12345678", nil), ("private", nil), ("max-age 30", nil),
-    ] as [(String, Int?)])
+    @Test(
+        arguments: [
+            ("max-age=1800", 1800), ("max-age:1800", 1800), ("no-cache, MAX-AGE = 60", 60), ("max-age=", nil),
+            ("max-age=abc", nil), ("max-age=12345678", nil), ("private", nil), ("max-age 30", nil),
+        ] as [(String, Int?)])
     func readsTheMaximumAge(_ value: String, _ expected: Int?) {
         #expect(SSDPParser.maxAge(fromCacheControl: value) == expected)
     }
@@ -100,23 +102,25 @@ struct SSDPTests {
         #expect(SSDPParser.wakeup(from: "Timeout=3601")?.timeoutSeconds == nil)
     }
 
-    @Test(arguments: [
-        ("http://192.168.1.134:8060/", "192.168.1.134"), ("HTTP://192.168.1.134/desc.xml", "192.168.1.134"),
-        ("http://10.0.0.8:49152/description.xml", "10.0.0.8"),
-    ] as [(String, String)])
+    @Test(
+        arguments: [
+            ("http://192.168.1.134:8060/", "192.168.1.134"), ("HTTP://192.168.1.134/desc.xml", "192.168.1.134"),
+            ("http://10.0.0.8:49152/description.xml", "10.0.0.8"),
+        ] as [(String, String)])
     func acceptsTheSendersOwnHTTPLocation(_ location: String, _ sender: String) throws {
         let accepted = try #require(LocalHTTPLocation(location, sender: sender))
         #expect(accepted.host == sender)
     }
 
     /// An SSDP answer may only point at the device that sent it, over plain HTTP on a private address.
-    @Test(arguments: [
-        ("http://192.168.1.77:8060/", "192.168.1.134"), ("http://203.0.113.7:8060/", "203.0.113.7"),
-        ("https://192.168.1.134:8060/", "192.168.1.134"), ("http://roku.local:8060/", "192.168.1.134"),
-        ("http://[fe80::1]:80/", "fe80::1"), ("http://192.168.1.134:0/", "192.168.1.134"),
-        ("http://192.168.1.134:70000/", "192.168.1.134"), ("http://user@192.168.1.134:8060/", "192.168.1.134"),
-        ("ftp://192.168.1.134/", "192.168.1.134"), ("", "192.168.1.134"),
-    ] as [(String, String)])
+    @Test(
+        arguments: [
+            ("http://192.168.1.77:8060/", "192.168.1.134"), ("http://203.0.113.7:8060/", "203.0.113.7"),
+            ("https://192.168.1.134:8060/", "192.168.1.134"), ("http://roku.local:8060/", "192.168.1.134"),
+            ("http://[fe80::1]:80/", "fe80::1"), ("http://192.168.1.134:0/", "192.168.1.134"),
+            ("http://192.168.1.134:70000/", "192.168.1.134"), ("http://user@192.168.1.134:8060/", "192.168.1.134"),
+            ("ftp://192.168.1.134/", "192.168.1.134"), ("", "192.168.1.134"),
+        ] as [(String, String)])
     func refusesOtherLocations(_ location: String, _ sender: String) {
         #expect(LocalHTTPLocation(location, sender: sender) == nil)
     }

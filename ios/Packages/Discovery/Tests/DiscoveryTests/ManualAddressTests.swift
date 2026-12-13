@@ -5,39 +5,45 @@ import Testing
 
 @Suite("Manual address")
 struct ManualAddressTests {
-    @Test(arguments: [
-        ("192.168.1.20", "192.168.1.20"), (" 10.0.0.5\n", "10.0.0.5"), ("172.16.0.1", "172.16.0.1"),
-        ("172.31.255.254", "172.31.255.254"), ("169.254.10.20", "169.254.10.20"),
-        ("١٩٢٫١٦٨٫١٫٢٠", "192.168.1.20"), ("192,168,1,20", "192.168.1.20"),
-        ("::ffff:192.168.1.20", "192.168.1.20"),
-        ("[::ffff:10.1.2.3]", "10.1.2.3"),
-    ] as [(String, String)])
+    @Test(
+        arguments: [
+            ("192.168.1.20", "192.168.1.20"), (" 10.0.0.5\n", "10.0.0.5"), ("172.16.0.1", "172.16.0.1"),
+            ("172.31.255.254", "172.31.255.254"), ("169.254.10.20", "169.254.10.20"),
+            ("١٩٢٫١٦٨٫١٫٢٠", "192.168.1.20"), ("192,168,1,20", "192.168.1.20"),
+            ("::ffff:192.168.1.20", "192.168.1.20"),
+            ("[::ffff:10.1.2.3]", "10.1.2.3"),
+        ] as [(String, String)])
     func acceptsLocalIPv4(_ input: String, _ host: String) throws {
         let address = try ManualAddress(input)
         #expect(address.host == host)
         #expect(!address.isIPv6)
     }
 
-    @Test(arguments: [
-        ("fe80::1%en0", "fe80::1%en0"), ("[FE80::ABCD]", "fe80::abcd"), ("fd12:3456:789a::1", "fd12:3456:789a::1"),
-        ("fc00::5", "fc00::5"), ("[fe80::1%en0]", "fe80::1%en0"),
-    ] as [(String, String)])
+    @Test(
+        arguments: [
+            ("fe80::1%en0", "fe80::1%en0"), ("[FE80::ABCD]", "fe80::abcd"), ("fd12:3456:789a::1", "fd12:3456:789a::1"),
+            ("fc00::5", "fc00::5"), ("[fe80::1%en0]", "fe80::1%en0"),
+        ] as [(String, String)])
     func acceptsLinkLocalAndUniqueLocalIPv6(_ input: String, _ host: String) throws {
         let address = try ManualAddress(input)
         #expect(address.host == host)
         #expect(address.isIPv6)
     }
 
-    @Test(arguments: [
-        ("", ManualAddressError.empty), ("   ", .empty), ("tv.local", .invalidFormat), ("192.168.1", .invalidFormat),
-        ("192.168.01.20", .invalidFormat), ("192.168.1.256", .invalidFormat), ("http://192.168.1.20", .invalidFormat),
-        ("192.168.1.20:8001", .invalidFormat), ("fe80::1%", .invalidFormat), ("fe80::1%en!0", .invalidFormat),
-        ("fe80::1%e/n", .invalidFormat), ("fe80::1%en0]", .invalidFormat), ("fe80::1%]en0", .invalidFormat),
-        ("8.8.8.8", .notLocal), ("100.64.0.1", .notLocal), ("2001:db8::1", .notLocal),
-        ("0.0.0.0", .reserved), ("255.255.255.255", .reserved), ("224.0.0.251", .reserved), ("127.0.0.1", .reserved),
-        ("::", .reserved), ("::1", .reserved), ("ff02::1", .reserved), ("::ffff:8.8.8.8", .notLocal),
-        (String(repeating: "1", count: 101), .invalidFormat),
-    ] as [(String, ManualAddressError)])
+    @Test(
+        arguments: [
+            ("", ManualAddressError.empty), ("   ", .empty), ("tv.local", .invalidFormat),
+            ("192.168.1", .invalidFormat),
+            ("192.168.01.20", .invalidFormat), ("192.168.1.256", .invalidFormat),
+            ("http://192.168.1.20", .invalidFormat),
+            ("192.168.1.20:8001", .invalidFormat), ("fe80::1%", .invalidFormat), ("fe80::1%en!0", .invalidFormat),
+            ("fe80::1%e/n", .invalidFormat), ("fe80::1%en0]", .invalidFormat), ("fe80::1%]en0", .invalidFormat),
+            ("8.8.8.8", .notLocal), ("100.64.0.1", .notLocal), ("2001:db8::1", .notLocal),
+            ("0.0.0.0", .reserved), ("255.255.255.255", .reserved), ("224.0.0.251", .reserved),
+            ("127.0.0.1", .reserved),
+            ("::", .reserved), ("::1", .reserved), ("ff02::1", .reserved), ("::ffff:8.8.8.8", .notLocal),
+            (String(repeating: "1", count: 101), .invalidFormat),
+        ] as [(String, ManualAddressError)])
     func refusesOtherInput(_ input: String, _ error: ManualAddressError) {
         #expect(throws: error) {
             try ManualAddress(input)

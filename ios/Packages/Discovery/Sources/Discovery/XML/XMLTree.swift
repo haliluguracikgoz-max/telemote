@@ -302,9 +302,11 @@ private struct XMLByteParser {
             return false
         }
     }
+}
 
-    // MARK: - Names and helpers
+// MARK: - Names and helpers
 
+extension XMLByteParser {
     private mutating func parseName() throws -> String {
         let start = index
         while index < bytes.count, Self.isNameByte(bytes[index], isFirst: index == start) {

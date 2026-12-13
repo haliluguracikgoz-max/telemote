@@ -28,7 +28,8 @@ struct SamsungDeviceInfo: Hashable, Sendable {
         modelName = DisplayText.clean(device["modelName"]?.stringValue, maximumLength: 40)
         modelCode = DisplayText.clean(device["model"]?.stringValue, maximumLength: 40)
         modelYear = Self.year(fromModelCode: modelCode)
-        deviceUUID = [device["id"], device["duid"], device["udn"], root["id"]]
+        deviceUUID =
+            [device["id"], device["duid"], device["udn"], root["id"]]
             .lazy.compactMap { HardwareID.uuidValue($0?.stringValue) }.first
         let wifiMACText = device["wifiMac"]?.stringValue
         wifiMAC = wifiMACText.flatMap { MACAddress($0) }

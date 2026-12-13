@@ -6,7 +6,8 @@ import Testing
 @Suite("XML parser")
 struct XMLTreeTests {
     @Test func parsesElementsAttributesAndText() throws {
-        let xml = #"<?xml version="1.0"?><root a="1" b='two'>"#
+        let xml =
+            #"<?xml version="1.0"?><root a="1" b='two'>"#
             + "<child>  x &amp; y </child><child>2</child><empty/></root>"
         let root = try XMLTree.parse(Data(xml.utf8))
         #expect(root.name == "root")
