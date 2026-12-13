@@ -103,7 +103,7 @@ struct DiscoveryListView: View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.sm) {
             ForEach(model.tvs) { tv in
                 Button {
-                    HapticEngine.shared.play(.firmPress)
+                    HapticEngine.shared.play(.selection)
                     model.select(tv)
                 } label: {
                     DiscoveredTVRow(tv: tv)
@@ -212,7 +212,7 @@ struct DiscoveryListView: View {
         } label: {
             Text(L10n.Discovery.Action.enterIp)
         }
-        .accessibilityIdentifier("discovery.list.enterIP")
+        .accessibilityIdentifier("discovery.list.manualIP")
     }
 
     private var searchAgainButton: some View {
