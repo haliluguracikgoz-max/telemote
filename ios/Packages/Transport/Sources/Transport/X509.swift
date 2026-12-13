@@ -12,7 +12,8 @@ public struct RSAPublicKey: Hashable, Sendable {
     }
 
     /// Parses PKCS #1 `RSAPublicKey` DER, the form `SecKeyCopyExternalRepresentation` returns for a
-    /// public RSA key.
+    /// public RSA key. Extra leading zero octets (BER-style integers) are dropped like the sign
+    /// octet; a zero, negative or missing modulus or exponent throws `DERError.invalidContent`.
     public init(pkcs1DER: Data) throws {
         var outer = DERReader(pkcs1DER)
         var key = try outer.readConstructed()
@@ -20,7 +21,9 @@ public struct RSAPublicKey: Hashable, Sendable {
         let modulus = try key.read(DER.Tag.integer).unsignedIntegerMagnitude
         let exponent = try key.read(DER.Tag.integer).unsignedIntegerMagnitude
         try key.finish()
-        guard let modulus, let exponent else { throw DERError.invalidContent }
+        guard let modulus, let exponent, modulus != Data([0]), exponent != Data([0]) else {
+            throw DERError.invalidContent
+        }
         self.init(modulus: modulus, exponent: exponent)
     }
 
@@ -60,7 +63,9 @@ public enum X509 {
         return DER.element(tag: DER.Tag.utcTime, content: Data((twoDigits(utc.year % 100) + rest).utf8))
     }
 
-    /// The `SubjectPublicKeyInfo` DER of a certificate.
+    /// The `SubjectPublicKeyInfo` DER of a certificate: X.509 v1 (no version field) or later, with
+    /// short or long (also non-minimal) lengths. Throws `DERError` for malformed or truncated input
+    /// and for bytes after the certificate; it never traps.
     public static func subjectPublicKeyInfo(certificateDER: Data) throws -> Data {
         var outer = DERReader(certificateDER)
         var certificate = try outer.readConstructed()
@@ -75,7 +80,8 @@ public enum X509 {
         return try tbs.read(DER.Tag.sequence).encoded
     }
 
-    /// The RSA public key of a certificate (for example the TV's, for the Android TV pairing secret).
+    /// The RSA public key of a certificate (for example the TV's, for the Android TV pairing secret):
+    /// modulus and exponent as minimal unsigned big-endian bytes, every leading zero octet dropped.
     /// Throws `DERError` for malformed certificates and for other key types.
     public static func rsaPublicKey(certificateDER: Data) throws -> RSAPublicKey {
         try rsaPublicKey(subjectPublicKeyInfo: subjectPublicKeyInfo(certificateDER: certificateDER))

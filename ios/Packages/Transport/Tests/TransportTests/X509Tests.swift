@@ -121,3 +121,127 @@ struct X509Tests {
         #expect(Set(serials).count == serials.count)
     }
 }
+
+/// What the Android TV pairing secret needs from certificate parsing: the TV's key exactly as the
+/// reference implementations read it, from any certificate a TV may present, and errors, never
+/// traps, for anything else.
+@Suite("X.509 keys for Android TV pairing")
+struct X509PairingKeyTests {
+    /// `shared/protocol-fixtures/androidtv/pairing-secret-vectors.json`, field `vectors`.
+    static func vectors() throws -> [FixtureJSON] {
+        let json = try Fixtures.json("shared/protocol-fixtures/androidtv/pairing-secret-vectors.json")
+        return try #require(json["vectors"]?.arrayValue)
+    }
+
+    @Test func reproducesThePairingSecrets() throws {
+        let vectors = try Self.vectors()
+        #expect(vectors.count >= 4)
+        for vector in vectors {
+            let client = try X509.rsaPublicKey(certificateDER: try vector.base64("client_certificate_der_base64"))
+            let server = try X509.rsaPublicKey(certificateDER: try vector.base64("server_certificate_der_base64"))
+            let nonce = try vector.hex("nonce_hex")
+            let input = client.modulus + client.exponent + server.modulus + server.exponent + nonce
+            #expect(try Hashing.sha256(input) == vector.hex("secret_hex"))
+        }
+    }
+
+    @Test func readsTheOddSizedEdgeKey() throws {
+        let vectors = try Self.vectors()
+        let edge = try #require(vectors.first { $0["id"]?.stringValue == "edge_2044_bit_modulus_exponent_17" })
+        let key = try X509.rsaPublicKey(certificateDER: try edge.base64("server_certificate_der_base64"))
+        #expect(key.modulus.count == 256)
+        #expect(key.modulus.first.map { $0 < 0x10 } == true)
+        #expect(key.exponent == Data([0x11]))
+    }
+
+    @Test func readsVersion1Certificates() throws {
+        let vector = try ClientCertificateVector.load()
+        let parts = try children(vector.certificate)
+        try #require(parts.count == 3)
+        let fields = try children(parts[0].encoded)
+        try #require(fields.first?.tag == DER.Tag.contextSpecific(0))
+        let tbs = DER.sequence(fields.dropFirst().map(\.encoded))
+        let version1 = DER.sequence([tbs, parts[1].encoded, parts[2].encoded])
+        #expect(try X509.rsaPublicKey(certificateDER: version1) == RSAPublicKey(pkcs1DER: vector.publicKeyPKCS1))
+    }
+
+    @Test func dropsEveryLeadingZeroOfBERStyleIntegers() throws {
+        let vector = try ClientCertificateVector.load()
+        let key = try RSAPublicKey(pkcs1DER: vector.publicKeyPKCS1)
+        let exponent = Data([0, 0]) + key.exponent
+        let padded = DER.sequence([
+            DER.element(tag: DER.Tag.integer, content: Data([0, 0, 0]) + key.modulus),
+            Data([DER.Tag.integer, 0x81, UInt8(exponent.count)]) + exponent,
+        ])
+        #expect(try RSAPublicKey(pkcs1DER: padded) == key)
+        let parts = try children(vector.certificate)
+        try #require(parts.count == 3)
+        var fields = try children(parts[0].encoded).map(\.encoded)
+        try #require(fields.count >= 7)
+        fields[6] = DER.sequence([X509.algorithmIdentifier(.rsaEncryption), DER.bitString(padded)])
+        let certificate = DER.sequence([DER.sequence(fields), parts[1].encoded, parts[2].encoded])
+        #expect(try X509.rsaPublicKey(certificateDER: certificate) == key)
+    }
+
+    @Test func acceptsNonMinimalLengths() throws {
+        let vector = try ClientCertificateVector.load()
+        var content = Data()
+        for part in try children(vector.certificate) {
+            content.append(part.encoded)
+        }
+        var certificate = Data([DER.Tag.sequence, 0x84])
+        certificate.append(contentsOf: [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: content.count >> $0) })
+        certificate.append(content)
+        #expect(try X509.rsaPublicKey(certificateDER: certificate) == RSAPublicKey(pkcs1DER: vector.publicKeyPKCS1))
+    }
+
+    @Test func rejectsZeroKeyNumbers() {
+        let zeroModulus = DER.sequence([DER.unsignedInteger(Data()), DER.unsignedInteger(Data([1, 0, 1]))])
+        #expect(throws: DERError.invalidContent) {
+            try RSAPublicKey(pkcs1DER: zeroModulus)
+        }
+        let zeroExponent = DER.sequence([DER.unsignedInteger(Data([0xC5])), DER.integer(0)])
+        #expect(throws: DERError.invalidContent) {
+            try RSAPublicKey(pkcs1DER: zeroExponent)
+        }
+    }
+
+    @Test func survivesTruncatedAndMutatedCertificates() throws {
+        let edge = try #require(try Self.vectors().last)
+        let certificates = [
+            try ClientCertificateVector.load().certificate,
+            try edge.base64("server_certificate_der_base64"),
+        ]
+        let replacements: [UInt8] = [0x00, 0x7F, 0x80, 0xFF]
+        for certificate in certificates {
+            for count in 0..<certificate.count {
+                #expect(throws: DERError.self) {
+                    try X509.rsaPublicKey(certificateDER: certificate.prefix(count))
+                }
+            }
+            for index in certificate.indices {
+                for value in replacements {
+                    var mutated = certificate
+                    mutated[index] = value
+                    do {
+                        _ = try X509.rsaPublicKey(certificateDER: mutated)
+                    } catch {
+                        #expect(error is DERError)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The elements inside the one constructed element that `der` holds.
+    private func children(_ der: Data) throws -> [DERReader.Element] {
+        var outer = DERReader(der)
+        var inner = try outer.readConstructed()
+        try outer.finish()
+        var elements: [DERReader.Element] = []
+        while !inner.isAtEnd {
+            elements.append(try inner.next())
+        }
+        return elements
+    }
+}

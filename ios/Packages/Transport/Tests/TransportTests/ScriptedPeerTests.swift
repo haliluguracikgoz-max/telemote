@@ -81,15 +81,16 @@ struct WebSocketTranscriptTests {
             ["from": "mock", "expectState": ["power": "on"]],
             ["from": "tv", "eof": true],
         ]
-        #expect(try summary(WebSocketTranscript.steps(frames)) == [
-            #"reply {"event":"ms.channel.connect"}"#,
-            #"expect JSON {"method":"ms.remote.control"}"#,
-            "pause 20 ms",
-            "pause 5 ms",
-            #"reply {"event":"x"}"#,
-            #"reply {"event":"x"}"#,
-            "fail closed",
-        ])
+        #expect(
+            try summary(WebSocketTranscript.steps(frames)) == [
+                #"reply {"event":"ms.channel.connect"}"#,
+                #"expect JSON {"method":"ms.remote.control"}"#,
+                "pause 20 ms",
+                "pause 5 ms",
+                #"reply {"event":"x"}"#,
+                #"reply {"event":"x"}"#,
+                "fail closed",
+            ])
     }
 
     @Test func filtersOneChannel() throws {
@@ -102,12 +103,13 @@ struct WebSocketTranscriptTests {
             ["from": "tv", "on": "main", "silenceMs": 10],
             ["from": "tv", "on": "main", "closes": true],
         ]
-        #expect(try summary(WebSocketTranscript.steps(frames, channel: "main")) == [
-            #"expect JSON {"id":"0","payload":{},"type":"hello"}"#,
-            "pause 1000 ms",
-            "pause 10 ms",
-            "close",
-        ])
+        #expect(
+            try summary(WebSocketTranscript.steps(frames, channel: "main")) == [
+                #"expect JSON {"id":"0","payload":{},"type":"hello"}"#,
+                "pause 1000 ms",
+                "pause 10 ms",
+                "close",
+            ])
     }
 
     @Test func refusesWhatItCannotReplay() {
