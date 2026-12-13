@@ -2,8 +2,9 @@ import XCTest
 
 /// The first run on a fresh install (spec §8.1): the value screen and the sign-in email step with
 /// its free window notice (ADR 0002) in every language, and the whole path through sign-in (stub
-/// backend) and the local network explainer to the Demo TV's remote. Screenshots
-/// `welcome-<language>`, `sign-in-<language>` and `first-run-demo` go to the ios-screenshots artifact.
+/// backend), the usage-sharing question (ADR 0004) and the local network explainer to the Demo
+/// TV's remote. Screenshots `welcome-<language>`, `sign-in-<language>` and `first-run-demo` go to
+/// the ios-screenshots artifact.
 final class FirstRunUITests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -37,7 +38,8 @@ final class FirstRunUITests: XCTestCase {
 
     @MainActor
     func testAFreshInstallReachesTheDemoTV() {
-        let app = XCUIApplication.telemote(arguments: LaunchArgument.freshInstall)
+        // As on a real first run, usage sharing is still unanswered.
+        let app = XCUIApplication.telemote(arguments: LaunchArgument.freshInstall + [LaunchArgument.askUsageSharing])
         app.launch()
         waitFor("onboarding.welcome.continue", in: app).tap()
 
@@ -50,6 +52,8 @@ final class FirstRunUITests: XCTestCase {
         code.tap()
         code.typeText(StubAccount.code)
 
+        // Sharing on: the events of the rest of the way go to the stub backend.
+        waitFor("onboarding.analytics.allow", in: app).tap()
         waitFor("onboarding.permission.continue", in: app).tap()
         waitFor("discovery.list.demo", in: app).tap()
 

@@ -76,15 +76,19 @@ final class SnapshotUITests: XCTestCase {
         verifySnapshot(named: "code-\(variant.name)", of: app, masking: masks)
     }
 
-    /// Apple Ads measurement (asked in France), the local network explainer, the TV list once the
-    /// search has given up, and troubleshooting from the list.
+    /// Apple Ads measurement (asked in France), usage sharing (asked everywhere), the local network
+    /// explainer, the TV list once the search has given up, and troubleshooting from the list.
     @MainActor
     private func verifyConsentAndDiscovery(_ variant: SnapshotVariant) {
-        let app = launch(variant, LaunchArgument.firstRunInConsentRegion)
+        let app = launch(variant, LaunchArgument.firstRunInConsentRegion + [LaunchArgument.askUsageSharing])
         guard waitFor("onboarding.measurement.title", in: app).exists else { return }
         verifySnapshot(named: "measurement-\(variant.name)", of: app)
 
         guard tap("onboarding.measurement.decline", in: app) else { return }
+        guard waitFor("onboarding.analytics.title", in: app).exists else { return }
+        verifySnapshot(named: "analytics-\(variant.name)", of: app)
+
+        guard tap("onboarding.analytics.decline", in: app) else { return }
         guard waitFor("onboarding.permission.continue", in: app).exists else { return }
         verifySnapshot(named: "local-network-\(variant.name)", of: app)
 

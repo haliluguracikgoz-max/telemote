@@ -1,9 +1,9 @@
 # Snapshot references (#26)
 
 `SnapshotUITests` compares the key screens with the PNG files here: welcome, sign-in, code, Apple
-Ads measurement, local network, TV list, troubleshooting, remote, number pad, Settings, paywall and
-the update screen, in en, fr, es, tr and ar, light and dark, at the default text size (Large) and at
-AX3.
+Ads measurement, usage sharing, local network, TV list, troubleshooting, remote, number pad,
+Settings, paywall and the update screen, in en, fr, es, tr and ar, light and dark, at the default
+text size (Large) and at AX3.
 
 ## Layout
 
