@@ -6,6 +6,7 @@ import TransportTesting
 
 /// Input at and past every size and count limit: read when it fits, refused when it does not, and in
 /// linear time either way. The parsers are iterative, so hostile nesting cannot exhaust the stack.
+/// Tests yield between large inputs, so timing tests running beside them get a thread.
 @Suite("Oversized input")
 struct OversizedInputTests {
     /// Generous for any machine: parsing a megabyte in linear time takes milliseconds.
@@ -14,7 +15,7 @@ struct OversizedInputTests {
     static let jsonLimit = 262_144
     private static let lgFuzzMessages = "shared/protocol-fixtures/lg/fuzz-messages.json"
 
-    @Test func xmlAtTheLimitsIsRead() {
+    @Test func xmlAtTheLimitsIsRead() async {
         let limit = XMLParserLimits().maximumBytes
         let padding = limit - "<a></a>".utf8.count
         let attributes = (1...64).map { " a\($0)=\"1\"" }.joined()
@@ -26,16 +27,17 @@ struct OversizedInputTests {
             "<a>" + String(repeating: "<b/>", count: 19_999) + "</a>",
         ]
         for document in documents {
-            var tree: XMLNode?
-            let time = ContinuousClock().measure { tree = try? XMLTree.parse(Data(document.utf8)) }
-            #expect(tree?.name == "a")
+            await Task.yield()
+            var name: String?
+            let time = ContinuousClock().measure { name = (try? XMLTree.parse(Data(document.utf8)))?.name }
+            #expect(name == "a")
             #expect(time < Self.budget)
         }
         let longName = String(repeating: "n", count: 256)
         #expect((try? XMLTree.parse(Data(("<" + longName + "/>").utf8)))?.name == longName)
     }
 
-    @Test func xmlPastTheLimitsIsRefusedQuickly() {
+    @Test func xmlPastTheLimitsIsRefusedQuickly() async {
         let limit = XMLParserLimits().maximumBytes
         let attributes = (1...65).map { " a\($0)=\"1\"" }.joined()
         let cases: [(document: String, error: XMLParseError)] = [
@@ -50,6 +52,7 @@ struct OversizedInputTests {
             (String(repeating: "x", count: limit + 1), .tooLarge),
         ]
         for (document, error) in cases {
+            await Task.yield()
             let time = ContinuousClock().measure {
                 #expect(throws: error) { try XMLTree.parse(Data(document.utf8)) }
             }
@@ -147,10 +150,11 @@ struct OversizedInputTests {
 
     /// LG's corpus of malformed, deep, huge and oversized TV messages: none passes for a hello, a
     /// system-info reply or a Samsung device-info answer, and each is turned down quickly.
-    @Test func brandFuzzMessagesNeverPassForATV() throws {
+    @Test func brandFuzzMessagesNeverPassForATV() async throws {
         let cases = try #require(try Fixtures.json(Self.lgFuzzMessages)["cases"]?.arrayValue)
         #expect(cases.count >= 30)
         for fuzzCase in cases {
+            await Task.yield()
             let name = fuzzCase["name"]?.stringValue ?? "?"
             let text = try Self.message(of: fuzzCase)
             var passed = true

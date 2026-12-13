@@ -120,9 +120,10 @@ enum RandomAnswers {
 
     // MARK: - Bonjour
 
-    private static let serviceTypes = BonjourServiceType.all + [
-        "_androidtvremote2._tcp.", "_SAMSUNGMSF._TCP", "_googlecast._tcp..", "_airplay._udp", "_http._tcp", "",
-    ]
+    private static let serviceTypes =
+        BonjourServiceType.all + [
+            "_androidtvremote2._tcp.", "_SAMSUNGMSF._TCP", "_googlecast._tcp..", "_airplay._udp", "_http._tcp", "",
+        ]
     private static let serviceNames = [
         "Living Room TV", "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee", "687C3C28-B68E-4A1D-9E6B-53F30B319FEE", "",
         " ", "\u{0}\u{1B}[31m", "\u{202E}VT", "\u{30C6}\u{30EC}\u{30D3}", String(repeating: "n", count: 300),

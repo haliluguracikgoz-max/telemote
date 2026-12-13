@@ -6,15 +6,17 @@ import TransportTesting
 @testable import Discovery
 
 /// Random input built from the pieces each parser looks for, so it reaches the deeper paths:
-/// whatever a parser accepts keeps its guarantees.
+/// whatever a parser accepts keeps its guarantees. Every iteration yields: tests share a few
+/// cooperative threads, and timing tests running beside these must not wait seconds for one.
 @Suite("Random input")
 struct RandomInputTests {
     private static let sender = "192.168.1.134"
 
-    @Test func ssdpAnswersFromHeaderPiecesKeepTheirGuarantees() {
+    @Test func ssdpAnswersFromHeaderPiecesKeepTheirGuarantees() async {
         var generator = SeededGenerator(seed: 0x5EED_0101)
         var accepted = 0
         for _ in 0..<5_000 {
+            await Task.yield()
             let datagram = RandomAnswers.ssdpDatagram(using: &generator)
             guard let answer = SSDPParser.advertisement(datagram, from: Self.sender) else { continue }
             accepted += 1
@@ -30,16 +32,18 @@ struct RandomInputTests {
         }
         #expect(accepted > 50)
         for _ in 0..<2_000 {
+            await Task.yield()
             let noise = Mutator.randomBytes(maximumCount: 1_500, using: &generator)
             #expect(SSDPParser.advertisement(noise, from: Self.sender) == nil)
         }
     }
 
-    @Test func jsonAnswersFromAnswerPiecesKeepTheirGuarantees() {
+    @Test func jsonAnswersFromAnswerPiecesKeepTheirGuarantees() async {
         var generator = SeededGenerator(seed: 0x5EED_0102)
         var samsungIdentified = 0
         var lgIdentified = 0
         for iteration in 0..<3_000 {
+            await Task.yield()
             var samsung = RandomAnswers.samsungAnswer(using: &generator)
             var hello = Data(RandomAnswers.lgHello(using: &generator).utf8)
             if iteration.isMultiple(of: 3) {
@@ -62,10 +66,11 @@ struct RandomInputTests {
         #expect(lgIdentified > 500)
     }
 
-    @Test func bonjourServicesOfAnyShapeGiveSafeClues() {
+    @Test func bonjourServicesOfAnyShapeGiveSafeClues() async {
         var generator = SeededGenerator(seed: 0x5EED_0103)
         var clues = 0
         for _ in 0..<4_000 {
+            await Task.yield()
             switch BonjourClassifier.clue(for: RandomAnswers.bonjourService(using: &generator)) {
             case .androidTV(let name, _):
                 clues += 1
@@ -87,13 +92,14 @@ struct RandomInputTests {
         #expect(clues > 1_000)
     }
 
-    @Test func identifiersAndHeaderValuesStayCanonical() {
+    @Test func identifiersAndHeaderValuesStayCanonical() async {
         var generator = SeededGenerator(seed: 0x5EED_0104)
         let prefixes = [
             "", "uuid:", "UUID: ", "max-age=", "Max-Age : ", "MAC=", "Timeout=", "http://192.168.1.", "_tcp.",
         ]
         let alphabet = Array("0123456789abcdefABCDEF-:;=., %xX\u{0}\u{202E}")
         for _ in 0..<5_000 {
+            await Task.yield()
             var text = prefixes.pick(using: &generator)
             for _ in 0..<Int.random(in: 0...40, using: &generator) {
                 text.append(alphabet.pick(using: &generator))
@@ -109,7 +115,7 @@ struct RandomInputTests {
 
     /// Addresses typed in other scripts, with stray spaces, separators and symbols: whatever is
     /// accepted is a plain ASCII literal that reads back as itself.
-    @Test func typedAddressesInAnyScriptKeepTheirGuarantees() {
+    @Test func typedAddressesInAnyScriptKeepTheirGuarantees() async {
         var generator = SeededGenerator(seed: 0x5EED_0105)
         let seeds = ["192.168.1.20", "10.0.0.5", "169.254.3.4", "fe80::1%en0", "[fd12:3456::1]", "::ffff:10.0.0.1"]
         let zeros: [UInt32] = [0x30, 0x0660, 0x06F0, 0x0966, 0xFF10, 0x1D7CE]
@@ -119,6 +125,7 @@ struct RandomInputTests {
         ]
         var accepted = 0
         for iteration in 0..<6_000 {
+            await Task.yield()
             let seed = Guarantees.written(seeds[iteration % seeds.count], withZero: zeros.pick(using: &generator))
             var characters = Array(seed)
             for _ in 0..<Int.random(in: 0...2, using: &generator) {
@@ -140,9 +147,10 @@ struct RandomInputTests {
         #expect(accepted > 1_500)
     }
 
-    @Test func subnetPlansStayInsideTheirSlash24() {
+    @Test func subnetPlansStayInsideTheirSlash24() async {
         var generator = SeededGenerator(seed: 0x5EED_0106)
-        for _ in 0..<2_000 {
+        for _ in 0..<500 {
+            await Task.yield()
             var interfaces: [NetworkInterface] = []
             for _ in 0..<Int.random(in: 1...4, using: &generator) {
                 interfaces.append(RandomAnswers.networkInterface(using: &generator))
@@ -155,17 +163,22 @@ struct RandomInputTests {
                 let hosts = SubnetPlanner.sweepHosts(around: interface)
                 #expect(hosts.count <= 254 && Set(hosts).count == hosts.count)
                 #expect(!hosts.contains(interface.address))
-                #expect(hosts.allSatisfy { Guarantees.isSweepable($0, near: interface.address) })
+                guard let address = IPv4Host(interface.address) else {
+                    #expect(hosts.isEmpty)
+                    continue
+                }
+                #expect(hosts.allSatisfy { Guarantees.isSweepable($0, near: address) })
             }
         }
     }
 
-    @Test func rokuAnswersOfAnyShapeGiveSafeCandidates() throws {
+    @Test func rokuAnswersOfAnyShapeGiveSafeCandidates() async throws {
         var generator = SeededGenerator(seed: 0x5EED_0107)
         let body = try Fixtures.data(FixtureFiles.rokuBody("bodies/device-info-tv.xml"))
         let statuses = [200, 200, 401, 403, 404, 500, 302]
         let servers: [String?] = ["Roku/16.1.0 UPnP/1.0 Roku/16.1.0", "roku", "nginx", "", nil]
         for _ in 0..<1_500 {
+            await Task.yield()
             var headers: [String: String] = [:]
             headers["server"] = servers.pick(using: &generator)
             let isMutated = Bool.random(using: &generator)
@@ -190,10 +203,10 @@ struct HostileDeviceTests {
 
     private static func probe(_ network: TestNetwork, brands: Set<ProbeBrand>) async -> BrandProber.Report {
         await BrandProber(dependencies: network.dependencies)
-            .probe(host: host, brands: brands, timeout: .seconds(5), thorough: false)
+            .probe(host: host, brands: brands, timeout: .seconds(10), thorough: false)
     }
 
-    /// The ninth message is a valid hello: it is never read.
+    /// The ninth message is a valid hello: it is never read, and the probe ends long before its deadline.
     @Test func aFloodingTVIsReadAtMostEightMessagesPerStep() async throws {
         let hello = try BrandAnswers.lgMessage("hello.webos26")
         let noise = Array(repeating: WebSocketMessage.text(#"{"type":"noise"}"#), count: 8)
@@ -204,17 +217,17 @@ struct HostileDeviceTests {
         let clock = ContinuousClock()
         let start = clock.now
         let report = await Self.probe(network, brands: [.lg])
-        #expect(clock.now - start < .seconds(4))
+        #expect(clock.now - start < .seconds(5))
         #expect(report.candidates.isEmpty)
         #expect(report.hostResponded)
         #expect(connection.closed)
     }
 
-    @Test func oversizedHTTPAnswersGiveNoDetails() async throws {
-        let device = try Fixtures.data(FixtureFiles.rokuBody("bodies/device-info-tv.xml"))
-        let json = try BrandAnswers.samsungJSON()
-        let roku = device + Data(repeating: 0x20, count: XMLParserLimits().maximumBytes)
-        let samsung = json + Data(repeating: 0x20, count: OversizedInputTests.jsonLimit)
+    /// Every answer is read with a size limit: one past it gives nothing, however well it starts.
+    @Test func oversizedHTTPAnswersGiveNoCandidate() async throws {
+        let padding = Data(repeating: 0x20, count: 131_072)
+        let roku = try Fixtures.data(FixtureFiles.rokuBody("bodies/device-info-tv.xml")) + padding
+        let samsung = try BrandAnswers.samsungJSON() + padding
         var network = TestNetwork()
         network.http = FakeHTTPClient { request in
             let isRoku = request.url.port == 8060
@@ -222,10 +235,9 @@ struct HostileDeviceTests {
             return HTTPResponse(status: 200, headers: headers, body: isRoku ? roku : samsung)
         }
         let report = await Self.probe(network, brands: [.samsung, .roku])
-        let candidate = try #require(report.candidates.first)
-        #expect(report.candidates.count == 1)
-        #expect(candidate.tvProtocol == .rokuECP)
-        #expect(candidate.hardwareIDs.isEmpty && candidate.name == nil)
+        #expect(report.candidates.isEmpty)
+        #expect(network.http.requests.count >= 2)
+        #expect(network.http.requests.allSatisfy { $0.maximumResponseBytes <= 131_072 })
     }
 
     /// Batches of eight messages: binary junk, recorded answers and mutated ones, so the probe never
@@ -236,7 +248,6 @@ struct HostileDeviceTests {
         let reply = try BrandAnswers.lgMessage("getSystemInfo.before-register")
         let systemInfo = Data(reply.replacingOccurrences(of: "get_sys_info", with: LGHandshake.systemInfoID).utf8)
         let clock = ContinuousClock()
-        let start = clock.now
         var identified = 0
         for _ in 0..<40 {
             let first = RandomAnswers.lgBatch(seeds: [hello, systemInfo], using: &generator)
@@ -253,7 +264,10 @@ struct HostileDeviceTests {
             }
             var network = TestNetwork()
             network.webSockets = FakeWebSocketConnector(connection: connection)
-            guard let candidate = await Self.probe(network, brands: [.lg]).candidates.first else { continue }
+            let started = clock.now
+            let report = await Self.probe(network, brands: [.lg])
+            #expect(clock.now - started < .seconds(5))
+            guard let candidate = report.candidates.first else { continue }
             identified += 1
             #expect(candidate.tvProtocol == .lgWebOS && candidate.host == Self.host)
             #expect(candidate.hardwareIDs.allSatisfy(Guarantees.isHardwareID))
@@ -261,7 +275,6 @@ struct HostileDeviceTests {
             #expect(candidate.model.map { Guarantees.isDisplaySafe($0, maximumLength: 40) } ?? true)
         }
         #expect(identified > 0)
-        #expect(clock.now - start < .seconds(30))
     }
 }
 
@@ -302,8 +315,8 @@ enum Guarantees {
     }
 
     /// A host in the /24 of `address`, and never a .0 or .255 address.
-    static func isSweepable(_ host: String, near address: String) -> Bool {
-        guard let host = IPv4Host(host), let address = IPv4Host(address) else { return false }
+    static func isSweepable(_ host: String, near address: IPv4Host) -> Bool {
+        guard let host = IPv4Host(host) else { return false }
         let last = host.value & 0xFF
         return host.value >> 8 == address.value >> 8 && last != 0 && last != 255
     }

@@ -5,9 +5,12 @@ import TransportTesting
 
 @testable import Discovery
 
-/// Every prefix of every recorded answer. A cut-off answer never crashes a parser, a cut-off XML or
-/// JSON document is never taken for a whole one, and what a cut-off datagram or TXT record still
-/// yields is part of what the whole one says.
+/// Recorded answers cut short. A cut-off answer never crashes a parser, a cut-off XML or JSON
+/// document is never taken for a whole one, and what a cut-off datagram or TXT record still yields
+/// is part of what the whole one says. Cuts fall where an answer looks most whole (after each `>`,
+/// line end or JSON value), in its last 32 bytes and at 64 seeded places: every prefix would be
+/// quadratic, seconds of parsing for a 9 KB datagram. Tests yield between answers, so timing tests
+/// running beside them get a thread.
 @Suite("Truncated input")
 struct TruncationTests {
     /// The Roku bodies discovery reads: device-info answers and the UPnP root description.
@@ -22,25 +25,27 @@ struct TruncationTests {
     private static let samsungAnswers = ["2015-unsupported", "2016", "2017", "2020", "2020-standby", "frame-2022"]
     private static let lgAnswers = ["hello.webos26", "hello.webos6", "hello.legacy", "getSystemInfo.before-register"]
 
-    @Test func truncatedXMLIsNeverAWholeDocument() throws {
+    @Test func truncatedXMLIsNeverAWholeDocument() async throws {
         for file in Self.xmlBodies {
+            await Task.yield()
             let document = try Fixtures.data(FixtureFiles.rokuBody(file))
             #expect((try? XMLTree.parse(document)) != nil, "\(file)")
-            let accepted = (0..<Self.contentLength(of: document)).filter { length in
-                (try? XMLTree.parse(document.prefix(length))) != nil
-            }
+            let cuts = Self.cuts(of: document, after: ">", below: Self.contentLength(of: document))
+            let accepted = cuts.filter { (try? XMLTree.parse(document.prefix($0))) != nil }
             #expect(accepted.isEmpty, "\(file): \(accepted.prefix(3))")
         }
     }
 
-    @Test func truncatedJSONIsNeverAWholeAnswer() throws {
+    @Test func truncatedJSONIsNeverAWholeAnswer() async throws {
         for name in Self.samsungAnswers {
+            await Task.yield()
             let document = try BrandAnswers.samsungJSON(name)
             #expect(SamsungDeviceInfo(json: document) != nil, "\(name)")
             let accepted = Self.acceptedPrefixes(of: document) { SamsungDeviceInfo(json: $0) != nil }
             #expect(accepted.isEmpty, "\(name): \(accepted.prefix(3))")
         }
         for name in Self.lgAnswers {
+            await Task.yield()
             let document = Data(try BrandAnswers.lgMessage(name).utf8)
             #expect(JSONValue.decode(document) != nil, "\(name)")
             let accepted = Self.acceptedPrefixes(of: document) { prefix in
@@ -51,13 +56,14 @@ struct TruncationTests {
         }
     }
 
-    @Test func truncatedDatagramsStillPointAtTheirSender() throws {
+    @Test func truncatedDatagramsStillPointAtTheirSender() async throws {
         var wholeAnswers = 0
         for (datagram, sender) in try Self.recordedDatagrams() {
+            await Task.yield()
             if SSDPParser.advertisement(datagram, from: sender) != nil {
                 wholeAnswers += 1
             }
-            for length in 0..<datagram.count {
+            for length in Self.cuts(of: datagram, after: "\n", below: datagram.count) {
                 guard let answer = SSDPParser.advertisement(datagram.prefix(length), from: sender) else { continue }
                 #expect(answer.host == sender, "\(length)")
                 #expect(answer.location.host == sender, "\(length)")
@@ -87,7 +93,7 @@ struct TruncationTests {
     @Test func truncatedRokuAnswersGiveNoDetails() throws {
         let body = try Fixtures.data(FixtureFiles.rokuBody("bodies/device-info-tv.xml"))
         let headers = ["server": "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"]
-        for length in 0..<Self.contentLength(of: body) {
+        for length in Self.cuts(of: body, after: ">", below: Self.contentLength(of: body)) {
             let response = HTTPResponse(status: 200, headers: headers, body: body.prefix(length))
             let candidate = BrandProber.rokuCandidate(response, host: "192.168.1.134")
             #expect(candidate?.tvProtocol == .rokuECP, "\(length)")
@@ -105,9 +111,25 @@ struct TruncationTests {
         return length
     }
 
-    /// The prefix lengths, short of the whole content, that the JSON reader or `reads` accepts.
+    /// Where to cut the first `length` bytes of `data`: right after each of the `boundaries`, at
+    /// each of the last 32 bytes and at 64 seeded places, never at `length` itself.
+    private static func cuts(of data: Data, after boundaries: String, below length: Int) -> [Int] {
+        guard length > 0 else { return [] }
+        let marks = Set(boundaries.utf8)
+        var cuts = Set(max(0, length - 32)..<length)
+        for (offset, byte) in data.prefix(length).enumerated() where marks.contains(byte) && offset + 1 < length {
+            cuts.insert(offset + 1)
+        }
+        var generator = SeededGenerator(seed: UInt64(length))
+        for _ in 0..<64 {
+            cuts.insert(Int.random(in: 0..<length, using: &generator))
+        }
+        return cuts.sorted()
+    }
+
+    /// The cuts, short of the whole content, that the JSON reader or `reads` accepts.
     private static func acceptedPrefixes(of document: Data, reads: (Data) -> Bool) -> [Int] {
-        (0..<contentLength(of: document)).filter { length in
+        cuts(of: document, after: ",}]\"", below: contentLength(of: document)).filter { length in
             let prefix = document.prefix(length)
             return JSONValue.decode(prefix) != nil || reads(prefix)
         }
