@@ -3,8 +3,9 @@ import SwiftUI
 
 extension View {
     /// Liquid Glass behind this view on iOS 26 and later, in `shape`; a regular material with a
-    /// hairline edge on iOS 18 to 25. `tint` colors the glass (or the material) slightly;
-    /// `isInteractive` lets iOS 26 glass react to touches.
+    /// hairline edge on iOS 18 to 25. `tint` colors the glass, or the material, as strongly as its
+    /// own opacity: pass a translucent color for a light tint. `isInteractive` lets iOS 26 glass
+    /// react to touches.
     public func glassSurface<S: Shape>(in shape: S, tint: Color? = nil, isInteractive: Bool = false) -> some View {
         modifier(GlassSurfaceModifier(shape: shape, tint: tint, isInteractive: isInteractive))
     }
@@ -87,7 +88,9 @@ private struct GlassSurfaceModifier<S: Shape>: ViewModifier {
                 ZStack {
                     shape.fill(.regularMaterial)
                     if let tint {
-                        shape.fill(tint.opacity(0.14))
+                        // iOS 26 glass shows a tint at about its own opacity (a 20 % tint measured
+                        // 20 %, #13), so the material does too.
+                        shape.fill(tint)
                     }
                 }
             }
