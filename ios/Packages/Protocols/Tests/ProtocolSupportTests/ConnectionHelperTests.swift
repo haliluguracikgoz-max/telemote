@@ -244,7 +244,7 @@ struct PendingRepliesTests {
         #expect(replies.pendingCount == 0)
     }
 
-    @Test func aReplyBeforeTheSendReturnsWins() async throws {
+    @Test func aReplyDuringTheSendIsKeptUntilItReturns() async throws {
         let clock = ManualClock()
         let replies = PendingReplies<Int, Int>(clock: clock)
         let release = AsyncCounter()
@@ -294,24 +294,34 @@ struct PendingRepliesTests {
         #expect(clock.sleeperCount == 0)
     }
 
-    @Test func aFailureDuringTheSendIsKept() async {
+    @Test func failuresEndARequestWhoseSendHangs() async {
         let replies = PendingReplies<Int, Int>(clock: ManualClock())
         let sends = AsyncCounter()
         let release = AsyncCounter()
-        let task = Task {
+        let first = Task {
             try await replies.request(1, timeout: .seconds(10)) {
                 sends.increment()
                 await release.wait(for: 1)
             }
         }
-        await sends.wait(for: 1)
-        // The socket closed while the frame was going out.
+        let second = Task {
+            try await replies.request(2, timeout: .seconds(10)) {
+                sends.increment()
+                await release.wait(for: 1)
+            }
+        }
+        await sends.wait(for: 2)
+        #expect(replies.fail(1, with: .unauthorized))
+        await #expect(throws: TVError.unauthorized) {
+            try await first.value
+        }
+        // The socket closed: the receive loop fails every waiter.
         replies.failAll(.unreachable)
-        release.increment()
         await #expect(throws: TVError.unreachable) {
-            try await task.value
+            try await second.value
         }
         #expect(replies.pendingCount == 0)
+        release.increment()
     }
 
     @Test func eventsReachEveryWaiter() async throws {

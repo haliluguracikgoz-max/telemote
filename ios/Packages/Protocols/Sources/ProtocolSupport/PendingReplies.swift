@@ -44,12 +44,13 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
         state.withLock { $0.entries.count }
     }
 
-    /// Registers a waiter for `key`, runs `send` in a task of its own, then waits for the reply or
-    /// the error given to `fail` / `failAll`. What comes while `send` runs is kept until it returns;
-    /// an error from `send` (mapped to `TVError`) wins over it. The request throws
-    /// `TVError.timedOut` once `timeout` has passed since it started (#21), even when `send` never
-    /// returns: a send can hang, and Network.framework's ignores task cancellation. On a failure or
-    /// a timeout `send` is cancelled, and its late result is dropped.
+    /// Registers a waiter for `key`, runs `send` in a task of its own, and waits for the reply. A
+    /// reply that comes while `send` runs is kept, and returned once `send` has returned; an error
+    /// from `send` (mapped to `TVError`) wins over it. The error given to `fail` / `failAll` ends
+    /// the request at once. The request throws `TVError.timedOut` once `timeout` has passed since it
+    /// started (#21), even when `send` never returns: a send can hang, and Network.framework's
+    /// ignores task cancellation. On a failure or a timeout `send` is cancelled, and its late result
+    /// is dropped.
     ///
     /// The timer is armed once `send` has started, for what is left of `timeout`, so `send` always
     /// runs before the request can time out. A cancelled request cancels `send` too, and skips it if
@@ -133,7 +134,8 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
         case reply(Value)
     }
 
-    /// Waits for entry `id` until `timeout`, after the outcome of the send in `sent`, if any.
+    /// Waits for entry `id` until `timeout`. With `sent`, a reply is kept until that send has
+    /// returned, and an error from the send wins over it; a failure in the entry ends the wait at once.
     private func wait(
         _ id: Int,
         timeout: Duration,
@@ -147,8 +149,11 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
                     try await clock.sleep(for: timeout)
                     throw TVError.timedOut
                 }
+                group.addTask {
+                    let value = try await self.awaitSlot(id)
+                    return .reply(value)
+                }
                 if let sent {
-                    // The send decides first: its error wins over a reply that came during it.
                     group.addTask {
                         for await result in sent {
                             try result.get()
@@ -156,15 +161,19 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
                         }
                         throw CancellationError()
                     }
-                    _ = try await group.next()
                 }
-                group.addTask {
-                    let value = try await self.awaitSlot(id)
-                    return .reply(value)
-                }
+                // Any error ends the wait at once; a reply waits for the send to have returned.
+                var isSent = sent == nil
+                var reply: Value?
                 while let step = try await group.next() {
-                    if case .reply(let value) = step {
-                        return value
+                    switch step {
+                    case .sent:
+                        isSent = true
+                    case .reply(let value):
+                        reply = value
+                    }
+                    if isSent, let reply {
+                        return reply
                     }
                 }
                 throw TVError.cancelled
