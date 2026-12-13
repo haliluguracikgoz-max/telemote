@@ -10,9 +10,13 @@ import Transport
 ///   and characters are never reordered; queries may overlap them.
 /// - Limited, Disabled and other refusals throw `TVError.limitedMode` and leave the controller in
 ///   `.failed(.limitedMode)` with no capabilities until a later `connect` succeeds; `controlMode`
-///   says which refusal it was. A TV that stops answering a command becomes `.asleep`.
-/// - `perform`, `apps()`, `inputs()` and `channels()` connect first when the controller is not
-///   connected; `disconnect` cancels the commands still waiting for their turn.
+///   says which refusal it was. A command that gets no answer drops the connection
+///   (`.disconnected`).
+/// - It never connects on its own: the session manager calls `connect` again (with backoff, or
+///   after Wake-on-LAN). Until `connect` succeeds, commands, lists and queries throw
+///   `TVError.unreachable`.
+/// - `connect` honours task cancellation; `disconnect` ends a `connect` still running and cancels
+///   the commands still waiting for their turn.
 /// - Roku needs no pairing and keeps no credentials.
 public actor RokuECPController: TVController {
     public nonisolated let device: TVDevice
@@ -43,6 +47,8 @@ public actor RokuECPController: TVController {
     var hasAudioDevice = false
     /// Bumped by `disconnect`: work started before it no longer changes the state.
     var epoch = 0
+    /// The connection attempt in progress; `disconnect` cancels it.
+    private var connectTask: Task<Void, any Error>?
     private var gateIsBusy = false
     private var gateWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -57,19 +63,37 @@ public actor RokuECPController: TVController {
         broadcaster.stream()
     }
 
-    /// Reads device-info, checks "Control by mobile apps" and learns the capabilities. Throws
-    /// `TVError.limitedMode` while control is not allowed; `pairing` is never used. Calling it
-    /// again while connected refreshes the capabilities.
+    /// Reads device-info, checks "Control by mobile apps" and learns the capabilities; returns
+    /// once the state is `.connected`. Throws `TVError.limitedMode` while control is not allowed,
+    /// and `TVError.cancelled` when the task is cancelled or `disconnect` runs; `pairing` is never
+    /// used. Calling it again while connected refreshes the capabilities.
     public func connect(pairing: (any PairingInteraction)?) async throws {
+        let ticket = epoch
         await enterGate()
         defer { leaveGate() }
-        try await establish()
+        try ensureCurrent(ticket)
+        let task = Task { try await self.establish(ticket: ticket) }
+        connectTask = task
+        defer { connectTask = nil }
+        try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        // `disconnect` or a refusal may have come in while this call was resuming.
+        if ticket != epoch || state.connection != .connected {
+            if case .failed(let error) = state.connection {
+                throw error
+            }
+            throw TVError.cancelled
+        }
     }
 
-    /// Forgets the capabilities and releases held keys (best effort). Commands still waiting for
-    /// their turn fail with `TVError.cancelled`.
+    /// Ends a `connect` still running, forgets the capabilities and releases held keys (best
+    /// effort). Commands still waiting for their turn fail with `TVError.cancelled`.
     public func disconnect() async {
         epoch &+= 1
+        connectTask?.cancel()
         state = ControllerState(connection: .disconnected)
         // Wait for the command in flight, so a releasing `keyup` cannot overtake its `keydown`.
         await enterGate()
@@ -77,14 +101,15 @@ public actor RokuECPController: TVController {
         await releaseHeldKeys()
     }
 
+    /// Sends one command, after the ones before it. Throws `TVError.unreachable` while not
+    /// connected.
     public func perform(_ command: Command) async throws {
         let ticket = epoch
+        try ensureConnected()
         await enterGate()
         defer { leaveGate() }
         try ensureCurrent(ticket)
-        if state.connection != .connected {
-            try await establish()
-        }
+        try ensureConnected()
         do {
             try await execute(command, ticket: ticket)
         } catch {
@@ -98,20 +123,23 @@ public actor RokuECPController: TVController {
 
     // MARK: - Connecting
 
-    /// Connects; the caller holds the gate.
-    func establish() async throws {
-        let ticket = epoch
-        if state.connection != .connected {
-            state.connection = .connecting
-        }
+    /// One connection attempt, in its own task so `disconnect` can cancel it; `connect` holds the
+    /// gate. `ticket` is the epoch the attempt belongs to.
+    func establish(ticket: Int) async throws {
         do {
+            try ensureCurrent(ticket)
+            if state.connection != .connected {
+                state.connection = .connecting
+            }
             let snapshot = try await probe()
             try ensureCurrent(ticket)
             apply(snapshot)
             await releaseHeldKeys()
+            try ensureCurrent(ticket)
             state.connection = .connected
         } catch {
-            let failure = TVError(mapping: error)
+            // A cancelled request may surface as a transport error: cancellation wins.
+            let failure = (Task.isCancelled || ticket != epoch) ? TVError.cancelled : TVError(mapping: error)
             if ticket == epoch {
                 noteFailure(failure, duringConnect: true)
             }
@@ -127,6 +155,7 @@ public actor RokuECPController: TVController {
         guard !controlMode.refusesControl else {
             throw TVError.limitedMode
         }
+        try Task.checkCancellation()
         async let appsAnswer = fetch(ECPTarget.apps)
         async let activeAppAnswer = fetch(ECPTarget.activeApp)
         async let channelsAnswer = fetch(ECPTarget.tvChannels, when: info.isTV)
@@ -175,14 +204,15 @@ public actor RokuECPController: TVController {
     }
 
     /// Updates the state after a failure. A refusal hides every control until the next successful
-    /// connection; a TV that does not answer is asleep (the UI may offer to wake it). Other
-    /// failures end a connection attempt but leave a working connection alone.
+    /// connection (a permanent failure: the session manager stops and re-tests on foreground); a
+    /// TV that does not answer drops the connection (the session manager reconnects or offers
+    /// Wake TV). Other failures end a connection attempt but leave a working connection alone.
     func noteFailure(_ failure: TVError, duringConnect: Bool) {
         switch failure {
         case .limitedMode:
             state = ControllerState(connection: .failed(.limitedMode))
         case .unreachable, .timedOut, .connectionRefused:
-            state.connection = .asleep
+            state.connection = .disconnected
         case .cancelled:
             if duringConnect {
                 state.connection = .disconnected
@@ -202,15 +232,10 @@ public actor RokuECPController: TVController {
         }
     }
 
-    /// Connects first when not connected (lists asked for outside the session manager).
-    func connectIfNeeded() async throws {
-        guard state.connection != .connected else {
-            return
-        }
-        await enterGate()
-        defer { leaveGate() }
-        if state.connection != .connected {
-            try await establish()
+    /// Commands, lists and queries need a connection; only `connect` makes one.
+    func ensureConnected() throws {
+        guard state.connection == .connected else {
+            throw TVError.unreachable
         }
     }
 

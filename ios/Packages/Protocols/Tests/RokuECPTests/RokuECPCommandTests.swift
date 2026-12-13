@@ -211,15 +211,6 @@ import TransportTesting
         #expect(query.maximumResponseBytes == 1_048_576)
     }
 
-    @Test func performConnectsFirstWhenNeeded() async throws {
-        let tv = try FixtureTV()
-        let controller = tv.controller()
-        try await controller.perform(.key(.home, .tap))
-        #expect(await controller.state.connection == .connected)
-        #expect(tv.log.first == "GET /query/device-info")
-        #expect(tv.log.last == "POST /keypress/Home")
-    }
-
     @Test func sendsOneCommandAtATime() async throws {
         let tv = try FixtureTV(.init(latency: .milliseconds(3)))
         let controller = try await tv.connectedController()

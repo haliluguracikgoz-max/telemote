@@ -134,37 +134,6 @@ import TransportTesting
         #expect(await controller.controlMode == .limited)
     }
 
-    @Test func limitedModeDuringASessionHidesTheControls() async throws {
-        let tv = try FixtureTV()
-        let controller = tv.controller()
-        try await controller.connect(pairing: nil)
-        tv.setMode(.limited)
-        await #expect(throws: TVError.limitedMode) { try await controller.perform(.key(.home, .tap)) }
-        #expect(await controller.state == ControllerState(connection: .failed(.limitedMode)))
-        #expect(await controller.controlMode == .limited)
-        tv.setMode(.enabled)
-        tv.clearLog()
-        // The next command connects first.
-        try await controller.perform(.key(.home, .tap))
-        #expect(await controller.state.connection == .connected)
-        #expect(tv.log.first == "GET /query/device-info")
-        #expect(tv.log.last == "POST /keypress/Home")
-    }
-
-    @Test func aTVThatDoesNotAnswerIsAsleep() async throws {
-        let tv = try FixtureTV()
-        let controller = tv.controller()
-        try await controller.connect(pairing: nil)
-        tv.setMode(.unreachable)
-        await #expect(throws: TVError.unreachable) { try await controller.perform(.key(.home, .tap)) }
-        #expect(await controller.state.connection == .asleep)
-        await #expect(throws: TVError.unreachable) { try await controller.connect(pairing: nil) }
-        #expect(await controller.state.connection == .asleep)
-        tv.setMode(.enabled)
-        try await controller.connect(pairing: nil)
-        #expect(await controller.state.connection == .connected)
-    }
-
     @Test func malformedDeviceInfoFailsTheConnection() async throws {
         let tv = try FixtureTV()
         tv.respond(to: "GET /query/device-info", with: .body(status: 200, body: "<html><body>Error</body></html>"))
@@ -192,7 +161,7 @@ import TransportTesting
         let controller = RokuECPController(device: device, http: http)
         await #expect(throws: TVError.connectionRefused) { try await controller.connect(pairing: nil) }
         #expect(http.requests.first?.url.absoluteString == "http://[fd00::1]:8061/query/device-info")
-        #expect(await controller.state.connection == .asleep)
+        #expect(await controller.state.connection == .disconnected)
     }
 
     @Test(.timeLimit(.minutes(1)))

@@ -38,6 +38,7 @@ struct RokuECPIntegrationTests {
     @Test func typesAndDeletesText() async throws {
         let mock = try await MockRoku.reset()
         let controller = mock.controller()
+        try await controller.connect(pairing: nil)
         try await controller.perform(.text("Merhaba dünya €"))
         #expect(try await mock.state().textBuffer == "Merhaba dünya €")
         try await controller.perform(.deleteBackward(count: 2))
@@ -47,6 +48,7 @@ struct RokuECPIntegrationTests {
     @Test func disconnectReleasesHeldKeys() async throws {
         let mock = try await MockRoku.reset()
         let controller = mock.controller()
+        try await controller.connect(pairing: nil)
         try await controller.perform(.key(.right, .down))
         #expect(try await mock.state().heldKeys == ["Right"])
         await controller.disconnect()
@@ -86,6 +88,7 @@ struct RokuECPIntegrationTests {
     @Test func launchesAppsInputsAndChannels() async throws {
         let mock = try await MockRoku.reset()
         let controller = mock.controller()
+        try await controller.connect(pairing: nil)
         try await controller.perform(.launchApp(id: "12", deepLink: "contentId=s1:e2&mediaType=episode"))
         #expect(try await mock.state().activeApp == "12")
         try await controller.perform(.switchInput(id: "tvinput.hdmi1"))
@@ -101,6 +104,7 @@ struct RokuECPIntegrationTests {
     @Test func powersOffAndOnAgain() async throws {
         let mock = try await MockRoku.reset()
         let controller = mock.controller()
+        try await controller.connect(pairing: nil)
         try await controller.perform(.powerOff)
         #expect(try await mock.state().power == "standby")
         // The power key reads power-mode first, so it turns the TV on.
@@ -111,6 +115,7 @@ struct RokuECPIntegrationTests {
     @Test func changesVolumeAndMute() async throws {
         let mock = try await MockRoku.reset()
         let controller = mock.controller()
+        try await controller.connect(pairing: nil)
         try await controller.perform(.key(.volumeUp, .tap))
         #expect(try await mock.state().volume == 19)
         #expect(await controller.state.volume?.level == 19)
@@ -119,13 +124,13 @@ struct RokuECPIntegrationTests {
         #expect(await controller.state.volume?.isMuted == true)
     }
 
-    @Test func aTVInDeepStandbyIsAsleep() async throws {
+    @Test func aTVInDeepStandbyDropsTheConnection() async throws {
         let mock = try await MockRoku.reset()
         let controller = mock.controller()
         try await controller.connect(pairing: nil)
         try await mock.set("power=deep")
         await #expect(throws: TVError.self) { try await controller.perform(.key(.home, .tap)) }
-        #expect(await controller.state.connection == .asleep)
+        #expect(await controller.state.connection == .disconnected)
         try await mock.set("power=on")
         try await controller.connect(pairing: nil)
         #expect(await controller.state.connection == .connected)

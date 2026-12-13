@@ -1,14 +1,15 @@
 import Foundation
 import RemoteCore
 
-// Lists and queries (docs/protocols/roku.md sections 5.2 to 5.9).
+// Lists and queries (docs/protocols/roku.md sections 5.2 to 5.9). Each one throws
+// `TVError.unreachable` while the controller is not connected.
 extension RokuECPController {
     /// Installed apps, read fresh from `query/apps` (inputs are in `inputs()`). `iconURL` is the
     /// app's `query/icon` address on the TV; `iconData(forApp:)` fetches and checks it.
     public func apps() async throws -> [TVApp] {
         let ticket = epoch
         do {
-            try await connectIfNeeded()
+            try ensureConnected()
             try require(.appList)
             return try await appEntries().filter { !$0.isInput }.map { app in
                 TVApp(id: app.id, name: app.name, iconURL: iconURL(forApp: app.id))
@@ -23,7 +24,7 @@ extension RokuECPController {
     public func inputs() async throws -> [TVInput] {
         let ticket = epoch
         do {
-            try await connectIfNeeded()
+            try ensureConnected()
             try require(.inputList)
             return try await appEntries().filter(\.isInput).map { TVInput(id: $0.id, name: $0.name) }
         } catch {
@@ -36,7 +37,7 @@ extension RokuECPController {
     public func channels() async throws -> [TVChannel] {
         let ticket = epoch
         do {
-            try await connectIfNeeded()
+            try ensureConnected()
             try require(.channelList)
             let channels = try ECPParser.tvChannels(try await query(ECPTarget.tvChannels))
             return channels.filter { !$0.userHidden }.map { TVChannel(id: $0.number, number: $0.number, name: $0.name) }
@@ -50,6 +51,7 @@ extension RokuECPController {
     public func iconData(forApp id: String) async throws -> Data {
         let ticket = epoch
         do {
+            try ensureConnected()
             try require(.appIcons)
             guard Self.isUsableIdentifier(id) else {
                 throw TVError.unsupported
@@ -68,6 +70,7 @@ extension RokuECPController {
     public func activeApp() async throws -> RokuActiveApp {
         let ticket = epoch
         do {
+            try ensureConnected()
             let activeApp = try ECPParser.activeApp(try await query(ECPTarget.activeApp))
             if ticket == epoch, state.connection == .connected {
                 state.foregroundAppID = activeApp.appId
@@ -82,6 +85,7 @@ extension RokuECPController {
     public func mediaPlayer() async throws -> RokuMediaPlayer {
         let ticket = epoch
         do {
+            try ensureConnected()
             return try ECPParser.mediaPlayer(try await query(ECPTarget.mediaPlayer))
         } catch {
             throw queryFailure(error, ticket: ticket)
