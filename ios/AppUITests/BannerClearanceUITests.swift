@@ -1,9 +1,9 @@
 import XCTest
 
 /// The free-window banner never covers a control (#14). At the default text size, in portrait,
-/// with the banner showing: the remote's transport rows (its lowest) and the number pad key end
-/// above the banner without scrolling, and so do the last control of the TV list (scrolled to its
-/// end) and the pairing screen's actions.
+/// with the banner showing: every remote key ends above the banner without scrolling and is at
+/// least 44 x 44 points, and the last control of the TV list (scrolled to its end) and the pairing
+/// screen's actions end above the banner too.
 ///
 /// Build 5 laid the remote out under the banner: on larger iPhones the banner covered the
 /// transport row. On the CI's iPhone 18 Pro the remote happened to end above it, so here the
@@ -15,15 +15,25 @@ final class BannerClearanceUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// The Demo TV's remote: both transport rows and the number pad key.
+    /// The Demo TV's remote at rest: every key, Stop in the lowest row included, can be tapped,
+    /// ends above the banner and is at least 44 x 44 points (the smallest touch target).
     @MainActor
     func testTheRemoteEndsAboveTheBanner() {
         let app = launchDuringTheFreeWindow()
         waitFor("demo.screen", in: app)
         let banner = waitFor("paywall.banner", in: app)
-        let transport = ["rewind", "playPause", "fastForward", "skipBackward", "stop", "skipForward"]
-        for identifier in transport.map({ "remote.key.\($0)" }) + ["remote.numberPadToggle"] {
-            verify(waitFor(identifier, in: app), isAbove: banner)
+        waitFor("remote.key.stop", in: app)
+        let keys = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "remote.key."))
+            .allElementsBoundByIndex
+            .map { $0.identifier }
+        XCTAssertTrue(keys.contains("remote.key.stop"), "The remote has no Stop key")
+        for identifier in Set(keys).sorted() + ["remote.power", "remote.source", "remote.numberPadToggle"] {
+            let key = element(identifier, in: app)
+            verify(key, isAbove: banner)
+            // Frames can come back a hair under a whole point.
+            XCTAssertGreaterThanOrEqual(key.frame.width, 43.5, "\(identifier) is narrower than 44 pt")
+            XCTAssertGreaterThanOrEqual(key.frame.height, 43.5, "\(identifier) is shorter than 44 pt")
         }
     }
 
