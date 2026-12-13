@@ -610,46 +610,6 @@
         "tr": "{tvName} adlı TV’ye bağlanılıyor…",
         "ar": "جارٍ الاتصال بالتلفاز {tvName}…"
       }
-    },
-    "remote.top_bar.settings": {
-      "comment": "VoiceOver label of the gear button at the top of the remote screen. It opens the app's settings.",
-      "values": {
-        "en": "Settings",
-        "fr": "Réglages",
-        "es": "Ajustes",
-        "tr": "Ayarlar",
-        "ar": "الإعدادات"
-      }
-    },
-    "remote.top_bar.your_tvs": {
-      "comment": "Title of the list of the user's saved TVs in the menu under the TV's name at the top of the remote screen. Picking a TV in the list switches the remote to it.",
-      "values": {
-        "en": "Your TVs",
-        "fr": "Vos téléviseurs",
-        "es": "Tus televisores",
-        "tr": "Televizyonlarınız",
-        "ar": "أجهزة التلفاز لديك"
-      }
-    },
-    "remote.top_bar.add_tv": {
-      "comment": "Item in the menu under the TV's name at the top of the remote screen. It starts adding a new TV: searching the network, then pairing.",
-      "values": {
-        "en": "Add a TV",
-        "fr": "Ajouter un téléviseur",
-        "es": "Agregar un televisor",
-        "tr": "Televizyon Ekle",
-        "ar": "إضافة تلفاز"
-      }
-    },
-    "remote.top_bar.tv_menu_hint": {
-      "comment": "VoiceOver hint of the TV's name at the top of the remote screen. It opens a menu listing the user's saved TVs (picking one switches to it) and Add a TV.",
-      "values": {
-        "en": "Shows your TVs and lets you add one.",
-        "fr": "Affiche vos téléviseurs et permet d’en ajouter un.",
-        "es": "Muestra tus televisores y te permite agregar uno.",
-        "tr": "Televizyonlarınızı gösterir ve yeni bir televizyon eklemenizi sağlar.",
-        "ar": "يعرض أجهزة التلفاز لديك ويتيح لك إضافة جهاز جديد."
-      }
     }
   }
 }

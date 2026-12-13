@@ -102,10 +102,4 @@ public enum RemoteRoute: Hashable, Sendable {
     case troubleshooting(TVProtocol, TVError?)
     /// Pairing for this TV, from the start.
     case pairAgain(DeviceID)
-    /// Another saved TV, picked in the top bar's TV menu: the remote switches to it.
-    case switchTV(TVDevice)
-    /// Adding a TV (discovery, then pairing), from the top bar's TV menu.
-    case addTV
-    /// The app's settings, from the top bar.
-    case settings
 }

@@ -34,10 +34,7 @@ public final class RemoteScreenModel {
     public private(set) var keepsToastsVisible = false
     /// The capabilities the TV reported last (they are empty while it is not connected).
     public private(set) var reportedCapabilities: Set<Capability>
-    /// The saved TVs, for the TV menu in the top bar (`tvChoices`). The app keeps the list current.
-    public var savedTVs: [TVDevice] = []
-    /// Called when the user picks something that leaves the remote: troubleshooting, pairing,
-    /// another TV, adding a TV or settings.
+    /// Called when the user picks something that leaves the remote: troubleshooting or pairing.
     @ObservationIgnored public var onRoute: (@MainActor (RemoteRoute) -> Void)?
 
     let sink: any RemoteCommandSink
