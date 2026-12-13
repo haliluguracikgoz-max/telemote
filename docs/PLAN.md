@@ -120,9 +120,10 @@
   also deletes the RevenueCat customer (before the App Store launch) (backend #19, verified end to end in
   production 2026-12-13 including the RevenueCat deletion; form live in 5 languages with 521123d, Website CI
   49093054928, CSP `connect-src https://api.telemote.help`)
-- [ ] Persistent pairing (owner decision 2026-12-13, #21): a paired TV stays paired until the user removes it;
+- [x] Persistent pairing (owner decision 2026-12-13, #21): a paired TV stays paired until the user removes it;
   automatic reconnect without prompts (Samsung: no fixed silence watchdog, slow token answers); Pair again
   only after an explicit refusal, keeping the secrets until a new pairing succeeds; owner re-test on Samsung
+  (verified by the owner on a Samsung TV with TestFlight 0.1.0 (5), a2a88b8; #21 closed)
 - Every December: move `securityTxtExpires` and `copyrightYear` in `website/site.config.mjs` forward a year.
 
 ## Phase 2: Subscription, paywall, design polish, full localization (ADR 0002, issue #15)
