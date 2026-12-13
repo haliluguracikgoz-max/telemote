@@ -1,5 +1,6 @@
 import BackendClient
 import Foundation
+import OnboardingFeature
 import Transport
 
 /// The composition root: every long-lived dependency, built once at launch on the main actor.
@@ -16,18 +17,22 @@ final class AppEnvironment {
     let backend: BackendClient
     /// The last remote configuration, which is also the kill switch provider.
     let remoteConfig: RemoteConfigStore
+    /// How far the first run got (onboarding's store): user defaults, or memory in UI tests.
+    let onboardingProgress: any OnboardingProgressStore
 
     init(
         configuration: AppConfiguration,
         options: LaunchOptions,
         storage: StorageLocation,
         tokenStore: any TokenStore,
+        onboardingProgress: any OnboardingProgressStore,
         http: any HTTPClient
     ) {
         self.configuration = configuration
         self.options = options
         self.storage = storage
         self.tokenStore = tokenStore
+        self.onboardingProgress = onboardingProgress
         backend = BackendClient(
             configuration: AppEnvironment.backendConfiguration(for: configuration),
             http: http,
@@ -37,12 +42,13 @@ final class AppEnvironment {
     }
 
     /// Removes everything the app keeps on this phone after the account was deleted: saved TVs,
-    /// caches and other files. The installation stays marked as launched, so a session started
-    /// after the deletion survives the next launch.
+    /// caches and other files, and the first-run progress. The installation stays marked as
+    /// launched, so a session started after the deletion survives the next launch.
     func wipeLocalData() {
         try? storage.removeAll()
         try? storage.prepare()
         _ = InstallMarker(directory: storage.directory).recordLaunch()
+        onboardingProgress.save(OnboardingProgress())
     }
 
     /// The backend for `configuration`. A build without a usable base URL gets an address that
@@ -85,6 +91,7 @@ extension AppEnvironment {
             options: options,
             storage: storage,
             tokenStore: tokenStore,
+            onboardingProgress: UserDefaultsOnboardingProgressStore(),
             http: liveHTTP()
         )
     }
@@ -102,9 +109,10 @@ extension AppEnvironment {
     /// The stub account UI tests sign in with (test data, `example.com` is reserved).
     static let stubEmail = "tester@example.com"
 
-    /// The UI-test environment: the in-process stub backend and a session store in memory, so a
-    /// test never touches the network, the Keychain or the user's data.
-    private static func uiTesting(
+    /// The UI-test environment: the in-process stub backend, and the session and first-run progress
+    /// in memory, so a test never touches the network, the Keychain or the user's data. A user who
+    /// starts signed in has finished the first run. Unit tests pass a directory of their own.
+    static func uiTesting(
         configuration: AppConfiguration,
         options: LaunchOptions,
         storage: StorageLocation
@@ -116,11 +124,14 @@ extension AppEnvironment {
         )
         let stub = StubBackend(behavior: behavior, signedInEmail: options.startsSignedIn ? stubEmail : nil)
         let tokenStore = InMemoryTokenStore(stub.seed.map(storedSession))
+        let finished = OnboardingProgress(hasSeenWelcome: true, hasSeenLocalNetworkExplainer: true, isCompleted: true)
+        let progress = options.startsSignedIn ? finished : OnboardingProgress()
         return AppEnvironment(
             configuration: configuration,
             options: options,
             storage: storage,
             tokenStore: tokenStore,
+            onboardingProgress: InMemoryOnboardingProgressStore(progress),
             http: stub
         )
     }
@@ -132,7 +143,13 @@ extension AppEnvironment {
             refreshToken: seed.refreshToken,
             accessTokenExpiresAt: seed.issuedAt.addingTimeInterval(StubBackend.accessTokenLifetime),
             refreshTokenExpiresAt: seed.issuedAt.addingTimeInterval(StubBackend.refreshTokenLifetime),
-            user: BackendUser(id: seed.account.id, email: seed.account.email, createdAt: seed.account.createdAt)
+            user: BackendUser(
+                id: seed.account.id,
+                email: seed.account.email,
+                createdAt: seed.account.createdAt,
+                firstLoginAt: seed.account.firstLoginAt,
+                trialEndsAt: seed.account.trialEndsAt
+            )
         )
     }
     #endif

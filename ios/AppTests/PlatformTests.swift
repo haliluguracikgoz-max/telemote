@@ -27,7 +27,7 @@ struct ClientNameTests {
 }
 
 @Suite("Wake-on-LAN")
-struct TVWakerTests {
+struct WakeOnLANWakerTests {
     private let tv = TVDevice(
         tvProtocol: .samsungTizen,
         name: "Living room",
@@ -37,8 +37,7 @@ struct TVWakerTests {
 
     @Test func sendsTheMagicPacketToEveryPortSeveralTimes() async throws {
         let sender = RecordingDatagramSender()
-        let woke = try await TVWaker(datagrams: sender).wake(tv)
-        #expect(woke)
+        try await WakeOnLANWaker(datagrams: sender).wake(tv)
         let sent = sender.sent
         #expect(sent.count == 3 * WakeOnLAN.ports.count)
         #expect(Set(sent.map(\.port)) == Set(WakeOnLAN.ports))
@@ -47,24 +46,26 @@ struct TVWakerTests {
         #expect(sent.allSatisfy { $0.payload == WakeOnLAN.magicPacket(for: mac) })
     }
 
-    @Test func needsAMACAddress() async throws {
+    @Test func aTVWithoutAMACAddressCannotBeWoken() async {
         var withoutMAC = tv
         withoutMAC.macAddress = nil
         let sender = RecordingDatagramSender()
-        #expect(try await TVWaker(datagrams: sender).wake(withoutMAC) == false)
+        await #expect(throws: TVError.unsupported) {
+            try await WakeOnLANWaker(datagrams: sender).wake(withoutMAC)
+        }
         #expect(sender.sent.isEmpty)
     }
 
     @Test func succeedsWhenSomePacketsGoOut() async throws {
         let sender = RecordingDatagramSender(failingPorts: [9])
-        #expect(try await TVWaker(datagrams: sender, rounds: 1).wake(tv))
+        try await WakeOnLANWaker(datagrams: sender, rounds: 1).wake(tv)
         #expect(sender.sent.map(\.port) == [7])
     }
 
     @Test func throwsWhenNothingGoesOut() async {
         let sender = RecordingDatagramSender(failingPorts: Set(WakeOnLAN.ports))
         await #expect(throws: TransportError.connectionFailed) {
-            try await TVWaker(datagrams: sender).wake(tv)
+            try await WakeOnLANWaker(datagrams: sender).wake(tv)
         }
     }
 }

@@ -1,3 +1,5 @@
+import Entitlements
+import Foundation
 import RemoteCore
 import Testing
 
@@ -188,6 +190,15 @@ struct AppFlowTests {
         #expect(flow.screen == .paywall)
         flow.access = .allowed
         #expect(flow.screen == .remote(livingRoom))
+    }
+
+    @Test func theAccessServiceDecidesTheGate() {
+        let end = Date(timeIntervalSince1970: 1_797_242_400)
+        #expect(AccessGate(.freeWindow(endsAt: end)) == .allowed)
+        #expect(AccessGate(.subscribed) == .allowed)
+        #expect(AccessGate(.unknown) == .checking)
+        #expect(AccessGate(.locked(.freeWindowEnded)) == .locked)
+        #expect(AccessGate(.locked(.subscriptionEnded)) == .locked)
     }
 
     @Test func signingOutFromBehindThePaywallWorks() {

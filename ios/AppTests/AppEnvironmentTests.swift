@@ -1,5 +1,6 @@
 import BackendClient
 import Foundation
+import OnboardingFeature
 import RemoteCore
 import Testing
 import Transport
@@ -22,6 +23,25 @@ struct AppEnvironmentTests {
     @Test func uiTestsStartSignedOutByDefault() {
         let environment = launch([])
         #expect(environment.backend.storedUser() == nil)
+        #expect(environment.onboardingProgress.load() == OnboardingProgress())
+    }
+
+    @Test func aUserWhoStartsSignedInHasFinishedTheFirstRun() {
+        let environment = launch([LaunchOptions.Argument.signedIn])
+        #expect(environment.onboardingProgress.load().isCompleted)
+    }
+
+    @Test func theLaunchSessionKnowsTheFreeWindow() throws {
+        let now = Date()
+        let open = try #require(launch([LaunchOptions.Argument.signedIn]).backend.storedUser())
+        let openEnd = try #require(open.trialEndsAt)
+        #expect(openEnd > now)
+
+        let endedArguments = [LaunchOptions.Argument.signedIn, LaunchOptions.Argument.stubFreeWindowEnded]
+        let ended = try #require(launch(endedArguments).backend.storedUser())
+        let endedEnd = try #require(ended.trialEndsAt)
+        #expect(endedEnd < now)
+        #expect(ended.firstLoginAt != nil)
     }
 
     @Test func aResetStartsLikeAFreshInstall() throws {
@@ -36,13 +56,14 @@ struct AppEnvironmentTests {
     }
 
     @Test func wipingLocalDataKeepsTheInstallationMarked() throws {
-        let environment = launch([])
+        let environment = launch([LaunchOptions.Argument.signedIn])
         let savedTVs = environment.storage.directory.appending(path: "devices.json")
         try Data("[]".utf8).write(to: savedTVs)
 
         environment.wipeLocalData()
         #expect(!FileManager.default.fileExists(atPath: savedTVs.path(percentEncoded: false)))
         #expect(InstallMarker(directory: environment.storage.directory).hasLaunchedBefore)
+        #expect(environment.onboardingProgress.load() == OnboardingProgress())
     }
 
     @Test func stubKillSwitchesApplyAfterTheFirstRefresh() async {
