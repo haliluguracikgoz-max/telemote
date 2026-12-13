@@ -2,7 +2,7 @@ import BackendClient
 import Foundation
 
 /// A problem to show on the sign-in or account screens. The app maps each case to localized text
-/// (`L10n.Auth.Error`); the server's English messages are never shown.
+/// (`L10n.Auth.Issue`); the server's English messages are never shown.
 public enum AuthIssue: Hashable, Sendable {
     /// The address is not plausible.
     case invalidEmail
