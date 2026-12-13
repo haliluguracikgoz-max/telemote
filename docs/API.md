@@ -3,8 +3,9 @@
 Owner: backend session. The iOS client (`ios/Packages/BackendClient`) implements exactly this
 contract; any change is agreed through the CEO session first. Server: [`backend/`](../backend/README.md).
 
-- Base URL: `https://<railway-domain>`; iOS reads it from `API_BASE_URL` in `ios/Config/Telemote.xcconfig`.
-  Production: `https://api-production-7463280a.up.railway.app` (a custom domain may replace it later).
+- Base URL: iOS reads it from `API_BASE_URL` in `ios/Config/Telemote.xcconfig`. Production:
+  `https://api.telemote.help` (the Railway domain `https://api-production-7463280a.up.railway.app`
+  keeps answering).
 - JSON (UTF-8) only. Requests with a body send `Content-Type: application/json` (at most 64 KiB).
   Unknown request fields are ignored; clients ignore unknown response fields.
 - Times are ISO 8601 UTC strings without fractional seconds, e.g. `2026-12-13T10:00:00Z`
@@ -183,6 +184,39 @@ ignored. Only events whose `entitlement_ids` contain `premium` change the mirror
 
 An event older than the last applied one (`event_timestamp_ms`) does not overwrite newer state.
 
+### POST /v1/webhooks/resend
+
+Resend's `email.received` webhook: mail to support@, postmaster@ and abuse@telemote.help is
+forwarded to the inbox in `SUPPORT_FORWARD_TO` (operations: `backend/README.md`, Support mail). The
+body is read as raw text, at most 256 KiB.
+
+When `RESEND_WEBHOOK_SECRET` (`whsec_...`) is set, a Svix signature is required: headers `svix-id`,
+`svix-timestamp` (Unix seconds, within 5 minutes) and `svix-signature`, one or more space-separated
+`v1,<base64>` values, each an HMAC-SHA256 of `<svix-id>.<svix-timestamp>.<body>` keyed with the
+base64-decoded part of the secret. Without the secret signatures are not checked, and unsigned
+events cause at most 30 Resend lookups a minute (over that: `503`).
+
+The payload is never trusted: the email is read from Resend by `data.email_id` (letters, digits,
+`-` and `_` only). It is forwarded when its `to`, `cc` or `received_for` holds one of the three
+addresses (any letter case) and it cannot start a mail loop. Exactly once per email id.
+
+`200` (acknowledged, Resend does not retry): `{ "outcome": "forwarded" | "duplicate" }` or
+`{ "outcome": "ignored", "reason": "..." }`:
+
+| `reason` | When |
+| --- | --- |
+| `event_type` | Not `email.received` |
+| `invalid_payload` | No usable `data.email_id` or recipient lists |
+| `not_support_address` | None of the three addresses in `to`, `cc` or `received_for` (in the event, or in the email as Resend has it) |
+| `not_found` | Resend has no email with that id |
+| `own_domain_sender` | Sender on telemote.help or a subdomain |
+| `auto_submitted` | Automatic reply (`Auto-Submitted` other than `no`, `X-Autoreply`, `X-Autorespond`, `Precedence: auto_reply`) |
+| `forward_marker` | Carries `X-Telemote-Forwarded`, the header of our own forwards |
+
+Errors: `400 invalid_request` (body not JSON), `401 unauthorized` (signature missing, wrong or
+outside the tolerance), `413` (body over 256 KiB), `503 service_unavailable` (forwarding is not
+configured, or it failed: Resend retries for about 27 hours).
+
 ## Health
 
 ### GET /health
@@ -207,3 +241,5 @@ An event older than the last applied one (`event_timestamp_ms`) does not overwri
 - No account enumeration: start answers the same for known and unknown addresses.
 - Code emails are localized (en, fr, es, tr, ar; Arabic is RTL), with plain-text and HTML parts.
 - Logs never contain email addresses, codes, tokens or IP addresses; they carry the user id only.
+  Support mail logs carry Resend email ids and outcomes, never addresses, subjects, bodies or
+  attachment names.
