@@ -1,0 +1,285 @@
+import Foundation
+import ProtocolSupport
+import RemoteCore
+import Testing
+import Transport
+
+@Suite("Keep-alive supervisor", .timeLimit(.minutes(1)))
+struct KeepAliveSupervisorTests {
+    @Test func pingsEveryIntervalWhileTheTVAnswers() async {
+        let clock = ManualClock()
+        let pings = AsyncCounter()
+        let timeouts = AsyncCounter()
+        let supervisor = KeepAliveSupervisor(
+            interval: .seconds(10),
+            timeout: .seconds(15),
+            clock: clock,
+            ping: { pings.increment() },
+            onTimeout: { timeouts.increment() }
+        )
+        supervisor.start()
+        for round in 1...4 {
+            await clock.waitForSleepers(1)
+            clock.advance(by: .seconds(10))
+            await pings.wait(for: round)
+            supervisor.noteActivity()
+        }
+        supervisor.stop()
+        #expect(timeouts.value == 0)
+        #expect(clock.sleeperCount == 0)
+    }
+
+    @Test func silenceTriggersTheTimeoutOnce() async {
+        let clock = ManualClock()
+        let timeouts = AsyncCounter()
+        let supervisor = KeepAliveSupervisor(
+            interval: .seconds(5),
+            timeout: .seconds(16),
+            clock: clock,
+            onTimeout: { timeouts.increment() }
+        )
+        supervisor.start()
+        for _ in 1...3 {
+            await clock.waitForSleepers(1)
+            clock.advance(by: .seconds(5))
+        }
+        await clock.waitForSleepers(1)
+        #expect(timeouts.value == 0)
+        clock.advance(by: .seconds(5))
+        await timeouts.wait(for: 1)
+        #expect(clock.sleeperCount == 0)
+        clock.advance(by: .seconds(60))
+        #expect(timeouts.value == 1)
+    }
+
+    @Test func messagesFromTheTVKeepTheConnectionAlive() async {
+        let clock = ManualClock()
+        let timeouts = AsyncCounter()
+        let supervisor = KeepAliveSupervisor(
+            interval: .seconds(5),
+            timeout: .seconds(16),
+            clock: clock,
+            onTimeout: { timeouts.increment() }
+        )
+        supervisor.start()
+        for _ in 1...10 {
+            await clock.waitForSleepers(1)
+            supervisor.noteActivity()
+            clock.advance(by: .seconds(5))
+        }
+        await clock.waitForSleepers(1)
+        supervisor.stop()
+        #expect(timeouts.value == 0)
+    }
+
+    @Test func aFailingPingTriggersTheTimeout() async {
+        let clock = ManualClock()
+        let timeouts = AsyncCounter()
+        let supervisor = KeepAliveSupervisor(
+            interval: .seconds(10),
+            timeout: .seconds(15),
+            clock: clock,
+            ping: { throw TransportError.closed },
+            onTimeout: { timeouts.increment() }
+        )
+        supervisor.start()
+        await clock.waitForSleepers(1)
+        clock.advance(by: .seconds(10))
+        await timeouts.wait(for: 1)
+        #expect(clock.sleeperCount == 0)
+    }
+
+    @Test func stopCancelsTheWatch() async {
+        let clock = ManualClock()
+        let timeouts = AsyncCounter()
+        let supervisor = KeepAliveSupervisor(
+            interval: .seconds(5),
+            timeout: .seconds(5),
+            clock: clock,
+            onTimeout: { timeouts.increment() }
+        )
+        supervisor.start()
+        await clock.waitForSleepers(1)
+        supervisor.stop()
+        #expect(clock.sleeperCount == 0)
+        clock.advance(by: .seconds(60))
+        #expect(timeouts.value == 0)
+    }
+}
+
+@Suite("Pending replies", .timeLimit(.minutes(1)))
+struct PendingRepliesTests {
+    @Test func aReplyThatArrivesDuringSendIsNotLost() async throws {
+        let replies = PendingReplies<String, Int>()
+        let value = try await replies.request("1", timeout: .seconds(5)) {
+            _ = replies.resolve("1", with: 42)
+        }
+        #expect(value == 42)
+        #expect(replies.pendingCount == 0)
+    }
+
+    @Test func laterRepliesReachTheWaiter() async throws {
+        let replies = PendingReplies<String, String>()
+        let task = Task {
+            try await replies.request("abc", timeout: .seconds(30)) {}
+        }
+        while replies.pendingCount == 0 {
+            await Task.yield()
+        }
+        #expect(replies.resolve("abc", with: "ok"))
+        #expect(try await task.value == "ok")
+        #expect(!replies.resolve("abc", with: "late"))
+    }
+
+    @Test func requestsTimeOut() async {
+        let clock = ManualClock()
+        let replies = PendingReplies<Int, Int>(clock: clock)
+        let task = Task {
+            try await replies.request(7, timeout: .seconds(10)) {}
+        }
+        await clock.waitForSleepers(1)
+        clock.advance(by: .seconds(10))
+        await #expect(throws: TVError.timedOut) {
+            try await task.value
+        }
+        #expect(replies.pendingCount == 0)
+    }
+
+    @Test func failAllFailsEveryWaiter() async {
+        let replies = PendingReplies<Int, Int>()
+        let first = Task {
+            try await replies.request(1, timeout: .seconds(60)) {}
+        }
+        let second = Task {
+            try await replies.request(2, timeout: .seconds(60)) {}
+        }
+        while replies.pendingCount < 2 {
+            await Task.yield()
+        }
+        replies.failAll(.unreachable)
+        await #expect(throws: TVError.unreachable) {
+            try await first.value
+        }
+        await #expect(throws: TVError.unreachable) {
+            try await second.value
+        }
+        #expect(replies.pendingCount == 0)
+    }
+
+    @Test func aFailedSendDiscardsTheRequest() async {
+        let replies = PendingReplies<Int, Int>()
+        await #expect(throws: TVError.connectionRefused) {
+            try await replies.request(1, timeout: .seconds(5)) {
+                throw TransportError.connectionRefused
+            }
+        }
+        #expect(replies.pendingCount == 0)
+        #expect(!replies.resolve(1, with: 1))
+    }
+
+    @Test func eventsReachEveryWaiter() async throws {
+        let replies = PendingReplies<String, Int>()
+        let first = Task {
+            try await replies.next("ms.channel.connect", timeout: .seconds(30))
+        }
+        let second = Task {
+            try await replies.next("ms.channel.connect", timeout: .seconds(30))
+        }
+        while replies.pendingCount < 2 {
+            await Task.yield()
+        }
+        #expect(replies.fail("other", with: .unauthorized) == false)
+        #expect(replies.resolve("ms.channel.connect", with: 1))
+        #expect(try await first.value == 1)
+        #expect(try await second.value == 1)
+    }
+
+    @Test func cancellingTheCallerEndsTheWait() async {
+        let replies = PendingReplies<Int, Int>()
+        let task = Task {
+            try await replies.request(3, timeout: .seconds(60)) {}
+        }
+        while replies.pendingCount == 0 {
+            await Task.yield()
+        }
+        task.cancel()
+        await #expect(throws: TVError.cancelled) {
+            try await task.value
+        }
+        #expect(replies.pendingCount == 0)
+    }
+}
+
+@Suite("Error mapping")
+struct ErrorMappingTests {
+    @Test func mapsTransportErrors() {
+        #expect(TVError(mapping: TransportError.connectionRefused) == .connectionRefused)
+        #expect(TVError(mapping: TransportError.timedOut) == .timedOut)
+        #expect(TVError(mapping: TransportError.closed) == .unreachable)
+        #expect(TVError(mapping: TransportError.tls(.certificateChanged)) == .certificateChanged)
+        #expect(TVError(mapping: TransportError.tls(.untrustedHost)) == .untrustedHost)
+        #expect(TVError(mapping: TransportError.unsupportedOnThisPlatform) == .unsupported)
+    }
+
+    @Test func keepsTVErrorsAndCancellation() {
+        #expect(TVError(mapping: TVError.pairingRejected) == .pairingRejected)
+        #expect(TVError(mapping: CancellationError()) == .cancelled)
+    }
+
+    @Test func decodingFailuresAreProtocolViolations() {
+        let error = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "bad"))
+        #expect(TVError(mapping: error) == .protocolViolation("Undecodable message"))
+    }
+}
+
+@Suite("Endpoint URLs")
+struct EndpointURLTests {
+    @Test func buildsIPv4URLs() {
+        let url = EndpointURL.make(
+            scheme: "wss",
+            host: "192.168.1.20",
+            port: 8_002,
+            path: "/api/v2/channels/samsung.remote.control"
+        )
+        #expect(url?.absoluteString == "wss://192.168.1.20:8002/api/v2/channels/samsung.remote.control")
+    }
+
+    @Test func bracketsIPv6Literals() {
+        let url = EndpointURL.make(scheme: "http", host: "fd00::1", port: 8_060, path: "/query/device-info")
+        #expect(url?.absoluteString == "http://[fd00::1]:8060/query/device-info")
+        #expect(EndpointURL.authority(host: "[fd00::1]", port: nil) == "[fd00::1]")
+    }
+
+    @Test func escapesIPv6Zones() {
+        #expect(EndpointURL.authority(host: "fe80::1%en0", port: 3_000) == "[fe80::1%25en0]:3000")
+        #expect(EndpointURL.authority(host: "[fe80::1%25en0]", port: nil) == "[fe80::1%25en0]")
+        _ = EndpointURL.make(scheme: "ws", host: "fe80::1%en0", port: 3_000)
+    }
+
+    @Test func encodesQueryItems() throws {
+        let url = try #require(
+            EndpointURL.make(
+                scheme: "wss",
+                host: "10.0.0.2",
+                port: 8_002,
+                path: "/api/v2/channels/samsung.remote.control",
+                queryItems: [URLQueryItem(name: "name", value: "VGVsZW1vdGU=")]
+            )
+        )
+        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        #expect(components.queryItems?.first?.value == "VGVsZW1vdGU=")
+    }
+
+    @Test(arguments: ["evil.com/x", "a@b", "", "tv local", "[::1", "1.2.3.4:80", "fe80::1%", "fe80::1%e/n"])
+    func rejectsInvalidHosts(_ host: String) {
+        #expect(EndpointURL.make(scheme: "http", host: host, port: 80) == nil)
+    }
+
+    @Test func rejectsInvalidPortsSchemesAndPaths() {
+        #expect(EndpointURL.authority(host: "10.0.0.1", port: 0) == nil)
+        #expect(EndpointURL.authority(host: "10.0.0.1", port: 70_000) == nil)
+        #expect(EndpointURL.make(scheme: "1ws", host: "10.0.0.1") == nil)
+        #expect(EndpointURL.make(scheme: "ws", host: "10.0.0.1", path: "no-slash") == nil)
+        #expect(EndpointURL.make(scheme: "ws", host: "tv.local")?.absoluteString == "ws://tv.local")
+    }
+}
