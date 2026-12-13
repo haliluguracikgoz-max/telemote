@@ -15,6 +15,13 @@
       "when": 1797137237034,
       "tag": "0001_free_window",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797146595872,
+      "tag": "0002_forwarded_emails",
+      "breakpoints": true
     }
   ]
 }

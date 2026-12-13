@@ -9,6 +9,7 @@ import { rateLimited, registerErrorHandler, serviceUnavailable } from './errors'
 import { Secrets } from './lib/crypto';
 import { registerRoutes } from './routes';
 import { RemoteConfigService } from './services/remote-config';
+import { type Downloader, SupportMail, type SupportMailClient } from './services/support-mail';
 
 /** Anything that can prove the database is reachable (the pg Pool, or PGlite in tests). */
 export interface DbProbe {
@@ -22,6 +23,10 @@ export interface AppDeps {
   /** Drizzle handle; when null only /health is served and /v1 answers 503. */
   db?: Db | null;
   mailer?: Mailer;
+  /** Resend client for support mail forwarding; null or absent without RESEND_API_KEY. */
+  supportMailClient?: SupportMailClient | null;
+  /** Attachment downloader for the forwarder (tests inject one). */
+  download?: Downloader;
   clock?: Clock;
   logger?: FastifyServerOptions['logger'];
 }
@@ -106,7 +111,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       mailer: deps.mailer ?? new DisabledMailer(),
       log: app.log,
     };
-    ctx = { ...base, remoteConfig: new RemoteConfigService(base) };
+    const forward = config.supportForward;
+    const supportMail =
+      forward && deps.supportMailClient
+        ? new SupportMail({
+            client: deps.supportMailClient,
+            db: deps.db,
+            now: base.now,
+            forwardTo: forward.to,
+            forwardFrom: forward.from,
+            webhookSecret: forward.webhookSecret,
+            download: deps.download,
+          })
+        : null;
+    ctx = { ...base, remoteConfig: new RemoteConfigService(base), supportMail };
     registerRoutes(app, ctx);
   } else {
     app.all('/v1/*', async () => {

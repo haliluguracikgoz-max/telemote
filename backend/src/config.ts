@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import { z } from 'zod';
 
+import { isOnSupportDomain, SUPPORT_DOMAIN } from './email/addresses';
 import { buildBaseRemoteConfig, type RemoteConfig } from './services/remote-config';
 
 /**
@@ -9,8 +10,9 @@ import { buildBaseRemoteConfig, type RemoteConfig } from './services/remote-conf
  *
  * The service boots without RESEND_API_KEY (email start then answers 503 email_unavailable,
  * the App Review demo address keeps working), without REVENUECAT_WEBHOOK_AUTH (the webhook answers
- * 503) and without DATABASE_URL (only /health is served, reporting 503). JWT_SECRET and
- * CODE_HMAC_SECRET are required in production; elsewhere a random per-process value is used.
+ * 503), without SUPPORT_FORWARD_TO (the Resend webhook answers 503) and without DATABASE_URL (only
+ * /health is served, reporting 503). JWT_SECRET and CODE_HMAC_SECRET are required in production;
+ * elsewhere a random per-process value is used.
  */
 const optional = z.string().optional();
 
@@ -40,6 +42,22 @@ const EnvSchema = z
     RESEND_FROM: z.string().min(3).default('Telemote <login@telemote.help>'),
     /** Product name shown in emails. */
     APP_NAME: z.string().min(1).max(60).default('Telemote'),
+
+    /**
+     * Inbox that receives mail sent to support@, postmaster@ and abuse@ our domain (Resend
+     * `email.received` webhook, docs/API.md). Never logged. Without it the webhook answers 503.
+     */
+    SUPPORT_FORWARD_TO: optional,
+    /** Sender of the forwards; must be on our domain, which is verified in Resend. */
+    SUPPORT_FORWARD_FROM: z.string().min(3).default('Telemote Support <support@telemote.help>'),
+    /**
+     * Signing secret of the Resend webhook (`whsec_...`). Without it signatures are not checked;
+     * every email is still read from Resend by id, so a forged event cannot inject content.
+     */
+    RESEND_WEBHOOK_SECRET: optional.refine(
+      (v) => v === undefined || /^whsec_[A-Za-z0-9+/]{16,}={0,2}$/.test(v),
+      { message: 'must be whsec_ followed by base64' },
+    ),
 
     /** Exact secret RevenueCat sends as `Authorization: Bearer <secret>`. */
     REVENUECAT_WEBHOOK_AUTH: optional.refine((v) => v === undefined || v.length >= 16, {
@@ -89,6 +107,19 @@ const EnvSchema = z
     if (c.REVIEW_DEMO_EMAIL && !z.email().safeParse(c.REVIEW_DEMO_EMAIL.trim()).success) {
       ctx.addIssue({ code: 'custom', path: ['REVIEW_DEMO_EMAIL'], message: 'must be an email address' });
     }
+    if (c.SUPPORT_FORWARD_TO !== undefined) {
+      const to = c.SUPPORT_FORWARD_TO.trim();
+      if (!z.email().safeParse(to).success) {
+        ctx.addIssue({ code: 'custom', path: ['SUPPORT_FORWARD_TO'], message: 'must be one email address' });
+      } else if (isOnSupportDomain(to)) {
+        // Mail to our domain comes back through the webhook, where loop protection drops it.
+        ctx.addIssue({
+          code: 'custom',
+          path: ['SUPPORT_FORWARD_TO'],
+          message: `must not be on ${SUPPORT_DOMAIN}`,
+        });
+      }
+    }
   })
   .transform((c, ctx) => {
     let remoteConfig: RemoteConfig;
@@ -118,6 +149,13 @@ const EnvSchema = z
         c.REVIEW_DEMO_EMAIL && c.REVIEW_DEMO_CODE
           ? { email: c.REVIEW_DEMO_EMAIL.trim().toLowerCase(), code: c.REVIEW_DEMO_CODE }
           : undefined,
+      supportForward: c.SUPPORT_FORWARD_TO
+        ? {
+            to: c.SUPPORT_FORWARD_TO.trim(),
+            from: c.SUPPORT_FORWARD_FROM,
+            webhookSecret: c.RESEND_WEBHOOK_SECRET,
+          }
+        : undefined,
       remoteConfig,
       version: c.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? c.RAILWAY_DEPLOYMENT_ID?.slice(0, 8) ?? 'dev',
     };

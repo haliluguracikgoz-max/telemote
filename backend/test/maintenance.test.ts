@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { loginCodes, refreshTokenFamilies, refreshTokens, revenuecatEvents } from '../src/db/schema';
-import { runMaintenance } from '../src/services/maintenance';
+import {
+  forwardedEmails,
+  loginCodes,
+  refreshTokenFamilies,
+  refreshTokens,
+  revenuecatEvents,
+} from '../src/db/schema';
+import { FORWARDED_EMAIL_RETENTION_DAYS, runMaintenance } from '../src/services/maintenance';
 import { bearer, login, postWebhook, rcWebhook, refresh, startLogin, useTestEnv } from './helpers';
 
 describe('runMaintenance', () => {
@@ -17,6 +23,7 @@ describe('runMaintenance', () => {
       refreshTokens: 0,
       families: 0,
       revenuecatEvents: 0,
+      forwardedEmails: 0,
     });
     expect((await refresh(t, session.refreshToken)).statusCode).toBe(200);
   });
@@ -54,5 +61,22 @@ describe('runMaintenance', () => {
     t.clock.advanceDays(180);
     expect((await runMaintenance(t.ctx)).revenuecatEvents).toBe(1);
     expect(await t.db.select().from(revenuecatEvents)).toHaveLength(0);
+  });
+
+  it('deletes forwarded support email ids after the retention period', async () => {
+    const t = env();
+    const day = 86_400_000;
+    const now = t.clock.now().getTime();
+    await t.db.insert(forwardedEmails).values([
+      { emailId: 'recent', forwardId: null, forwardedAt: new Date(now - day) },
+      {
+        emailId: 'old',
+        forwardId: null,
+        forwardedAt: new Date(now - (FORWARDED_EMAIL_RETENTION_DAYS + 1) * day),
+      },
+    ]);
+    expect((await runMaintenance(t.ctx)).forwardedEmails).toBe(1);
+    const left = await t.db.select().from(forwardedEmails);
+    expect(left.map((r) => r.emailId)).toEqual(['recent']);
   });
 });

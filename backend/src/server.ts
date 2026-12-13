@@ -4,6 +4,7 @@ import { createDb, createPool } from './db';
 import { DisabledMailer, ResendMailer } from './email/mailer';
 import { loggerOptions } from './lib/log';
 import { runMaintenance } from './services/maintenance';
+import { createSupportMailClient } from './services/support-mail';
 
 const MAINTENANCE_INTERVAL_MS = 60 * 60 * 1000;
 const MAINTENANCE_FIRST_RUN_MS = 60 * 1000;
@@ -19,6 +20,7 @@ const app = await buildApp({
   pool,
   db: pool ? createDb(pool) : null,
   mailer,
+  supportMailClient: config.RESEND_API_KEY ? createSupportMailClient(config.RESEND_API_KEY) : null,
   logger: loggerOptions(config.LOG_LEVEL),
 });
 
@@ -31,6 +33,14 @@ if (!mailer.enabled) {
 }
 if (!config.REVENUECAT_WEBHOOK_AUTH) {
   app.log.warn('REVENUECAT_WEBHOOK_AUTH is not set: the RevenueCat webhook answers 503');
+}
+if (app.ctx && !app.ctx.supportMail) {
+  app.log.warn('RESEND_API_KEY or SUPPORT_FORWARD_TO is not set: the Resend webhook answers 503');
+} else if (app.ctx?.supportMail && !app.ctx.supportMail.signaturesChecked) {
+  app.log.warn(
+    'RESEND_WEBHOOK_SECRET is not set: Resend webhook signatures are not checked ' +
+      '(every email is still read from Resend by id, and unsigned lookups are capped)',
+  );
 }
 if (config.ephemeralSecrets.length > 0) {
   app.log.warn(

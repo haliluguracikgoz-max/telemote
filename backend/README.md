@@ -2,7 +2,9 @@
 
 The server side of Telemote, hosted on Railway: passwordless email-code sign-in (Resend), sessions,
 the free window after an account's first sign-in (ADR 0002), account deletion, remote config with
-per-brand kill switches, and the RevenueCat webhook that mirrors the `premium` entitlement. The HTTP contract is [`docs/API.md`](../docs/API.md).
+per-brand kill switches, the RevenueCat webhook that mirrors the `premium` entitlement, and the
+forwarding of mail sent to support@telemote.help (Resend receiving). The HTTP contract is
+[`docs/API.md`](../docs/API.md).
 
 Stack: Node 22, TypeScript (ESM), Fastify 5, @fastify/rate-limit, Drizzle ORM + node-postgres,
 zod, jose (JWT), Resend; tests with vitest on PGlite (in-memory Postgres); bundled with tsup.
@@ -16,8 +18,8 @@ src/
   app.ts               Fastify instance: error handler, JSON parser, rate limits, /health, routes
   config.ts            zod-validated environment
   routes/              HTTP layer (auth, me, config, webhooks, bearer guard)
-  services/            login codes, users, sessions, remote config, RevenueCat, maintenance
-  email/               Resend mailer + localized code email (en, fr, es, tr, ar)
+  services/            login codes, users, sessions, remote config, RevenueCat, support mail, maintenance
+  email/               Resend mailer, localized code email (en, fr, es, tr, ar), support forwards
   db/                  Drizzle schema and pool
   lib/                 crypto, logging/redaction, validation, time helpers
 drizzle/               generated SQL migrations (committed)
@@ -82,9 +84,12 @@ count as unset. The process refuses to start when a value is invalid.
 | `DB_POOL_MAX` | `10` | Connections per replica |
 | `JWT_SECRET` | random per process | HS256 key, 32+ chars; rotating it signs everyone out of their access tokens (refresh still works) |
 | `CODE_HMAC_SECRET` | random per process | Keys code, email and IP hashes, 32+ chars; rotating it invalidates pending codes and resets the per-email limits |
-| `RESEND_API_KEY` | none | Set by the owner. Without it email start answers `503 email_unavailable` (review demo still works) |
+| `RESEND_API_KEY` | none | Set by the owner; a full access key (support mail forwarding reads received emails). Without it email start answers `503 email_unavailable` (review demo still works) |
 | `RESEND_FROM` | `Telemote <login@telemote.help>` | Must be an address on a domain verified in the Resend account of the key (`telemote.help` for ours) |
 | `APP_NAME` | `Telemote` | Product name inside the email |
+| `SUPPORT_FORWARD_TO` | none | One address, not on `telemote.help`, that receives mail sent to support@, postmaster@ and abuse@telemote.help; never logged. Without it (or without `RESEND_API_KEY`) the Resend webhook answers 503 |
+| `SUPPORT_FORWARD_FROM` | `Telemote Support <support@telemote.help>` | Sender of the forwards; must be on the verified domain |
+| `RESEND_WEBHOOK_SECRET` | none | Signing secret of the Resend webhook (`whsec_...`). Without it signatures are not checked: every email is still read from Resend by id, and unsigned events may cause at most 30 lookups a minute |
 | `REVENUECAT_WEBHOOK_AUTH` | none | 16+ chars; without it the webhook answers 503 |
 | `REVIEW_DEMO_EMAIL` / `REVIEW_DEMO_CODE` | none | Both or neither; the code is 6 digits |
 | `FREE_WINDOW_HOURS` | `24` | Free window after an account's first sign-in, whole hours 0 to 720 (ADR 0002). Fixed per account when it is created, so a change applies to new accounts only; served as `freeWindowHours` by `/v1/config` |
@@ -96,7 +101,9 @@ count as unset. The process refuses to start when a value is invalid.
 
 ## Deploy (Railway)
 
-Production base URL: `https://api-production-7463280a.up.railway.app` (region us-west2).
+Production base URL: `https://api.telemote.help` (custom domain, certificate managed by Railway).
+The Railway domain `https://api-production-7463280a.up.railway.app` keeps answering. Region us-west2.
+Nothing in the API depends on the host name (no CORS, cookies or absolute URLs).
 
 Project `telemote`, environment `production`, two services:
 
@@ -114,7 +121,7 @@ as code files are deprecated, so the repository carries no `railway.json`):
 | Healthcheck path | `/health`, timeout 120 s |
 | Restart policy | On failure, 10 retries |
 | Draining | 10 s between SIGTERM and SIGKILL (the server finishes in-flight requests) |
-| Networking | A Railway-generated public domain |
+| Networking | Custom domain `api.telemote.help` (DNS at GoDaddy) and the Railway-generated domain |
 
 Variables of the `api` service (names only; values live in Railway). The repository is public:
 never put one of their values in it, in an issue or in a CI log.
@@ -128,7 +135,9 @@ never put one of their values in it, in an issue or in a CI log.
 | `REVIEW_DEMO_CODE` | Random 6 digits, generated server-side; give it to App Review in App Store Connect |
 | `RESEND_FROM` | `Telemote <login@telemote.help>` (set by the CEO session; do not change it) |
 | `APP_NAME` | `Telemote` |
-| `RESEND_API_KEY` | Set by the owner |
+| `RESEND_API_KEY` | Set by the owner (full access: support mail forwarding reads received emails) |
+| `SUPPORT_FORWARD_TO` | The inbox for support mail, set by the CEO session; kept only in Railway |
+| `RESEND_WEBHOOK_SECRET` | Set by the owner: the signing secret of the Resend webhook |
 
 Deploy a new version from this folder (`--path-as-root` makes `backend/` the build context even when
 the CLI is linked from the repository root):
@@ -181,8 +190,9 @@ overridden: it always equals `FREE_WINDOW_HOURS`, the window the server grants.
 
 ### Email (Resend)
 
-1. The owner creates a Resend API key with sending access and sets `RESEND_API_KEY` on the `api`
-   service. Until then email sign-in answers `503 email_unavailable`.
+1. The owner creates a Resend API key with full access (forwarding support mail reads received
+   emails, which a sending-only key may not) and sets `RESEND_API_KEY` on the `api` service. Until
+   then email sign-in answers `503 email_unavailable`.
 2. Our domain is `telemote.help` (DNS at GoDaddy). Resend verified it (region eu-west-1; click and
    open tracking off), and its DKIM signature on `d=telemote.help` aligns with the domain's DMARC
    record (`p=quarantine`, relaxed alignment). Code emails come from `RESEND_FROM`,
@@ -192,6 +202,38 @@ overridden: it always equals `FREE_WINDOW_HOURS`, the window the server grants.
 Each code email is sent with a Resend idempotency key (`login-code/<code id>`), so client retries
 never send duplicates. A failed send answers `503 email_unavailable` and does not count towards the
 per-email cooldown.
+
+### Support mail (Resend receiving)
+
+Mail to `support@`, `postmaster@` and `abuse@telemote.help` reaches the owner's inbox
+(`SUPPORT_FORWARD_TO`) through the API (issue #18):
+
+1. Resend receives all mail for `telemote.help` (MX record on the root domain, at GoDaddy).
+2. A Resend webhook for the event `email.received` posts to
+   `https://api.telemote.help/v1/webhooks/resend`; its signing secret is `RESEND_WEBHOOK_SECRET`.
+3. The API reads the email from Resend by id (the webhook carries metadata only and is never
+   trusted) and keeps it only when its `to`, `cc` or `received_for` names one of the three
+   mailboxes. It sends a new email from `SUPPORT_FORWARD_FROM` to `SUPPORT_FORWARD_TO`: the original
+   subject; a short preface naming the sender, date and recipients; the original HTML and text; and
+   the attachments, up to 25 MiB in total (larger ones are named in the preface). `Reply-To` is the
+   original Reply-To or sender, so a reply from the inbox goes straight to the customer.
+
+Mail to any other address on the domain is acknowledged and dropped. To prevent mail loops, these
+are not forwarded either: senders on `telemote.help` or a subdomain; automatic replies
+(`Auto-Submitted` other than `no`, `X-Autoreply`, `X-Autorespond`, `Precedence: auto_reply`); and
+earlier forwards (every forward carries `X-Telemote-Forwarded: 1` and
+`Auto-Submitted: auto-forwarded`). Test from an address outside `telemote.help`.
+
+Exactly once: forwarded email ids are kept in `forwarded_emails`, and each send carries the Resend
+idempotency key `support-forward/<email id>`. Any failure to forward answers 503. Resend retries
+(at once, then after 5 s, 5 min, 30 min, 2 h, 5 h, 10 h and 10 h), then lists the delivery as failed
+on its Webhooks page, where it can be replayed. It disables an endpoint that keeps failing and
+emails the account owner. The log line `support forward failed` names the step, the kind of failure
+(`transient`, `config`, `permanent`) and Resend's error name. `restricted_api_key` means the API key
+cannot read received mail: the owner creates a full access key.
+
+Logs carry the Resend email id, the outcome (`forwarded`, `duplicate`, `ignored` with a reason, or
+`failed`) and a count per process, never addresses, subjects, bodies or attachment names.
 
 ### RevenueCat
 
@@ -216,7 +258,8 @@ free window to at least 24 hours from then, so reviewers always get in, and is l
 Logs are JSON (pino). Request logs carry the method, the route pattern and the status, never the
 URL query, headers or bodies. Email addresses, codes, tokens and IPs are never logged; error
 messages and database errors are redacted before logging (`src/lib/log.ts`). Emails and IPs are
-stored only as keyed hashes in `login_codes`; `users.email` is the only plain email.
+stored only as keyed hashes in `login_codes`; `users.email` is the only plain email. Support mail
+is not stored: `forwarded_emails` keeps Resend ids and times only.
 
 ### Account deletion
 
@@ -228,13 +271,13 @@ not deleted by the backend.
 ### Background maintenance
 
 Every replica runs a cleanup one minute after start and then hourly: login codes older than a day,
-expired refresh tokens, session families revoked over 30 days ago or without tokens, and
-RevenueCat event records older than 180 days.
+expired refresh tokens, session families revoked over 30 days ago or without tokens, RevenueCat
+event records older than 180 days, and forwarded support email ids older than 90 days.
 
 ### Rate limits
 
 Per IP, in memory per replica: 300 requests/min overall; email start 10 per 10 min; verify 20 per
-10 min; refresh 60/min. In the database: one code per email per 60 s and 5 per hour, 30 codes per
+10 min; refresh 60/min; RevenueCat webhook 1200/min; Resend webhook 120/min. In the database: one code per email per 60 s and 5 per hour, 30 codes per
 IP per hour. Limited requests answer `429 rate_limited` with `details.retryAfterSeconds` and a
 `Retry-After` header. With several replicas, the in-memory limits apply per replica.
 
@@ -247,3 +290,5 @@ Change a secret by setting a new random value on the service (Railway redeploys)
 - `REVENUECAT_WEBHOOK_AUTH`: update the RevenueCat webhook header at the same time; RevenueCat
   retries failed deliveries.
 - `REVIEW_DEMO_CODE`: update App Store Connect too.
+- `RESEND_WEBHOOK_SECRET`: rotate it on the Resend webhook, then set the new value here;
+  deliveries rejected in between (401) are retried by Resend.

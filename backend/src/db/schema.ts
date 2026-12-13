@@ -174,6 +174,21 @@ export const revenuecatEvents = pgTable(
   ],
 );
 
+/**
+ * Received support emails already forwarded (idempotency by Resend email id: Resend retries a
+ * webhook for about 27 hours, longer than its 24-hour idempotency keys). No addresses, subjects
+ * or content are kept; `forward_id` is the Resend id of the forward, for tracing.
+ */
+export const forwardedEmails = pgTable(
+  'forwarded_emails',
+  {
+    emailId: text('email_id').primaryKey(),
+    forwardId: text('forward_id'),
+    forwardedAt: ts('forwarded_at').notNull(),
+  },
+  (t) => [index('forwarded_emails_forwarded_idx').on(t.forwardedAt)],
+);
+
 export const CONFIG_PLATFORMS = ['*', 'ios', 'android'] as const;
 
 /**

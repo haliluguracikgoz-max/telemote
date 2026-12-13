@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { loadConfig } from '../src/config';
 import { DEFAULT_REMOTE_CONFIG } from '../src/services/remote-config';
+import { newWebhookSecret } from './resend-fake';
 
 const SECRET = 'x'.repeat(32);
 
@@ -81,6 +82,39 @@ describe('loadConfig', () => {
     for (const bad of ['-1', '1.5', 'day', '721']) {
       expect(() => loadConfig({ FREE_WINDOW_HOURS: bad })).toThrow(/FREE_WINDOW_HOURS/);
     }
+  });
+
+  it('reads the support mail forwarding variables', () => {
+    expect(loadConfig({}).supportForward).toBeUndefined();
+    expect(loadConfig({ SUPPORT_FORWARD_TO: ' owner@example.net ' }).supportForward).toEqual({
+      to: 'owner@example.net',
+      from: 'Telemote Support <support@telemote.help>',
+      webhookSecret: undefined,
+    });
+    const secret = newWebhookSecret();
+    expect(
+      loadConfig({
+        SUPPORT_FORWARD_TO: 'owner@example.net',
+        SUPPORT_FORWARD_FROM: 'Help <help@telemote.help>',
+        RESEND_WEBHOOK_SECRET: secret,
+      }).supportForward,
+    ).toEqual({ to: 'owner@example.net', from: 'Help <help@telemote.help>', webhookSecret: secret });
+  });
+
+  it('rejects a forward address that is not one address or would loop back to our domain', () => {
+    for (const bad of ['owner', 'a@example.net, b@example.net', 'Owner <owner@example.net>']) {
+      expect(() => loadConfig({ SUPPORT_FORWARD_TO: bad })).toThrow(/SUPPORT_FORWARD_TO/);
+    }
+    for (const ours of ['me@telemote.help', 'Me@Sub.Telemote.Help']) {
+      expect(() => loadConfig({ SUPPORT_FORWARD_TO: ours })).toThrow(/must not be on telemote\.help/);
+    }
+  });
+
+  it('accepts only a whsec_ webhook secret', () => {
+    for (const bad of ['secret', 'whsec_short', `whsec_${'!'.repeat(32)}`]) {
+      expect(() => loadConfig({ RESEND_WEBHOOK_SECRET: bad })).toThrow(/RESEND_WEBHOOK_SECRET/);
+    }
+    expect(() => loadConfig({ RESEND_WEBHOOK_SECRET: newWebhookSecret() })).not.toThrow();
   });
 
   it('derives the version from Railway variables', () => {

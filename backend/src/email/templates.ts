@@ -107,7 +107,7 @@ export function expirySentence(locale: Locale, minutes: number): string {
   return (forms[category] ?? forms.other)(minutes);
 }
 
-const escapeHtml = (s: string) =>
+export const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export interface RenderedEmail {

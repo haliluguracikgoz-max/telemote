@@ -16,6 +16,7 @@ import type { Db } from '../src/db';
 import * as schema from '../src/db/schema';
 import { DisabledMailer, type LoginCodeMessage, type Mailer } from '../src/email/mailer';
 import type { SessionResponse } from '../src/services/sessions';
+import { FakeResend } from './resend-fake';
 
 export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const MIGRATIONS = fileURLToPath(new URL('../drizzle', import.meta.url));
@@ -72,6 +73,7 @@ const TABLES = [
   'entitlements',
   'revenuecat_events',
   'config_overrides',
+  'forwarded_emails',
 ];
 
 async function openTestDb(): Promise<TestDb> {
@@ -116,6 +118,8 @@ export interface TestEnv {
   db: Db;
   clock: ManualClock;
   mailer: MemoryMailer;
+  /** Resend for support mail forwarding (used when the env sets SUPPORT_FORWARD_TO). */
+  resend: FakeResend;
   config: Config;
 }
 
@@ -136,17 +140,20 @@ export function useTestEnv(options: TestEnvOptions = {}): () => TestEnv {
     await testDb.truncate();
     const clock = new ManualClock();
     const mailer = new MemoryMailer();
+    const resend = new FakeResend();
     const config = testConfig(options.env);
     const app = await buildApp({
       config,
       pool: testDb.probe,
       db: testDb.db,
       mailer: options.emailDisabled ? new DisabledMailer() : mailer,
+      supportMailClient: resend,
+      download: resend.download,
       clock: clock.now,
       logger: options.logger ?? false,
     });
     if (!app.ctx) throw new Error('test app has no context');
-    current = { app, ctx: app.ctx, db: testDb.db, clock, mailer, config };
+    current = { app, ctx: app.ctx, db: testDb.db, clock, mailer, resend, config };
   });
   afterAll(async () => {
     await current?.app.close();

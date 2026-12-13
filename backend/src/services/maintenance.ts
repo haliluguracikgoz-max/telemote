@@ -1,19 +1,28 @@
 import { and, isNotNull, lt, or, sql } from 'drizzle-orm';
 
 import type { Ctx } from '../context';
-import { loginCodes, refreshTokenFamilies, refreshTokens, revenuecatEvents } from '../db/schema';
+import {
+  forwardedEmails,
+  loginCodes,
+  refreshTokenFamilies,
+  refreshTokens,
+  revenuecatEvents,
+} from '../db/schema';
 import { DAY_MS } from '../lib/time';
 
 /** How long processed RevenueCat event ids are kept for idempotency (retries end after ~80 min). */
 export const REVENUECAT_EVENT_RETENTION_DAYS = 180;
 /** Revoked session families are kept this long for incident analysis, then deleted. */
 export const REVOKED_FAMILY_RETENTION_DAYS = 30;
+/** Ids of forwarded support emails (Resend retries for ~27 hours; replays come later). */
+export const FORWARDED_EMAIL_RETENTION_DAYS = 90;
 
 export interface MaintenanceResult {
   loginCodes: number;
   refreshTokens: number;
   families: number;
   revenuecatEvents: number;
+  forwardedEmails: number;
 }
 
 /** Families without any refresh token left can never be used again. */
@@ -22,7 +31,7 @@ const hasNoToken = sql`not exists (select 1 from ${refreshTokens} where ${refres
 /**
  * Housekeeping, run hourly by server.ts (idempotent, safe on several replicas): login codes older
  * than a day, expired refresh tokens, families revoked long ago or left without tokens, old
- * webhook event ids.
+ * webhook event ids and old forwarded email ids.
  */
 export async function runMaintenance(ctx: Ctx): Promise<MaintenanceResult> {
   const now = ctx.now().getTime();
@@ -54,11 +63,18 @@ export async function runMaintenance(ctx: Ctx): Promise<MaintenanceResult> {
       lt(revenuecatEvents.receivedAt, new Date(now - REVENUECAT_EVENT_RETENTION_DAYS * DAY_MS)),
     )
     .returning({ eventId: revenuecatEvents.eventId });
+  const forwarded = await ctx.db
+    .delete(forwardedEmails)
+    .where(
+      lt(forwardedEmails.forwardedAt, new Date(now - FORWARDED_EMAIL_RETENTION_DAYS * DAY_MS)),
+    )
+    .returning({ emailId: forwardedEmails.emailId });
   const result = {
     loginCodes: codes.length,
     refreshTokens: tokens.length,
     families: families.length,
     revenuecatEvents: events.length,
+    forwardedEmails: forwarded.length,
   };
   ctx.log.info(result, 'maintenance done');
   return result;

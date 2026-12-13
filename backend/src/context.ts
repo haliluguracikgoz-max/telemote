@@ -5,6 +5,7 @@ import type { Db } from './db';
 import type { Mailer } from './email/mailer';
 import type { Secrets } from './lib/crypto';
 import type { RemoteConfigService } from './services/remote-config';
+import type { SupportMail } from './services/support-mail';
 
 export type Clock = () => Date;
 
@@ -16,5 +17,7 @@ export interface Ctx {
   now: Clock;
   mailer: Mailer;
   remoteConfig: RemoteConfigService;
+  /** Forwarding of support mail; null without RESEND_API_KEY or SUPPORT_FORWARD_TO. */
+  supportMail: SupportMail | null;
   log: FastifyBaseLogger;
 }
