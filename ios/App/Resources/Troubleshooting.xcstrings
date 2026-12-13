@@ -2125,6 +2125,42 @@
         }
       }
     },
+    "troubleshooting.tv_settings.samsung_access_notification" : {
+      "comment" : "Troubleshooting step for Samsung TVs, after the Device Connection Manager step. Access Notification is the TV's menu label: use the label the TV most likely shows in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا كان التلفاز يطلب السماح لهذا الهاتف في كل مرة، فافتح «إشعار الوصول» في القائمة نفسها واضبطه ليطلب ذلك في المرة الأولى فقط."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the TV asks to allow this phone every time, open Access Notification in the same menu and set it to ask only the first time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si el televisor pide permitir este teléfono cada vez, abre Notificación de acceso en el mismo menú y configúrala para que solo pregunte la primera vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si le téléviseur demande à chaque fois d’autoriser ce téléphone, ouvrez Notification d’accès dans le même menu et réglez-la pour qu’il ne le demande que la première fois."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV her seferinde bu telefona izin vermenizi istiyorsa aynı menüde Erişim Bildirimi’ni açın ve yalnızca ilk seferde soracak şekilde ayarlayın."
+          }
+        }
+      }
+    },
     "troubleshooting.tv_settings.title" : {
       "comment" : "Troubleshooting item title: a setting on the TV must allow control from phone apps.",
       "extractionState" : "manual",

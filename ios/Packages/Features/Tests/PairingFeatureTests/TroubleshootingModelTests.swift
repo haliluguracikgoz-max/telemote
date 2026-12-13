@@ -38,6 +38,17 @@ struct TroubleshootingModelTests {
         #expect(TroubleshootingTopic.topics(for: context) == [.tvSettings(.samsung), .pairAgain, .sameNetwork])
     }
 
+    @Test("A prompt nobody answered on a paired TV points to the TV's settings first")
+    func pairingTimedOutTopics() {
+        let remote = TroubleshootingContext(entryPoint: .remote, tvProtocol: .samsungTizen, issue: .pairingTimedOut)
+        #expect(
+            TroubleshootingTopic.topics(for: remote) == [
+                .tvSettings(.samsung), .pairAgain, .sameNetwork, .tvPower(.samsung), .clientIsolation, .vpn,
+            ])
+        let pairing = TroubleshootingContext(entryPoint: .pairing, tvProtocol: .samsungTizen, issue: .pairingTimedOut)
+        #expect(TroubleshootingTopic.topics(for: pairing).first == .sameNetwork)
+    }
+
     @Test("An unreachable TV checks power first, with the brand's menus")
     func unreachableTopics() {
         let context = TroubleshootingContext(entryPoint: .remote, tvProtocol: .lgWebOS, issue: .unreachable)

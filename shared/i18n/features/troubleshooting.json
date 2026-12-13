@@ -370,6 +370,16 @@
         "ar": "على التلفاز، افتح الإعدادات > عام > مدير الأجهزة الخارجية > مدير اتصال الأجهزة، وتأكّد من السماح لهذا الهاتف في قائمة الأجهزة. في الطرز الأحدث، يوجد مدير الأجهزة الخارجية ضمن الإعدادات > كل الإعدادات > الاتصال."
       }
     },
+    "troubleshooting.tv_settings.samsung_access_notification": {
+      "comment": "Troubleshooting step for Samsung TVs, after the Device Connection Manager step. Access Notification is the TV's menu label: use the label the TV most likely shows in this language.",
+      "values": {
+        "en": "If the TV asks to allow this phone every time, open Access Notification in the same menu and set it to ask only the first time.",
+        "fr": "Si le téléviseur demande à chaque fois d’autoriser ce téléphone, ouvrez Notification d’accès dans le même menu et réglez-la pour qu’il ne le demande que la première fois.",
+        "es": "Si el televisor pide permitir este teléfono cada vez, abre Notificación de acceso en el mismo menú y configúrala para que solo pregunte la primera vez.",
+        "tr": "TV her seferinde bu telefona izin vermenizi istiyorsa aynı menüde Erişim Bildirimi’ni açın ve yalnızca ilk seferde soracak şekilde ayarlayın.",
+        "ar": "إذا كان التلفاز يطلب السماح لهذا الهاتف في كل مرة، فافتح «إشعار الوصول» في القائمة نفسها واضبطه ليطلب ذلك في المرة الأولى فقط."
+      }
+    },
     "troubleshooting.tv_settings.lg": {
       "comment": "Troubleshooting step for LG TVs. LG Connect Apps is the name of a TV setting: keep it in Latin letters. Settings and Network are menu labels and Accept is the button on the TV's request: use the labels the TV most likely shows in this language.",
       "values": {

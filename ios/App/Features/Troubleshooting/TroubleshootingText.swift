@@ -150,7 +150,10 @@ extension TVBrandFamily {
     var settingsInstructions: [TroubleshootingInstruction] {
         switch self {
         case .samsung:
-            [.text(L10n.Troubleshooting.TvSettings.samsung)]
+            [
+                .text(L10n.Troubleshooting.TvSettings.samsung),
+                .text(L10n.Troubleshooting.TvSettings.samsungAccessNotification),
+            ]
         case .lg:
             [.text(L10n.Troubleshooting.TvSettings.lg)]
         case .roku:
