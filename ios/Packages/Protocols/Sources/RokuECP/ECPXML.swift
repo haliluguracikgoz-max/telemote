@@ -337,8 +337,8 @@ private enum ECPXMLEntities {
             isHexadecimal = true
         }
         let maximumLength = isHexadecimal ? 6 : 7
-        let isDigit: (Unicode.Scalar) -> Bool = isHexadecimal ? ECPText.isASCIIHexDigit : ECPText.isASCIIDigit
-        guard (1...maximumLength).contains(digits.count), digits.allSatisfy(isDigit) else {
+        let areDigits = digits.allSatisfy { isHexadecimal ? ECPText.isASCIIHexDigit($0) : ECPText.isASCIIDigit($0) }
+        guard (1...maximumLength).contains(digits.count), areDigits else {
             return nil
         }
         let radix = isHexadecimal ? 16 : 10
