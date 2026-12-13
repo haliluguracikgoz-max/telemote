@@ -52,33 +52,42 @@ public struct NWWebSocketConnector: WebSocketConnecting {
         parameters.defaultProtocolStack.applicationProtocols.insert(webSocket, at: 0)
         let connection = NWConnection(to: .url(request.url), using: parameters)
         let driver = NWConnectionDriver(connection: connection, handshake: record, queue: queue, carriesWebSocket: true)
-        try await driver.open(timeout: request.connectTimeout)
-        let peer = endpoint.usesTLS ? (record.accepted.value ?? PeerCertificates.leaf(of: connection)) : nil
         var keepAlive = options.keepAlive
         if let idleTimeout = request.idleTimeout {
             keepAlive.silenceTimeout = idleTimeout
         }
-        let socket = NWWebSocketConnection(driver: driver, peerCertificate: peer, keepAlive: keepAlive)
-        socket.start()
+        let socket = NWWebSocketConnection(driver: driver, keepAlive: keepAlive)
+        // Receiving starts with the connection: a server that closes it during the upgrade is
+        // reported only to a pending receive, never to the connection's state.
+        try await driver.open(timeout: request.connectTimeout) {
+            socket.startReceiving()
+        }
+        let peer = endpoint.usesTLS ? (record.accepted.value ?? PeerCertificates.leaf(of: connection)) : nil
+        socket.opened(peerCertificate: peer)
         return socket
     }
 }
 
-/// An open WebSocket. Dropping it without `close()` cancels the connection.
+/// A WebSocket, receiving from the start of its connection. Dropping it without `close()` cancels
+/// the connection.
 final class NWWebSocketConnection: WebSocketConnection {
-    let peerCertificate: PeerCertificate?
+    /// How long a receive that ended before the upgrade waits for the connection's state to say why.
+    static let openingGrace = Duration.milliseconds(200)
+
     let messages: AsyncThrowingStream<WebSocketMessage, any Error>
     private let continuation: AsyncThrowingStream<WebSocketMessage, any Error>.Continuation
     private let driver: NWConnectionDriver
+    private let peer = Locked<PeerCertificate?>(nil)
     private let monitor: Locked<KeepAliveMonitor>
     private let keepAliveTask = Locked<Task<Void, Never>?>(nil)
 
-    init(driver: NWConnectionDriver, peerCertificate: PeerCertificate?, keepAlive: WebSocketKeepAlive) {
+    var peerCertificate: PeerCertificate? { peer.value }
+
+    init(driver: NWConnectionDriver, keepAlive: WebSocketKeepAlive) {
         let pair = AsyncThrowingStream<WebSocketMessage, any Error>.makeStream()
         messages = pair.stream
         continuation = pair.continuation
         self.driver = driver
-        self.peerCertificate = peerCertificate
         monitor = Locked(KeepAliveMonitor(keepAlive: keepAlive, now: .now))
         let sink = pair.continuation
         let task = keepAliveTask
@@ -97,8 +106,14 @@ final class NWWebSocketConnection: WebSocketConnection {
         continuation.finish()
     }
 
-    func start() {
+    /// Starts receiving, as soon as the connection starts.
+    func startReceiving() {
         receiveNext()
+    }
+
+    /// The upgrade is done: records the server's certificate and starts the keep-alive checks.
+    func opened(peerCertificate: PeerCertificate?) {
+        peer.set(peerCertificate)
         startKeepAlive()
     }
 
@@ -133,7 +148,11 @@ final class NWWebSocketConnection: WebSocketConnection {
         driver.connection.receiveMessage { [weak self] content, context, _, error in
             guard let self else { return }
             if let error {
-                driver.terminate(with: NetworkErrors.transportError(error, handshake: nil))
+                if driver.isOpening {
+                    receiveEndedBeforeOpening(NetworkErrors.webSocketOpeningError(error, handshake: driver.handshake))
+                } else {
+                    driver.terminate(with: NetworkErrors.transportError(error, handshake: nil))
+                }
                 return
             }
             monitor.withLock { $0.noteActivity(at: .now) }
@@ -151,12 +170,28 @@ final class NWWebSocketConnection: WebSocketConnection {
             case .ping:
                 driver.sendPong(content ?? Data())
             case .close, nil:
-                driver.terminate(with: nil)
+                if driver.isOpening {
+                    receiveEndedBeforeOpening(.closed)
+                } else {
+                    driver.terminate(with: nil)
+                }
                 return
             default:
                 break  // pongs and continuation frames
             }
             receiveNext()
+        }
+    }
+
+    /// The input ended before the upgrade finished. The connection's state usually says why at the
+    /// same moment (a TLS alert, a refused upgrade); when it has not within `openingGrace`, the server
+    /// closed the connection during the upgrade, which Network.framework reports nowhere else.
+    private func receiveEndedBeforeOpening(_ failure: TransportError) {
+        let driver = self.driver
+        let grace = Self.openingGrace
+        Task {
+            try? await Task.sleep(for: grace)
+            driver.failOpening(with: failure)
         }
     }
 

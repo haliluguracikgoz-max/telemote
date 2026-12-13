@@ -50,15 +50,20 @@ final class NWConnectionDriver: @unchecked Sendable {
         terminationHandler.set(handler)
     }
 
+    /// Whether `open` is still waiting for the connection.
+    var isOpening: Bool { !opening.isResolved }
+
     /// Starts the connection and returns when it is ready. A connection that has to wait (no route,
     /// refused, local network access denied) fails at once instead: a remote must not hang.
-    func open(timeout: Duration) async throws {
+    /// `whenStarted` runs right after the connection starts.
+    func open(timeout: Duration, whenStarted: () -> Void = {}) async throws {
         connection.stateUpdateHandler = { [weak self] state in
             self?.handle(state)
         }
         let opening = self.opening
         try await withTaskCancellationHandler {
             connection.start(queue: queue)
+            whenStarted()
             let timer = Task {
                 do {
                     try await Task.sleep(for: timeout)
@@ -77,6 +82,12 @@ final class NWConnectionDriver: @unchecked Sendable {
         } onCancel: {
             opening.resolve(.failure(CancellationError()))
         }
+    }
+
+    /// Makes a pending `open` fail with `error`; false when it has already returned or thrown.
+    @discardableResult
+    func failOpening(with error: TransportError) -> Bool {
+        opening.resolve(.failure(error))
     }
 
     /// Cancels the connection and reports `error` to the termination handler, once.

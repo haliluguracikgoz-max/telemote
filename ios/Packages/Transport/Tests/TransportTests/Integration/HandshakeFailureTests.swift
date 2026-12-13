@@ -84,6 +84,47 @@ struct HandshakeFailureTests {
         }
     }
 
+    /// A server that closes the connection during a WebSocket upgrade leaves Network.framework's
+    /// connection state at preparing; `NWWebSocketConnector` notices through a receive it starts with
+    /// the connection. This pins that platform behavior, and lists every callback when it changes.
+    @Test func aClosedUpgradeEndsAPendingReceive() async throws {
+        let server = try await HandshakeBreaker.started(.close)
+        defer { server.stop() }
+        let url = try #require(URL(string: "ws://127.0.0.1:\(server.port)/api/v2"))
+        let parameters = NWParameters.tcp
+        parameters.defaultProtocolStack.applicationProtocols.insert(NWProtocolWebSocket.Options(), at: 0)
+        let connection = NWConnection(to: .url(url), using: parameters)
+        defer { connection.cancel() }
+        let seen = Locked<[String]>([])
+        let ended = OneShot<Void>()
+        connection.stateUpdateHandler = { state in
+            seen.withLock { $0.append("state \(state)") }
+            switch state {
+            case .waiting, .failed, .cancelled:
+                ended.resolve(.success(()))
+            default:
+                break
+            }
+        }
+        connection.viabilityUpdateHandler = { viable in
+            seen.withLock { $0.append("viable \(viable)") }
+        }
+        connection.start(queue: DispatchQueue(label: "app.telemote.tests.upgrade-probe"))
+        connection.receiveMessage { content, context, isComplete, error in
+            let line = "receive \(content?.count ?? 0) bytes, final \(context?.isFinal ?? false), "
+                + "complete \(isComplete), error \(String(describing: error))"
+            seen.withLock { $0.append(line) }
+            ended.resolve(.success(()))
+        }
+        let timer = Task {
+            try? await Task.sleep(for: Self.budget)
+            ended.resolve(.failure(TransportError.timedOut))
+        }
+        defer { timer.cancel() }
+        let noticed = (try? await ended.value()) != nil
+        #expect(noticed, "Network.framework reported \(seen.value); the server saw \(server.events.value)")
+    }
+
     /// Runs `connect`, which must fail with the refusal's error well within the budget, after the
     /// server answered as told.
     static func expectQuickFailure(
