@@ -340,6 +340,11 @@ extension L10n {
                 LocalizedStringResource("remote.source.loading", defaultValue: "Getting your TV’s sources…", table: "Remote")
             }
 
+            /// Your TV didn’t switch to that source.
+            static var notSwitched: LocalizedStringResource {
+                LocalizedStringResource("remote.source.not_switched", defaultValue: "Your TV didn’t switch to that source.", table: "Remote")
+            }
+
             /// Try Again
             static var retry: LocalizedStringResource {
                 LocalizedStringResource("remote.source.retry", defaultValue: "Try Again", table: "Remote")

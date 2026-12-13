@@ -92,19 +92,43 @@ public enum RemoteIssueAction: Hashable, Sendable {
     case pairAgain
 }
 
+/// What a toast says: its issue's message, or one about the command that failed.
+public enum RemoteToastMessage: Hashable, Sendable {
+    /// The issue's own message.
+    case issue(RemoteIssue)
+    /// The TV refused the input chosen in the Source list (#27): it did not switch to it.
+    case inputNotSwitched
+}
+
 /// The inline message about a failed command.
 public struct RemoteToast: Identifiable, Hashable, Sendable {
-    /// Stays the same while the same issue repeats, so the toast is not announced again for
-    /// every failed press; a different issue gets a new id.
+    /// What failed, where that changes what the toast says.
+    public enum Origin: Hashable, Sendable {
+        /// A key, or any other command.
+        case command
+        /// A switch to an input chosen in the Source list (#27).
+        case inputSwitch
+    }
+
+    /// Stays the same while the same message repeats, so the toast is not announced again for
+    /// every failed press; a different message gets a new id.
     public let id: Int
     public let issue: RemoteIssue
     /// The error behind it, passed on to troubleshooting.
     public let error: TVError
+    public let origin: Origin
 
-    public init(id: Int, issue: RemoteIssue, error: TVError) {
+    public init(id: Int, issue: RemoteIssue, error: TVError, origin: Origin = .command) {
         self.id = id
         self.issue = issue
         self.error = error
+        self.origin = origin
+    }
+
+    /// What it says. An input the TV refused gets its own message, not the one about a button the
+    /// TV does not support; a switch that failed in any other way says what any command would.
+    public var message: RemoteToastMessage {
+        origin == .inputSwitch && issue == .unsupported ? .inputNotSwitched : .issue(issue)
     }
 
     /// The toast's button, if any.

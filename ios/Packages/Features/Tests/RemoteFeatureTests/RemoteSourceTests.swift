@@ -155,6 +155,15 @@ struct RemoteSourceKeyTests {
         await model.waitUntilIdle()
         #expect(model.failureCount == 1)
         #expect(model.toast?.issue == .unreachable)
+        #expect(model.toast?.message == .issue(.unreachable))
+    }
+
+    @Test func aRefusedSourceKeySpeaksOfTheKeyNotOfAnInput() async {
+        let model = makeModel(samsungLike)
+        await sink.fail(.tap(.input), with: .unsupported)
+        model.activateSourceButton()
+        await model.waitUntilIdle()
+        #expect(model.toast?.message == .issue(.unsupported))
     }
 }
 
@@ -249,6 +258,36 @@ struct RemoteSourceListTests {
         await model.waitUntilIdle()
         #expect(model.failureCount == 1)
         #expect(model.toast?.issue == .unreachable)
+        // Only a refusal gets the input's own message; other failures say what any command would.
+        #expect(model.toast?.message == .issue(.unreachable))
+    }
+
+    @Test func aRefusedSwitchSaysTheTVDidNotSwitch() async {
+        let model = await makeModel()
+        await sink.fail(.switchInput("hdmi1"), with: .unsupported)
+        await openList(model)
+        model.chooseInput(inputs[1])
+        await model.waitUntilIdle()
+        #expect(model.failureCount == 1)
+        #expect(model.toast?.issue == .unsupported)
+        #expect(model.toast?.message == .inputNotSwitched)
+        #expect(model.toast?.action == nil)
+    }
+
+    @Test func aRefusedKeyAfterARefusedSwitchIsANewToast() async {
+        let model = await makeModel()
+        await sink.fail(.switchInput("hdmi1"), with: .unsupported)
+        await sink.fail(.tap(.input), with: .unsupported)
+        await openList(model)
+        model.chooseInput(inputs[1])
+        await model.waitUntilIdle()
+        let refusedSwitch = model.toast
+        model.activate(.input)
+        await model.waitUntilIdle()
+        // A different message: VoiceOver announces it again.
+        #expect(model.toast?.message == .issue(.unsupported))
+        #expect(model.toast?.id != refusedSwitch?.id)
+        #expect(model.failureCount == 2)
     }
 
     @Test func theSourceKeyRowClosesTheListAndPressesTheTVsKey() async {

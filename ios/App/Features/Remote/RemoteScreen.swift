@@ -171,7 +171,7 @@ struct RemoteScreen<Companion: View>: View {
         if let toast = model.toast {
             InlineToast(
                 style: .error,
-                message: toast.issue.message,
+                message: toast.message.text,
                 action: toast.action.map { action in
                     LabeledAction(action.title) { model.performToastAction() }
                 },

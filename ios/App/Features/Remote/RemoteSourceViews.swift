@@ -112,7 +112,8 @@ struct InputPickerSheet: View {
         .presentationDragIndicator(.visible)
         .onChange(of: picker.content) { _, content in
             if case .failed(let issue) = content {
-                UIAccessibility.post(notification: .announcement, argument: String(localized: issue.message))
+                let announcement = Self.explanation(of: issue) ?? L10n.Remote.Source.failed
+                UIAccessibility.post(notification: .announcement, argument: String(localized: announcement))
             }
         }
     }
@@ -137,8 +138,14 @@ struct InputPickerSheet: View {
                 }
             }
         case .failed(let issue):
-            unavailable(title: L10n.Remote.Source.failed, message: issue.message)
+            unavailable(title: L10n.Remote.Source.failed, message: Self.explanation(of: issue))
         }
+    }
+
+    /// What the list says under "Couldn't Get the Sources": the issue's message, except when the TV
+    /// refused, whose message speaks of a button the TV does not support.
+    private static func explanation(of issue: RemoteIssue) -> LocalizedStringResource? {
+        issue == .unsupported ? nil : issue.message
     }
 
     /// An input, with a checkmark (and VoiceOver's "selected") when the TV shows it now.

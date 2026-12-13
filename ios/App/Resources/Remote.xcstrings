@@ -2341,6 +2341,42 @@
         }
       }
     },
+    "remote.source.not_switched" : {
+      "comment" : "Error message on the remote screen when the user chose a source in the source list and the TV refused to switch to it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم ينتقل التلفاز إلى هذا المصدر."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your TV didn’t switch to that source."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu televisor no cambió a esa entrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre téléviseur n’a pas basculé sur cette source."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’niz bu kaynağa geçmedi."
+          }
+        }
+      }
+    },
     "remote.source.retry" : {
       "comment" : "Button in the source list that asks the TV for its sources again.",
       "extractionState" : "manual",

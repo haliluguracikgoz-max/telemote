@@ -771,6 +771,16 @@
         "ar": "استخدام زر المصدر في التلفاز"
       }
     },
+    "remote.source.not_switched": {
+      "comment": "Error message on the remote screen when the user chose a source in the source list and the TV refused to switch to it.",
+      "values": {
+        "en": "Your TV didn’t switch to that source.",
+        "fr": "Votre téléviseur n’a pas basculé sur cette source.",
+        "es": "Tu televisor no cambió a esa entrada.",
+        "tr": "TV’niz bu kaynağa geçmedi.",
+        "ar": "لم ينتقل التلفاز إلى هذا المصدر."
+      }
+    },
     "remote.source.input_hint": {
       "comment": "VoiceOver hint of a source in the source list (for example HDMI 1): choosing it switches the TV to that source.",
       "values": {

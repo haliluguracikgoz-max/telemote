@@ -262,7 +262,7 @@ public final class RemoteScreenModel {
                     reviewPrompter?.commandSucceeded()
                 }
             } catch {
-                report(.fromSink(error))
+                report(.fromSink(error), origin: command.toastOrigin)
             }
         }
         drainTask = nil
@@ -289,17 +289,18 @@ public final class RemoteScreenModel {
     }
 
     /// A failed command: an error haptic (through `failureCount`) and a toast.
-    private func report(_ error: TVError) {
+    private func report(_ error: TVError, origin: RemoteToast.Origin = .command) {
         guard let issue = RemoteIssue(error) else { return }
         failureCount += 1
         reviewPrompter?.commandFailed()
         if issue.dropsQueuedCommands {
             pending.removeAll { !$0.isRelease }
         }
-        if let current = toast, current.issue == issue {
-            toast = RemoteToast(id: current.id, issue: issue, error: error)
+        let next = RemoteToast(id: nextToastID, issue: issue, error: error, origin: origin)
+        if let current = toast, current.message == next.message {
+            toast = RemoteToast(id: current.id, issue: issue, error: error, origin: origin)
         } else {
-            toast = RemoteToast(id: nextToastID, issue: issue, error: error)
+            toast = next
             nextToastID += 1
         }
         scheduleToastTimeout()
@@ -371,6 +372,14 @@ enum QueuedCommand: Hashable, Sendable {
         switch self {
         case .release: true
         case .tap, .hold, .switchInput: false
+        }
+    }
+
+    /// What a toast about this command's failure speaks of.
+    var toastOrigin: RemoteToast.Origin {
+        switch self {
+        case .switchInput: .inputSwitch
+        case .tap, .hold, .release: .command
         }
     }
 

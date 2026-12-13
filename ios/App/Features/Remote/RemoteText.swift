@@ -154,6 +154,15 @@ extension RemoteIssue {
     }
 }
 
+extension RemoteToastMessage {
+    var text: LocalizedStringResource {
+        switch self {
+        case .issue(let issue): issue.message
+        case .inputNotSwitched: L10n.Remote.Source.notSwitched
+        }
+    }
+}
+
 extension RemoteIssueAction {
     var title: LocalizedStringResource {
         switch self {
