@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -259,4 +260,55 @@ export const deletedAccountMarkers = pgTable(
     expiresAt: ts('expires_at').notNull(),
   },
   (t) => [index('deleted_account_markers_expires_idx').on(t.expiresAt)],
+);
+
+/**
+ * Consented analytics events from the apps (POST /v1/events). Linked to no one: no user id,
+ * session, IP address or device identifier is stored, only the event, its time, the app build and
+ * a few validated properties (services/telemetry.ts). Deleted a year after arrival.
+ */
+export const analyticsEvents = pgTable(
+  'analytics_events',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    name: text('name').notNull(),
+    /** When it happened, by the app's clock. */
+    occurredAt: ts('occurred_at').notNull(),
+    receivedAt: ts('received_at').notNull(),
+    platform: text('platform').notNull(),
+    appVersion: text('app_version').notNull(),
+    build: text('build'),
+    osVersion: text('os_version'),
+    /** The app's language (en|fr|es|tr|ar), when it is one of those. */
+    locale: text('locale'),
+    /** `production`, `beta` or `development`, when the app says. */
+    environment: text('environment'),
+    /** A flat object of booleans, numbers and short strings. */
+    properties: jsonb('properties').notNull(),
+  },
+  (t) => [
+    index('analytics_events_received_idx').on(t.receivedAt),
+    index('analytics_events_name_idx').on(t.name, t.occurredAt),
+  ],
+);
+
+/**
+ * MetricKit diagnostics and metrics from the apps (POST /v1/diagnostics), with email, IP and MAC
+ * addresses masked. Linked to no one, like `analytics_events`. Deleted 90 days after arrival.
+ */
+export const diagnosticReports = pgTable(
+  'diagnostic_reports',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    /** `metrickit_diagnostic` or `metrickit_metric`. */
+    kind: text('kind').notNull(),
+    receivedAt: ts('received_at').notNull(),
+    platform: text('platform').notNull(),
+    appVersion: text('app_version').notNull(),
+    build: text('build'),
+    osVersion: text('os_version'),
+    environment: text('environment'),
+    payload: jsonb('payload').notNull(),
+  },
+  (t) => [index('diagnostic_reports_received_idx').on(t.receivedAt)],
 );

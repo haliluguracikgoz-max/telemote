@@ -2,7 +2,9 @@ import { and, isNotNull, lt, lte, or, sql } from 'drizzle-orm';
 
 import type { Ctx } from '../context';
 import {
+  analyticsEvents,
   deletedAccountMarkers,
+  diagnosticReports,
   forwardedEmails,
   loginCodes,
   refreshTokenFamilies,
@@ -10,6 +12,7 @@ import {
   revenuecatEvents,
 } from '../db/schema';
 import { DAY_MS } from '../lib/time';
+import { ANALYTICS_EVENT_RETENTION_DAYS, DIAGNOSTIC_REPORT_RETENTION_DAYS } from './telemetry';
 
 /** How long processed RevenueCat event ids are kept for idempotency (retries end after ~80 min). */
 export const REVENUECAT_EVENT_RETENTION_DAYS = 180;
@@ -25,6 +28,8 @@ export interface MaintenanceResult {
   revenuecatEvents: number;
   forwardedEmails: number;
   deletedAccountMarkers: number;
+  analyticsEvents: number;
+  diagnosticReports: number;
 }
 
 /** Families without any refresh token left can never be used again. */
@@ -33,8 +38,9 @@ const hasNoToken = sql`not exists (select 1 from ${refreshTokens} where ${refres
 /**
  * Housekeeping, run hourly by server.ts (idempotent, safe on several replicas): login codes older
  * than a day, expired refresh tokens, families revoked long ago or left without tokens, old
- * webhook event ids, old forwarded email ids, and free-window markers of deleted accounts 12
- * months after the deletion (ADR 0003; the lookup also ignores expired markers).
+ * webhook event ids, old forwarded email ids, free-window markers of deleted accounts 12 months
+ * after the deletion (ADR 0003; the lookup also ignores expired markers), analytics events after a
+ * year and diagnostics after 90 days.
  */
 export async function runMaintenance(ctx: Ctx): Promise<MaintenanceResult> {
   const now = ctx.now().getTime();
@@ -76,6 +82,18 @@ export async function runMaintenance(ctx: Ctx): Promise<MaintenanceResult> {
     .delete(deletedAccountMarkers)
     .where(lte(deletedAccountMarkers.expiresAt, new Date(now)))
     .returning({ expiresAt: deletedAccountMarkers.expiresAt });
+  const analytics = await ctx.db
+    .delete(analyticsEvents)
+    .where(
+      lt(analyticsEvents.receivedAt, new Date(now - ANALYTICS_EVENT_RETENTION_DAYS * DAY_MS)),
+    )
+    .returning({ id: analyticsEvents.id });
+  const diagnostics = await ctx.db
+    .delete(diagnosticReports)
+    .where(
+      lt(diagnosticReports.receivedAt, new Date(now - DIAGNOSTIC_REPORT_RETENTION_DAYS * DAY_MS)),
+    )
+    .returning({ id: diagnosticReports.id });
   const result = {
     loginCodes: codes.length,
     refreshTokens: tokens.length,
@@ -83,6 +101,8 @@ export async function runMaintenance(ctx: Ctx): Promise<MaintenanceResult> {
     revenuecatEvents: events.length,
     forwardedEmails: forwarded.length,
     deletedAccountMarkers: markers.length,
+    analyticsEvents: analytics.length,
+    diagnosticReports: diagnostics.length,
   };
   ctx.log.info(result, 'maintenance done');
   return result;

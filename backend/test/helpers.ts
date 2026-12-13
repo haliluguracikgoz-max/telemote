@@ -96,6 +96,8 @@ const TABLES = [
   'forwarded_emails',
   'revenuecat_deletions',
   'deleted_account_markers',
+  'analytics_events',
+  'diagnostic_reports',
 ];
 
 async function openTestDb(): Promise<TestDb> {

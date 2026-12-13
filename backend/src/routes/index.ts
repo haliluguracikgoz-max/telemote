@@ -6,6 +6,7 @@ import { registerAuthRoutes } from './auth';
 import { registerConfigRoutes } from './config';
 import { requireAuthFor } from './guard';
 import { registerMeRoutes } from './me';
+import { registerTelemetryRoutes } from './telemetry';
 import { registerWebhookRoutes } from './webhooks';
 
 export function registerRoutes(app: FastifyInstance, ctx: Ctx): void {
@@ -15,5 +16,6 @@ export function registerRoutes(app: FastifyInstance, ctx: Ctx): void {
   registerMeRoutes(app, ctx, requireAuth);
   registerAccountRoutes(app, ctx);
   registerConfigRoutes(app, ctx);
+  registerTelemetryRoutes(app, ctx, requireAuth);
   registerWebhookRoutes(app, ctx);
 }

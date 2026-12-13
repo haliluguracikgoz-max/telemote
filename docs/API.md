@@ -6,7 +6,8 @@ contract; any change is agreed through the CEO session first. Server: [`backend/
 - Base URL: iOS reads it from `API_BASE_URL` in `ios/Config/Telemote.xcconfig`. Production:
   `https://api.telemote.help`. The Railway domain `https://api-production-7463280a.up.railway.app`
   stays as an alias that keeps answering.
-- JSON (UTF-8) only. Requests with a body send `Content-Type: application/json` (at most 64 KiB).
+- JSON (UTF-8) only. Requests with a body send `Content-Type: application/json` (at most 64 KiB;
+  256 KiB for `POST /v1/events`, 1 MiB for `POST /v1/diagnostics`).
   Unknown request fields are ignored; clients ignore unknown response fields.
 - Times are ISO 8601 UTC strings without fractional seconds, e.g. `2026-12-13T10:00:00Z`
   (Foundation's `.iso8601` date decoding strategy reads them).
@@ -18,7 +19,7 @@ Errors any endpoint can return:
 
 | Status | `code` | When |
 | --- | --- | --- |
-| 400 | `invalid_request` | Malformed JSON or a missing or invalid field (`details.issues` may list them); a body over 64 KiB answers `413` and a non-JSON body `415`, with the same code |
+| 400 | `invalid_request` | Malformed JSON or a missing or invalid field (`details.issues` may list them); a body over the limit answers `413` and a non-JSON body `415`, with the same code |
 | 401 | `unauthorized` | Authenticated call without a live access token (missing, expired, logged out, session revoked, account deleted): refresh, then retry once |
 | 404 | `not_found` | Unknown route |
 | 429 | `rate_limited` | Too many requests: `details.retryAfterSeconds` (integer >= 1) and a `Retry-After` header |
@@ -241,6 +242,98 @@ Unauthenticated. `platform`: `ios|android` (another value or none -> the platfor
 
 A kill switch set to `true` hides that brand's adapter in the app (firmware broke the protocol).
 
+## Analytics and diagnostics
+
+Consented usage events and MetricKit diagnostics. The app sends them only with the user's consent
+(asked in the EEA and the UK) and never puts IP or MAC addresses, device or network names, Wi-Fi
+names or TV identifiers in them. Both endpoints take a signed-in app (`Authorization: Bearer
+<accessToken>`) only to keep strangers out: the server stores no user id, session, IP address or
+device identifier with what it receives, so nothing here is linked to the account (and account
+deletion has nothing to remove here). The token is checked before the body is read.
+
+Both take the same `client`, the app build that sends; optional fields may be absent or `null`:
+
+| Field | | Value |
+| --- | --- | --- |
+| `platform` | required | `ios` or `android` |
+| `appVersion` | required | `major[.minor[.patch]]` with numeric parts |
+| `build` | optional | 1 to 16 letters, digits or dots |
+| `osVersion` | optional | 1 to 4 numeric parts, e.g. `26.1` |
+| `environment` | optional | `production` (store build), `beta` (TestFlight) or `development` |
+| `locale` | optional, events | the app language; kept only as `en`, `fr`, `es`, `tr` or `ar` (`tr-TR` -> `tr`) |
+
+### POST /v1/events (authenticated)
+
+Request, at most 100 events:
+```json
+{
+  "client": { "platform": "ios", "appVersion": "0.1.0", "build": "3", "osVersion": "26.1", "locale": "tr", "environment": "production" },
+  "events": [
+    { "name": "pairing_succeeded", "at": "2026-12-13T10:00:00Z", "properties": { "brand": "samsung", "duration_ms": 2350 } }
+  ]
+}
+```
+
+`202`: `{ "accepted": 1, "rejected": 0 }`. Accepted events are stored; refused events are dropped,
+never stored. Either way the batch is done: the app deletes it from its queue.
+
+Each event:
+- `name`: snake_case, `^[a-z][a-z0-9_]{0,63}$`.
+- `at`: when it happened, ISO 8601 with `Z` or an offset (fractional seconds allowed), by the
+  device clock corrected with the server clock offset ([Free window](#free-window), `serverTime`).
+  Refused when more than 30 days before or more than a day after the server clock.
+- `properties` (optional): an object of at most 20 entries. Keys are snake_case,
+  `^[a-z][a-z0-9_]{0,39}$`. Values are `true` or `false`, finite numbers, or strings of 1 to 64
+  characters from `A-Z`, `a-z`, `0-9`, `.`, `_` and `-` (no spaces).
+- As a safety net for the privacy rules, an event is also refused when a property key names an
+  identifier, or a string value looks like one:
+  - a key with a `_`-separated part `ip`, `ipv4`, `ipv6`, `mac`, `ssid`, `bssid`, `email`,
+    `phone`, `address`, `serial`, `udid`, `uuid`, `idfa`, `idfv`, `imei`, `token`, `password`,
+    `hostname`, `lat`, `lng`, `lon`, `latitude` or `longitude`, or with `user`, `account`,
+    `device`, `tv`, `network`, `wifi`, `host` or `person` followed by `name` or `id` (`device_name`,
+    `tv_id`, `user_id`);
+  - a value of four dot-separated numbers (an IPv4 address), or of 12 or more hex digits once `-`,
+    `.` and `_` are removed (a MAC address, UUID, serial number or hash).
+
+Errors: `400 invalid_request` (not an object; `client` missing or malformed; `events` missing, not a
+list, empty or longer than 100), `401 unauthorized`, `413` (body over 256 KiB), `429 rate_limited`
+(30 requests per 10 minutes per IP). The app keeps unsent events on the device: after `202` or
+`400` it deletes the batch; after `401` it refreshes and retries once; after `429`, a `5xx` or a
+network failure it keeps the batch and retries later (`Retry-After` on `429`).
+
+### POST /v1/diagnostics (authenticated)
+
+One MetricKit payload per request, at most 1 MiB:
+```json
+{
+  "client": { "platform": "ios", "appVersion": "0.1.0", "build": "3", "osVersion": "26.1", "environment": "production" },
+  "kind": "metrickit_diagnostic",
+  "payload": { "timeStampBegin": "2026-12-12 10:00:00 +0000", "crashDiagnostics": [] }
+}
+```
+
+- `kind`: `metrickit_diagnostic` (an `MXDiagnosticPayload`: crashes, hangs, CPU and disk-write
+  exceptions, launch diagnostics) or `metrickit_metric` (an `MXMetricPayload`: daily metrics). New
+  kinds may be added for Android.
+- `payload`: the payload's `jsonRepresentation()`, a JSON object that is not empty. MetricKit fills
+  it with build, device-model, time and call-stack data; only exception messages
+  (`objectiveCexceptionReason`) are free text, and the app removes anything personal from them
+  before sending.
+- The server stores the payload with three changes: email addresses, IPv4, IPv6 and MAC addresses
+  and JWT-like tokens in keys and string values become `[email]`, `[ip]`, `[mac]` and `[token]`
+  (binary UUIDs, times and memory ranges stay); NUL characters are removed and unpaired surrogates
+  become U+FFFD; containers nested more than 1024 levels deep (about 500 stack frames) become
+  `"[truncated]"`.
+
+`204` once stored. Errors: `400 invalid_request` (`client` missing or malformed; `kind` missing or
+unknown; `payload` missing, not an object or empty), `401 unauthorized`, `413` (body over 1 MiB:
+drop the payload, it will never fit), `429 rate_limited` (20 requests per hour per IP). Retry `401`,
+`429` and `5xx` as for events.
+
+### Retention
+
+Events are deleted a year after they arrive, diagnostics 90 days after they arrive.
+
 ## Webhooks
 
 Webhooks are registered on the production host: `https://api.telemote.help/v1/webhooks/<provider>`.
@@ -328,6 +421,8 @@ configured, or it failed: Resend retries for about 27 hours).
 - Code emails (sign-in and account deletion) are localized (en, fr, es, tr, ar; Arabic is RTL),
   with plain-text and HTML parts.
 - Logs never contain email addresses, codes, tokens or IP addresses; they carry the user id only.
+  Analytics and diagnostics logs carry counts, refusal reasons and the payload kind, never the
+  user id or any content.
   Support mail logs carry Resend email ids and outcomes, never addresses, subjects, bodies or
   attachment names. RevenueCat customer deletion logs carry outcomes, HTTP statuses and RevenueCat
   error types, never ids or addresses.

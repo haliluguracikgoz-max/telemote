@@ -92,4 +92,67 @@ describe('SQL migrations', () => {
       await db.close();
     }
   });
+
+  it('0005_analytics_and_diagnostics stores no user, session, IP or device identifier', async () => {
+    const db = new PGlite();
+    try {
+      for (const file of [
+        '0000_init.sql',
+        '0001_free_window.sql',
+        '0002_forwarded_emails.sql',
+        '0003_account_deletion.sql',
+        '0004_deleted_account_markers.sql',
+        '0005_analytics_and_diagnostics.sql',
+      ]) {
+        await db.exec(migration(file));
+      }
+      const columns = async (table: string) =>
+        (
+          await db.query<{ column_name: string; is_nullable: string }>(
+            `select column_name, is_nullable from information_schema.columns
+             where table_name = $1 order by column_name`,
+            [table],
+          )
+        ).rows.map((r) => `${r.column_name}${r.is_nullable === 'NO' ? '' : '?'}`);
+      expect(await columns('analytics_events')).toEqual([
+        'app_version',
+        'build?',
+        'environment?',
+        'id',
+        'locale?',
+        'name',
+        'occurred_at',
+        'os_version?',
+        'platform',
+        'properties',
+        'received_at',
+      ]);
+      expect(await columns('diagnostic_reports')).toEqual([
+        'app_version',
+        'build?',
+        'environment?',
+        'id',
+        'kind',
+        'os_version?',
+        'payload',
+        'platform',
+        'received_at',
+      ]);
+      // Ids come from the database only.
+      await db.exec(
+        `insert into analytics_events (name, occurred_at, received_at, platform, app_version, properties)
+         values ('a', now(), now(), 'ios', '1', '{}'), ('b', now(), now(), 'ios', '1', '{}')`,
+      );
+      const { rows } = await db.query<{ id: number }>('select id from analytics_events order by id');
+      expect(rows.map((r) => Number(r.id))).toEqual([1, 2]);
+      await expect(
+        db.exec(
+          `insert into diagnostic_reports (id, kind, received_at, platform, app_version, payload)
+           values (7, 'metrickit_metric', now(), 'ios', '1', '{}')`,
+        ),
+      ).rejects.toThrow(/non-DEFAULT value into column "id"/);
+    } finally {
+      await db.close();
+    }
+  });
 });

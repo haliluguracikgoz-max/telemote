@@ -3,9 +3,9 @@
 The server side of Telemote, hosted on Railway: passwordless email-code sign-in (Resend), sessions,
 the free window after an account's first sign-in (ADR 0002), once per email address (ADR 0003),
 account deletion (in the app and on the website, the RevenueCat customer included), remote config with per-brand kill switches, the
-RevenueCat webhook that mirrors the `premium` entitlement, and the forwarding of mail sent to
-support@telemote.help (Resend receiving). The HTTP contract is
-[`docs/API.md`](../docs/API.md).
+RevenueCat webhook that mirrors the `premium` entitlement, consented analytics events and MetricKit
+diagnostics (linked to no account), and the forwarding of mail sent to support@telemote.help
+(Resend receiving). The HTTP contract is [`docs/API.md`](../docs/API.md).
 
 Stack: Node 22, TypeScript (ESM), Fastify 5, @fastify/rate-limit, Drizzle ORM + node-postgres,
 zod, jose (JWT), Resend; tests with vitest on PGlite (in-memory Postgres); bundled with tsup.
@@ -19,9 +19,11 @@ src/
   migrate.ts           applies drizzle/*.sql (Railway pre-deploy command)
   app.ts               Fastify instance: error handler, JSON parser, rate limits, /health, routes
   config.ts            zod-validated environment
-  routes/              HTTP layer (auth, me, account deletion on the web, config, webhooks, bearer guard)
+  routes/              HTTP layer (auth, me, account deletion on the web, config, analytics and
+                       diagnostics, webhooks, bearer guard)
   services/            login codes, users, account deletion, sessions, remote config, RevenueCat
-                       (webhook, customer deletion), support mail, maintenance
+                       (webhook, customer deletion), telemetry (analytics events, diagnostics),
+                       support mail, maintenance
   email/               Resend mailer, localized code emails (en, fr, es, tr, ar), support forwards
   db/                  Drizzle schema and pool
   lib/                 crypto, logging/redaction, validation, time helpers
@@ -197,6 +199,39 @@ DELETE FROM config_overrides WHERE platform = '*' AND key = 'killSwitches.lg';
 `killSwitches` and `features` (booleans); the top level is fixed. `freeWindowHours` cannot be
 overridden: it always equals `FREE_WINDOW_HOURS`, the window the server grants.
 
+### Analytics and diagnostics
+
+`POST /v1/events` stores consented usage events in `analytics_events` and `POST /v1/diagnostics`
+stores MetricKit payloads in `diagnostic_reports` (docs/API.md, Analytics and diagnostics). Both
+need a signed-in app, but no user id, session, IP address or device identifier is stored or logged
+with them: rows hold the event or payload, the times and the app build (`platform`, `app_version`,
+`build`, `os_version`, `environment`, and the app language for events). As a safety net behind the
+app, events whose property keys name an identifier or whose values look like an IP or MAC address,
+UUID or serial number are refused, and diagnostics have email, IP and MAC addresses and tokens
+masked (`src/services/telemetry.ts`). Events are deleted a year after they arrive, diagnostics after
+90 days. The app sends nothing without the user's consent, and only after the privacy policy
+describes it. Read them with SQL (Data tab or `railway connect Postgres`); leave out test builds with
+`environment`:
+
+```sql
+-- Events per day and name over the last 30 days (store builds)
+SELECT date_trunc('day', occurred_at) AS day, name, count(*)
+FROM analytics_events
+WHERE occurred_at > now() - interval '30 days' AND environment = 'production'
+GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- An event's results by brand
+SELECT properties->>'brand' AS brand, count(*) FROM analytics_events
+WHERE name = 'pairing_succeeded' GROUP BY 1 ORDER BY 2 DESC;
+
+-- Crash reports per app version
+SELECT app_version, build, count(*) FROM diagnostic_reports
+WHERE kind = 'metrickit_diagnostic' AND payload ? 'crashDiagnostics'
+GROUP BY 1, 2 ORDER BY 1, 2;
+```
+
+Call stacks carry binary UUIDs and offsets; symbolicate them with the build's dSYMs (`atos`).
+
 ### Email (Resend)
 
 1. The owner creates a Resend API key with full access (forwarding support mail reads received
@@ -317,7 +352,9 @@ logs carry outcomes, statuses and error types only; `revenuecat_deletions` keeps
 RevenueCat accepts the deletion. `deleted_account_markers` keeps a keyed hash of a deleted
 account's address (purpose prefix `deleted-account:`, so it never equals the `login_codes` hash)
 and its `trialEndsAt`, for 12 months; logs only say whether a marker was kept or used
-(`freeWindowMarker`), never the address or the hash.
+(`freeWindowMarker`), never the address or the hash. `analytics_events` and `diagnostic_reports`
+hold no user id, session or IP; their logs carry counts and reasons (`analytics events rejected`)
+or the kind and mask counts (`diagnostics stored`), never content.
 
 ### Account deletion
 
@@ -346,14 +383,14 @@ marker was written or used.
 Every replica runs a cleanup one minute after start and then hourly: codes (sign-in and deletion)
 older than a day, expired refresh tokens, session families revoked over 30 days ago or without
 tokens, RevenueCat event records older than 180 days, forwarded support email ids older than 90
-days, and deleted-account markers 12 months after the deletion. The counts are logged as
-`maintenance done`.
+days, deleted-account markers 12 months after the deletion, analytics events a year after they
+arrived and diagnostics after 90 days. The counts are logged as `maintenance done`.
 
 ### Rate limits
 
 Per IP, in memory per replica: 300 requests/min overall; email start 10 per 10 min; verify 20 per
 10 min; deletion start 10 per 10 min; deletion confirm 20 per 10 min; refresh 60/min; RevenueCat
-webhook 1200/min; Resend webhook 120/min. In the database, for sign-in codes and deletion codes
+webhook 1200/min; Resend webhook 120/min; analytics events 30 per 10 min; diagnostics 20 per hour. In the database, for sign-in codes and deletion codes
 separately: one code per email per 60 s and 5 per hour, 30 codes per IP per hour. Limited requests answer `429 rate_limited` with `details.retryAfterSeconds` and a
 `Retry-After` header. With several replicas, the in-memory limits apply per replica.
 
