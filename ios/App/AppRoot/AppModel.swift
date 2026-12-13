@@ -114,19 +114,26 @@ final class AppModel {
         return made
     }
 
-    /// The settings screen's model: this session, the account's plan and its store actions, and the
-    /// build's version and links.
+    /// The settings screen's model: this session, the account's plan and its store actions, the
+    /// build's name, version and links (the App Store review page for "Rate Telemote"), and the
+    /// Apple Ads measurement switch on the shared consent.
     func makeSettingsModel() -> SettingsModel {
         let configuration = environment.configuration
         let access = environment.access
         let purchases = environment.purchases
+        let measurement = environment.measurement
         return SettingsModel(
             session: session,
-            appVersion: AppVersionInfo(version: configuration.appVersion, build: configuration.buildNumber),
+            appVersion: AppVersionInfo(
+                name: configuration.appName,
+                version: configuration.appVersion,
+                build: configuration.buildNumber
+            ),
             links: SettingsLinks(
                 privacyPolicy: configuration.privacyURL,
                 termsOfUse: configuration.termsURL,
-                support: configuration.supportMailURL
+                support: configuration.supportMailURL,
+                writeReview: configuration.writeReviewURL
             ),
             plan: access,
             subscription: SubscriptionActions(
@@ -137,6 +144,10 @@ final class AppModel {
                     return status
                 },
                 manageSubscription: { try await access.showManageSubscriptions() }
+            ),
+            measurement: MeasurementSetting(
+                isOn: { measurement.mayCollect },
+                record: { measurement.setAllowed($0) }
             ),
             openLanguageSettings: { SystemSettings.open() }
         )
@@ -193,10 +204,17 @@ final class AppModel {
     }
 
     private func makeOnboarding() -> OnboardingModel {
-        OnboardingModel(
+        let measurement = environment.measurement
+        return OnboardingModel(
             store: environment.onboardingProgress,
             discovery: environment.discoveryDependencies,
             isSignedIn: { [weak self] in self?.session.isSignedIn ?? false },
+            // Asked once after sign-in in the consent regions. The answer goes through the shared
+            // consent, so the store starts collecting at a grant.
+            measurementConsent: MeasurementConsentPrompt(
+                isNeeded: { measurement.needsPrompt },
+                record: { measurement.setAllowed($0) }
+            ),
             routes: OnboardingRoutes(
                 selectTV: { [weak self] device in self?.handle(.deviceChosen(device)) },
                 needHelp: { [weak self] request in self?.requestHelp(request) },

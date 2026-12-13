@@ -16,13 +16,7 @@ final class SettingsUITests: XCTestCase {
         waitFor("settings.toolbar.done", in: app)
 
         // About is the last section of the list: scroll until its licenses row can be tapped.
-        let licenses = element("settings.about.licenses", in: app)
-        var swipes = 0
-        while !(licenses.exists && licenses.isHittable), swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
-        licenses.tap()
+        scrollTo("settings.about.licenses", in: app).tap()
 
         waitFor("settings.licenses.content", in: app)
         // One heading per notice section, once the file is read.

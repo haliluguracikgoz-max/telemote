@@ -100,20 +100,24 @@ struct AppModelTests: AppModelTesting {
 
     @Test func settingsShowTheBuildsVersionAndLinks() {
         let configuration = AppConfiguration(infoDictionary: [
+            "CFBundleDisplayName": "Telemote",
             "CFBundleShortVersionString": "1.2.0",
             "CFBundleVersion": "42",
             "TMPrivacyURL": "https://example.com/privacy",
             "TMTermsURL": "https://example.com/terms",
             "TMSupportEmail": "help@example.com",
+            "TMAppStoreID": "1234567890",
         ])
         let environment = makeEnvironment([LaunchOptions.Argument.signedIn], configuration: configuration)
         defer { remove(environment) }
         let settings = AppModel(environment: environment, lastDevice: demo).makeSettingsModel()
         #expect(settings.email == AppEnvironment.stubEmail)
-        #expect(settings.appVersion == AppVersionInfo(version: "1.2.0", build: "42"))
+        #expect(settings.appVersion == AppVersionInfo(name: "Telemote", version: "1.2.0", build: "42"))
         #expect(settings.links.privacyPolicy == URL(string: "https://example.com/privacy"))
         #expect(settings.links.termsOfUse == URL(string: "https://example.com/terms"))
         #expect(settings.links.support == URL(string: "mailto:help@example.com"))
+        // The "Rate Telemote" row opens the App Store's review sheet.
+        #expect(settings.writeReviewURL == URL(string: "https://apps.apple.com/app/id1234567890?action=write-review"))
     }
 
     // MARK: - First run and adding a TV

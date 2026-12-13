@@ -46,12 +46,18 @@ final class AppEnvironment {
     /// The signed-in account's access (ADR 0002): the free window and the subscription. It starts
     /// from its cache and the stored session, so a cold start knows the gate without the network.
     let access: AccessService
+    /// Apple Ads measurement (#23): the user's choice, kept on this device, and the App Store
+    /// storefront's country. Onboarding's consent step, the Settings switch and the store share this
+    /// one instance, and every change goes through it, so the store starts collecting at a grant.
+    let measurement: MeasurementConsent
 
     /// - Parameters:
     ///   - makeDiscovery: builds TV discovery, which knows the saved TVs.
     ///   - tv: what the brand adapters use: transports, client identities, TV secrets, client name.
-    ///   - makePurchases: builds the store for the signed-in backend user id (nil when signed out),
-    ///     once, before anything else touches purchases.
+    ///   - measurement: the Apple Ads measurement consent that the whole app shares.
+    ///   - makePurchases: builds the store for the signed-in backend user id (nil when signed out)
+    ///     and `measurement`, once, before anything else touches purchases. RevenueCat collects the
+    ///     Apple Ads attribution token while `measurement` allows it.
     init(
         configuration: AppConfiguration,
         options: LaunchOptions,
@@ -62,13 +68,15 @@ final class AppEnvironment {
         adapters: [any TVAdapter.Type],
         tv: AdapterDependencies,
         http: any HTTPClient,
-        purchases makePurchases: @MainActor (_ appUserID: String?) -> any PurchaseProviding
+        measurement: MeasurementConsent,
+        purchases makePurchases: @MainActor (String?, MeasurementConsent) -> any PurchaseProviding
     ) {
         self.configuration = configuration
         self.options = options
         self.storage = storage
         self.tokenStore = tokenStore
         self.onboardingProgress = onboardingProgress
+        self.measurement = measurement
         self.adapters = adapters
         credentials = tv.credentials
         clientIdentities = tv.clientIdentities
@@ -91,7 +99,7 @@ final class AppEnvironment {
             devices: devices
         )
         let storedUser = backend.storedUser()
-        let purchases = makePurchases(storedUser?.id)
+        let purchases = makePurchases(storedUser?.id, measurement)
         self.purchases = purchases
         let access = PurchaseServices.makeAccessService(
             purchases: purchases,
@@ -108,7 +116,9 @@ final class AppEnvironment {
     /// Removes everything the app keeps on this phone after the account was deleted: the connection
     /// to the TV, the saved TVs with their secrets, the client identities, caches and other files,
     /// and the first-run progress. The installation stays marked as launched, so a session started
-    /// after the deletion survives the next launch.
+    /// after the deletion survives the next launch. The Apple Ads measurement choice stays too: a
+    /// device preference without personal data, and clearing it would turn a "declined" back on
+    /// outside the consent regions.
     func wipeLocalData() async {
         await sessions.disconnect()
         try? await devices.removeAll()
@@ -224,6 +234,8 @@ extension AppEnvironment {
             clientIdentities: KeychainClientIdentityProvider(accessGroup: accessGroup),
             configuration: configuration
         )
+        let measurement = MeasurementConsent(store: UserDefaultsMeasurementChoiceStore())
+        readStorefront(into: measurement)
         return AppEnvironment(
             configuration: configuration,
             options: options,
@@ -234,8 +246,18 @@ extension AppEnvironment {
             adapters: liveAdapters,
             tv: tv,
             http: live.http(),
+            measurement: measurement,
             purchases: live.purchases
         )
+    }
+
+    /// Asks StoreKit once for the App Store storefront's country. Until it answers, measurement
+    /// treats the storefront as one that needs consent, so at worst the consent step shows.
+    static func readStorefront(into measurement: MeasurementConsent) {
+        Task {
+            let country = await PurchaseServices.storefrontCountry()
+            measurement.updateStorefront(country: country)
+        }
     }
 
     /// The adapters of the shipping app, one per protocol: the brands registered as each lands, and
@@ -283,10 +305,9 @@ extension AppEnvironment {
     /// The stub account UI tests sign in with (test data, `example.com` is reserved).
     static let stubEmail = "tester@example.com"
 
-    /// The UI-test environment: the in-process stub backend, and the session, the first-run progress
-    /// and the TV secrets in memory, so a test never reaches the backend or the user's data. TVs are
-    /// the mock TVs on this machine. A user who starts signed in has finished the first run. Unit
-    /// tests pass a directory of their own.
+    /// The UI-test environment: the in-process stub backend, and the session, the first-run progress,
+    /// the measurement choice and the TV secrets in memory, so a test never reaches the backend or the
+    /// user's data. TVs are the mock TVs on this machine. Unit tests pass a directory of their own.
     static func uiTesting(
         configuration: AppConfiguration,
         options: LaunchOptions,
@@ -299,8 +320,7 @@ extension AppEnvironment {
         )
         let stub = StubBackend(behavior: behavior, signedInEmail: options.startsSignedIn ? stubEmail : nil)
         let tokenStore = InMemoryTokenStore(stub.seed.map(storedSession))
-        let finished = OnboardingProgress(hasSeenWelcome: true, hasSeenLocalNetworkExplainer: true, isCompleted: true)
-        let progress = options.startsSignedIn ? finished : OnboardingProgress()
+        let progress = firstRunProgress(for: options)
         // TV secrets stay in memory; the client identity gets a label of its own in the Keychain.
         let tv = tvDependencies(
             credentials: InMemoryCredentialStore(),
@@ -320,8 +340,13 @@ extension AppEnvironment {
             adapters: liveAdapters,
             tv: tv,
             http: stub,
+            // A storefront without a consent step unless the test names one (`--stub-storefront=FRA`).
+            measurement: MeasurementConsent(
+                store: InMemoryMeasurementChoiceStore(),
+                storefrontCountry: options.stubStorefront ?? "USA"
+            ),
             // Made-up stub accounts never reach RevenueCat or the App Store.
-            purchases: { _ in StubPurchaseProvider() }
+            purchases: { _, _ in StubPurchaseProvider() }
         )
         if options.startsWithDemoTV, environment.devices.saved.lastUsed == nil {
             // A returning Demo TV user: `launchDevice` opens the Demo TV at once; it is saved too.
@@ -333,6 +358,16 @@ extension AppEnvironment {
             }
         }
         return environment
+    }
+
+    /// The first-run progress a UI test starts with: none on a fresh install, finished for a user who
+    /// starts signed in, past the value screen for one who resumes the first run.
+    static func firstRunProgress(for options: LaunchOptions) -> OnboardingProgress {
+        if options.resumesFirstRun {
+            return OnboardingProgress(hasSeenWelcome: true)
+        }
+        guard options.startsSignedIn else { return OnboardingProgress() }
+        return OnboardingProgress(hasSeenWelcome: true, hasSeenLocalNetworkExplainer: true, isCompleted: true)
     }
 
     /// The token store's form of the stub's launch session, with the free window and the server
