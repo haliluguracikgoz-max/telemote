@@ -11,6 +11,9 @@ struct TroubleshootingChecks: Sendable {
     let isVPNActive: @Sendable () -> Bool
     /// How long a scan may take before the check gives up.
     var scanTimeout: Duration = .seconds(10)
+    /// For the TV being paired: connects its pairing controller without pairing UI, so the TV
+    /// settings check sees what only a connection shows (Roku's "Control by mobile apps").
+    var connectWithoutPairing: (@Sendable () async throws -> Void)?
 
     /// Checks `topic` for `device`, the TV the center is about (nil while no TV is known).
     func run(_ topic: TroubleshootingTopic, for device: TVDevice?) async -> TroubleshootingTestResult {
@@ -19,9 +22,12 @@ struct TroubleshootingChecks: Sendable {
             return isVPNActive() ? .failed(nil) : .passed
         case .localNetworkPermission:
             return await checkLocalNetworkAccess()
-        case .sameNetwork, .tvPower, .tvSettings, .clientIsolation:
+        case .sameNetwork, .tvPower, .clientIsolation:
             guard let device else { return await findAnyTV() }
             return await reach(device)
+        case .tvSettings:
+            guard let device else { return await findAnyTV() }
+            return await checkSettings(of: device)
         case .findIPAddress, .pairAgain:
             // Actions, never tested (`isTestable`).
             return .failed(nil)
@@ -48,6 +54,23 @@ struct TroubleshootingChecks: Sendable {
             case .notFound:
                 return .failed(.unreachable)
             }
+        } catch {
+            return .failed(.unreachable)
+        }
+    }
+
+    /// The TV's settings let the app in: the TV answers, and a TV being paired accepts a
+    /// connection. Asking for pairing passes: the settings allow it, and pairing comes next.
+    private func checkSettings(of device: TVDevice) async -> TroubleshootingTestResult {
+        let reached = await reach(device)
+        guard reached == .passed, let connectWithoutPairing else { return reached }
+        do {
+            try await connectWithoutPairing()
+            return .passed
+        } catch TVError.pairingRequired {
+            return .passed
+        } catch let error as TVError {
+            return .failed(error)
         } catch {
             return .failed(.unreachable)
         }
@@ -103,9 +126,10 @@ struct TroubleshootingChecks: Sendable {
                 try? await Task.sleep(for: timeout)
                 return nil
             }
-            let first = await group.next() ?? nil
+            // The first child to finish: the decision, or nil (undecided or timed out).
+            let first = await group.next()
             group.cancelAll()
-            return first ?? .failed(nil)
+            return first.flatMap { $0 } ?? .failed(nil)
         }
     }
 }

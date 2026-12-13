@@ -29,6 +29,14 @@ final class PairingAttempt {
     func controller() async -> (any TVController)? {
         await slot.controller
     }
+
+    /// "Test again" in the pairing screen's troubleshooting: connects the attempts' controller
+    /// without pairing UI. A TV whose settings refuse the app (Roku's "Control by mobile apps")
+    /// shows only when it is connected to; a probe of its address passes.
+    var connectWithoutPairing: @Sendable () async throws -> Void {
+        let slot = slot
+        return { try await slot.connectWithoutPairing() }
+    }
 }
 
 /// Makes the pairing's controller once, through the session manager, and keeps it for every
@@ -52,6 +60,12 @@ actor PairingControllerSlot {
             throw TVError.cancelled
         }
         try await controller.connect(pairing: pairing)
+    }
+
+    /// Connects without pairing UI: throws `TVError.pairingRequired` when the TV needs pairing.
+    func connectWithoutPairing() async throws {
+        let controller = try await make()
+        try await controller.connect(pairing: nil)
     }
 
     func disconnect() async {

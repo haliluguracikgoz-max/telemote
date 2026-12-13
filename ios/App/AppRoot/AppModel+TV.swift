@@ -107,6 +107,11 @@ extension AppModel {
         // A failure shows in the session state, which the remote follows.
         try? await environment.sessions.adopt(controller)
         guard case .pairing(let current) = flow.route, current.id == device.id else { return }
+        // The session took what the TV reported about itself (its own name, MAC address and
+        // hardware id) and saves it; the remote opens with it.
+        if let reported = environment.sessions.state.device, reported.id == paired.id {
+            paired = reported
+        }
         handle(.paired(paired))
     }
 
@@ -137,12 +142,27 @@ extension AppModel {
     func troubleshootingTest(
         for device: TVDevice?
     ) -> @Sendable (TroubleshootingTopic) async -> TroubleshootingTestResult {
-        let checks = TroubleshootingChecks(
+        let checks = troubleshootingChecks()
+        return { topic in await checks.run(topic, for: device) }
+    }
+
+    /// "Test again" in the pairing screen's troubleshooting: the TV settings check also connects
+    /// the pairing's controller (Roku's "Control by mobile apps" refuses only a connection).
+    func troubleshootingTest(
+        forPairing pairing: PairingAttempt
+    ) -> @Sendable (TroubleshootingTopic) async -> TroubleshootingTestResult {
+        var checks = troubleshootingChecks()
+        checks.connectWithoutPairing = pairing.connectWithoutPairing
+        let device = pairing.device
+        return { topic in await checks.run(topic, for: device) }
+    }
+
+    private func troubleshootingChecks() -> TroubleshootingChecks {
+        TroubleshootingChecks(
             sessions: environment.sessions,
             discovery: environment.discovery,
             isVPNActive: { VPNStatus.isActive() }
         )
-        return { topic in await checks.run(topic, for: device) }
     }
 
     /// "Pair again" for the TV a troubleshooting request is about (nil hides the button: no TV).

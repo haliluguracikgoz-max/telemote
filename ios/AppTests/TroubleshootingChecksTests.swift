@@ -87,6 +87,54 @@ struct TroubleshootingChecksTests: AppModelTesting {
         await environment.sessions.disconnect()
     }
 
+    @Test func aTVBeingPairedWhoseSettingsRefuseTheAppFailsTheSettingsCheck() async {
+        // A Roku with "Control by mobile apps" off answers a probe but refuses a connection.
+        let discovery = StaticTVDiscovery(devices: [livingRoom])
+        let refuse: @Sendable () async throws -> Void = { throw TVError.limitedMode }
+        await withChecks(discovery: discovery, connectWithoutPairing: refuse) { checks in
+            #expect(await checks.run(.tvSettings(.roku), for: livingRoom) == .failed(.limitedMode))
+            // The TV is on and on the network: those topics pass.
+            #expect(await checks.run(.tvPower(.roku), for: livingRoom) == .passed)
+            #expect(await checks.run(.sameNetwork, for: livingRoom) == .passed)
+        }
+    }
+
+    @Test func aTVBeingPairedThatAcceptsAConnectionPassesTheSettingsCheck() async {
+        let accept: @Sendable () async throws -> Void = {}
+        await withChecks(discovery: StaticTVDiscovery(devices: [livingRoom]), connectWithoutPairing: accept) { checks in
+            #expect(await checks.run(.tvSettings(.roku), for: livingRoom) == .passed)
+        }
+    }
+
+    @Test func aTVThatAsksForPairingPassesTheSettingsCheck() async {
+        let discovery = StaticTVDiscovery(devices: [livingRoom])
+        let askForPairing: @Sendable () async throws -> Void = { throw TVError.pairingRequired }
+        await withChecks(discovery: discovery, connectWithoutPairing: askForPairing) { checks in
+            #expect(await checks.run(.tvSettings(.samsung), for: livingRoom) == .passed)
+        }
+    }
+
+    @Test func theSettingsCheckConnectsOnlyToATVThatAnswers() async {
+        let attempts = CallCounter()
+        let connect: @Sendable () async throws -> Void = { await attempts.record() }
+        await withChecks(discovery: StaticTVDiscovery(devices: []), connectWithoutPairing: connect) { checks in
+            #expect(await checks.run(.tvSettings(.roku), for: livingRoom) == .failed(.unreachable))
+        }
+        #expect(await attempts.calls == 0)
+    }
+
+    @Test func thePairingControllerConnectsWithoutPairingUI() async throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let tv = TVDevice(tvProtocol: .demo, name: "Lounge", host: "lounge.demo.invalid")
+        let attempt = PairingAttempt(device: tv, sessions: environment.sessions, credentials: environment.credentials)
+
+        try await attempt.connectWithoutPairing()
+        let controller = try #require(await attempt.controller())
+        #expect(await controller.state.connection == .connected)
+        await controller.disconnect()
+    }
+
     @Test func actionsAreNeverTested() async {
         await withChecks(discovery: StaticTVDiscovery(devices: [livingRoom])) { checks in
             #expect(await checks.run(.findIPAddress(nil), for: livingRoom) == .failed(nil))
@@ -98,6 +146,7 @@ struct TroubleshootingChecksTests: AppModelTesting {
         discovery: any TVDiscovering,
         isVPNActive: Bool = false,
         scanTimeout: Duration = .seconds(2),
+        connectWithoutPairing: (@Sendable () async throws -> Void)? = nil,
         _ body: (TroubleshootingChecks) async -> Void
     ) async {
         let environment = makeEnvironment()
@@ -106,7 +155,8 @@ struct TroubleshootingChecksTests: AppModelTesting {
             sessions: environment.sessions,
             discovery: discovery,
             isVPNActive: { isVPNActive },
-            scanTimeout: scanTimeout
+            scanTimeout: scanTimeout,
+            connectWithoutPairing: connectWithoutPairing
         )
         await body(checks)
     }
@@ -123,6 +173,15 @@ struct VPNStatusTests {
     @Test func wiFiAndCellularAloneMeanNoVPN() {
         #expect(!VPNStatus.containsTunnel(["en0", "pdp_ip0"]))
         #expect(!VPNStatus.containsTunnel([]))
+    }
+}
+
+/// Counts calls made from any task.
+actor CallCounter {
+    private(set) var calls = 0
+
+    func record() {
+        calls += 1
     }
 }
 

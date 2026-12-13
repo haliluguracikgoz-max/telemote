@@ -24,9 +24,11 @@ struct RootView: View {
             }
             .sheet(isPresented: isClosablePaywallOverScreen) { closablePaywall }
             .sheet(isPresented: $isSettingsPresented) { settingsSheet }
-            .sheet(item: $model.troubleshooting, onDismiss: { model.troubleshootingDismissed() }) { request in
-                troubleshootingSheet(for: request)
-            }
+            .sheet(
+                item: $model.troubleshooting,
+                onDismiss: { model.troubleshootingDismissed() },
+                content: { request in troubleshootingSheet(for: request) }
+            )
             .task { await model.run() }
             .task(id: model.session.state) { await model.sessionDidChange() }
             .onChange(of: scenePhase) { _, phase in
@@ -112,7 +114,7 @@ struct RootView: View {
         NavigationStack {
             PairingView(
                 model: pairing.model,
-                troubleshootingTest: model.troubleshootingTest(for: pairing.device),
+                troubleshootingTest: model.troubleshootingTest(forPairing: pairing),
                 openSettings: SystemSettings.open,
                 onPaired: { Task { await model.pairingSucceeded() } },
                 onClose: { model.handle(.pairingCancelled) }
