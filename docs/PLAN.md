@@ -114,9 +114,11 @@
   receiving, `email.received` webhook, backend forward with Reply-To, delivered to the inbox)
 - [x] The app (`PRIVACY_URL`, `TERMS_URL`, `API_BASE_URL`) and App Store Connect point at the live pages and `api.telemote.help`
   (app: a9450cb; App Store Connect: privacy policy, support and marketing URLs, en-US, 2026-12-13)
-- [ ] Self-service account deletion without the app: the website's delete-account page sends an email code and
+- [x] Self-service account deletion without the app: the website's delete-account page sends an email code and
   deletes the account through the backend (`/v1/account/deletion/*`, CORS for www only), and every account deletion
-  also deletes the RevenueCat customer (before the App Store launch)
+  also deletes the RevenueCat customer (before the App Store launch) (backend #19, verified end to end in
+  production 2026-12-13 including the RevenueCat deletion; form live in 5 languages with 521123d, Website CI
+  49093054928, CSP `connect-src https://api.telemote.help`)
 - Every December: move `securityTxtExpires` and `copyrightYear` in `website/site.config.mjs` forward a year.
 
 ## Phase 2: Subscription, paywall, design polish, full localization (ADR 0002, issue #15)
