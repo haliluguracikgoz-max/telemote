@@ -9,14 +9,15 @@ APP_GROUP_ID = group.app.telemote
 KEYCHAIN_GROUP = app.telemote.shared
 
 // Contact and legal ({{SUPPORT_EMAIL}}, {{PRIVACY_URL}}, {{TERMS_URL}}) on our domain telemote.help
-// (GoDaddy DNS). The mailbox and the hosted pages must be live before the first TestFlight build.
+// (GoDaddy DNS). The pages are served by the website at www.telemote.help (#17); support mail is
+// received by Resend and forwarded by the backend (#18).
 // "https:/$()/" keeps the "//" from starting an xcconfig comment.
 SUPPORT_EMAIL = support@telemote.help
-PRIVACY_URL = https:/$()/telemote.help/privacy
-TERMS_URL = https:/$()/telemote.help/terms
+PRIVACY_URL = https:/$()/www.telemote.help/privacy
+TERMS_URL = https:/$()/www.telemote.help/terms
 
-// Backend on Railway (docs/API.md): project telemote, service api. Switch to a custom domain later.
-API_BASE_URL = https:/$()/api-production-7463280a.up.railway.app
+// Backend on Railway (docs/API.md): project telemote, service api, custom domain api.telemote.help.
+API_BASE_URL = https:/$()/api.telemote.help
 
 // Versions. CI overrides CURRENT_PROJECT_VERSION with its run number for TestFlight builds.
 MARKETING_VERSION = 0.1.0
