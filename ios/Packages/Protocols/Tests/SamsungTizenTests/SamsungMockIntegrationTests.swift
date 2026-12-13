@@ -172,7 +172,7 @@ struct SamsungMockIntegrationTests {
         try await controller.perform(.powerOn)
         let state = try await mock.waitUntilAwake()
         #expect(!state.wol.isEmpty)
-        #expect(state.wol.allSatisfy(\.valid))
+        #expect(state.wol.allSatisfy { $0.valid })
         try await controller.connect(pairing: nil)
         #expect(await controller.state.connection == .connected)
         await controller.disconnect()
