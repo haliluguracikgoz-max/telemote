@@ -30,9 +30,12 @@
 - [x] Railway `api`: `RESEND_FROM` = `Telemote <login@telemote.help>` (used from the next deploy)
 - [x] Railway `api`: `RESEND_API_KEY` (set by the owner). Verified 2026-12-13: `POST /v1/auth/email/start` answered 202 and Resend delivered the Turkish code email from `login@telemote.help` to its test inbox and to a real Gmail inbox (inbox, not spam)
 - [ ] Make the repository private again when the whole project (iOS and Android) is complete
-- [ ] RevenueCat secret API key -> Railway variable `REVENUECAT_SECRET_API_KEY` on `api`, so account deletion also
-  deletes the RevenueCat customer (steps in `backend/README.md` once backend adds it)
-- [ ] Store badges on the website until launch: official badges with "Coming soon" (no link), or text only
+- [x] RevenueCat secret API key -> Railway variable `REVENUECAT_SECRET_API_KEY` on `api`, so account deletion also
+  deletes the RevenueCat customer (set by the owner 2026-12-13: V2 key, Customers read & write only;
+  `REVENUECAT_PROJECT_ID` = `proj714aea2e`; deploy 9da54a39 starts without the "not configured" warning;
+  end-to-end check in #19)
+- [x] Store badges on the website until launch: official badges with "Coming soon" (no link), or text only
+  (owner 2026-12-13: the official badges with "Coming soon", linked once each store listing is live)
 - [ ] Legal review of the privacy policy and terms before launch, including whether a geographic address must be
   published (EU e-Commerce Directive art. 5; the App Store's EU trader status shows the seller's address)
 - [ ] Trademark search for "Telemote" (screening done 2026-12-13, see #16; an attorney's check is advised)
@@ -50,7 +53,9 @@
 - [x] Localized Hello screen (5 languages, RTL Arabic, LTR physical-direction row) + UI test with screenshots
 - [x] Lint: SwiftLint (hard-coded UI string rule) + swift-format
 - [x] CI: `ci.yml` (Linux: generators `--check`, tool tests, lint, Swift packages; change-aware), `ios.yml` (macOS `xcode-27`: build, unit + UI tests, screenshots)
-- [ ] `ios-release.yml` (TestFlight, manual): written; the first verified run needs the App Store Connect secrets (#16)
+- [x] `ios-release.yml` (TestFlight, manual): first upload 2026-12-13, 0.1.0 (2) from `release/testflight-1`
+  (9d48232 + the signing fix aaf33b5), run 49091509560; the App Store signature keeps the App Group and the
+  Keychain group
 - [x] Backend skeleton on Railway: project `telemote`, Postgres, `/health`, `backend.yml` CI
 - [x] Done when: CI is green on Linux and macOS and the Hello screen is correct in en, fr, es, tr, ar (RTL) on screenshots (iOS run 49067015074)
 
