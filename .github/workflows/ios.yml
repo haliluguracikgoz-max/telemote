@@ -193,43 +193,68 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
 
-      - name: Banner clearance on a large iPhone
+      - name: Other iPhone sizes
         if: env.MODE == 'test'
         run: |
           # The remote sizes its keys from the screen's width: on the owner's 430 pt wide iPhone the
           # free-window banner covered the lowest row, while the 402 pt Pro above stayed clear (#14).
-          # Run the banner test again on the largest iPhone of the same runtime, reusing the build.
+          # So the banner test runs again on the largest iPhone of the same runtime, and the
+          # reachability test on an iPhone SE, where the remote scrolls. Both reuse the build above.
           fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
-          large=$(xcrun simctl list --json | python3 -c '
+          xctestrun=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)
+          [ -n "$xctestrun" ] || { echo "::error::no .xctestrun from the build above"; exit 1; }
+          # pick <name part> required|optional: the newest matching iPhone on the main simulator's
+          # runtime, created when the runtime supports one but the image has none.
+          pick() {
+            xcrun simctl list --json | python3 -c '
           import json, os, subprocess, sys
+          pattern, required = sys.argv[1], sys.argv[2] == "required"
           data = json.load(sys.stdin)
           main = os.environ["SIM_UDID"]
           runtime = next(r for r, items in data["devices"].items() for d in items if d["udid"] == main)
-          phones = [d for d in data["devices"][runtime] if d.get("isAvailable") and "Pro Max" in d["name"]]
+          phones = [d for d in data["devices"][runtime] if d.get("isAvailable") and pattern in d["name"]]
           if phones:
               pick = sorted(phones, key=lambda d: d["name"])[-1]
               print(pick["udid"])
               print(pick["name"] + " on " + runtime, file=sys.stderr)
               sys.exit(0)
           info = next((r for r in data.get("runtimes", []) if r.get("identifier") == runtime), {})
-          kinds = [t for t in info.get("supportedDeviceTypes", []) if "Pro Max" in t.get("name", "")]
+          kinds = [t for t in info.get("supportedDeviceTypes", []) if pattern in t.get("name", "")]
           if not kinds:
-              sys.exit("no Pro Max iPhone for " + runtime)
+              if required:
+                  sys.exit("no " + pattern + " for " + runtime)
+              print("no " + pattern + " for " + runtime, file=sys.stderr)
+              sys.exit(0)
           kind = sorted(kinds, key=lambda t: t["name"])[-1]
           created = subprocess.check_output(["xcrun", "simctl", "create", kind["name"], kind["identifier"], runtime], text=True)
           print(created.strip())
           print("created " + kind["name"] + " on " + runtime, file=sys.stderr)
-          ')
+          ' "$1" "$2"
+          }
+          # run_on <udid> <label> <xcodebuild test options...>
+          run_on() {
+            local udid=$1 label=$2
+            shift 2
+            xcrun simctl bootstatus "$udid" -b
+            xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" "$@" \
+              -resultBundlePath "$RUNNER_TEMP/extra-$label.xcresult" \
+              2>&1 | tee -a "$RUNNER_TEMP/xcodebuild-extra.log" | $fmt
+          }
           xcrun simctl shutdown "$SIM_UDID" || true
-          xcrun simctl bootstatus "$large" -b
-          xctestrun=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)
-          [ -n "$xctestrun" ] || { echo "::error::no .xctestrun from the build above"; exit 1; }
-          xcodebuild test-without-building \
-            -xctestrun "$xctestrun" \
-            -destination "id=$large" \
-            -only-testing:TelemoteUITests/BannerClearanceUITests \
-            -resultBundlePath "$RUNNER_TEMP/BannerClearance-large.xcresult" \
-            2>&1 | tee "$RUNNER_TEMP/xcodebuild-large.log" | $fmt
+          large=$(pick "Pro Max" required)
+          run_on "$large" large -only-testing:TelemoteUITests/BannerClearanceUITests
+          xcrun simctl shutdown "$large" || true
+          small=$(pick "iPhone SE" optional)
+          if [ -z "$small" ]; then
+            echo "::warning::This runtime has no iPhone SE: the small-screen reachability test was skipped."
+          else
+            run_on "$small" small \
+              -only-testing:TelemoteUITests/RemoteReachabilityUITests/testTheLowestKeysAreReachableAtTheDefaultSize
+            # AX3 on the smallest phone reports without failing the run (decided 2026-12-13, #14).
+            run_on "$small" small-ax3 \
+              -only-testing:TelemoteUITests/RemoteReachabilityUITests/testTheLowestKeysAreReachableAtAccessibilitySizes \
+              || echo "::warning::iPhone SE at AX3: not every lowest key is reachable (see xcodebuild-extra.log)."
+          fi
 
       - name: Export UI-test screenshots
         if: ${{ !cancelled() && env.MODE == 'test' }}
@@ -276,7 +301,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           [ -d Telemote.xcresult ] && zip -qry Telemote.xcresult.zip Telemote.xcresult || true
-          [ -d BannerClearance-large.xcresult ] && zip -qry BannerClearance-large.xcresult.zip BannerClearance-large.xcresult || true
+          for b in extra-*.xcresult; do [ -d "$b" ] && zip -qry "$b.zip" "$b" || true; done
 
       - name: Upload failure artifacts
         if: failure()
@@ -286,7 +311,7 @@ jobs:
           path: |
             ${{ runner.temp }}/xcodebuild.log
             ${{ runner.temp }}/Telemote.xcresult.zip
-            ${{ runner.temp }}/xcodebuild-large.log
-            ${{ runner.temp }}/BannerClearance-large.xcresult.zip
+            ${{ runner.temp }}/xcodebuild-extra.log
+            ${{ runner.temp }}/extra-*.xcresult.zip
           if-no-files-found: ignore
           retention-days: 7
