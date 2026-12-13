@@ -355,8 +355,8 @@ extension AppEnvironment {
 
     /// The UI-test environment: the in-process stub backend, and the session, the first-run progress,
     /// the measurement choice, the rating prompt's record and the TV secrets in memory, so a test
-    /// never reaches the backend or the user's data. TVs are the mock TVs on this machine. Unit
-    /// tests pass a directory of their own.
+    /// never reaches the backend or the user's data. The TV list finds no TV, or only the stub TV
+    /// (`--stub-tv`). Unit tests pass a directory of their own.
     static func uiTesting(
         configuration: AppConfiguration,
         options: LaunchOptions,
@@ -382,14 +382,17 @@ extension AppEnvironment {
             ),
             configuration: configuration
         )
+        // `--stub-tv`: the TV list finds the stub TV, and its stand-in adapter never reaches a TV.
+        let stubTVs = options.usesStubTV ? [StubTV.device] : []
+        let adapters: [any TVAdapter.Type] = options.usesStubTV ? liveAdapters + [StubTVAdapter.self] : liveAdapters
         let environment = AppEnvironment(
             configuration: configuration,
             options: options,
             storage: storage,
             tokenStore: tokenStore,
             onboardingProgress: InMemoryOnboardingProgressStore(progress),
-            discovery: { _ in StaticTVDiscovery(devices: []) },
-            adapters: liveAdapters,
+            discovery: { _ in StaticTVDiscovery(devices: stubTVs) },
+            adapters: adapters,
             tv: tv,
             http: stub,
             // A storefront without a consent step unless the test names one (`--stub-storefront=FRA`).

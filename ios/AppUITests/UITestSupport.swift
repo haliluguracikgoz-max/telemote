@@ -45,6 +45,10 @@ enum LaunchArgument {
     /// Followed by `light` or `dark`: the app's look whatever the simulator's
     /// (`XCUIDevice.appearance` does not switch the CI simulator).
     static let appearancePrefix = "--ui-appearance="
+    /// The TV list finds one stub TV; connecting to it fails at once, as if the TV did not answer.
+    static let stubTV = "--stub-tv"
+    /// The default text size (Large), set for the app at launch.
+    static let defaultTextSize = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
     /// The text size AX3 (accessibility extra large), set for the app at launch.
     static let accessibilityTextSize = [
         "-UIPreferredContentSizeCategoryName",

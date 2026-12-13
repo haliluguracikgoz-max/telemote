@@ -23,6 +23,7 @@ struct LaunchOptionsTests {
             LaunchOptions.Argument.stubFreeWindowEnded,
             LaunchOptions.Argument.sharingUsage,
             LaunchOptions.Argument.askUsageSharing,
+            LaunchOptions.Argument.stubTV,
         ]
         let options = LaunchOptions(arguments: arguments)
         #expect(options.usesStubBackend)
@@ -35,6 +36,7 @@ struct LaunchOptionsTests {
         #expect(options.usesStubPurchases)
         #expect(options.startsSharingUsage)
         #expect(options.asksUsageSharing)
+        #expect(options.usesStubTV)
         #expect(options.stubKillSwitches.isEmpty)
         #expect(options.stubMinimumAppVersion == nil)
     }

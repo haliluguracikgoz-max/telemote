@@ -41,6 +41,9 @@ struct LaunchOptions: Hashable, Sendable {
     /// UI tests only: the app in light or dark whatever the simulator shows, for the snapshot tests
     /// (`XCUIDevice.appearance` does not switch the CI simulator). nil follows the system.
     var appearance: Appearance?
+    /// UI tests only: the TV list finds one stub TV (`StubTV`), and connecting to it fails at once
+    /// as if the TV did not answer, so the pairing screen can be tested without a TV.
+    var usesStubTV = false
 
     /// A normal launch.
     static let standard = LaunchOptions()
@@ -64,6 +67,7 @@ struct LaunchOptions: Hashable, Sendable {
         static let stubPurchases = "--stub-purchases"
         static let sharingUsage = "--sharing-usage"
         static let askUsageSharing = "--ask-usage-sharing"
+        static let stubTV = "--stub-tv"
         /// Followed by `=<protocol>`, for example `--stub-kill-switch=samsung`; repeatable.
         static let stubKillSwitchPrefix = "--stub-kill-switch="
         /// Followed by `=<version>`, for example `--stub-minimum-version=99.0`.
@@ -92,6 +96,7 @@ extension LaunchOptions {
         usesStubPurchases = flags.contains(Argument.stubPurchases) || usesStubBackend
         startsSharingUsage = flags.contains(Argument.sharingUsage)
         asksUsageSharing = flags.contains(Argument.askUsageSharing)
+        usesStubTV = flags.contains(Argument.stubTV)
         for argument in arguments where argument.hasPrefix(Argument.stubKillSwitchPrefix) {
             let value = argument.dropFirst(Argument.stubKillSwitchPrefix.count)
             if !value.isEmpty {
