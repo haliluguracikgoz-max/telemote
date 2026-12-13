@@ -264,4 +264,66 @@ struct URLSessionHTTPIntegrationTests {
         }
     }
 }
+
+/// Samsung TVs ping the client and never answer client pings (docs/protocols/samsung.md §4.3), so
+/// the adapter relies on `WebSocketRequest.idleTimeout`: the TV's pings must keep a quiet channel
+/// open, our pongs must reach the TV, and a channel without pings must time out.
+@Suite(
+    "WebSocket against the Samsung mock TV",
+    .enabled(if: Integration.isEnabled && MockTVProcess.nodeAvailable),
+    .timeLimit(.minutes(1))
+)
+struct SamsungMockWebSocketTests {
+    @Test func tvPingsKeepTheChannelOpenUntilTheyStop() async throws {
+        let mock = MockTVProcess()
+        defer { mock.stop() }
+        let banner = try await mock.start(
+            script: "tools/mock-tvs/samsung/server.mjs",
+            arguments: [
+                "--http-port", "0", "--https-port", "0", "--no-wol",
+                "--prompt-delay", "0", "--ping-interval", "200", "--quiet",
+            ],
+            marker: "info + REST + ws://"
+        )
+        let address = try #require(banner.components(separatedBy: "ws://").last)
+        let port = try #require(URL(string: address.trimmingCharacters(in: .whitespaces))?.port)
+        let name = Data("Telemote".utf8).base64EncodedString()
+        let path = "/api/v2/channels/samsung.remote.control?name=\(name)"
+        let channelURL = try #require(URL(string: "ws://127.0.0.1:\(port)\(path)"))
+        let configURL = try #require(URL(string: "http://127.0.0.1:\(port)/__mock/config"))
+        let stateURL = try #require(URL(string: "http://127.0.0.1:\(port)/__mock/state"))
+        let http = URLSessionHTTPClient()
+
+        let channel = try await NWWebSocketConnector().connect(
+            WebSocketRequest(url: channelURL, idleTimeout: .seconds(1))
+        )
+        var messages = channel.messages.makeAsyncIterator()
+        guard case .text(let hello)? = try await messages.next() else {
+            Issue.record("the TV sent no text frame")
+            return
+        }
+        #expect(hello.contains("ms.channel.connect"))
+        try await Task.sleep(for: .milliseconds(2_500))  // 2.5 idle timeouts, about 12 TV pings
+        try await channel.send(.text(#"{"method":"ms.channel.emit","params":{"event":"telemote.test"}}"#))
+        let snapshot = try await http.send(HTTPRequest(url: stateURL))
+        let state = try #require(FixtureJSON(parsing: snapshot.body))
+        let pongs = state["pongs"]?.arrayValue?.count ?? 0
+        #expect(pongs >= 5, "pongs the TV received: \(pongs)")
+        #expect(state["clientPings"]?.intValue == 0)
+
+        let noPings = Data(#"{"pingIntervalMs":0}"#.utf8)
+        let headers = ["Content-Type": "application/json"]
+        _ = try await http.send(HTTPRequest(method: .post, url: configURL, headers: headers, body: noPings))
+        let quiet = try await NWWebSocketConnector().connect(
+            WebSocketRequest(url: channelURL, idleTimeout: .milliseconds(600))
+        )
+        let clock = ContinuousClock()
+        let start = clock.now
+        await #expect(throws: TransportError.timedOut) {
+            for try await _ in quiet.messages {}
+        }
+        #expect(start.duration(to: clock.now) < .seconds(3))
+        await channel.close()
+    }
+}
 #endif
