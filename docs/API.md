@@ -107,7 +107,13 @@ second call answers `401 unauthorized`; clients treat that as signed out.
 user, every session, the entitlement mirror and pending codes; access tokens stop working at once.
 The RevenueCat customer (app user id = user id) is deleted too, through RevenueCat's REST API: it
 is queued in the same transaction and retried until RevenueCat accepts it, so the answer never
-waits for or depends on RevenueCat. After `204` the app calls the RevenueCat SDK's `logOut()`, as
+waits for or depends on RevenueCat. This also deletes a customer in which our user id is only an
+alias: one created anonymously before sign-in and merged by `logIn` (TestFlight builds up to 7 did
+that). RevenueCat treats merged App User IDs as one customer in the SDK and the API
+([Identify customers](https://www.revenuecat.com/docs/customers/identifying-customers)). v2's
+[Delete a customer](https://www.revenuecat.com/docs/api-v2/customer#tag/Customer/operation/delete-customer)
+does not say so itself, but a read-only v2 Get a customer for such an alias answered `200` with the
+merged customer (checked 2026-12-13). After `204` the app calls the RevenueCat SDK's `logOut()`, as
 on sign-out, so the SDK does not create the customer again under the deleted id. Deleting the
 account does not cancel a subscription: subscriptions are billed by Apple, and the app explains how
 to cancel them. The free window is once per email address: the deletion keeps a keyed hash of the
