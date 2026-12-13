@@ -86,8 +86,8 @@ struct RemoteImeKeyInject: WireMessage, Hashable {
     mutating func merge(from reader: inout ProtobufReader) throws {
         while let field = try reader.nextField() {
             switch field.number {
-            case 1: appInfo = try field.merged(into: appInfo)
-            case 2: textFieldStatus = try field.merged(into: textFieldStatus)
+            case 1: try field.merge(into: &appInfo)
+            case 2: try field.merge(into: &textFieldStatus)
             default: break
             }
         }
@@ -132,7 +132,7 @@ struct RemoteEditInfo: WireMessage, Hashable {
         while let field = try reader.nextField() {
             switch field.number {
             case 1: insert = try field.int32()
-            case 2: textFieldStatus = try field.merged(into: textFieldStatus)
+            case 2: try field.merge(into: &textFieldStatus)
             default: break
             }
         }
@@ -155,7 +155,7 @@ struct RemoteImeBatchEdit: WireMessage, Hashable {
             switch field.number {
             case 1: imeCounter = try field.int32()
             case 2: fieldCounter = try field.int32()
-            case 3: try editInfo.append(field.merged(into: nil))
+            case 3: try editInfo.append(field.decoded())
             default: break
             }
         }
@@ -177,7 +177,7 @@ struct RemoteImeShowRequest: WireMessage, Hashable {
     mutating func merge(from reader: inout ProtobufReader) throws {
         while let field = try reader.nextField() {
             if field.number == 2 {
-                textFieldStatus = try field.merged(into: textFieldStatus)
+                try field.merge(into: &textFieldStatus)
             }
         }
     }

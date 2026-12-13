@@ -57,6 +57,30 @@
       "reason": "A zero-length frame is a valid empty payload. As RemoteMessage it sets no field (ignore it); as OuterMessage it lacks required fields (decode error)."
     },
     {
+      "id": "frame_exactly_at_limit",
+      "layer": "frame",
+      "bytes_hex": "808004",
+      "expect": "need_more_data",
+      "reason": "A declared size of exactly 65536 bytes is allowed: wait for the body."
+    },
+    {
+      "id": "length_varint_five_bytes_non_minimal",
+      "layer": "frame",
+      "bytes_hex": "8080808000",
+      "expect": "ok",
+      "expected_payloads_hex": [
+        ""
+      ],
+      "reason": "A 5-byte length varint is allowed even when it is not minimal; this one declares 0 bytes."
+    },
+    {
+      "id": "length_varint_five_bytes_over_limit",
+      "layer": "frame",
+      "bytes_hex": "ffffffff0f",
+      "expect": "frame_error",
+      "reason": "Declares 4294967295 bytes: reject without buffering a body."
+    },
+    {
       "id": "remote_invalid_wire_type_6",
       "layer": "payload",
       "message_type": "remote.RemoteMessage",
@@ -239,6 +263,112 @@
         "remote_key_inject": {
           "key_code": 1000,
           "direction": "SHORT"
+        }
+      }
+    },
+    {
+      "id": "remote_tag_above_32_bits",
+      "layer": "payload",
+      "message_type": "remote.RemoteMessage",
+      "bytes_hex": "8080808010",
+      "expect": "decode_error",
+      "reason": "The tag varint is 2^32; tags must fit in 32 bits.",
+      "error_code": "invalid_tag"
+    },
+    {
+      "id": "remote_largest_field_number",
+      "layer": "payload",
+      "message_type": "remote.RemoteMessage",
+      "bytes_hex": "f8ffffff0f00",
+      "expect": "ok",
+      "reason": "Field 536870911, the largest field number, as a varint: unknown here, so skip it.",
+      "decoded": {},
+      "unknown_fields": [
+        {
+          "path": ".",
+          "field": 536870911,
+          "wire_type": 0,
+          "raw_hex": "f8ffffff0f00"
+        }
+      ]
+    },
+    {
+      "id": "remote_length_two_to_the_64_minus_1",
+      "layer": "payload",
+      "message_type": "remote.RemoteMessage",
+      "bytes_hex": "0affffffffffffffffff01",
+      "expect": "decode_error",
+      "reason": "remote_configure declares 2^64-1 bytes. Compare a length with the bytes left: adding it to the offset first overflows.",
+      "error_code": "truncated"
+    },
+    {
+      "id": "remote_fixed32_truncated",
+      "layer": "payload",
+      "message_type": "remote.RemoteMessage",
+      "bytes_hex": "7d0102",
+      "expect": "decode_error",
+      "reason": "Unknown field 15 as fixed32, with 2 of its 4 bytes.",
+      "error_code": "truncated"
+    },
+    {
+      "id": "remote_fixed64_truncated",
+      "layer": "payload",
+      "message_type": "remote.RemoteMessage",
+      "bytes_hex": "79010203",
+      "expect": "decode_error",
+      "reason": "Unknown field 15 as fixed64, with 3 of its 8 bytes.",
+      "error_code": "truncated"
+    },
+    {
+      "id": "remote_unknown_fixed_width_fields",
+      "layer": "payload",
+      "message_type": "remote.RemoteMessage",
+      "bytes_hex": "7d01020304790102030405060708",
+      "expect": "ok",
+      "reason": "Unknown fixed32 and fixed64 fields: skip them.",
+      "decoded": {},
+      "unknown_fields": [
+        {
+          "path": ".",
+          "field": 15,
+          "wire_type": 5,
+          "raw_hex": "7d01020304"
+        },
+        {
+          "path": ".",
+          "field": 15,
+          "wire_type": 1,
+          "raw_hex": "790102030405060708"
+        }
+      ]
+    },
+    {
+      "id": "remote_varint_bits_above_64",
+      "layer": "payload",
+      "message_type": "remote.RemoteMessage",
+      "bytes_hex": "420b08ffffffffffffffffff7f",
+      "expect": "ok",
+      "reason": "val1 as a 10-byte varint whose last byte carries bits above 64: drop them, as protobuf runtimes do (val1 = -1).",
+      "decoded": {
+        "remote_ping_request": {
+          "val1": -1
+        }
+      }
+    },
+    {
+      "id": "remote_repeated_ime_batch_edit_merges",
+      "layer": "payload",
+      "message_type": "remote.RemoteMessage",
+      "bytes_hex": "aa01021a00aa01021a00aa01021a00",
+      "expect": "ok",
+      "reason": "remote_ime_batch_edit three times, each with one edit_info: they merge into one batch with three entries. Merge in place: a TV that repeats the field n times must cost O(n), not O(n^2).",
+      "decoded": {
+        "remote_ime_batch_edit": {
+          "edit_info": [
+            {},
+            {},
+            {}
+          ]
         }
       }
     },

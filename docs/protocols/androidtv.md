@@ -707,7 +707,8 @@ If a device asks to pair again and again, clear the Remote Service storage on th
   `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`. The certificate identifies this phone, so a new
   phone pairs again.
 - **Parsing.** Decoders must be defensive: frame size limits, a depth limit, partial decoding of proto2
-  `required` fields, and validation of every field before use. The fuzz fixtures cover this (§13).
+  `required` fields, and validation of every field before use. A message field that a TV repeats
+  merges in place, so n occurrences cost linear time. The fuzz fixtures and tests cover this (§13).
 
 ## 12. Schemas (`shared/proto/androidtv/`)
 
@@ -772,14 +773,28 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 - **Swift tests** (Linux CI): `swift test --package-path ios/Packages/Protocols --filter AndroidTVRemoteTests`.
   They cover the wire codec and framing, every fixture, fuzzing with fixed seeds, the pairing and
   control state machines, and the controller against a scripted fake TV, including every way a TV can
-  refuse a forgotten remote (§9). All 93 tests in 12 suites passed on Linux CI on 2026-12-13.
+  refuse a forgotten remote (§9). All 101 tests in 13 suites passed on Linux CI on 2026-12-13.
 - **Integration with the mock** (macOS only): start
   `node tools/mock-tvs/androidtv/server.mjs --nonce a1b2`, then run
   `TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter MockTVIntegrationTests`.
   One test pairs with a Keychain certificate over Network.framework TLS, sends commands, and
   reconnects with the stored pin. Another checks the mock's refusal of an unknown client, a close
-  without an alert: it ends in `.unreachable`, and nothing is deleted. With them, 95 tests in 13 suites
+  without an alert: it ends in `.unreachable`, and nothing is deleted. With them, 103 tests in 14 suites
   passed on macOS CI on 2026-12-13.
+- **Parsers and their fuzz tests.** Everything that reads TV data, and what tests it. Nothing may trap,
+  hang or take more than linear time.
+
+  | Parser | Code | Tests |
+  | --- | --- | --- |
+  | Frame decoder: varint length of at most 5 bytes, payload of at most 65 536 bytes | `Wire/Framing.swift` | `fuzz/malformed.json` frame cases; random chunking and random streams (`FuzzTests`); boundaries (`WireTests`); the largest frame one byte at a time, and 65 536 empty frames (`FuzzLimitTests`) |
+  | Protobuf reader: tags of at most 32 bits, varints of at most 10 bytes, lengths and fixed32/64 checked against the bytes left, depth of at most 32 | `Wire/ProtobufReader.swift` | `fuzz/malformed.json` payload cases; random bytes and mutations (`FuzzTests`); the depth limit exactly (`FuzzLimitTests`) |
+  | Control messages: `RemoteMessage` and its sub-messages | `Messages/Remote*.swift` | every control fixture and capture (`MessageFixtureTests`); mutations (`FuzzTests`); a field repeated 200 000 times (`FuzzLimitTests`) |
+  | Pairing messages: `OuterMessage`, with proto2 `required` fields | `Messages/PoloMessages.swift` | every pairing fixture; mutations (`FuzzTests`); repeated options (`FuzzLimitTests`) |
+  | Control session: configure, ping, volume, IME and app reports | `Protocol/RemoteSession.swift` | `ControlProtocolTests`; mutated messages through `receive` (`FuzzLimitTests`) |
+  | Pairing handshake: status and message order | `Pairing/PairingHandshake.swift` | `PairingProtocolTests`; mutated messages at every step (`FuzzLimitTests`) |
+  | Pairing inbox: at most 64 buffered messages | `Pairing/MessageInbox.swift` | `MessageInboxTests` |
+  | The TV's certificate, read for its RSA key (§6.3) | `PairingSecret` in `Protocol/PairingCode.swift`; DER parsing is Transport's `X509`, fuzzed in its `DERTests` | `PairingProtocolTests`; mutated certificates (`FuzzLimitTests`) |
+  | The code the user types | `PairingCode` in `Protocol/PairingCode.swift` | the fixture's invalid codes (`PairingProtocolTests`) |
 - **Committed test keys.** These private keys are in the repository on purpose:
   - `tools/mock-tvs/androidtv/certs/*.TEST-ONLY.key.pem`
   - the PKCS#1 key inside `client-certificate-vector.json`

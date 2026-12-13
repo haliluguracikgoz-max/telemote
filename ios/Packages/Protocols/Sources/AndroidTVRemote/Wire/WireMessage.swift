@@ -36,9 +36,23 @@ extension WireMessage {
 }
 
 extension ProtobufField {
-    /// Decodes this embedded-message field and merges it into `existing`, or into a new message.
-    func merged<Message: WireMessage>(into existing: Message?) throws -> Message {
+    /// Decodes this embedded-message field and merges it into `existing`, or into a new message:
+    /// protobuf semantics for a singular message field that occurs more than once. `existing` is
+    /// moved out first, so a repeated field inside grows in place instead of being copied: a TV
+    /// that repeats the field n times costs O(n), not O(n²). After an error `existing` is nil; the
+    /// whole message is rejected then anyway.
+    func merge<Message: WireMessage>(into existing: inout Message?) throws {
         var message = existing ?? Message()
+        existing = nil
+        var reader = try self.message()
+        try message.merge(from: &reader)
+        try message.validateRequiredFields()
+        existing = message
+    }
+
+    /// Decodes this embedded-message field as a new message: one element of a repeated field.
+    func decoded<Message: WireMessage>() throws -> Message {
+        var message = Message()
         var reader = try self.message()
         try message.merge(from: &reader)
         try message.validateRequiredFields()

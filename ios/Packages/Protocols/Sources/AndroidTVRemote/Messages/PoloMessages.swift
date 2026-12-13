@@ -46,13 +46,13 @@ struct PoloOuterMessage: WireMessage, Hashable {
             switch field.number {
             case 1: protocolVersion = try field.uint32()
             case 2: status = try PoloStatus(rawValue: field.int32()) ?? status
-            case 10: pairingRequest = try field.merged(into: pairingRequest)
-            case 11: pairingRequestAck = try field.merged(into: pairingRequestAck)
-            case 20: options = try field.merged(into: options)
-            case 30: configuration = try field.merged(into: configuration)
-            case 31: configurationAck = try field.merged(into: configurationAck)
-            case 40: secret = try field.merged(into: secret)
-            case 41: secretAck = try field.merged(into: secretAck)
+            case 10: try field.merge(into: &pairingRequest)
+            case 11: try field.merge(into: &pairingRequestAck)
+            case 20: try field.merge(into: &options)
+            case 30: try field.merge(into: &configuration)
+            case 31: try field.merge(into: &configurationAck)
+            case 40: try field.merge(into: &secret)
+            case 41: try field.merge(into: &secretAck)
             default: break
             }
         }
@@ -151,8 +151,8 @@ struct PoloOptions: WireMessage, Hashable {
     mutating func merge(from reader: inout ProtobufReader) throws {
         while let field = try reader.nextField() {
             switch field.number {
-            case 1: try inputEncodings.append(field.merged(into: nil))
-            case 2: try outputEncodings.append(field.merged(into: nil))
+            case 1: try inputEncodings.append(field.decoded())
+            case 2: try outputEncodings.append(field.decoded())
             case 3: preferredRole = try PoloRoleType(rawValue: field.int32()) ?? preferredRole
             default: break
             }
@@ -178,7 +178,7 @@ struct PoloConfiguration: WireMessage, Hashable {
     mutating func merge(from reader: inout ProtobufReader) throws {
         while let field = try reader.nextField() {
             switch field.number {
-            case 1: encoding = try field.merged(into: encoding)
+            case 1: try field.merge(into: &encoding)
             case 2: clientRole = try PoloRoleType(rawValue: field.int32()) ?? clientRole
             default: break
             }

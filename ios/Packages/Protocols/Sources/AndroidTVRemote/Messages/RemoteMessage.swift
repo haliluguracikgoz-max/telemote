@@ -28,24 +28,24 @@ struct RemoteMessage: WireMessage, Hashable {
     mutating func merge(from reader: inout ProtobufReader) throws {
         while let field = try reader.nextField() {
             switch field.number {
-            case 1: configure = try field.merged(into: configure)
-            case 2: setActive = try field.merged(into: setActive)
-            case 3: error = try field.merged(into: error)
-            case 8: pingRequest = try field.merged(into: pingRequest)
-            case 9: pingResponse = try field.merged(into: pingResponse)
-            case 10: keyInject = try field.merged(into: keyInject)
-            case 20: imeKeyInject = try field.merged(into: imeKeyInject)
-            case 21: imeBatchEdit = try field.merged(into: imeBatchEdit)
-            case 22: imeShowRequest = try field.merged(into: imeShowRequest)
-            case 30: voiceBegin = try field.merged(into: voiceBegin)
-            case 31: voicePayload = try field.merged(into: voicePayload)
-            case 32: voiceEnd = try field.merged(into: voiceEnd)
-            case 40: start = try field.merged(into: start)
-            case 50: setVolumeLevel = try field.merged(into: setVolumeLevel)
-            case 51: adjustVolumeLevel = try field.merged(into: adjustVolumeLevel)
-            case 60: setPreferredAudioDevice = try field.merged(into: setPreferredAudioDevice)
-            case 61: resetPreferredAudioDevice = try field.merged(into: resetPreferredAudioDevice)
-            case 90: appLinkLaunchRequest = try field.merged(into: appLinkLaunchRequest)
+            case 1: try field.merge(into: &configure)
+            case 2: try field.merge(into: &setActive)
+            case 3: try field.merge(into: &error)
+            case 8: try field.merge(into: &pingRequest)
+            case 9: try field.merge(into: &pingResponse)
+            case 10: try field.merge(into: &keyInject)
+            case 20: try field.merge(into: &imeKeyInject)
+            case 21: try field.merge(into: &imeBatchEdit)
+            case 22: try field.merge(into: &imeShowRequest)
+            case 30: try field.merge(into: &voiceBegin)
+            case 31: try field.merge(into: &voicePayload)
+            case 32: try field.merge(into: &voiceEnd)
+            case 40: try field.merge(into: &start)
+            case 50: try field.merge(into: &setVolumeLevel)
+            case 51: try field.merge(into: &adjustVolumeLevel)
+            case 60: try field.merge(into: &setPreferredAudioDevice)
+            case 61: try field.merge(into: &resetPreferredAudioDevice)
+            case 90: try field.merge(into: &appLinkLaunchRequest)
             default: break
             }
         }
@@ -82,7 +82,12 @@ struct RemoteErrorReport: WireMessage, Hashable {
         while let field = try reader.nextField() {
             switch field.number {
             case 1: value = try field.bool()
-            case 2: message = try RemoteMessageBox(field.merged(into: message?.value))
+            case 2:
+                // Release the box first, so the merge below owns the message and grows it in place.
+                var inner = message?.value
+                message = nil
+                try field.merge(into: &inner)
+                message = inner.map { RemoteMessageBox($0) }
             default: break
             }
         }

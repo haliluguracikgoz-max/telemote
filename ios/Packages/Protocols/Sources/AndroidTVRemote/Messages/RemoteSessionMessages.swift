@@ -11,7 +11,7 @@ struct RemoteConfigure: WireMessage, Hashable {
         while let field = try reader.nextField() {
             switch field.number {
             case 1: code1 = try field.int32()
-            case 2: deviceInfo = try field.merged(into: deviceInfo)
+            case 2: try field.merge(into: &deviceInfo)
             default: break
             }
         }

@@ -6,7 +6,7 @@ import Testing
 
 /// `fuzz/malformed.json` plus seeded random inputs: decoding must fail with a `WireError`, never
 /// trap, and whatever decodes must re-encode to a message that decodes to the same value.
-@Suite("Android TV fuzz")
+@Suite("Android TV fuzz", .timeLimit(.minutes(1)))
 struct FuzzTests {
     private struct FuzzFile: Decodable {
         var maxFrameSize: Int
@@ -105,6 +105,8 @@ struct FuzzTests {
         #expect(try remote("520208135202100352020814").keyInject == RemoteKeyInject(keyCode: 20, direction: 3))
         #expect(try remote("520508e8071003").keyInject == RemoteKeyInject(keyCode: 1_000, direction: 3))
         #expect(try remote("") == RemoteMessage())
+        #expect(try remote("420b08ffffffffffffffffff7f").pingRequest == RemotePingRequest(val1: -1))
+        #expect(try remote(String(repeating: "aa01021a00", count: 3)).imeBatchEdit?.editInfo.count == 3)
     }
 
     @Test func thePairingHandshakeRefusesSemanticErrors() throws {
@@ -197,7 +199,9 @@ struct FuzzTests {
         return decoded
     }
 
-    private static func mutate(_ seed: [UInt8], using generator: inout SeededGenerator) -> [UInt8] {
+    /// One to three random edits of `seed`: a bit flip, a new byte, a cut, an insertion, a copy or a
+    /// removal. `FuzzLimitTests` uses it too.
+    static func mutate(_ seed: [UInt8], using generator: inout SeededGenerator) -> [UInt8] {
         var bytes = seed
         for _ in 0..<Int.random(in: 1...3, using: &generator) {
             let position = bytes.isEmpty ? 0 : Int.random(in: 0..<bytes.count, using: &generator)
