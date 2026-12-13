@@ -44,8 +44,10 @@ final class BannerClearanceUITests: XCTestCase {
         let app = launchDuringTheFreeWindow()
         waitFor("demo.screen", in: app)
         waitFor("remote.tvMenu", in: app).tap()
-        // VoiceOver reads the menu's Add a TV row by its title. While its Button had an accessibility
-        // identifier, iOS 27.2 left the row empty (run 49154760755).
+        // The menu is open once its header shows. Then VoiceOver must be able to read the Add a TV
+        // row by its title: iOS 27.2 drew it with an empty accessibility row (runs 49154760755 and
+        // 49165052078) until its title became a String.
+        XCTAssertTrue(element("Your TVs", in: app).waitForExistence(timeout: 5), "The TV menu did not open")
         let addTV = element("Add a TV", in: app)
         XCTAssertTrue(addTV.waitForExistence(timeout: 5), "The TV menu's Add a TV row has no title to read")
         addTV.tap()

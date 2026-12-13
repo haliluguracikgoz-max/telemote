@@ -113,6 +113,9 @@ final class SnapshotUITests: XCTestCase {
 
         // At AX3 the key is below the visible part of the remote; the tap scrolls it into view.
         if tap("remote.numberPadToggle", in: app), waitFor("remote.key.digit1", in: app).exists {
+            if variant.usesLargeText {
+                scrollRemoteToTop(in: app)
+            }
             verifySnapshot(named: "numberpad-\(variant.name)", of: app)
         }
 
@@ -149,13 +152,39 @@ final class SnapshotUITests: XCTestCase {
     }
 
     /// Waits for the element and taps it (XCTest scrolls it into view); false, with a failure, when
-    /// it never appears. No swipes: on the remote they would reach the touchpad.
+    /// it never appears. Drags run only beside the keys (`scrollRemoteToTop`), never over them.
     @MainActor
     private func tap(_ identifier: String, in app: XCUIApplication) -> Bool {
         let target = waitFor(identifier, in: app)
         guard target.exists else { return false }
         target.tap()
         return true
+    }
+
+    /// Drags the remote back to its top along the screen's left edge, beside the keys, and checks
+    /// that the drag only scrolled: the Demo TV got no command and the number pad is still open.
+    ///
+    /// The number pad that opened at AX3 had scrolled into view a fraction of a point higher or
+    /// lower from run to run (run 49165052078), enough to fail the comparison; at the top every run
+    /// shows the same picture. The shot need not show the pad where the user first sees it:
+    /// `RemoteReachabilityUITests` opens the number pad at AX3 and checks that its 1 key, tapped
+    /// there, reaches the Demo TV.
+    @MainActor
+    private func scrollRemoteToTop(in app: XCUIApplication) {
+        let remote = app.scrollViews.containing(.any, identifier: "remote.key.digit1").firstMatch
+        guard remote.exists else {
+            XCTFail("The remote does not scroll at AX3")
+            return
+        }
+        let lastCommand = waitFor("demo.lastCommand", in: app)
+        let before = lastCommand.label
+        let start = remote.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.15))
+        let end = remote.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.75))
+        start.press(forDuration: 0.1, thenDragTo: end)
+        let changed = NSPredicate(format: "label != %@", before)
+        let sent = XCTNSPredicateExpectation(predicate: changed, object: lastCommand)
+        XCTAssertEqual(XCTWaiter().wait(for: [sent], timeout: 1), .timedOut, "The drag sent the Demo TV a command")
+        XCTAssertTrue(element("remote.key.digit1", in: app).exists, "The drag closed the number pad")
     }
 }
 

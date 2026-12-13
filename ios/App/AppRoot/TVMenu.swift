@@ -33,14 +33,16 @@ struct TVMenu: View {
             } header: {
                 Text(L10n.App.TvMenu.title)
             }
-            // No accessibility identifier: while this Button had one, iOS 27.2 gave the row no label,
-            // so VoiceOver and UI tests found an empty row (#14). UI tests find it by its title.
+            // The title is resolved to a String here, like the TV names above. Titled with the
+            // localized resource itself, the row showed its title and icon on iOS 27.2 but had no
+            // accessibility label or content, with or without an identifier (runs 49154760755 and
+            // 49165052078), so VoiceOver could not read it (#14). UI tests find the row by its title.
             Button {
                 HapticEngine.shared.play(.keyPress)
                 addTV()
             } label: {
                 Label {
-                    Text(L10n.App.TvMenu.add)
+                    Text(String(localized: L10n.App.TvMenu.add))
                 } icon: {
                     Image(systemName: "plus")
                         .accessibilityHidden(true)
