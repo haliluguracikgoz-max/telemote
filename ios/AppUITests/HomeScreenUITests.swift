@@ -1,9 +1,10 @@
 import XCTest
 
 /// The app icon on the simulator's home screen, for the design review of the icon (#20). The test
-/// keeps `home-icon-light` in the ios-screenshots artifact; ios.yml takes `home-icon-dark` with
-/// `simctl` after the tests, because `XCUIDevice.appearance` never reaches the home screen. The test
-/// fails only when the home screen has no Telemote icon.
+/// keeps `home-icon-light` in the ios-screenshots artifact. There is no dark shot: on iOS 26 the
+/// home screen keeps the default icon style light in dark mode, so the dark, tinted and clear icons
+/// are checked from ictool renders in app-icon.yml. The test fails only when the home screen has no
+/// Telemote icon.
 final class HomeScreenUITests: XCTestCase {
     override func setUp() {
         super.setUp()
