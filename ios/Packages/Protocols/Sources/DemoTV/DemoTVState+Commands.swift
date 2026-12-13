@@ -8,6 +8,7 @@ extension DemoTVState {
     /// does not have.
     mutating func perform(_ command: Command, at date: Date) throws(TVError) {
         receivedCommands += 1
+        lastCommand = command.demoName
         switch command {
         case .key(let key, let action):
             // Keys arrive as taps: the Demo TV has no native press-and-hold.
@@ -225,5 +226,28 @@ extension DemoTVState {
         let results = searchResults
         guard results.indices.contains(searchFocus) else { return }
         open(results[searchFocus], at: date)
+    }
+}
+
+extension Command {
+    /// A short, stable name for UI tests (`DemoTVState.lastCommand`). Typed text stays out of it.
+    var demoName: String {
+        switch self {
+        case .key(let key, _): "key.\(key.rawValue)"
+        case .text: "text"
+        case .deleteBackward: "deleteBackward"
+        case .submitText: "submitText"
+        case .setVolume(let level): "setVolume.\(level)"
+        case .setMute(let muted): "setMute.\(muted)"
+        case .launchApp(let id, _): "launchApp.\(id)"
+        case .switchInput(let id): "switchInput.\(id)"
+        case .openChannel(let id): "openChannel.\(id)"
+        case .powerOn: "powerOn"
+        case .powerOff: "powerOff"
+        case .screenOff: "screenOff"
+        case .pointerMove: "pointerMove"
+        case .pointerClick: "pointerClick"
+        case .pointerScroll: "pointerScroll"
+        }
     }
 }

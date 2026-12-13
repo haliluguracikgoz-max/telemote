@@ -199,6 +199,8 @@ public struct DemoTVState: Hashable, Sendable {
     /// Grows with every command the TV receives, even an ignored one: the standby light
     /// flickers, as on a real TV.
     public internal(set) var receivedCommands = 0
+    /// The last command the TV received, for UI tests: `key.volumeUp`, `launchApp.movies`, `text`.
+    public internal(set) var lastCommand: String?
     public internal(set) var names: DemoTVNames
     private var hudCount = 0
 

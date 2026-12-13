@@ -88,8 +88,9 @@ public actor DemoTVController: TVController {
         controllerStates.stream()
     }
 
-    /// The Demo TV needs no pairing: it connects at once.
+    /// The Demo TV needs no pairing: it connects at once, unless the caller was cancelled.
     public func connect(pairing: (any PairingInteraction)?) async throws {
+        guard !Task.isCancelled else { throw TVError.cancelled }
         isConnected = true
         publish()
     }
