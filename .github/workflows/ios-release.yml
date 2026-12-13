@@ -1,9 +1,11 @@
 # iOS archive for TestFlight / App Store Connect on a GitHub macOS runner (no Mac needed).
 #
-# - Manual run (mode=release): unsigned archive (ad hoc signed), then export with method
-#   app-store-connect + destination upload, signed by Apple's cloud-managed distribution
-#   certificate through an App Store Connect API key -> the build lands in TestFlight (App Store
-#   Connect processes it for ~5-30 minutes). No device and no development profile are needed.
+# - Manual run (mode=release): unsigned archive, ad hoc signed with the project's entitlements
+#   (build settings expanded as Xcode would), then exported with method app-store-connect, signed
+#   by Apple's cloud-managed distribution certificate through an App Store Connect API key. A first
+#   export to a local IPA proves the App Store signature keeps every entitlement (App Group,
+#   Keychain group); a second one uploads -> the build lands in TestFlight (App Store Connect
+#   processes it for ~5-30 minutes). No device and no development profile are needed.
 # - Dry run (pull requests that touch this file or ios/scripts/**, or mode=dry-run): no secrets;
 #   an unsigned Release simulator build plus the built-app checks.
 # - Key check (mode=verify-key): an Ubuntu job signs a 10-minute token with the API key and asks
@@ -170,8 +172,16 @@ jobs:
       - name: Ad hoc sign the archive (entitlements for the export)
         if: env.DRY_RUN == '0'
         run: |
-          ent=$(ls ios/App/*.entitlements 2>/dev/null | head -1 || true)
-          bash ios/scripts/adhoc-sign.sh "$APP_PATH" "$APPLE_TEAM_ID" "$BUNDLE_ID" "$ent"
+          # CODE_SIGNING_ALLOWED=NO skipped the entitlements: expand them from the build settings as
+          # Xcode would ($(APP_GROUP_ID), $(AppIdentifierPrefix)...) and sign the app with them.
+          xcodebuild -project ios/Telemote.xcodeproj -target Telemote -configuration Release \
+            -sdk iphoneos -showBuildSettings -json DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            > "$RUNNER_TEMP/build-settings.json"
+          ent="$RUNNER_TEMP/app.entitlements"
+          python3 ios/scripts/expand_entitlements.py expand \
+            "$RUNNER_TEMP/build-settings.json" "$APPLE_TEAM_ID" "$BUNDLE_ID" "$ent"
+          bash ios/scripts/adhoc-sign.sh "$APP_PATH" "$ent"
+          echo "EXPECTED_ENTITLEMENTS=$ent" >> "$GITHUB_ENV"
 
       - name: Check the built app (bundle id, versions, SDK, device family)
         if: ${{ !cancelled() && env.APP_PATH != '' }}
@@ -204,14 +214,16 @@ jobs:
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
-          opts="$RUNNER_TEMP/ExportOptions.plist"
-          cat > "$opts" <<EOF
+          # $1: export (a local IPA) or upload (App Store Connect); $2: export path; $3: log file.
+          export_archive() {
+            opts="$RUNNER_TEMP/ExportOptions-$1.plist"
+            cat > "$opts" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>$1</string>
             <key>signingStyle</key><string>automatic</string>
             <key>teamID</key><string>${APPLE_TEAM_ID}</string>
             <key>uploadSymbols</key><true/>
@@ -220,14 +232,27 @@ jobs:
           </dict>
           </plist>
           EOF
-          plutil -lint "$opts"
-          xcodebuild -exportArchive \
-            -archivePath "$ARCHIVE_PATH" -exportOptionsPlist "$opts" -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER_ID" \
-            2>&1 | tee "$RUNNER_TEMP/export.log"
+            plutil -lint "$opts"
+            xcodebuild -exportArchive \
+              -archivePath "$ARCHIVE_PATH" -exportOptionsPlist "$opts" -exportPath "$2" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$KEY_ID" \
+              -authenticationKeyIssuerID "$ISSUER_ID" \
+              2>&1 | tee "$3"
+          }
+
+          # 1. Sign for the App Store into a local IPA and check what the build will ship with.
+          export_archive export "$RUNNER_TEMP/export-check" "$RUNNER_TEMP/export-check.log"
+          ipa=$(ls "$RUNNER_TEMP"/export-check/*.ipa)
+          unzip -q "$ipa" -d "$RUNNER_TEMP/ipa"
+          codesign -d --entitlements - --xml "$RUNNER_TEMP/ipa/Payload/Telemote.app" \
+            > "$RUNNER_TEMP/signed.entitlements"
+          python3 ios/scripts/expand_entitlements.py compare \
+            "$EXPECTED_ENTITLEMENTS" "$RUNNER_TEMP/signed.entitlements"
+
+          # 2. The same signature again, uploaded to App Store Connect.
+          export_archive upload "$RUNNER_TEMP/export" "$RUNNER_TEMP/export.log"
           grep -qiE 'Upload succeeded|EXPORT SUCCEEDED' "$RUNNER_TEMP/export.log" || { echo "::error::upload not confirmed in the export log"; exit 1; }
           echo "UPLOADED=yes" >> "$GITHUB_ENV"
 
