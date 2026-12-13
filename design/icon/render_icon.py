@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
-"""Render the Telemote app icon: the app's Icon Composer package (Liquid Glass on iOS 26+, from
-which Xcode generates the flat icons for iOS 18-25 and the App Store), the flat artwork with its
-dark and tinted appearances, two alternative concepts and a preview sheet.
+"""Render the Telemote app icon: the Icon Composer package of the Liquid Glass icon (iOS 26+;
+Xcode generates the flat icons for iOS 18-25 and the App Store from it), the flat artwork with
+its dark and tinted appearances, two alternative concepts and a preview sheet.
 
 Usage (from the repository root):
     python design/icon/render_icon.py            # final quality (4x supersampling)
     python design/icon/render_icon.py --ss 2     # quick draft
-    python design/icon/render_icon.py --no-app   # leave ios/ untouched
 
-Outputs, in ios/App/Resources/AppIcon.icon/ (the app icon; Xcode compiles it):
-    icon.json                       groups, layers, glass settings, appearance fills
-    Assets/<layer>.svg              one vector layer per part of the remote, 1024 x 1024 canvas
-and, in design/icon/:
+Everything is written to design/icon/, never into ios/ (see README.md, "Status"):
+    AppIcon.icon/icon.json          groups, layers, glass settings, appearance fills
+    AppIcon.icon/Assets/<layer>.svg one vector layer per part of the remote, 1024 x 1024 canvas
     telemote-icon-1024.png          flat artwork, default appearance, RGB, no alpha (website)
     telemote-icon-dark-1024.png     flat artwork, dark appearance, transparent background
     telemote-icon-tinted-1024.png   flat artwork, tinted appearance, grayscale glyph
@@ -30,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -183,6 +182,11 @@ GLASS_FILL = {
     "dark": "system-dark",          # Apple's dark gradient for the dark appearance
 }
 
+# How Icon Composer reads the plain colours of the SVG layers. Documents saved by Icon Composer
+# say "display-p3" or leave the key out; "srgb" stopped Xcode 27.2's icon export (README.md,
+# "Status"). The SVGs therefore hold the Display P3 coordinates of the palette's sRGB colours.
+SVG_COLOUR_SPACE = "display-p3"
+
 # Layers. "palette" names an entry of PALETTE (the SVG's own colours: default appearance),
 # PALETTE_DARK (dark appearance: its OKLab midpoint as a solid fill; with dark_gradient the
 # first and last colours as a gradient) and PALETTE_TINTED (mono, which iOS turns into the
@@ -295,10 +299,9 @@ GLASS_PREVIEW = {
 
 # Output names.
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
-CATALOG = ROOT / "ios" / "App" / "Resources" / "Assets.xcassets"
-LEGACY_APPICONSET = CATALOG / "AppIcon.appiconset"          # replaced by ICON_PACKAGE
-ICON_PACKAGE = ROOT / "ios" / "App" / "Resources" / "AppIcon.icon"
+# The package stays here until Xcode's own tools accept it (.github/workflows/app-icon.yml); only
+# then is it copied into ios/App/Resources, replacing the flat icon set (README.md, "Status").
+ICON_PACKAGE = HERE / "AppIcon.icon"
 MAIN_PNG = "telemote-icon-1024.png"
 DARK_PNG = "telemote-icon-dark-1024.png"
 TINTED_PNG = "telemote-icon-tinted-1024.png"
@@ -329,6 +332,40 @@ def _to_linear(v):
 def _to_srgb(v):
     v = min(1.0, max(0.0, v))
     return 12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055
+
+
+def _inverse3(m):
+    (a, b, c), (d, e, f), (g, h, i) = m
+    det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+    adjugate = [[e * i - f * h, c * h - b * i, b * f - c * e],
+                [f * g - d * i, a * i - c * g, c * d - a * f],
+                [d * h - e * g, b * g - a * h, a * e - b * d]]
+    return [[v / det for v in row] for row in adjugate]
+
+
+def _mat_vec(m, v):
+    return tuple(sum(m[r][k] * v[k] for k in range(3)) for r in range(3))
+
+
+def _rgb_to_xyz(primaries, white=(0.3127, 0.3290)):
+    """Linear RGB -> CIE XYZ matrix from the xy chromaticities of the primaries (D65 white)."""
+    m = [[(x / y, 1.0, (1 - x - y) / y)[row] for x, y in primaries] for row in range(3)]
+    wx, wy = white
+    scale = _mat_vec(_inverse3(m), (wx / wy, 1.0, (1 - wx - wy) / wy))
+    return [[m[r][c] * scale[c] for c in range(3)] for r in range(3)]
+
+
+_SRGB_TO_XYZ = _rgb_to_xyz(((0.640, 0.330), (0.300, 0.600), (0.150, 0.060)))
+_XYZ_TO_P3 = _inverse3(_rgb_to_xyz(((0.680, 0.320), (0.265, 0.690), (0.150, 0.060))))
+SRGB_TO_DISPLAY_P3 = [[sum(_XYZ_TO_P3[r][k] * _SRGB_TO_XYZ[k][c] for k in range(3))
+                       for c in range(3)] for r in range(3)]
+
+
+def to_display_p3(colour):
+    """An sRGB colour as 8-bit Display P3 coordinates: the same colour (P3 uses the sRGB curve)."""
+    r, g, b, a = rgba(colour)
+    linear = _mat_vec(SRGB_TO_DISPLAY_P3, tuple(_to_linear(v / 255) for v in (r, g, b)))
+    return tuple(round(255 * _to_srgb(v)) for v in linear) + (a,)
 
 
 def to_oklab(c):
@@ -1143,7 +1180,8 @@ def appearance_fill(name, paint, appearance):
 
 
 def svg_colour(colour):
-    return "#%02X%02X%02X" % rgba(colour)[:3]
+    """An sRGB palette colour written for an SVG layer, in SVG_COLOUR_SPACE."""
+    return "#%02X%02X%02X" % to_display_p3(colour)[:3]
 
 
 def layer_svg(shapes):
@@ -1227,7 +1265,7 @@ def icon_document(layers):
                              "value": 0.5 if translucency is None else translucency},
         })
     return {
-        "color-space-for-untagged-svg-colors": "srgb",
+        "color-space-for-untagged-svg-colors": SVG_COLOUR_SPACE,
         "fill-specializations": [{"value": background},
                                  {"appearance": "dark", "value": GLASS_FILL["dark"]}],
         "groups": groups,
@@ -1235,26 +1273,67 @@ def icon_document(layers):
     }
 
 
+# Values found in documents saved by Icon Composer (198 public icon.json files, December 2026).
+# Xcode stops on a value it cannot read, so check_icon_document() accepts only these.
+ICON_JSON_VALUES = {
+    "color-space-for-untagged-svg-colors": {"display-p3"},
+    "fill": {"automatic", "system-light", "system-dark", "none"},
+    "appearance": {"light", "dark", "tinted"},
+    "shadow": {"neutral", "layer-color", "none"},
+    "lighting": {"individual", "combined"},
+}
+COLOUR_STRING = re.compile(r"^(srgb|extended-srgb|display-p3):\d\.\d{5}(,\d\.\d{5}){3}$")
+
+
 def check_icon_document(doc, assets):
-    """Fail loudly on a package Icon Composer or Xcode would reject or render wrongly."""
+    """Fail loudly on a package that Icon Composer or Xcode would reject or render wrongly."""
+    def fail(message):
+        raise SystemExit(f"icon.json: {message}")
+
+    def check_fill(value, where):
+        if isinstance(value, str):
+            if value not in ICON_JSON_VALUES["fill"]:
+                fail(f"unknown fill {value!r} in {where}")
+            return
+        if set(value) == {"solid"}:
+            colours = [value["solid"]]
+        elif set(value) == {"linear-gradient", "orientation"} and len(value["linear-gradient"]) == 2:
+            colours = value["linear-gradient"]
+        else:
+            fail(f"unsupported fill {sorted(value)} in {where}")
+        for colour in colours:
+            if not COLOUR_STRING.match(colour):
+                fail(f"colour {colour!r} in {where} is not colour-space:r,g,b,a (5 decimals)")
+
+    def check_fills(entries, where):
+        for entry in entries:
+            if entry.get("appearance", "light") not in ICON_JSON_VALUES["appearance"]:
+                fail(f"unknown appearance {entry['appearance']!r} in {where}")
+            check_fill(entry["value"], where)
+
+    space = doc.get("color-space-for-untagged-svg-colors", "display-p3")
+    if space not in ICON_JSON_VALUES["color-space-for-untagged-svg-colors"]:
+        fail(f"color-space-for-untagged-svg-colors {space!r} is not a value Icon Composer writes")
+    check_fills(doc["fill-specializations"], "the background")
     groups = doc["groups"]
     if not 1 <= len(groups) <= 4:
-        raise SystemExit(f"icon.json: {len(groups)} groups; Icon Composer allows 1 to 4")
+        fail(f"{len(groups)} groups; Icon Composer allows 1 to 4")
     names = [layer["name"] for group in groups for layer in group["layers"]]
     if sorted(names) != sorted(GLASS_LAYERS) or len(set(names)) != len(names):
-        raise SystemExit("icon.json: every layer of GLASS_LAYERS must be in exactly one group")
+        fail("every layer of GLASS_LAYERS must be in exactly one group")
     for group in groups:
-        if group["shadow"]["kind"] not in ("neutral", "layer-color", "none"):
-            raise SystemExit(f"icon.json: unknown shadow kind in {group['name']}")
-        if group["lighting"] not in ("individual", "combined"):
-            raise SystemExit(f"icon.json: unknown lighting in {group['name']}")
+        if group["shadow"]["kind"] not in ICON_JSON_VALUES["shadow"]:
+            fail(f"unknown shadow kind in {group['name']}")
+        if group["lighting"] not in ICON_JSON_VALUES["lighting"]:
+            fail(f"unknown lighting in {group['name']}")
         for layer in group["layers"]:
             if not (assets / layer["image-name"]).is_file():
-                raise SystemExit(f"icon.json: missing layer image {layer['image-name']}")
+                fail(f"missing layer image {layer['image-name']}")
+            check_fills(layer.get("fill-specializations", []), layer["name"])
 
 
 def write_icon_package(layers):
-    """Write ios/App/Resources/AppIcon.icon: Assets/<layer>.svg and icon.json."""
+    """Write design/icon/AppIcon.icon: Assets/<layer>.svg and icon.json."""
     assets = ICON_PACKAGE / "Assets"
     assets.mkdir(parents=True, exist_ok=True)
     wanted = set()
@@ -1646,8 +1725,6 @@ def save_png(img, name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ss", type=int, default=SUPERSAMPLE, help="supersampling factor")
-    parser.add_argument("--no-app", action="store_true",
-                        help="do not write ios/App/Resources/AppIcon.icon")
     args = parser.parse_args()
     ss = max(1, args.ss)
 
@@ -1679,12 +1756,8 @@ def main():
     save_png(icons["alt1"], "alt-1.png")
     save_png(icons["alt2"], "alt-2.png")
     save_png(make_preview(icons, glass), "preview.png")
-    if not args.no_app:
-        write_icon_package(glass_layers())
-        print("wrote ios/App/Resources/AppIcon.icon (icon.json, Assets/*.svg)")
-    if LEGACY_APPICONSET.exists():
-        print("warning: ios/App/Resources/Assets.xcassets/AppIcon.appiconset exists; "
-              "AppIcon.icon replaces it, so remove it (see design/icon/README.md)")
+    write_icon_package(glass_layers())
+    print("wrote design/icon/AppIcon.icon (icon.json, Assets/*.svg)")
 
 
 if __name__ == "__main__":

@@ -16,22 +16,43 @@ used: no text, letters or brand marks, and the layout (centred power key, chevro
 parallel rockers, tapered white body) is generic rather than any manufacturer's remote (not the
 Siri Remote silhouette, no Roku purple, no LG red/magenta).
 
-The app's icon is an Icon Composer package (`ios/App/Resources/AppIcon.icon`): the remote's parts
-as flat layers, to which iOS 26 adds the depth (Liquid Glass highlights, shadows and
+The Liquid Glass icon is an Icon Composer package (`AppIcon.icon` in this folder): the remote's
+parts as flat layers, to which iOS 26 adds the depth (Liquid Glass highlights, shadows and
 translucency). The flat artwork (`telemote-icon-1024.png`) paints that depth instead, with a side
-edge and soft shadows; the website uses it.
+edge and soft shadows; the website uses it, and so does the app until the package replaces the
+app's icon set (see Status).
 
 At small sizes the silhouette carries the meaning: a light tilted bar with a dark ring in its upper
 half and two dark strokes below. Details (chevrons, rocker marks, power glyph) only add polish at
 larger sizes and fade out cleanly.
 
+## Status
+
+- The app ships the flat icon set, `ios/App/Resources/Assets.xcassets/AppIcon.appiconset` (copies
+  of the three flat PNGs). `render_icon.py` writes nothing into `ios/`.
+- The first package went into the app in `eba9f23` and stopped every iOS build in Xcode 27.2's
+  asset compiler (run 49093643211): "The data couldn't be read because it isn't in the correct
+  format", "Icon export exited with status 255", "Failed to create a catalog from the Icon Studio
+  document". The app went back to the icon set in `717055d`.
+- Likely cause: the package declared `"color-space-for-untagged-svg-colors": "srgb"`. In 198
+  `icon.json` files saved by Icon Composer in public GitHub repositories (GitHub code search,
+  December 2026), that key is `"display-p3"` (105 files) or absent (93); every other key, type
+  and value of our `icon.json` appears in them. The package now declares `display-p3`, and its
+  SVG layers hold the Display P3 coordinates of the same colours (`#1CDEFF` is written as
+  `#68DBFB`), so the icon looks the same. `render_icon.py` refuses any value those files do not
+  use.
+- Next: the manual workflow `.github/workflows/app-icon.yml` compiles the package with `actool`
+  as an Xcode build does (deployment target iOS 18) and renders every appearance with `ictool`.
+  When it passes, and an `[ios]` run with the package in `ios/App/Resources` is green, the package
+  replaces the icon set in one commit (issue #20).
+
 ## Liquid Glass icon
 
-`render_icon.py` writes `ios/App/Resources/AppIcon.icon/`: `icon.json` and one SVG per layer in
+`render_icon.py` writes `design/icon/AppIcon.icon/`: `icon.json` and one SVG per layer in
 `Assets/`. Every layer covers the whole 1024 x 1024 canvas, unmasked, with flat opaque shapes and
 no painted shadows or highlights; iOS draws the glass. The layers use the flat artwork's geometry:
-the SVG outlines are the same circles, capsules and arcs, exact to 0.01 px. Xcode compiles the
-package because its name matches the target's App Icon setting
+the SVG outlines are the same circles, capsules and arcs, exact to 0.01 px. In the app, Xcode
+compiles the package because its name matches the target's App Icon setting
 (`ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`).
 
 Groups, front to back (each group is one step in depth and casts its shadow on the groups behind
@@ -88,7 +109,8 @@ package by hand.
 Apple does not publish the `icon.json` schema. The keys below come from files saved by Icon
 Composer, as collected by community projects ([icon-composer-skill schema][giginet] (Apache-2.0),
 [icon-composer-template][poliwoda] and [its notes][poliwoda-blog], [icon-composer-mcp][ethbak]
-(MIT)). We read them for facts only: no code, data or artwork was copied.
+(MIT)), checked against 198 `icon.json` files in public GitHub repositories. We read them for
+facts only: no code, data or artwork was copied.
 
 - A package is a folder `<Name>.icon/` with `icon.json` and an `Assets/` folder of layer images
   (SVG or PNG), referenced by file name.
@@ -97,7 +119,8 @@ Composer, as collected by community projects ([icon-composer-skill schema][gigin
   `{"solid": colour}`, an `{"automatic-gradient": colour}`, or the keywords `automatic`,
   `system-light`, `system-dark`, `none`), `groups`, `supported-platforms` (`{"squares":
   "shared"}`, plus `"circles": ["watchOS"]` for Apple Watch), `color-space-for-untagged-svg-colors`
-  (`srgb` or `display-p3`).
+  (how plain SVG colours are read: Icon Composer writes `display-p3` or leaves the key out; the
+  community schema's `srgb` is not in any saved file, and Xcode 27.2 stopped on it, see Status).
 - Group: `name`, `layers`, `shadow` (`{"kind": "neutral" | "layer-color" | "none", "opacity"}`),
   `translucency` (`{"enabled", "value"}`), `specular` (true or false), `lighting` (`individual` or
   `combined`), and optionally `blur-material`, `opacity`, `blend-mode`, `hidden`, `position`.
@@ -161,10 +184,10 @@ and [Create icons with Icon Composer][wwdc361]:
     use the `.icon` file for every OS version ([5][forum-794485]).
   - Beta builds that held both failed App Store validation with missing-icon errors
     ([2][forum-792421]; ITMS-90022, ITMS-90023 and ITMS-91111 in [3][forum-794028]).
-- Decision: one source. `Assets.xcassets/AppIcon.appiconset` is removed; Xcode generates the icons
-  for iOS 18 to 25 and the App Store icon from `AppIcon.icon`. They show the same design (the
-  owner wants the same icon on every version), so the name-match and flag workarounds are not
-  needed.
+- Plan: one source. Once validated (see Status), the package replaces
+  `Assets.xcassets/AppIcon.appiconset` in the same commit, and Xcode generates the icons for iOS 18
+  to 25 and the App Store icon from it. They show the same design (the owner wants the same icon
+  on every version), so the name-match and flag workarounds are not needed.
 
 ### Checking an icon without a phone (macOS)
 
@@ -175,7 +198,8 @@ and [Create icons with Icon Composer][wwdc361]:
   ([Michael Tsai][mjtsai], [LabImporter #96][labimporter], [Virtual Sanity][virtualsanity]).
 - `xcrun actool` compiles the package like an Xcode build does (with `--app-icon AppIcon
   --minimum-deployment-target 18.0`), and `xcrun assetutil --info Assets.car` lists the images it
-  generated for earlier systems.
+  generated for earlier systems. The manual workflow `app-icon.yml` runs both tools and `ictool`
+  on every package under `design/icon` and uploads the results as the `app-icon` artifact.
 
 [apple-ic]: https://developer.apple.com/documentation/xcode/creating-your-app-icon-using-icon-composer
 [apple-config]: https://developer.apple.com/documentation/xcode/configuring-your-app-icon
@@ -201,7 +225,8 @@ and [Create icons with Icon Composer][wwdc361]:
 | File | Content |
 | --- | --- |
 | `render_icon.py` | Deterministic renderer for every file below; design parameters at the top |
-| `ios/App/Resources/AppIcon.icon/` | The app icon: `icon.json` and `Assets/<layer>.svg` |
+| `AppIcon.icon/` | The Liquid Glass icon: `icon.json` and `Assets/<layer>.svg` (not in the app yet, see Status) |
+| `ios/App/Resources/Assets.xcassets/AppIcon.appiconset/` | The app's icon today: copies of the three flat PNGs below and Xcode's single-size `Contents.json` (not written by `render_icon.py`: copy the PNGs again if the flat artwork changes) |
 | `telemote-icon-1024.png` | Flat artwork, default appearance, 1024 x 1024, RGB, no alpha channel; source of the website's icons and logo (`website/build/render-images.mjs`) |
 | `telemote-icon-dark-1024.png` | Flat artwork, dark appearance: the remote lit in the brand gradient, transparent background |
 | `telemote-icon-tinted-1024.png` | Flat artwork, tinted appearance: grayscale remote, transparent background |
@@ -239,7 +264,8 @@ Flat tinted appearance (grayscale only): body `#FFFFFF` -> `#D4D4D4`, D-pad `#32
 
 The flat artwork interpolates its gradients in OKLab, so the teal-to-indigo blend stays clean in
 the middle; its darkest background corner renders at about `#19267F` (hue 232 degrees):
-blue-indigo, not purple. The SVG layers use plain sRGB gradients, as iOS draws them.
+blue-indigo, not purple. The SVG layers use plain gradients, as iOS draws them, and hold the
+Display P3 coordinates of these sRGB colours (the package reads plain SVG colours as Display P3).
 
 ## Preview sheet
 
@@ -257,7 +283,6 @@ The flat dark and tinted PNGs are the colour reference for the package's dark an
 ```sh
 python design/icon/render_icon.py            # final quality (4x supersampling), about 30 s
 python design/icon/render_icon.py --ss 2     # quick draft
-python design/icon/render_icon.py --no-app   # leave ios/ untouched
 ```
 
 Needs Python 3.10+ and Pillow 10.1+ only (made with Python 3.12 and Pillow 12.3). Nothing is
@@ -270,8 +295,8 @@ remote proportions, signal arcs and palettes for both outputs, and `GLASS_FILL`,
 and `GLASS_GROUPS` for the package. The remote and its arcs are fitted automatically into the
 central 80 % of the canvas, and the script prints a warning if any concept leaves that safe area.
 Before writing the package it checks it (one to four groups, every layer in exactly one group,
-known shadow kinds and lighting, every image present) and stops on an error. Commit the
-regenerated PNGs and the package together with the script change.
+every image present, and every colour and enumerated value one that Icon Composer writes) and
+stops on an error. Commit the regenerated PNGs and the package together with the script change.
 
 ## Alternatives
 
