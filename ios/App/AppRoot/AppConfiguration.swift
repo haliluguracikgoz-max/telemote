@@ -1,7 +1,8 @@
 import Foundation
 
 /// App identity and environment values that the build writes into Info.plist from
-/// `ios/Config/Telemote.xcconfig` (the `TM*` keys). Read once at launch; never holds secrets.
+/// `ios/Config/Telemote.xcconfig` (the `TM*` keys). Read once at launch. It holds no secrets: the
+/// RevenueCat key is the public SDK key that every copy of the app ships with.
 struct AppConfiguration: Hashable, Sendable {
     /// The Railway backend (`docs/API.md`). nil when the build value is missing or not HTTPS.
     var apiBaseURL: URL?
@@ -12,6 +13,9 @@ struct AppConfiguration: Hashable, Sendable {
     var supportEmail: String?
     var privacyURL: URL?
     var termsURL: URL?
+    /// RevenueCat's public SDK key (`appl_...`). nil when the build has none: purchases are then
+    /// unavailable and the paywall says so instead of crashing.
+    var revenueCatAPIKey: String?
     /// The name under the Home Screen icon.
     var appName: String
     /// `CFBundleShortVersionString`, for example "0.1.0".
@@ -39,6 +43,7 @@ extension AppConfiguration {
             supportEmail: string("TMSupportEmail"),
             privacyURL: url("TMPrivacyURL"),
             termsURL: url("TMTermsURL"),
+            revenueCatAPIKey: string("TMRevenueCatAPIKey"),
             appName: string("CFBundleDisplayName") ?? string("CFBundleName") ?? string("CFBundleExecutable") ?? "",
             appVersion: string("CFBundleShortVersionString") ?? "0",
             buildNumber: string("CFBundleVersion") ?? "0"
@@ -48,6 +53,23 @@ extension AppConfiguration {
     /// The running app's configuration.
     static var main: AppConfiguration {
         AppConfiguration(infoDictionary: Bundle.main.infoDictionary ?? [:])
+    }
+
+    /// `mailto:` link to the support address (Settings and the paywall); nil when the address is
+    /// missing or not a plain `name@domain.tld`.
+    var supportMailURL: URL? {
+        guard let address = supportEmail, Self.isPlainEmailAddress(address) else { return nil }
+        return URL(string: "mailto:\(address)")
+    }
+
+    /// One `@`, a non-empty name, a dotted domain, and only characters that need no escaping in a
+    /// `mailto:` URL.
+    static func isPlainEmailAddress(_ text: String) -> Bool {
+        let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-_+@")
+        let parts = text.split(separator: "@", omittingEmptySubsequences: false)
+        guard text.count <= 254, text.allSatisfy(allowed.contains), parts.count == 2 else { return false }
+        let domain = parts[1]
+        return !parts[0].isEmpty && domain.contains(".") && !domain.hasPrefix(".") && !domain.hasSuffix(".")
     }
 
     /// `text` as an absolute HTTPS URL with a host, or HTTP for a loopback host (a backend on the

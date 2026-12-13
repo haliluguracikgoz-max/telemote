@@ -12,6 +12,7 @@ struct AppConfigurationTests {
         "TMSupportEmail": "support@example.com",
         "TMPrivacyURL": "https://example.com/privacy",
         "TMTermsURL": "https://example.com/terms",
+        "TMRevenueCatAPIKey": "public-sdk-key-for-tests",
         "CFBundleDisplayName": "Telemote",
         "CFBundleName": "TelemoteBundle",
         "CFBundleShortVersionString": "0.1.0",
@@ -26,6 +27,8 @@ struct AppConfigurationTests {
         #expect(configuration.supportEmail == "support@example.com")
         #expect(configuration.privacyURL == URL(string: "https://example.com/privacy"))
         #expect(configuration.termsURL == URL(string: "https://example.com/terms"))
+        #expect(configuration.revenueCatAPIKey == "public-sdk-key-for-tests")
+        #expect(configuration.supportMailURL == URL(string: "mailto:support@example.com"))
         #expect(configuration.appName == "Telemote")
         #expect(configuration.appVersion == "0.1.0")
         #expect(configuration.buildNumber == "7")
@@ -36,12 +39,40 @@ struct AppConfigurationTests {
         info["TMAppGroupID"] = "$(APP_GROUP_ID)"
         info["TMKeychainGroup"] = "   "
         info["TMAPIBaseURL"] = "$(API_BASE_URL)"
+        info["TMRevenueCatAPIKey"] = "$(REVENUECAT_IOS_KEY)"
         info["CFBundleDisplayName"] = ""
         let configuration = AppConfiguration(infoDictionary: info)
         #expect(configuration.appGroupID == nil)
         #expect(configuration.keychainGroup == nil)
         #expect(configuration.apiBaseURL == nil)
+        #expect(configuration.revenueCatAPIKey == nil)
         #expect(configuration.appName == "TelemoteBundle")
+    }
+
+    @Test func anEmptyRevenueCatKeyMeansNoPurchases() {
+        var info = complete
+        info["TMRevenueCatAPIKey"] = ""
+        #expect(AppConfiguration(infoDictionary: info).revenueCatAPIKey == nil)
+        info["TMRevenueCatAPIKey"] = " \n"
+        #expect(AppConfiguration(infoDictionary: info).revenueCatAPIKey == nil)
+    }
+
+    @Test(arguments: [
+        ("support@telemote.app", true),
+        ("first.last+tv@example.co.uk", true),
+        ("", false),
+        ("support", false),
+        ("support@localhost", false),
+        ("a@b@example.com", false),
+        ("@example.com", false),
+        ("support@.example.com", false),
+        ("support@example.com.", false),
+        ("sup port@example.com", false),
+        ("support@example.com?subject=hi", false),
+    ])
+    func linksOnlyToPlainSupportAddresses(address: String, linked: Bool) {
+        let configuration = AppConfiguration(infoDictionary: ["TMSupportEmail": address])
+        #expect((configuration.supportMailURL != nil) == linked)
     }
 
     @Test(arguments: [

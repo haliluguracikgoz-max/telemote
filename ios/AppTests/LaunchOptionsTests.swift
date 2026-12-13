@@ -20,6 +20,7 @@ struct LaunchOptionsTests {
             LaunchOptions.Argument.signedIn,
             LaunchOptions.Argument.demoTV,
             LaunchOptions.Argument.stubEmailUnavailable,
+            LaunchOptions.Argument.stubFreeWindowEnded,
         ]
         let options = LaunchOptions(arguments: arguments)
         #expect(options.usesStubBackend)
@@ -28,7 +29,20 @@ struct LaunchOptionsTests {
         #expect(options.startsSignedIn)
         #expect(options.startsWithDemoTV)
         #expect(options.stubEmailUnavailable)
+        #expect(options.stubFreeWindowEnded)
+        #expect(options.usesStubPurchases)
         #expect(options.stubKillSwitches.isEmpty)
+    }
+
+    @Test func stubPurchasesWorkWithTheRealBackendToo() {
+        let options = LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.stubPurchases])
+        #expect(options.usesStubPurchases)
+        #expect(!options.usesStubBackend)
+    }
+
+    @Test func theStubBackendNeverReachesRevenueCat() {
+        let options = LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.stubBackend])
+        #expect(options.usesStubPurchases)
     }
 
     @Test func collectsKillSwitches() {

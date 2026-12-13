@@ -11,6 +11,9 @@ actor StubBackend: HTTPClient {
     static let code = "123456"
     /// A base URL that can never resolve (`.invalid` is reserved), so nothing reaches a network.
     static let baseURL = URL(string: "https://stub.telemote.invalid")
+    /// Token lifetimes, as the real backend issues them.
+    static let accessTokenLifetime: TimeInterval = 900
+    static let refreshTokenLifetime: TimeInterval = 7_776_000
 
     struct Behavior: Hashable, Sendable {
         /// Delay before each response, so screens show their progress state.
@@ -19,36 +22,74 @@ actor StubBackend: HTTPClient {
         var emailUnavailable = false
         /// Kill switches turned on in `GET /v1/config` (`TVProtocol` raw values).
         var killSwitches: Set<String> = []
+        /// The free window of new accounts (ADR 0002), 0 to 720 hours.
+        var freeWindowHours = 24
+        /// New accounts signed in for the first time a free window and one hour ago, so their
+        /// window has already ended (the hard paywall).
+        var freeWindowEnded = false
+    }
+
+    /// An account as the stub keeps it. `email` is test data (`tester@example.com`).
+    struct Account: Hashable, Sendable {
+        var id: String
+        var email: String
+        var createdAt: Date
+        var firstLoginAt: Date
+        var trialEndsAt: Date
+    }
+
+    /// The session the stub opened at launch for `signedInEmail` (the `--signed-in` launch
+    /// argument): the app puts it into its token store before the first frame.
+    struct SeededSession: Hashable, Sendable {
+        var account: Account
+        var accessToken: String
+        var refreshToken: String
+        var issuedAt: Date
     }
 
     typealias Tokens = (accessToken: String, refreshToken: String)
 
-    fileprivate struct User {
-        var id: String
-        var email: String
-        var createdAt: Date
-    }
+    /// The launch session, or nil when the stub started signed out.
+    nonisolated let seed: SeededSession?
 
     private let behavior: Behavior
     private let now: @Sendable () -> Date
-    private var users: [String: User] = [:]
+    private var users: [String: Account]
     /// Failed attempts of the pending code, by email.
     private var pendingCodes: [String: Int] = [:]
     /// Live tokens, mapped to the user's email.
-    private var accessTokens: [String: String] = [:]
-    private var refreshTokens: [String: String] = [:]
+    private var accessTokens: [String: String]
+    private var refreshTokens: [String: String]
     private var tokenCounter = 0
 
-    init(behavior: Behavior = Behavior(), now: @escaping @Sendable () -> Date = { Date() }) {
+    init(
+        behavior: Behavior = Behavior(),
+        signedInEmail: String? = nil,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
         self.behavior = behavior
         self.now = now
-    }
-
-    /// Signs `email` in without the email round trip (the `--signed-in` launch argument seeds the
-    /// token store with the result).
-    func seedSession(email: String) -> Tokens {
-        let user = account(for: email)
-        return issueTokens(for: user.email)
+        var users: [String: Account] = [:]
+        var accessTokens: [String: String] = [:]
+        var refreshTokens: [String: String] = [:]
+        var seed: SeededSession?
+        if let email = signedInEmail.flatMap({ StubBackend.normalizedEmail($0) }) {
+            let issuedAt = now()
+            let account = StubBackend.makeAccount(email: email, behavior: behavior, at: issuedAt)
+            users[email] = account
+            accessTokens["stub-access-0"] = email
+            refreshTokens["stub-refresh-0"] = email
+            seed = SeededSession(
+                account: account,
+                accessToken: "stub-access-0",
+                refreshToken: "stub-refresh-0",
+                issuedAt: issuedAt
+            )
+        }
+        self.users = users
+        self.accessTokens = accessTokens
+        self.refreshTokens = refreshTokens
+        self.seed = seed
     }
 
     func send(_ request: HTTPRequest) async throws -> HTTPResponse {
@@ -106,7 +147,7 @@ actor StubBackend: HTTPClient {
         pendingCodes[email] = nil
         let isNewUser = users[email] == nil
         let user = account(for: email)
-        return Self.session(user, tokens: issueTokens(for: email), isNewUser: isNewUser)
+        return Self.session(user, tokens: issueTokens(for: email), isNewUser: isNewUser, serverTime: now())
     }
 
     private func refresh(_ request: HTTPRequest) -> HTTPResponse {
@@ -116,7 +157,7 @@ actor StubBackend: HTTPClient {
         guard let email = refreshTokens.removeValue(forKey: token), let account = users[email] else {
             return Self.failure(401, "invalid_refresh_token")
         }
-        return Self.session(account, tokens: issueTokens(for: email), isNewUser: false)
+        return Self.session(account, tokens: issueTokens(for: email), isNewUser: false, serverTime: now())
     }
 
     private func logout(_ request: HTTPRequest) -> HTTPResponse {
@@ -129,7 +170,7 @@ actor StubBackend: HTTPClient {
         guard let email = authenticatedEmail(request), let account = users[email] else {
             return Self.failure(401, "unauthorized")
         }
-        return Self.json(200, ["user": Self.userObject(account)])
+        return Self.json(200, ["user": Self.userObject(account), "serverTime": now().formatted(.iso8601)])
     }
 
     private func deleteMe(_ request: HTTPRequest) -> HTTPResponse {
@@ -147,15 +188,15 @@ actor StubBackend: HTTPClient {
         for name in ["samsung", "lg", "roku", "androidtv", "firetv", "vizio", "sony", "philips", "dlna"] {
             killSwitches[name] = behavior.killSwitches.contains(name)
         }
+        let hours = Self.freeWindowHours(behavior)
         let document: [String: Any] = [
             "minimumAppVersion": "0.1.0",
-            "freeTier": ["maxTVs": 1],
-            "paywall": ["placement": "after_first_session", "variant": "default"],
+            "freeWindowHours": hours,
             "killSwitches": killSwitches,
             "features": ["aiAssistant": true, "casting": true, "mirroring": true],
         ]
         let body = Self.encode(document)
-        let etag = "\"stub-\(behavior.killSwitches.sorted().joined(separator: "-"))\""
+        let etag = "\"stub-\(hours)-\(behavior.killSwitches.sorted().joined(separator: "-"))\""
         if Self.header("if-none-match", in: request) == etag {
             return HTTPResponse(status: 304, headers: ["etag": etag, "cache-control": "no-cache"])
         }
@@ -165,11 +206,11 @@ actor StubBackend: HTTPClient {
 
     // MARK: - State
 
-    private func account(for email: String) -> User {
+    private func account(for email: String) -> Account {
         if let existing = users[email] {
             return existing
         }
-        let created = User(id: UUID().uuidString.lowercased(), email: email, createdAt: now())
+        let created = Self.makeAccount(email: email, behavior: behavior, at: now())
         users[email] = created
         return created
     }
@@ -195,23 +236,53 @@ actor StubBackend: HTTPClient {
     }
 }
 
-// MARK: - JSON
+// MARK: - Accounts and JSON
 
 extension StubBackend {
-    fileprivate static func session(_ user: User, tokens: Tokens, isNewUser: Bool) -> HTTPResponse {
+    /// A new account whose first sign-in is `date`, or, when the behavior says the free window
+    /// ended, a window plus one hour before `date`.
+    static func makeAccount(email: String, behavior: Behavior, at date: Date) -> Account {
+        let window = TimeInterval(freeWindowHours(behavior)) * 3_600
+        let firstLogin = behavior.freeWindowEnded ? date.addingTimeInterval(-(window + 3_600)) : date
+        return Account(
+            id: UUID().uuidString.lowercased(),
+            email: email,
+            createdAt: firstLogin,
+            firstLoginAt: firstLogin,
+            trialEndsAt: firstLogin.addingTimeInterval(window)
+        )
+    }
+
+    static func freeWindowHours(_ behavior: Behavior) -> Int {
+        min(max(behavior.freeWindowHours, 0), 720)
+    }
+
+    fileprivate static func session(
+        _ account: Account,
+        tokens: Tokens,
+        isNewUser: Bool,
+        serverTime: Date
+    ) -> HTTPResponse {
         let object: [String: Any] = [
             "accessToken": tokens.accessToken,
-            "accessTokenExpiresIn": 900,
+            "accessTokenExpiresIn": Int(accessTokenLifetime),
             "refreshToken": tokens.refreshToken,
-            "refreshTokenExpiresIn": 7_776_000,
-            "user": userObject(user),
+            "refreshTokenExpiresIn": Int(refreshTokenLifetime),
+            "user": userObject(account),
             "isNewUser": isNewUser,
+            "serverTime": serverTime.formatted(.iso8601),
         ]
         return json(200, object)
     }
 
-    fileprivate static func userObject(_ user: User) -> [String: Any] {
-        ["id": user.id, "email": user.email, "createdAt": user.createdAt.formatted(.iso8601)]
+    fileprivate static func userObject(_ account: Account) -> [String: Any] {
+        [
+            "id": account.id,
+            "email": account.email,
+            "createdAt": account.createdAt.formatted(.iso8601),
+            "firstLoginAt": account.firstLoginAt.formatted(.iso8601),
+            "trialEndsAt": account.trialEndsAt.formatted(.iso8601),
+        ]
     }
 
     /// The address trimmed and lower-cased, or nil when it is not plausibly an email address.

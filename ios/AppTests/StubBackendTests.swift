@@ -28,6 +28,39 @@ struct StubBackendTests {
         #expect(createdAt.hasSuffix("Z") && !createdAt.contains("."))
     }
 
+    @Test func reportsTheFreeWindowAndTheServerClock() async throws {
+        let clock = Date(timeIntervalSince1970: 1_797_242_400)
+        let backend = StubBackend(now: { clock })
+        _ = try await post(backend, "/v1/auth/email/start", ["email": email])
+        let session = try object(try await post(backend, "/v1/auth/email/verify", ["email": email, "code": "123456"]))
+        let user = try #require(session["user"] as? [String: Any])
+        #expect(try date(session["serverTime"]) == clock)
+        #expect(try date(user["firstLoginAt"]) == clock)
+        #expect(try date(user["trialEndsAt"]) == clock.addingTimeInterval(24 * 3_600))
+
+        let refreshToken = try #require(session["refreshToken"] as? String)
+        let refreshed = try object(try await post(backend, "/v1/auth/refresh", ["refreshToken": refreshToken]))
+        let refreshedUser = try #require(refreshed["user"] as? [String: Any])
+        #expect(try date(refreshed["serverTime"]) == clock)
+        #expect(try date(refreshedUser["trialEndsAt"]) == clock.addingTimeInterval(24 * 3_600))
+
+        let accessToken = try #require(refreshed["accessToken"] as? String)
+        let me = try object(try await backend.send(request(.get, "/v1/me", token: accessToken)))
+        let meUser = try #require(me["user"] as? [String: Any])
+        #expect(try date(me["serverTime"]) == clock)
+        #expect(try date(meUser["firstLoginAt"]) == clock)
+    }
+
+    @Test func canEndTheFreeWindowBeforeTheFirstSignIn() async throws {
+        let clock = Date(timeIntervalSince1970: 1_797_242_400)
+        let backend = StubBackend(behavior: StubBackend.Behavior(freeWindowEnded: true), now: { clock })
+        _ = try await post(backend, "/v1/auth/email/start", ["email": email])
+        let session = try object(try await post(backend, "/v1/auth/email/verify", ["email": email, "code": "123456"]))
+        let user = try #require(session["user"] as? [String: Any])
+        #expect(try date(user["firstLoginAt"]) == clock.addingTimeInterval(-25 * 3_600))
+        #expect(try date(user["trialEndsAt"]) == clock.addingTimeInterval(-3_600))
+    }
+
     @Test func aReturningUserIsNotNew() async throws {
         let backend = StubBackend()
         _ = try await signIn(backend)
@@ -106,12 +139,25 @@ struct StubBackendTests {
         #expect(refresh.status == 401)
     }
 
-    @Test func seedsASignedInSession() async throws {
-        let backend = StubBackend()
-        let tokens = await backend.seedSession(email: email)
-        let me = try await backend.send(request(.get, "/v1/me", token: tokens.accessToken))
+    @Test func opensASessionAtLaunch() async throws {
+        let backend = StubBackend(signedInEmail: " Tester@Example.com ")
+        let seed = try #require(backend.seed)
+        #expect(seed.account.email == email)
+        #expect(seed.account.trialEndsAt == seed.account.firstLoginAt.addingTimeInterval(24 * 3_600))
+        let me = try await backend.send(request(.get, "/v1/me", token: seed.accessToken))
         let user = try #require(try object(me)["user"] as? [String: Any])
         #expect(user["email"] as? String == email)
+        #expect(user["id"] as? String == seed.account.id)
+
+        let refreshed = try await post(backend, "/v1/auth/refresh", ["refreshToken": seed.refreshToken])
+        #expect(refreshed.status == 200)
+        let tokens = try await signIn(backend)
+        #expect(tokens.accessToken != seed.accessToken)
+    }
+
+    @Test func startsSignedOutWithoutASeed() {
+        #expect(StubBackend().seed == nil)
+        #expect(StubBackend(signedInEmail: "not an address").seed == nil)
     }
 
     // MARK: - Config
@@ -120,9 +166,12 @@ struct StubBackendTests {
         let backend = StubBackend(behavior: StubBackend.Behavior(killSwitches: ["samsung"]))
         let config = try await backend.send(request(.get, "/v1/config?platform=ios&appVersion=0.1.0"))
         #expect(config.status == 200)
-        let killSwitches = try #require(try object(config)["killSwitches"] as? [String: Bool])
+        let document = try object(config)
+        let killSwitches = try #require(document["killSwitches"] as? [String: Bool])
         #expect(killSwitches["samsung"] == true)
         #expect(killSwitches["lg"] == false)
+        #expect(document["freeWindowHours"] as? Int == 24)
+        #expect(document["freeTier"] == nil && document["paywall"] == nil)
         let etag = try #require(config.headers["etag"])
 
         let cached = try await backend.send(request(.get, "/v1/config?platform=ios", headers: ["If-None-Match": etag]))
@@ -168,6 +217,12 @@ struct StubBackendTests {
         let access = try #require(session["accessToken"] as? String)
         let refresh = try #require(session["refreshToken"] as? String)
         return (access, refresh)
+    }
+
+    private func date(_ value: Any?) throws -> Date {
+        let text = try #require(value as? String)
+        #expect(text.hasSuffix("Z") && !text.contains("."))
+        return try Date(text, strategy: .iso8601)
     }
 
     private func object(_ response: HTTPResponse) throws -> [String: Any] {

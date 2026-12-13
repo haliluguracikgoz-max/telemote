@@ -18,6 +18,11 @@ struct LaunchOptions: Hashable, Sendable {
     var stubEmailUnavailable = false
     /// Stub backend only: protocols whose kill switch is on (`TVProtocol` raw values).
     var stubKillSwitches: Set<String> = []
+    /// Stub backend only: accounts get a free window that has already ended (the hard paywall).
+    var stubFreeWindowEnded = false
+    /// Purchases go to a fixed in-process offer instead of RevenueCat and the App Store. Always on
+    /// with the stub backend: its made-up user ids must never reach RevenueCat.
+    var usesStubPurchases = false
 
     /// A normal launch.
     static let standard = LaunchOptions()
@@ -30,6 +35,8 @@ struct LaunchOptions: Hashable, Sendable {
         static let signedIn = "--signed-in"
         static let demoTV = "--demo-tv"
         static let stubEmailUnavailable = "--stub-email-unavailable"
+        static let stubFreeWindowEnded = "--stub-free-window-ended"
+        static let stubPurchases = "--stub-purchases"
         /// Followed by `=<protocol>`, for example `--stub-kill-switch=samsung`; repeatable.
         static let stubKillSwitchPrefix = "--stub-kill-switch="
     }
@@ -47,6 +54,8 @@ extension LaunchOptions {
         startsSignedIn = flags.contains(Argument.signedIn)
         startsWithDemoTV = flags.contains(Argument.demoTV)
         stubEmailUnavailable = flags.contains(Argument.stubEmailUnavailable)
+        stubFreeWindowEnded = flags.contains(Argument.stubFreeWindowEnded)
+        usesStubPurchases = flags.contains(Argument.stubPurchases) || usesStubBackend
         for argument in arguments where argument.hasPrefix(Argument.stubKillSwitchPrefix) {
             let value = argument.dropFirst(Argument.stubKillSwitchPrefix.count)
             if !value.isEmpty {
