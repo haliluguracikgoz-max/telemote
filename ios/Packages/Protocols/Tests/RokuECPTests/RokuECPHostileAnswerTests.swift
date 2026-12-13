@@ -33,9 +33,10 @@ import Testing
         let tv = try FixtureTV()
         let controller = tv.controller()
         var generator = SplitMix64(seed: 0x5EED_0009)
-        for round in 0..<120 {
+        for round in 0..<150 {
             let (request, fixture) = Self.connectAnswers[round % Self.connectAnswers.count]
-            let body = Self.hostileBody(from: try Self.body(of: fixture), round: round, using: &generator)
+            let kind = round / Self.connectAnswers.count
+            let body = Self.hostileBody(from: try Self.body(of: fixture), kind: kind, using: &generator)
             tv.respond(to: request, with: .bytes(status: 200, body: Data(body)))
             if let failure = await Self.connectFailure(controller, request: request) {
                 Issue.record("round \(round): \(failure) for \(Data(body).prefix(512).base64EncodedString())")
@@ -52,9 +53,10 @@ import Testing
         let tv = try FixtureTV()
         let controller = try await tv.connectedController()
         var generator = SplitMix64(seed: 0x5EED_000A)
-        for round in 0..<120 {
+        for round in 0..<150 {
             let (request, fixture) = Self.queryAnswers[round % Self.queryAnswers.count]
-            let body = Self.hostileBody(from: try Self.body(of: fixture), round: round, using: &generator)
+            let kind = round / Self.queryAnswers.count
+            let body = Self.hostileBody(from: try Self.body(of: fixture), kind: kind, using: &generator)
             tv.respond(to: request, with: .bytes(status: 200, body: Data(body)))
             if let failure = await Self.queryFailure(controller, request: request) {
                 Issue.record("round \(round): \(failure) for \(Data(body).prefix(512).base64EncodedString())")
@@ -75,10 +77,11 @@ import Testing
         Array(try RokuFixtures.manifest().httpCase(fixture).responseBody())
     }
 
-    /// In turn: a mutation of the normal answer, a cut of it, random bytes, a soup of XML pieces,
-    /// and the normal answer padded past every size limit.
-    private static func hostileBody(from normal: [UInt8], round: Int, using generator: inout SplitMix64) -> [UInt8] {
-        switch round % 5 {
+    /// By `kind`, in turn: a mutation of the normal answer, a cut of it, random bytes, a soup of XML
+    /// pieces, and the normal answer padded past every size limit. The rounds step through the
+    /// answers first and the kinds second, so every answer meets every kind.
+    private static func hostileBody(from normal: [UInt8], kind: Int, using generator: inout SplitMix64) -> [UInt8] {
+        switch kind % 5 {
         case 0:
             return ECPFuzzTests.mutate(normal, using: &generator)
         case 1:
