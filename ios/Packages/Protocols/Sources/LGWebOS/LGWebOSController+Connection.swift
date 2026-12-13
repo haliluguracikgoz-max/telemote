@@ -8,7 +8,7 @@ enum LGHandshakeError: Error {
     /// `400 prevent registering your device with TV`: the TV is still booting.
     case booting
     /// The TV answered the stored key with `401` while the user pairs: pair again without it.
-    case keyRefused
+    case keyRefusedWhilePairing
 }
 
 extension LGWebOSController {
@@ -16,6 +16,10 @@ extension LGWebOSController {
     func establish(pairing: (any PairingInteraction)?, ticket: Int) async throws {
         let credentials = try await dependencies.credentials.credentials(for: device.id) ?? DeviceCredentials()
         try checkTicket(ticket)
+        if pairing == nil, credentials.extras[LGCredentialKey.keyRefused] != nil {
+            // The TV refused the stored key: only the user's pairing registers again (issue #21).
+            throw TVError.pairingRequired
+        }
         var retries = 0
         var skipStoredKey = false
         while true {
@@ -23,7 +27,7 @@ extension LGWebOSController {
             do {
                 try await handshake(pairing: pairing, skipStoredKey: skipStoredKey, ticket: ticket)
                 break
-            } catch LGHandshakeError.keyRefused {
+            } catch LGHandshakeError.keyRefusedWhilePairing {
                 // The refused key stays stored until the new pairing replaces it (issue #21).
                 skipStoredKey = true
                 await tearDown()

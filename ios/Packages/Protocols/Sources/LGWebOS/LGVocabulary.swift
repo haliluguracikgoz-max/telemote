@@ -87,6 +87,10 @@ enum LGCredentialKey {
     static let deviceUUID = "lg.deviceUUID"
     /// Wired and Wi-Fi MAC addresses for Wake-on-LAN, comma separated. Personal data: local only.
     static let macAddresses = "lg.macAddresses"
+    /// Set when the TV refused the stored key on a connect without a pairing screen. Until the user
+    /// pairs again, such connects do not register, so the app never makes the TV prompt on its
+    /// own (issue #21). A successful registration removes it; the key itself always stays.
+    static let keyRefused = "lg.keyRefused"
 
     /// The MAC addresses stored under `macAddresses`.
     static func storedMACAddresses(_ credentials: DeviceCredentials) -> [MACAddress] {

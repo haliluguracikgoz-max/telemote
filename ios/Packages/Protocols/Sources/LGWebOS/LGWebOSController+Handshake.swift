@@ -32,7 +32,10 @@ extension LGWebOSController {
         do {
             registered = try await register(clientKey: storedKey, pairing: pairing)
         } catch TVError.unauthorized where storedKey != nil && pairing != nil {
-            throw LGHandshakeError.keyRefused
+            throw LGHandshakeError.keyRefusedWhilePairing
+        } catch let failure as TVError where storedKey != nil && pairing == nil && Self.refusesTheKey(failure) {
+            await rememberKeyRefused()
+            throw failure
         }
         try checkTicket(ticket)
         try await saveRegistration(registered, sentKey: storedKey, hello: hello)
@@ -46,6 +49,27 @@ extension LGWebOSController {
             return key
         }
         return issuer == current ? key : nil
+    }
+
+    /// The TV's own refusal of the key it was sent: its prompt (it no longer knows the key), `401`
+    /// or `403`. A timeout or a closed socket is none.
+    static func refusesTheKey(_ failure: TVError) -> Bool {
+        switch failure {
+        case .pairingRequired, .unauthorized, .pairingRejected:
+            true
+        default:
+            false
+        }
+    }
+
+    /// Marks the stored key as refused by the TV (`LGCredentialKey.keyRefused`); the key stays.
+    func rememberKeyRefused() async {
+        let store = dependencies.credentials
+        guard var stored = try? await store.credentials(for: device.id), stored.clientKey != nil,
+            stored.extras[LGCredentialKey.keyRefused] == nil
+        else { return }
+        stored.extras[LGCredentialKey.keyRefused] = "1"
+        try? await store.setCredentials(stored, for: device.id)
     }
 
     /// Whether a usable key is stored but was issued by a TV with another `deviceUUID`.
@@ -148,6 +172,7 @@ extension LGWebOSController {
         }
         var updated = current.credentials
         updated.clientKey = key
+        updated.extras[LGCredentialKey.keyRefused] = nil
         if let deviceUUID = hello.deviceUUID {
             updated.extras[LGCredentialKey.deviceUUID] = deviceUUID
         }

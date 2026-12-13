@@ -733,7 +733,10 @@ not on version numbers, wherever possible.
 
 1. Exact frame for a user who presses "Decline" (expected `403 cancelled`; aiowebostv's fake TV uses
    `403 User denied access`, which no capture shows).
-2. Behaviour of an unknown/revoked `client-key` (expected: a new prompt).
+2. Behaviour of an unknown/revoked `client-key` (expected: a new prompt). Whether the TV removes
+   that prompt when the socket closes, and whether a `register` without `pairingType` refuses an
+   unknown key without prompting. If it does, reconnects without a pairing screen could avoid the
+   one prompt that remains (issue #21).
 3. Certificate on 2024+ / webOS 26 models: still the shared `LGE TV SSG` leaf? Product decision:
    what to do when the pin changes after a firmware update (suggest: ask the user to re-trust).
 4. Whether the prompt shows any name from the manifest (`deviceName`? bscpylgtv sends one,
@@ -769,16 +772,22 @@ not on version numbers, wherever possible.
   - `connect` returns only once connected. Task cancellation or `disconnect()` ends a running
     connect, the TV prompt included, with `.cancelled`.
   - Without a connection, `perform` throws `.unreachable`.
-- Pair once (issue #21): a reconnect without a pairing screen (`pairing: nil`) ends in a pairing
-  error only when the TV itself refuses the stored key. The TV answers it with its prompt (it no
-  longer knows the key) → `.pairingRequired`; `401` to `register` → `.unauthorized`; `403` →
-  `.pairingRejected`. A timeout, a closed socket, silence or a booting TV stays transient. The
-  adapter never deletes or clears the stored key: only a new pairing replaces it. If the TV
-  refuses the key while the user pairs, the adapter registers again without it and the TV
-  prompts. A key is never sent to a TV with another `deviceUUID`, so such a TV at the paired TV's
-  address makes the reconnect fail with `.unreachable`. When the TV no longer knows the key, its
-  prompt appears once while the reconnect fails; the session manager does not retry after a
-  pairing error.
+- Pair once (issue #21, CLAUDE.md decision 10): a reconnect without a pairing screen
+  (`pairing: nil`) always registers with the stored key, never without it. It ends in a pairing
+  error only when the TV itself refuses the key:
+  - its prompt, because it no longer knows the key → `.pairingRequired`;
+  - `401` to `register` → `.unauthorized`;
+  - `403` → `.pairingRejected`.
+
+  A timeout, a closed socket, silence or a booting TV stays transient. The adapter never deletes
+  or clears the stored key; only a new pairing replaces it. After a refusal it marks the
+  credentials (`lg.keyRefused`), and connects without a pairing screen then fail with
+  `.pairingRequired` without contacting the TV. So only the user's "Pair again" registers again
+  and can make the TV prompt. "Pair again" sends the stored key first; if the TV answers `401`, it
+  registers without it. A successful registration removes the mark. A key is never sent to a TV
+  with another `deviceUUID`, so such a TV at the paired TV's address makes the reconnect fail
+  with `.unreachable`. One prompt remains possible without the user: an unknown key makes the TV
+  show its prompt the moment it refuses the key (section 16, question 2).
 - Decisions where this document left a choice:
   - wss:3001 first. Plain ws:3000 only when wss cannot connect and the TV never registered over TLS
     (no stored pin, no `lg.transport = wss`).

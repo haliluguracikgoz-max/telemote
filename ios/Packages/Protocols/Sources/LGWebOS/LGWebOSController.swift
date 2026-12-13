@@ -16,7 +16,9 @@ import Transport
 /// - A request every 10 s keeps the socket alive; 15 s of silence closes it. A drop publishes
 ///   `.disconnected` (the session manager reconnects).
 /// - Pair once (issue #21): a reconnect without a pairing screen fails with a pairing error only
-///   when the TV refuses the stored key, and the key is never deleted: a new pairing replaces it.
+///   when the TV refuses the stored key. After that such connects do not register until the user
+///   pairs again, so the TV shows no prompt because of the app. The key is never deleted: a new
+///   pairing replaces it.
 /// - `perform` needs a connection: without one it throws `TVError.unreachable`.
 public actor LGWebOSController: TVController {
     public nonisolated let device: TVDevice

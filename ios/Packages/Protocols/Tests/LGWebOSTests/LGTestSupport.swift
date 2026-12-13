@@ -298,6 +298,13 @@ final class FakeLGTV: Sendable {
         )
     }
 
+    /// `paired(key:)` after the TV refused that key on a connect without a pairing screen.
+    static func refused(key: String = LGFixtures.clientKey) -> DeviceCredentials {
+        var credentials = paired(key: key)
+        credentials.extras[LGCredentialKey.keyRefused] = "1"
+        return credentials
+    }
+
     static func device(host: String = LGFixtures.tvHost, port: Int? = 3_001, macAddress: String? = nil) -> TVDevice {
         TVDevice(
             id: deviceID,
