@@ -134,6 +134,11 @@ extension HostileServerTests {
     static let upgradeHead = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
     /// A 512 KiB header value.
     static let longValue = pad(524_288)
+    /// A head declaring a body far past the limit. URLSession holds back a response without a
+    /// Content-Type until 512 body bytes have come (content sniffing), so it names its type.
+    static let hugeDeclaredLength =
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+        + "Content-Length: 999999999\r\n\r\n"
 
     /// Answers to a WebSocket upgrade request. Network.framework checks the accept key and header
     /// sizes as it sees fit; those cases need only end on time.
@@ -208,7 +213,7 @@ extension HostileServerTests {
         ),
         Answer(
             name: "a declared length past the limit",
-            bytes: text("HTTP/1.1 200 OK\r\nContent-Length: 999999999\r\n\r\n"),
+            bytes: text(hugeDeclaredLength + pad(600)),
             expected: .responseTooLarge
         ),
         Answer(

@@ -164,16 +164,16 @@ struct NWStreamIntegrationTests {
     @Test func tcpEchoesAndReportsRefusals() async throws {
         let server = try EchoServer(.init(kind: .stream))
         try await server.start()
-        let port = server.port
-        let connection = try await NWStreamConnector().connect(StreamRequest(host: "127.0.0.1", port: port))
+        let connection = try await NWStreamConnector().connect(StreamRequest(host: "127.0.0.1", port: server.port))
         let payload = Data((0..<200_000).map { UInt8(truncatingIfNeeded: $0) })
         try await connection.send(payload)
         #expect(try await readAll(payload.count, from: connection) == payload)
         await connection.close()
         server.stop()
-        try await Task.sleep(for: .milliseconds(200))
+        let refusing = try RefusingPort.open()
+        defer { RefusingPort.close(refusing.descriptor) }
         await #expect(throws: TransportError.connectionRefused) {
-            _ = try await NWStreamConnector().connect(StreamRequest(host: "127.0.0.1", port: port))
+            _ = try await NWStreamConnector().connect(StreamRequest(host: "127.0.0.1", port: refusing.port))
         }
     }
 
