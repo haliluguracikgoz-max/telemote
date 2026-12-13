@@ -202,7 +202,10 @@ struct MockLGTV {
         process?.stop()
     }
 
-    func controller(credentials: InMemoryCredentialStore = InMemoryCredentialStore()) -> LGWebOSController {
+    func controller(
+        credentials: InMemoryCredentialStore = InMemoryCredentialStore(),
+        timing: LGTiming = .standard
+    ) -> LGWebOSController {
         let dependencies = AdapterDependencies(
             webSockets: webSockets,
             http: FakeHTTPClient { _ in throw TransportError.unsupportedOnThisPlatform },
@@ -219,7 +222,7 @@ struct MockLGTV {
             host: Self.host,
             port: Self.securePort
         )
-        return LGWebOSController(device: device, dependencies: dependencies)
+        return LGWebOSController(device: device, dependencies: dependencies, timing: timing)
     }
 
     /// A connected controller, paired through the prompt the mock accepts.

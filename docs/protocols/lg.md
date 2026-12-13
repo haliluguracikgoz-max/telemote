@@ -702,7 +702,7 @@ not on version numbers, wherever possible.
   `webos6`, `legacy`) and malformed-frame injection, plus `ssap://mock/*` test-control URIs.
   `node tools/mock-tvs/lg/selftest.mjs` validates every fixture file, replays every replayable case
   (also with server-side fragmentation and with user actions sent over the wire), injects every fuzz
-  case and checks the behaviours above: 200 checks, loopback only. Behaviour the mock had to invent
+  case and checks the behaviours above: 201 checks, loopback only. Behaviour the mock had to invent
   (no capture exists) is listed in its README and its error texts end in `(mock)`.
 
 ## 15. Spec claims found wrong or outdated
@@ -758,8 +758,9 @@ not on version numbers, wherever possible.
   - `SSAPCodec.swift`: envelopes (section 4): frames up to 8 MiB, ids up to 64 characters. A
     malformed frame is dropped, or fails the request it answers with `TVError.protocolViolation`.
   - `LGPayloads.swift`, `LGLists.swift`: volume, foreground app, apps (≤ 512), inputs (≤ 64) and
-    channels (≤ 10 000). Display names are cleaned and cut to 128 characters; identifiers are checked
-    before they go back to the TV.
+    channels (≤ 10 000). Display names are cleaned and cut to 128 characters, also when an app or
+    input without a title or label is named by its id (with neither, it is left out); identifiers
+    are checked before they go back to the TV.
   - `LGPointer.swift`: the pointer socket (section 9). A `socketPath` is followed only to the TV's
     own address, only as ws/wss with a `/resources/<token>/netinput.pointer.sock` path, and a ws path
     is opened as wss when the main socket uses TLS.
@@ -814,7 +815,24 @@ not on version numbers, wherever possible.
     (`lg.macAddresses`), and the controller wakes all of them.
 - Tests: [`ios/Packages/Protocols/Tests/LGWebOSTests/`](../../ios/Packages/Protocols/Tests/LGWebOSTests/).
   - Fixture replay through the `TransportTesting` fakes.
-  - Decoder fuzzing: the `fuzz-messages.json` corpus, plus seeded random mutations.
+  - Fuzzing (`LGFuzzTests` and its extensions `+Structure`, `+Bounds`) covers every parser of TV
+    data, with fixed seeds:
+    - Frames (`SSAPCodec.decode`): the `fuzz-messages.json` corpus with its expectations, mutated
+      fixture frames, random text, every fixture frame cut short (every length up to 1,024
+      characters), and `type`, `id`, `payload` and `error` replaced by values of the wrong type. A
+      frame of exactly 8 MiB is read; one byte more is refused before parsing.
+    - Payloads (hello, registered, volume, power, foreground app, services, model, MAC addresses,
+      apps and app changes, inputs, channels, keyboard focus, pointer socket path, icon URLs):
+      every member of every fixture payload, five levels deep, replaced by each wrong value, with
+      the bounds each parser promises checked (`brokenBounds(of:)`). Lists and texts past every
+      cap; mutated pointer paths and icon URLs stay on the TV.
+    - The controller: the corpus through a connected controller. Binary frames on the main socket
+      and anything on the pointer socket, where the TV sends nothing, are ignored.
+    - WebSocket frames (`LGMockFrameTests`, macOS, with the mock below): each tv-to-client case of
+      `fuzz-frames.json` through Network.framework with the app's 8 MiB limit ends the link or is
+      ignored, and a frame cut off by the end of the TCP connection must end it. A message over the
+      limit never reaches the adapter (Transport's `HostileServerTests` pin that). The key stays,
+      and the next automatic connect works without a prompt.
   - Every suite has a one-minute limit per test, so a hang fails instead of stalling CI. The fuzz
     suite runs serialized and yields now and then, and fixture files are parsed once per run, so
     the timing tests keep their threads on a small runner.
