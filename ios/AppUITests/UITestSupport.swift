@@ -141,6 +141,26 @@ extension XCTestCase {
         return target
     }
 
+    /// Taps the Demo TV remote's `remote.key.<key>` until the Demo TV reports it (a press before the
+    /// session connected only shows a toast); where the remote scrolls, the tap scrolls the key
+    /// into view first. False if the Demo TV never reports it, with a failure if a tap opened the
+    /// paywall instead.
+    @MainActor
+    func pressDemoKey(_ key: String, in app: XCUIApplication, attempts: Int = 1) -> Bool {
+        let button = waitFor("remote.key.\(key)", in: app)
+        for _ in 0..<attempts {
+            button.tap()
+            if label(of: "demo.lastCommand", in: app, becomes: "key.\(key)", timeout: 5) {
+                return true
+            }
+            if element("paywall.screen", in: app).exists {
+                XCTFail("A tap meant for \(key) opened the paywall")
+                return false
+            }
+        }
+        return false
+    }
+
     /// Waits until the label of the element with `identifier` is `expected`; false on timeout.
     @MainActor
     func label(
