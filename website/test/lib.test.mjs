@@ -52,6 +52,19 @@ describe('content markup', () => {
     assert.throws(() => inline('[x](page:nowhere)', en), /Unknown page/);
   });
 
+  test('keeps short hyphenated words on one line, and only in text', () => {
+    assert.equal(
+      String(inline('Your Wi-Fi, an e-mail, a 6-digit code, peut-il, a third-party app', en)),
+      'Your <span class="nobr">Wi-Fi</span>, an <span class="nobr">e-mail</span>, a <span class="nobr">6-digit</span> code, ' +
+        '<span class="nobr">peut-il</span>, a third-party app',
+    );
+    assert.equal(
+      String(inline('See [who we are](page:privacy#who-we-are) on **Wi-Fi**', en)),
+      'See <a href="/privacy/#who-we-are">who we are</a> on <strong><span class="nobr">Wi-Fi</span></strong>',
+    );
+    assert.equal(plain('Your Wi-Fi', en), 'Your Wi-Fi');
+  });
+
   test('plain text drops the markup', () => {
     assert.equal(plain('Tap **Delete** in [Settings](page:support), {appName}', en), 'Tap Delete in Settings, Telemote');
     assert.equal(plain('Effective {date}', withValues(en, { date: '1 May 2027' })), 'Effective 1 May 2027');

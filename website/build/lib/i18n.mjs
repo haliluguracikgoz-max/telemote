@@ -6,7 +6,8 @@
 //                                   `mailto:...` or an `https://` URL
 //   {name}                       -> a value from the placeholder table (escaped), or
 //   {email}                      -> the support address as a mailto link
-// Everything else is escaped, so content cannot inject HTML.
+// Everything else is escaped, so content cannot inject HTML. A hyphenated word with a short part
+// ("Wi-Fi", "e-mail", "6-digit") is kept on one line, so it never breaks after "Wi-" or "e-".
 
 import { ORIGIN, defaultLanguage, languages, pages, site } from '../../site.config.mjs';
 import { Raw, esc, raw } from './html.mjs';
@@ -85,7 +86,23 @@ export function inline(text, ctx) {
     return `<a href="${esc(href)}"${external ? ' rel="noopener"' : ''}>${label}</a>`;
   });
   out = fillPlaceholders(out, ctx);
-  return raw(out);
+  return raw(keepShortHyphenatedWords(out));
+}
+
+const HYPHENATED = /(?<![\p{L}\p{N}-])[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+(?![\p{L}\p{N}-])/gu;
+
+/** Wraps hyphenated words with a part of at most three characters in a no-break span (text only, not tags). */
+function keepShortHyphenatedWords(htmlText) {
+  return htmlText
+    .split(/(<[^>]*>)/)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part.replace(HYPHENATED, (word) =>
+            word.split('-').some((piece) => piece.length <= 3) ? `<span class="nobr">${word}</span>` : word,
+          ),
+    )
+    .join('');
 }
 
 /** Plain text of a content string (for meta tags and JSON-LD). */
