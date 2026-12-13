@@ -3,12 +3,15 @@ import Foundation
 /// Reads UTF-8 JSON into a `JSONValue` in one pass over the bytes, without a `Decoder`, so a large
 /// app or channel list costs no thrown error per value.
 ///
-/// The structure follows RFC 8259 strictly: no comments, trailing commas, leading zeros or raw
-/// control characters in strings, and a number too large for a `Double` fails. It is lenient where
-/// `JSONDecoder` would fail a whole list over one odd value: invalid UTF-8 and unpaired surrogate
-/// escapes in a string become U+FFFD, and a number too small for a `Double` rounds to zero. A
-/// leading UTF-8 byte order mark is skipped. Nesting deeper than `maximumDepth` fails (callers
-/// check it first with `BoundedJSON.validate`).
+/// It accepts what `JSONDecoder` accepts: RFC 8259 plus one trailing comma before a closing `]` or
+/// `}`. Comments, leading zeros, raw control characters in strings and a number too large for a
+/// `Double` fail. It is lenient where `JSONDecoder` would fail a whole list over one odd value:
+/// invalid UTF-8 and unpaired surrogate escapes in a string become U+FFFD, and a number too small
+/// for a `Double` rounds to zero. A leading UTF-8 byte order mark is skipped. Nesting deeper than
+/// `maximumDepth` fails (callers check it first with `BoundedJSON.validate`).
+///
+/// `JSONValue` is `ExpressibleByNilLiteral`, so a `nil` that has to mean "no value" is written as a
+/// separate `return nil`, never in `condition ? value : nil` (there it becomes `JSONValue.null`).
 struct JSONReader {
     private let bytes: [UInt8]
     private let maximumDepth: Int
@@ -38,7 +41,8 @@ struct JSONReader {
         }
         guard let root = value() else { return nil }
         skipWhitespace()
-        return index == bytes.count ? root : nil
+        guard index == bytes.count else { return nil }
+        return root
     }
 
     private mutating func value() -> JSONValue? {
@@ -68,34 +72,43 @@ struct JSONReader {
         guard enter() else { return nil }
         var members: [String: JSONValue] = [:]
         skipWhitespace()
-        if consume(Byte.closeBrace) {
-            return leave(.object(members))
-        }
-        repeat {
-            skipWhitespace()
+        var closed = consume(Byte.closeBrace)
+        while !closed {
             guard peek() == Byte.quote, let key = string() else { return nil }
             skipWhitespace()
-            guard consume(Byte.colon), let member = value() else { return nil }
+            guard consume(Byte.colon), let member = value(), let end = separator(closing: Byte.closeBrace) else {
+                return nil
+            }
             // A repeated key keeps the last value, like a dictionary literal.
             members[key] = member
-            skipWhitespace()
-        } while consume(Byte.comma)
-        return consume(Byte.closeBrace) ? leave(.object(members)) : nil
+            closed = end
+        }
+        return leave(.object(members))
     }
 
     private mutating func array() -> JSONValue? {
         guard enter() else { return nil }
         var elements: [JSONValue] = []
         skipWhitespace()
-        if consume(Byte.closeBracket) {
-            return leave(.array(elements))
-        }
-        repeat {
-            guard let element = value() else { return nil }
+        var closed = consume(Byte.closeBracket)
+        while !closed {
+            guard let element = value(), let end = separator(closing: Byte.closeBracket) else { return nil }
             elements.append(element)
-            skipWhitespace()
-        } while consume(Byte.comma)
-        return consume(Byte.closeBracket) ? leave(.array(elements)) : nil
+            closed = end
+        }
+        return leave(.array(elements))
+    }
+
+    /// What follows a value in a container: a comma before the next value (false), or the closing
+    /// byte, directly or after one trailing comma (true). Nil for anything else.
+    private mutating func separator(closing: UInt8) -> Bool? {
+        skipWhitespace()
+        if consume(closing) {
+            return true
+        }
+        guard consume(Byte.comma) else { return nil }
+        skipWhitespace()
+        return consume(closing)
     }
 
     /// Steps over an opening bracket into one level deeper; false past `maximumDepth`.

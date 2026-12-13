@@ -96,11 +96,22 @@ struct JSONReaderTests {
         #expect(try JSONValue.parse("[-0,0.5,1E+2,1e-2,10,-12.5e3]") == [-0.0, 0.5, 100, 0.01, 10, -12_500])
     }
 
+    /// `JSONDecoder` accepts one trailing comma before `]` or `}` (on Linux and Apple platforms), and
+    /// `JSONValue.parse` accepted it while it decoded through `JSONDecoder`; the reader keeps that.
+    @Test func acceptsOneTrailingCommaLikeTheDecoder() throws {
+        #expect(try JSONValue.parse("[1, ]") == .array([.number(1)]))
+        let object = try JSONValue.parse(#"{"a":[{},],"b":2 , }"#)
+        #expect(object == .object(["a": .array([.object([:])]), "b": .number(2)]))
+        for text in ["[1, ]", #"{"a":[{},],"b":2 , }"#] {
+            #expect(try JSONValue.parse(text) == BoundedJSON.decode(JSONValue.self, from: text))
+        }
+    }
+
     @Test(arguments: [
-        "", " ", "[1,]", #"{"a":1,}"#, "[01]", "[1.]", "[.5]", "[+1]", "[1e]", "[1e+]", "[-]", "[NaN]",
-        "[Infinity]", "[0x10]", "[1e400]", "[-1e400]", "tru", "True", "nul", "[1] x", "[1][2]", #"{"a" 1}"#,
-        "{1:2}", #"{"a":}"#, "// c\n1", "[1 2]", "\"tab\tinside\"", "\"bad \\x escape\"", "\"\\u12G4\"",
-        "\"\\u12\"", "\"\\", "\"open", "\u{0}",
+        "", " ", "[,]", "[,1]", "[1,,]", "{,}", #"{"a":1,,}"#, #"{"a":1 "b":2}"#, "[01]", "[1.]", "[.5]", "[+1]",
+        "[1e]", "[1e+]", "[-]", "[NaN]", "[Infinity]", "[0x10]", "[1e400]", "[-1e400]", "tru", "True", "nul",
+        "[1] x", "[1][2]", #"{"a" 1}"#, "{1:2}", #"{"a":}"#, "// c\n1", "[1 2]", "\"tab\tinside\"",
+        "\"bad \\x escape\"", "\"\\u12G4\"", "\"\\u12\"", "\"\\", "\"open", "\u{0}",
     ])
     func rejectsWhatIsNotJSON(_ text: String) {
         #expect(throws: TVError.self) {
