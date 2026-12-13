@@ -5,15 +5,15 @@ let package = Package(
     name: "AIAssistant",
     platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
     products: [
-        .library(name: "AIAssistant", targets: ["AIAssistant"]),
+        .library(name: "AIAssistant", targets: ["AIAssistant"])
     ],
     dependencies: [
-        .package(path: "../RemoteCore"),
+        .package(path: "../RemoteCore")
     ],
     targets: [
         .target(
             name: "AIAssistant",
             dependencies: [.product(name: "RemoteCore", package: "RemoteCore")]
-        ),
+        )
     ]
 )

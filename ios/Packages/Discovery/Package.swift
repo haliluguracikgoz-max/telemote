@@ -5,7 +5,7 @@ let package = Package(
     name: "Discovery",
     platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
     products: [
-        .library(name: "Discovery", targets: ["Discovery"]),
+        .library(name: "Discovery", targets: ["Discovery"])
     ],
     dependencies: [
         .package(path: "../RemoteCore"),

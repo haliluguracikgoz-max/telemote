@@ -25,7 +25,7 @@ let package = Package(
     name: "Protocols",
     platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
     products: [
-        .library(name: "Protocols", targets: ["ProtocolSupport"] + brands + ["DemoTV"]),
+        .library(name: "Protocols", targets: ["ProtocolSupport"] + brands + ["DemoTV"])
     ],
     dependencies: [
         .package(path: "../RemoteCore"),

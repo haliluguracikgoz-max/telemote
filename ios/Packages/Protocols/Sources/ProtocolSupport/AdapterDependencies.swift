@@ -12,6 +12,8 @@ public struct AdapterDependencies: Sendable {
     public var http: any HTTPClient
     public var streams: any StreamConnecting
     public var datagrams: any DatagramSending
+    /// Client certificates for mutual TLS (Android TV Remote v2).
+    public var clientIdentities: any ClientIdentityProviding
     public var credentials: any CredentialStore
     /// The name this remote shows on the TV while pairing, e.g. "Telemote (iPhone)". Not localized.
     public var clientName: String
@@ -23,6 +25,7 @@ public struct AdapterDependencies: Sendable {
         http: any HTTPClient,
         streams: any StreamConnecting,
         datagrams: any DatagramSending,
+        clientIdentities: any ClientIdentityProviding,
         credentials: any CredentialStore,
         clientName: String,
         clock: any Clock<Duration> = ContinuousClock()
@@ -31,6 +34,7 @@ public struct AdapterDependencies: Sendable {
         self.http = http
         self.streams = streams
         self.datagrams = datagrams
+        self.clientIdentities = clientIdentities
         self.credentials = credentials
         self.clientName = clientName
         self.clock = clock

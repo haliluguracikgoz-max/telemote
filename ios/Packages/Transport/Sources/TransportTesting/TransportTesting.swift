@@ -25,7 +25,10 @@ public enum Fixtures {
     }
 
     public static func string(_ relativePath: String) throws -> String {
-        String(decoding: try data(relativePath), as: UTF8.self)
+        guard let text = String(bytes: try data(relativePath), encoding: .utf8) else {
+            throw CocoaError(.fileReadInapplicableStringEncoding)
+        }
+        return text
     }
 }
 
@@ -216,5 +219,44 @@ public final class FakeDatagramSender: DatagramSending {
 
     public func send(_ payload: Data, to host: String, port: UInt16) async throws {
         log.withLock { $0.append(Datagram(payload: payload, host: host, port: port)) }
+    }
+}
+
+// MARK: - Client identities
+
+/// A client identity with a fixed certificate (tests use a certificate from the fixtures).
+public struct FakeClientIdentity: ClientIdentity, Hashable {
+    public var certificateDER: Data
+
+    public init(certificateDER: Data) {
+        self.certificateDER = certificateDER
+    }
+}
+
+/// Hands out one identity per label, made by `make`, and records deletions.
+public final class FakeClientIdentityProvider: ClientIdentityProviding {
+    private let make: @Sendable (_ label: String, _ commonName: String) throws -> any ClientIdentity
+    private let identities = Mutex<[String: any ClientIdentity]>([:])
+    private let deletions = Mutex<[String]>([])
+
+    public init(make: @escaping @Sendable (_ label: String, _ commonName: String) throws -> any ClientIdentity) {
+        self.make = make
+    }
+
+    /// Labels passed to `deleteIdentity`, in order.
+    public var deletedLabels: [String] { deletions.withLock { $0 } }
+
+    public func identity(label: String, commonName: String) async throws -> any ClientIdentity {
+        if let existing = identities.withLock({ $0[label] }) {
+            return existing
+        }
+        let created = try make(label, commonName)
+        identities.withLock { $0[label] = created }
+        return created
+    }
+
+    public func deleteIdentity(label: String) async throws {
+        _ = identities.withLock { $0.removeValue(forKey: label) }
+        deletions.withLock { $0.append(label) }
     }
 }

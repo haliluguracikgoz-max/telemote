@@ -104,8 +104,18 @@ public protocol HTTPClient: Sendable {
 /// A client certificate with its private key for mutual TLS (Android TV Remote v2). On Apple
 /// platforms the implementation wraps a Keychain identity.
 public protocol ClientIdentity: Sendable {
-    /// DER-encoded X.509 certificate.
+    /// DER-encoded X.509 certificate (its RSA public key feeds the Android TV pairing secret).
     var certificateDER: Data { get }
+}
+
+/// Creates and keeps client identities. The Apple implementation generates an RSA 2048 key in the
+/// Keychain (shared access group) and a self-signed certificate for it; it is never exported.
+public protocol ClientIdentityProviding: Sendable {
+    /// The identity stored under `label`, created when missing. `commonName` is only used when
+    /// creating it (e.g. "Telemote"; it is shown on some TVs).
+    func identity(label: String, commonName: String) async throws -> any ClientIdentity
+    /// Deletes the identity (unpairing, account deletion, reset).
+    func deleteIdentity(label: String) async throws
 }
 
 public struct StreamRequest: Sendable {

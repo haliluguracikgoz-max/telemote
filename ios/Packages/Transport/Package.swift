@@ -10,7 +10,7 @@ let package = Package(
         .library(name: "TransportTesting", targets: ["TransportTesting"]),
     ],
     dependencies: [
-        .package(path: "../RemoteCore"),
+        .package(path: "../RemoteCore")
     ],
     targets: [
         .target(

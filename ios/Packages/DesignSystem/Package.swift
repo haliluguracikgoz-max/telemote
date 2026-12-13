@@ -5,7 +5,7 @@ let package = Package(
     name: "DesignSystem",
     platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
     products: [
-        .library(name: "DesignSystem", targets: ["DesignSystem"]),
+        .library(name: "DesignSystem", targets: ["DesignSystem"])
     ],
     targets: [
         .target(name: "DesignSystem"),

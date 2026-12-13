@@ -5,10 +5,10 @@ let package = Package(
     name: "BackendClient",
     platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
     products: [
-        .library(name: "BackendClient", targets: ["BackendClient"]),
+        .library(name: "BackendClient", targets: ["BackendClient"])
     ],
     dependencies: [
-        .package(path: "../Transport"),
+        .package(path: "../Transport")
     ],
     targets: [
         .target(

@@ -45,3 +45,17 @@ struct FakesTests {
         #expect(FileManager.default.fileExists(atPath: Fixtures.url("CLAUDE.md").path))
     }
 }
+
+@Suite("Client identity fakes")
+struct ClientIdentityFakesTests {
+    @Test func identitiesAreCreatedOncePerLabelAndDeleted() async throws {
+        let provider = FakeClientIdentityProvider { label, _ in
+            FakeClientIdentity(certificateDER: Data(label.utf8))
+        }
+        let first = try await provider.identity(label: "tv-1", commonName: "Telemote")
+        let again = try await provider.identity(label: "tv-1", commonName: "ignored")
+        #expect(first.certificateDER == again.certificateDER)
+        try await provider.deleteIdentity(label: "tv-1")
+        #expect(provider.deletedLabels == ["tv-1"])
+    }
+}

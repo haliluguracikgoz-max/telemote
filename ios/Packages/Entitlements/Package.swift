@@ -5,9 +5,9 @@ let package = Package(
     name: "Entitlements",
     platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
     products: [
-        .library(name: "Entitlements", targets: ["Entitlements"]),
+        .library(name: "Entitlements", targets: ["Entitlements"])
     ],
     targets: [
-        .target(name: "Entitlements"),
+        .target(name: "Entitlements")
     ]
 )

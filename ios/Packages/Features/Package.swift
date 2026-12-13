@@ -31,7 +31,7 @@ let package = Package(
     name: "Features",
     platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
     products: [
-        .library(name: "Features", targets: features.map(\.name)),
+        .library(name: "Features", targets: features.map(\.name))
     ],
     dependencies: [
         .package(path: "../RemoteCore"),

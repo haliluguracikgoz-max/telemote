@@ -13,16 +13,18 @@ extension ColorToken {
         let light = lightRGBA
         let dark = darkRGBA
         #if canImport(UIKit) && !os(watchOS)
-        return Color(uiColor: UIColor { traits in
-            let value = traits.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: value.red, green: value.green, blue: value.blue, alpha: value.alpha)
-        })
+        return Color(
+            uiColor: UIColor { traits in
+                let value = traits.userInterfaceStyle == .dark ? dark : light
+                return UIColor(red: value.red, green: value.green, blue: value.blue, alpha: value.alpha)
+            })
         #elseif canImport(AppKit)
-        return Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            let value = isDark ? dark : light
-            return NSColor(srgbRed: value.red, green: value.green, blue: value.blue, alpha: value.alpha)
-        })
+        return Color(
+            nsColor: NSColor(name: nil) { appearance in
+                let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                let value = isDark ? dark : light
+                return NSColor(srgbRed: value.red, green: value.green, blue: value.blue, alpha: value.alpha)
+            })
         #else
         // watchOS always uses the dark appearance.
         _ = light

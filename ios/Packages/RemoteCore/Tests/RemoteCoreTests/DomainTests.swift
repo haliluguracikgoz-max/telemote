@@ -20,7 +20,7 @@ struct MACAddressTests {
     @Test func roundTripsThroughJSON() throws {
         let mac = try #require(MACAddress("01:23:45:67:89:ab"))
         let data = try JSONEncoder().encode(mac)
-        #expect(String(decoding: data, as: UTF8.self) == "\"01:23:45:67:89:AB\"")
+        #expect(String(bytes: data, encoding: .utf8) == "\"01:23:45:67:89:AB\"")
         #expect(try JSONDecoder().decode(MACAddress.self, from: data) == mac)
     }
 }

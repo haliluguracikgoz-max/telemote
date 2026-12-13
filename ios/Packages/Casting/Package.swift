@@ -5,7 +5,7 @@ let package = Package(
     name: "Casting",
     platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
     products: [
-        .library(name: "Casting", targets: ["Casting"]),
+        .library(name: "Casting", targets: ["Casting"])
     ],
     dependencies: [
         .package(path: "../RemoteCore"),
@@ -18,6 +18,6 @@ let package = Package(
                 .product(name: "RemoteCore", package: "RemoteCore"),
                 .product(name: "Transport", package: "Transport"),
             ]
-        ),
+        )
     ]
 )
