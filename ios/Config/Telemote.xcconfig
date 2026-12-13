@@ -15,6 +15,8 @@ KEYCHAIN_GROUP = app.telemote.shared
 SUPPORT_EMAIL = support@telemote.help
 PRIVACY_URL = https:/$()/www.telemote.help/privacy/
 TERMS_URL = https:/$()/www.telemote.help/terms/
+// App Store Connect Apple ID of the app (public): the "Rate Telemote" link in Settings.
+APP_STORE_ID = 6846630111
 
 // Backend on Railway (docs/API.md): project telemote, service api, custom domain api.telemote.help.
 API_BASE_URL = https:/$()/api.telemote.help

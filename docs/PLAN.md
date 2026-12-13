@@ -139,6 +139,10 @@
 - [ ] RevenueCat webhook -> backend entitlement mirror (optional)
 - [ ] Per-brand kill switches and minimum version enforced in the app
 - [ ] Consent screen (EEA/UK) + consented analytics -> `POST /v1/events`; MetricKit diagnostics -> `POST /v1/diagnostics`
+- [ ] Apple Ads measurement (#23): AdServices token -> RevenueCat (`enableAdServicesAttributionTokenCollection`), no
+  IDFA/ATT; EEA/UK/CH storefronts only after consent (onboarding step), elsewhere on with a Settings toggle; privacy policy
+- [ ] In-app rating (#23): `requestReview` at a natural pause after real use (policy unit-tested; never after an error or
+  on the paywall); Settings "Rate Telemote" opens the App Store review page (`APP_STORE_ID`)
 - [ ] Design system final: Liquid Glass on iOS 26+, fallback 18-25, components, haptics
 - [ ] All strings native-level in fr, es, tr, ar; RTL QA
 - [ ] Snapshot tests: key screens x 5 languages x light/dark x Dynamic Type sizes
@@ -231,6 +235,7 @@
 - [ ] `PrivacyInfo.xcprivacy`, App Privacy answers, privacy policy + terms in 5 languages (served by the website, #17)
 - [ ] In-app open-source licenses screen
 - [ ] Final compliance checklist: guidelines 2.1, 3.1.2, 4.3, 5.1.1, trademark disclaimer
+- [ ] App Privacy details declare the Apple Ads attribution data collected through RevenueCat (#23)
 
 ## Track B: Android (after iOS ships)
 

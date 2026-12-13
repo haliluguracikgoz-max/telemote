@@ -30,6 +30,8 @@
 	<string>$(API_BASE_URL)</string>
 	<key>TMAppGroupID</key>
 	<string>$(APP_GROUP_ID)</string>
+	<key>TMAppStoreID</key>
+	<string>$(APP_STORE_ID)</string>
 	<key>TMKeychainGroup</key>
 	<string>$(KEYCHAIN_GROUP)</string>
 	<key>TMPrivacyURL</key>
