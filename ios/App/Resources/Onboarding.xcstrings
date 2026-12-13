@@ -1,0 +1,654 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "onboarding.local_network.body" : {
+      "comment" : "Local network explainer: why the app needs local network access.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "للعثور على تلفازك والتحكم فيه، يحتاج التطبيق إلى الوصول إلى الأجهزة على شبكتك المحلية."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To find and control your TV, the app needs access to devices on your local network."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para encontrar y controlar tu televisor, la app necesita acceder a los dispositivos de tu red local."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour trouver et contrôler votre téléviseur, l’app doit accéder aux appareils de votre réseau local."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonunuzu bulmak ve kontrol etmek için uygulamanın yerel ağınızdaki cihazlara erişmesi gerekir."
+          }
+        }
+      }
+    },
+    "onboarding.local_network.continue_button" : {
+      "comment" : "Local network explainer: the main button. It starts the search for TVs, which shows the system dialog.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "متابعة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam"
+          }
+        }
+      }
+    },
+    "onboarding.local_network.next_step" : {
+      "comment" : "Local network explainer: note above the button. The system permission dialog follows; do not quote its button names (they differ between system versions).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عند ظهور الطلب، اسمح بالوصول إلى شبكتك المحلية."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When asked, allow access to your local network."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando se te pida, permite el acceso a tu red local."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lorsque la demande s’affiche, autorisez l’accès à votre réseau local."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin istendiğinde yerel ağ erişimine izin verin."
+          }
+        }
+      }
+    },
+    "onboarding.local_network.point_home" : {
+      "comment" : "Local network explainer: first point, what the access is used for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُستخدم فقط للعثور على أجهزة التلفاز في منزلك والتحكم فيها."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used only to find and control the TVs in your home."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se usa para encontrar y controlar los televisores de tu casa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sert uniquement à trouver et à contrôler les téléviseurs de votre domicile."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca evinizdeki televizyonları bulmak ve kontrol etmek için kullanılır."
+          }
+        }
+      }
+    },
+    "onboarding.local_network.point_private" : {
+      "comment" : "Local network explainer: second point, a privacy promise about the network details.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا تغادر تفاصيل شبكتك هذا الجهاز أبدًا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your network details never leave this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los datos de tu red nunca salen de este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les informations de votre réseau ne quittent jamais cet appareil."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ağ bilgileriniz bu cihazdan asla çıkmaz."
+          }
+        }
+      }
+    },
+    "onboarding.local_network.title" : {
+      "comment" : "Local network explainer, shown right before the system asks for local network access: title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابحث عن أجهزة التلفاز على شبكتك"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find TVs on Your Network"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca televisores en tu red"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouvez les téléviseurs de votre réseau"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ağınızdaki televizyonları bulun"
+          }
+        }
+      }
+    },
+    "onboarding.welcome.disclaimer" : {
+      "comment" : "Value screen: small print under the brand list. A required trademark notice: keep the meaning exact.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يرتبط هذا التطبيق بالعلامات التجارية المذكورة ولا يحظى بتأييدها. جميع العلامات التجارية مملوكة لأصحابها."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not affiliated with or endorsed by the brands named. All trademarks belong to their owners."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No está afiliado a las marcas mencionadas ni cuenta con su respaldo. Todas las marcas comerciales pertenecen a sus respectivos propietarios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans lien avec les marques citées ni approuvé par elles. Toutes les marques appartiennent à leurs propriétaires respectifs."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adı geçen markalarla bağlantılı değildir ve bu markalar tarafından onaylanmamıştır. Tüm ticari markalar sahiplerine aittir."
+          }
+        }
+      }
+    },
+    "onboarding.welcome.highlight.brands_body" : {
+      "comment" : "Value screen: text under 'Popular TV Brands'. {brands} is a list of brand names already formatted for the language, for example 'Samsung, LG, Roku, Android TV and Google TV'.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يعمل مع %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Works with %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compatible con %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compatible avec %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ile uyumlu."
+          }
+        }
+      }
+    },
+    "onboarding.welcome.highlight.brands_title" : {
+      "comment" : "Value screen: heading of the row that lists the TV brands the app can control.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أشهر علامات أجهزة التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popular TV Brands"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las marcas más populares"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les grandes marques de téléviseurs"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popüler TV markaları"
+          }
+        }
+      }
+    },
+    "onboarding.welcome.highlight.demo_body" : {
+      "comment" : "Value screen: text under 'Try It Without a TV'. The Demo TV is a virtual TV inside the app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استكشف جميع عناصر التحكم باستخدام التلفاز التجريبي قبل توصيل تلفازك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore every control with the Demo TV before you connect your own."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explora todos los controles con el televisor de demostración antes de conectar el tuyo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Découvrez toutes les commandes avec le téléviseur de démonstration avant de connecter le vôtre."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendi televizyonunuzu bağlamadan önce tüm kontrolleri Demo TV ile keşfedin."
+          }
+        }
+      }
+    },
+    "onboarding.welcome.highlight.demo_title" : {
+      "comment" : "Value screen: heading of the row about the Demo TV, a virtual TV that works without a real one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جرّبه دون تلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try It Without a TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pruébalo sin televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayez sans téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyon olmadan deneyin"
+          }
+        }
+      }
+    },
+    "onboarding.welcome.highlight.discovery_body" : {
+      "comment" : "Value screen: text under 'Finds Your TV'.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تظهر أجهزة التلفاز المتصلة بشبكة Wi‑Fi لديك تلقائيًا، جاهزةً للاتصال."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TVs on your Wi‑Fi network show up on their own, ready to connect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los televisores de tu red Wi‑Fi aparecen solos, listos para conectarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les téléviseurs de votre réseau Wi‑Fi apparaissent d’eux-mêmes, prêts à être connectés."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi‑Fi ağınızdaki televizyonlar kendiliğinden görünür ve bağlanmaya hazır olur."
+          }
+        }
+      }
+    },
+    "onboarding.welcome.highlight.discovery_title" : {
+      "comment" : "Value screen: heading of the row about finding TVs on the network automatically.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يعثر على تلفازك"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds Your TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra tu televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouve votre téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonunuzu bulur"
+          }
+        }
+      }
+    },
+    "onboarding.welcome.highlight.privacy_body" : {
+      "comment" : "Value screen: text under 'Private by Design'. The app controls the TV directly over the home network.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا إعلانات ولا تتبّع. يتواصل جهاز التحكم مع تلفازك مباشرةً عبر شبكتك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ads, no tracking. The remote talks to your TV directly over your network."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin anuncios ni rastreo. El control remoto se comunica directamente con tu televisor a través de tu red."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ni publicité ni pistage. La télécommande communique directement avec votre téléviseur, sur votre réseau."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reklam yok, takip yok. Kumanda, ağınız üzerinden doğrudan televizyonunuzla iletişim kurar."
+          }
+        }
+      }
+    },
+    "onboarding.welcome.highlight.privacy_title" : {
+      "comment" : "Value screen: heading of the row about privacy (no ads, no tracking).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخصوصية أولًا"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private by Design"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacidad desde el diseño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La confidentialité avant tout"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce gizlilik"
+          }
+        }
+      }
+    },
+    "onboarding.welcome.start_button" : {
+      "comment" : "Value screen: the main button. It moves on to sign-in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابدأ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Started"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comenzar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlayın"
+          }
+        }
+      }
+    },
+    "onboarding.welcome.subtitle" : {
+      "comment" : "Value screen: one sentence under the title that says what the app is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جهاز تحكم سريع وبسيط لتلفازك الذكي، يعمل عبر شبكة Wi‑Fi في منزلك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fast, simple remote for your smart TV that works over your home Wi‑Fi."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un control remoto rápido y sencillo para tu smart TV, a través del Wi‑Fi de tu casa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une télécommande rapide et simple pour votre téléviseur connecté, via le Wi‑Fi de votre domicile."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akıllı televizyonunuz için ev Wi‑Fi ağınız üzerinden çalışan hızlı ve kolay bir kumanda."
+          }
+        }
+      }
+    },
+    "onboarding.welcome.title" : {
+      "comment" : "Value screen (first launch, before sign-in): large title. About 30 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلفازك بين يديك"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your TV, in Your Hand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu televisor, al alcance de la mano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre téléviseur, au bout des doigts"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonunuz avucunuzun içinde"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

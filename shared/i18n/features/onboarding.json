@@ -1,0 +1,187 @@
+{
+  "strings": {
+    "onboarding.welcome.title": {
+      "comment": "Value screen (first launch, before sign-in): large title. About 30 characters at most.",
+      "values": {
+        "en": "Your TV, in Your Hand",
+        "fr": "Votre téléviseur, au bout des doigts",
+        "es": "Tu televisor, al alcance de la mano",
+        "tr": "Televizyonunuz avucunuzun içinde",
+        "ar": "تلفازك بين يديك"
+      }
+    },
+    "onboarding.welcome.subtitle": {
+      "comment": "Value screen: one sentence under the title that says what the app is.",
+      "values": {
+        "en": "A fast, simple remote for your smart TV that works over your home Wi\u2011Fi.",
+        "fr": "Une télécommande rapide et simple pour votre téléviseur connecté, via le Wi\u2011Fi de votre domicile.",
+        "es": "Un control remoto rápido y sencillo para tu smart TV, a través del Wi\u2011Fi de tu casa.",
+        "tr": "Akıllı televizyonunuz için ev Wi\u2011Fi ağınız üzerinden çalışan hızlı ve kolay bir kumanda.",
+        "ar": "جهاز تحكم سريع وبسيط لتلفازك الذكي، يعمل عبر شبكة Wi\u2011Fi في منزلك."
+      }
+    },
+    "onboarding.welcome.highlight.brands_title": {
+      "comment": "Value screen: heading of the row that lists the TV brands the app can control.",
+      "values": {
+        "en": "Popular TV Brands",
+        "fr": "Les grandes marques de téléviseurs",
+        "es": "Las marcas más populares",
+        "tr": "Popüler TV markaları",
+        "ar": "أشهر علامات أجهزة التلفاز"
+      }
+    },
+    "onboarding.welcome.highlight.brands_body": {
+      "comment": "Value screen: text under 'Popular TV Brands'. {brands} is a list of brand names already formatted for the language, for example 'Samsung, LG, Roku, Android TV and Google TV'.",
+      "args": {
+        "brands": "string"
+      },
+      "values": {
+        "en": "Works with {brands}.",
+        "fr": "Compatible avec {brands}.",
+        "es": "Compatible con {brands}.",
+        "tr": "{brands} ile uyumlu.",
+        "ar": "يعمل مع {brands}."
+      }
+    },
+    "onboarding.welcome.highlight.discovery_title": {
+      "comment": "Value screen: heading of the row about finding TVs on the network automatically.",
+      "values": {
+        "en": "Finds Your TV",
+        "fr": "Trouve votre téléviseur",
+        "es": "Encuentra tu televisor",
+        "tr": "Televizyonunuzu bulur",
+        "ar": "يعثر على تلفازك"
+      }
+    },
+    "onboarding.welcome.highlight.discovery_body": {
+      "comment": "Value screen: text under 'Finds Your TV'.",
+      "values": {
+        "en": "TVs on your Wi\u2011Fi network show up on their own, ready to connect.",
+        "fr": "Les téléviseurs de votre réseau Wi\u2011Fi apparaissent d’eux-mêmes, prêts à être connectés.",
+        "es": "Los televisores de tu red Wi\u2011Fi aparecen solos, listos para conectarse.",
+        "tr": "Wi\u2011Fi ağınızdaki televizyonlar kendiliğinden görünür ve bağlanmaya hazır olur.",
+        "ar": "تظهر أجهزة التلفاز المتصلة بشبكة Wi\u2011Fi لديك تلقائيًا، جاهزةً للاتصال."
+      }
+    },
+    "onboarding.welcome.highlight.demo_title": {
+      "comment": "Value screen: heading of the row about the Demo TV, a virtual TV that works without a real one.",
+      "values": {
+        "en": "Try It Without a TV",
+        "fr": "Essayez sans téléviseur",
+        "es": "Pruébalo sin televisor",
+        "tr": "Televizyon olmadan deneyin",
+        "ar": "جرّبه دون تلفاز"
+      }
+    },
+    "onboarding.welcome.highlight.demo_body": {
+      "comment": "Value screen: text under 'Try It Without a TV'. The Demo TV is a virtual TV inside the app.",
+      "values": {
+        "en": "Explore every control with the Demo TV before you connect your own.",
+        "fr": "Découvrez toutes les commandes avec le téléviseur de démonstration avant de connecter le vôtre.",
+        "es": "Explora todos los controles con el televisor de demostración antes de conectar el tuyo.",
+        "tr": "Kendi televizyonunuzu bağlamadan önce tüm kontrolleri Demo TV ile keşfedin.",
+        "ar": "استكشف جميع عناصر التحكم باستخدام التلفاز التجريبي قبل توصيل تلفازك."
+      }
+    },
+    "onboarding.welcome.highlight.privacy_title": {
+      "comment": "Value screen: heading of the row about privacy (no ads, no tracking).",
+      "values": {
+        "en": "Private by Design",
+        "fr": "La confidentialité avant tout",
+        "es": "Privacidad desde el diseño",
+        "tr": "Önce gizlilik",
+        "ar": "الخصوصية أولًا"
+      }
+    },
+    "onboarding.welcome.highlight.privacy_body": {
+      "comment": "Value screen: text under 'Private by Design'. The app controls the TV directly over the home network.",
+      "values": {
+        "en": "No ads, no tracking. The remote talks to your TV directly over your network.",
+        "fr": "Ni publicité ni pistage. La télécommande communique directement avec votre téléviseur, sur votre réseau.",
+        "es": "Sin anuncios ni rastreo. El control remoto se comunica directamente con tu televisor a través de tu red.",
+        "tr": "Reklam yok, takip yok. Kumanda, ağınız üzerinden doğrudan televizyonunuzla iletişim kurar.",
+        "ar": "لا إعلانات ولا تتبّع. يتواصل جهاز التحكم مع تلفازك مباشرةً عبر شبكتك."
+      }
+    },
+    "onboarding.welcome.disclaimer": {
+      "comment": "Value screen: small print under the brand list. A required trademark notice: keep the meaning exact.",
+      "values": {
+        "en": "Not affiliated with or endorsed by the brands named. All trademarks belong to their owners.",
+        "fr": "Sans lien avec les marques citées ni approuvé par elles. Toutes les marques appartiennent à leurs propriétaires respectifs.",
+        "es": "No está afiliado a las marcas mencionadas ni cuenta con su respaldo. Todas las marcas comerciales pertenecen a sus respectivos propietarios.",
+        "tr": "Adı geçen markalarla bağlantılı değildir ve bu markalar tarafından onaylanmamıştır. Tüm ticari markalar sahiplerine aittir.",
+        "ar": "لا يرتبط هذا التطبيق بالعلامات التجارية المذكورة ولا يحظى بتأييدها. جميع العلامات التجارية مملوكة لأصحابها."
+      }
+    },
+    "onboarding.welcome.start_button": {
+      "comment": "Value screen: the main button. It moves on to sign-in.",
+      "values": {
+        "en": "Get Started",
+        "fr": "Commencer",
+        "es": "Comenzar",
+        "tr": "Başlayın",
+        "ar": "ابدأ"
+      }
+    },
+    "onboarding.local_network.title": {
+      "comment": "Local network explainer, shown right before the system asks for local network access: title.",
+      "values": {
+        "en": "Find TVs on Your Network",
+        "fr": "Trouvez les téléviseurs de votre réseau",
+        "es": "Busca televisores en tu red",
+        "tr": "Ağınızdaki televizyonları bulun",
+        "ar": "ابحث عن أجهزة التلفاز على شبكتك"
+      }
+    },
+    "onboarding.local_network.body": {
+      "comment": "Local network explainer: why the app needs local network access.",
+      "values": {
+        "en": "To find and control your TV, the app needs access to devices on your local network.",
+        "fr": "Pour trouver et contrôler votre téléviseur, l’app doit accéder aux appareils de votre réseau local.",
+        "es": "Para encontrar y controlar tu televisor, la app necesita acceder a los dispositivos de tu red local.",
+        "tr": "Televizyonunuzu bulmak ve kontrol etmek için uygulamanın yerel ağınızdaki cihazlara erişmesi gerekir.",
+        "ar": "للعثور على تلفازك والتحكم فيه، يحتاج التطبيق إلى الوصول إلى الأجهزة على شبكتك المحلية."
+      }
+    },
+    "onboarding.local_network.point_home": {
+      "comment": "Local network explainer: first point, what the access is used for.",
+      "values": {
+        "en": "Used only to find and control the TVs in your home.",
+        "fr": "Sert uniquement à trouver et à contrôler les téléviseurs de votre domicile.",
+        "es": "Solo se usa para encontrar y controlar los televisores de tu casa.",
+        "tr": "Yalnızca evinizdeki televizyonları bulmak ve kontrol etmek için kullanılır.",
+        "ar": "يُستخدم فقط للعثور على أجهزة التلفاز في منزلك والتحكم فيها."
+      }
+    },
+    "onboarding.local_network.point_private": {
+      "comment": "Local network explainer: second point, a privacy promise about the network details.",
+      "values": {
+        "en": "Your network details never leave this device.",
+        "fr": "Les informations de votre réseau ne quittent jamais cet appareil.",
+        "es": "Los datos de tu red nunca salen de este dispositivo.",
+        "tr": "Ağ bilgileriniz bu cihazdan asla çıkmaz.",
+        "ar": "لا تغادر تفاصيل شبكتك هذا الجهاز أبدًا."
+      }
+    },
+    "onboarding.local_network.next_step": {
+      "comment": "Local network explainer: note above the button. The system permission dialog follows; do not quote its button names (they differ between system versions).",
+      "values": {
+        "en": "When asked, allow access to your local network.",
+        "fr": "Lorsque la demande s’affiche, autorisez l’accès à votre réseau local.",
+        "es": "Cuando se te pida, permite el acceso a tu red local.",
+        "tr": "İzin istendiğinde yerel ağ erişimine izin verin.",
+        "ar": "عند ظهور الطلب، اسمح بالوصول إلى شبكتك المحلية."
+      }
+    },
+    "onboarding.local_network.continue_button": {
+      "comment": "Local network explainer: the main button. It starts the search for TVs, which shows the system dialog.",
+      "values": {
+        "en": "Continue",
+        "fr": "Continuer",
+        "es": "Continuar",
+        "tr": "Devam",
+        "ar": "متابعة"
+      }
+    }
+  }
+}

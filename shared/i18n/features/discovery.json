@@ -1,0 +1,519 @@
+{
+  "strings": {
+    "discovery.searching.title": {
+      "comment": "TV search screen while it scans and nothing is found yet: title. A spinner is shown next to it.",
+      "values": {
+        "en": "Looking for TVs",
+        "fr": "Recherche de téléviseurs",
+        "es": "Buscando televisores",
+        "tr": "Televizyonlar aranıyor",
+        "ar": "جارٍ البحث عن أجهزة التلفاز"
+      }
+    },
+    "discovery.searching.body": {
+      "comment": "TV search screen while it scans: text under the title. 'This device' is the iPhone or iPad.",
+      "values": {
+        "en": "Make sure your TV is on and connected to the same Wi\u2011Fi network as this device.",
+        "fr": "Vérifiez que votre téléviseur est allumé et connecté au même réseau Wi\u2011Fi que cet appareil.",
+        "es": "Asegúrate de que tu televisor esté encendido y conectado a la misma red Wi\u2011Fi que este dispositivo.",
+        "tr": "Televizyonunuzun açık olduğundan ve bu cihazla aynı Wi\u2011Fi ağına bağlı olduğundan emin olun.",
+        "ar": "تأكد من أن تلفازك قيد التشغيل ومتصل بشبكة Wi\u2011Fi نفسها التي يتصل بها هذا الجهاز."
+      }
+    },
+    "discovery.slow.title": {
+      "comment": "TV search screen after a few seconds without a result: title. The search goes on.",
+      "values": {
+        "en": "Still Looking…",
+        "fr": "Recherche en cours…",
+        "es": "Seguimos buscando…",
+        "tr": "Aramaya devam ediliyor…",
+        "ar": "لا يزال البحث جاريًا…"
+      }
+    },
+    "discovery.slow.body": {
+      "comment": "TV search screen after a few seconds without a result: text under the title. A button to enter the IP address is shown below.",
+      "values": {
+        "en": "This can take a moment. If your TV doesn’t appear, enter its IP address.",
+        "fr": "Cela peut prendre un moment. Si votre téléviseur n’apparaît pas, saisissez son adresse IP.",
+        "es": "Esto puede tardar un poco. Si tu televisor no aparece, escribe su dirección IP.",
+        "tr": "Bu biraz zaman alabilir. Televizyonunuz görünmezse IP adresini girin.",
+        "ar": "قد يستغرق ذلك بعض الوقت. إذا لم يظهر تلفازك، فأدخل عنوان IP الخاص به."
+      }
+    },
+    "discovery.empty.title": {
+      "comment": "TV search screen when the search found no TV: title.",
+      "values": {
+        "en": "No TVs Found",
+        "fr": "Aucun téléviseur trouvé",
+        "es": "No se encontraron televisores",
+        "tr": "Televizyon bulunamadı",
+        "ar": "لم يُعثر على أي تلفاز"
+      }
+    },
+    "discovery.empty.body": {
+      "comment": "TV search screen when no TV was found: text above a short checklist.",
+      "values": {
+        "en": "Check the following, then search again.",
+        "fr": "Vérifiez les points suivants, puis relancez la recherche.",
+        "es": "Revisa lo siguiente y vuelve a buscar.",
+        "tr": "Aşağıdakileri kontrol edip yeniden arayın.",
+        "ar": "تحقّق مما يلي، ثم ابحث مرة أخرى."
+      }
+    },
+    "discovery.empty.tip_power": {
+      "comment": "Checklist item when no TV was found, written as a statement the user checks.",
+      "values": {
+        "en": "Your TV is turned on.",
+        "fr": "Votre téléviseur est allumé.",
+        "es": "Tu televisor está encendido.",
+        "tr": "Televizyonunuz açık.",
+        "ar": "تلفازك قيد التشغيل."
+      }
+    },
+    "discovery.empty.tip_network": {
+      "comment": "Checklist item when no TV was found. 'This device' is the iPhone or iPad.",
+      "values": {
+        "en": "Your TV and this device are on the same Wi\u2011Fi network.",
+        "fr": "Votre téléviseur et cet appareil sont connectés au même réseau Wi\u2011Fi.",
+        "es": "Tu televisor y este dispositivo están en la misma red Wi\u2011Fi.",
+        "tr": "Televizyonunuz ve bu cihaz aynı Wi\u2011Fi ağına bağlı.",
+        "ar": "تلفازك وهذا الجهاز متصلان بشبكة Wi\u2011Fi نفسها."
+      }
+    },
+    "discovery.empty.tip_vpn": {
+      "comment": "Checklist item when no TV was found: a VPN on the phone can hide the TVs of the home network.",
+      "values": {
+        "en": "No VPN is active on this device.",
+        "fr": "Aucun VPN n’est actif sur cet appareil.",
+        "es": "No hay ninguna VPN activa en este dispositivo.",
+        "tr": "Bu cihazda VPN kapalı.",
+        "ar": "لا توجد شبكة VPN مفعّلة على هذا الجهاز."
+      }
+    },
+    "discovery.found.title": {
+      "comment": "TV search screen once TVs were found: title above the list of TVs.",
+      "values": {
+        "en": "Choose Your TV",
+        "fr": "Choisissez votre téléviseur",
+        "es": "Elige tu televisor",
+        "tr": "Televizyonunuzu seçin",
+        "ar": "اختر تلفازك"
+      }
+    },
+    "discovery.found.body": {
+      "comment": "TV search screen once TVs were found: text under the title.",
+      "values": {
+        "en": "Tap your TV to connect.",
+        "fr": "Touchez votre téléviseur pour vous y connecter.",
+        "es": "Toca tu televisor para conectarte.",
+        "tr": "Bağlanmak için televizyonunuza dokunun.",
+        "ar": "اضغط على تلفازك للاتصال به."
+      }
+    },
+    "discovery.found.searching": {
+      "comment": "TV search screen: small label next to the list of TVs while the search goes on.",
+      "values": {
+        "en": "Searching…",
+        "fr": "Recherche…",
+        "es": "Buscando…",
+        "tr": "Aranıyor…",
+        "ar": "جارٍ البحث…"
+      }
+    },
+    "discovery.found.announcement": {
+      "comment": "Spoken by VoiceOver when TVs appear in the list. {count} is the number of TVs listed.",
+      "args": {
+        "count": "int"
+      },
+      "plural": "count",
+      "values": {
+        "en": {
+          "one": "One TV found",
+          "other": "{count} TVs found"
+        },
+        "fr": {
+          "one": "{count} téléviseur trouvé",
+          "many": "{count} de téléviseurs trouvés",
+          "other": "{count} téléviseurs trouvés"
+        },
+        "es": {
+          "one": "Se encontró un televisor",
+          "many": "Se encontraron {count} de televisores",
+          "other": "Se encontraron {count} televisores"
+        },
+        "tr": {
+          "one": "Bir televizyon bulundu",
+          "other": "{count} televizyon bulundu"
+        },
+        "ar": {
+          "zero": "لم يُعثر على أي تلفاز",
+          "one": "عُثر على تلفاز واحد",
+          "two": "عُثر على جهازي تلفاز",
+          "few": "عُثر على {count} أجهزة تلفاز",
+          "many": "عُثر على {count} جهاز تلفاز",
+          "other": "عُثر على {count} جهاز تلفاز"
+        }
+      }
+    },
+    "discovery.no_network.title": {
+      "comment": "TV search screen when the iPhone or iPad has no Wi-Fi connection: title.",
+      "values": {
+        "en": "No Wi\u2011Fi Connection",
+        "fr": "Pas de connexion Wi\u2011Fi",
+        "es": "Sin conexión Wi\u2011Fi",
+        "tr": "Wi\u2011Fi bağlantısı yok",
+        "ar": "لا يوجد اتصال Wi\u2011Fi"
+      }
+    },
+    "discovery.no_network.body": {
+      "comment": "TV search screen without Wi-Fi: what to do. A 'Search Again' button follows.",
+      "values": {
+        "en": "Connect this device to the same Wi\u2011Fi network as your TV, then search again.",
+        "fr": "Connectez cet appareil au même réseau Wi\u2011Fi que votre téléviseur, puis relancez la recherche.",
+        "es": "Conecta este dispositivo a la misma red Wi\u2011Fi que tu televisor y vuelve a buscar.",
+        "tr": "Bu cihazı televizyonunuzla aynı Wi\u2011Fi ağına bağlayıp yeniden arayın.",
+        "ar": "صِل هذا الجهاز بشبكة Wi\u2011Fi نفسها التي يتصل بها تلفازك، ثم ابحث مرة أخرى."
+      }
+    },
+    "discovery.denied.title": {
+      "comment": "Screen shown when local network access was refused: title.",
+      "values": {
+        "en": "Allow Local Network Access",
+        "fr": "Autorisez l’accès au réseau local",
+        "es": "Permite el acceso a la red local",
+        "tr": "Yerel ağ erişimine izin verin",
+        "ar": "اسمح بالوصول إلى الشبكة المحلية"
+      }
+    },
+    "discovery.denied.body": {
+      "comment": "Local network access refused: why it matters.",
+      "values": {
+        "en": "Without local network access, the app can’t find or control your TV.",
+        "fr": "Sans accès au réseau local, l’app ne peut ni trouver ni contrôler votre téléviseur.",
+        "es": "Sin acceso a la red local, la app no puede encontrar ni controlar tu televisor.",
+        "tr": "Yerel ağ erişimi olmadan uygulama televizyonunuzu bulamaz ve kontrol edemez.",
+        "ar": "بدون الوصول إلى الشبكة المحلية، لا يمكن للتطبيق العثور على تلفازك أو التحكم فيه."
+      }
+    },
+    "discovery.denied.step_settings": {
+      "comment": "Local network access refused: step 1 of 3 (the number is shown separately). The button below opens the app's page in the system Settings app.",
+      "values": {
+        "en": "Open Settings with the button below.",
+        "fr": "Ouvrez Réglages avec le bouton ci-dessous.",
+        "es": "Abre la configuración con el botón de abajo.",
+        "tr": "Aşağıdaki düğmeyle Ayarlar'ı açın.",
+        "ar": "افتح الإعدادات باستخدام الزر أدناه."
+      }
+    },
+    "discovery.denied.step_turn_on": {
+      "comment": "Local network access refused: step 2 of 3. 'Local Network' is the name of the switch in the system Settings app; use the name the system shows in this language.",
+      "values": {
+        "en": "Turn on Local Network.",
+        "fr": "Activez Réseau local.",
+        "es": "Activa Red local.",
+        "tr": "Yerel Ağ seçeneğini açın.",
+        "ar": "فعّل خيار الشبكة المحلية."
+      }
+    },
+    "discovery.denied.step_return": {
+      "comment": "Local network access refused: step 3 of 3. When the user comes back, the app checks again by itself.",
+      "values": {
+        "en": "Come back here. The app checks again automatically.",
+        "fr": "Revenez ici. L’app vérifiera à nouveau automatiquement.",
+        "es": "Vuelve aquí. La app lo comprobará de nuevo automáticamente.",
+        "tr": "Buraya geri dönün. Uygulama otomatik olarak yeniden kontrol eder.",
+        "ar": "عُد إلى هنا، وسيتحقق التطبيق مجددًا تلقائيًا."
+      }
+    },
+    "discovery.denied.open_settings": {
+      "comment": "Local network access refused: main button. It opens the app's page in the system Settings app.",
+      "values": {
+        "en": "Open Settings",
+        "fr": "Ouvrir Réglages",
+        "es": "Abrir configuración",
+        "tr": "Ayarları Aç",
+        "ar": "فتح الإعدادات"
+      }
+    },
+    "discovery.denied.check_again": {
+      "comment": "Local network access refused: button that checks the access again.",
+      "values": {
+        "en": "Check Again",
+        "fr": "Vérifier à nouveau",
+        "es": "Volver a comprobar",
+        "tr": "Tekrar Kontrol Et",
+        "ar": "التحقق مجددًا"
+      }
+    },
+    "discovery.denied.checking": {
+      "comment": "Local network access refused: shown with a spinner in place of 'Check Again' while the app checks.",
+      "values": {
+        "en": "Checking…",
+        "fr": "Vérification…",
+        "es": "Comprobando…",
+        "tr": "Kontrol ediliyor…",
+        "ar": "جارٍ التحقق…"
+      }
+    },
+    "discovery.action.search_again": {
+      "comment": "TV search screen: button that clears the list and searches again.",
+      "values": {
+        "en": "Search Again",
+        "fr": "Relancer la recherche",
+        "es": "Buscar de nuevo",
+        "tr": "Yeniden Ara",
+        "ar": "البحث مجددًا"
+      }
+    },
+    "discovery.action.enter_ip": {
+      "comment": "TV search screen: button that opens a form to type the TV's IP address.",
+      "values": {
+        "en": "Enter IP Address",
+        "fr": "Saisir l’adresse IP",
+        "es": "Escribir dirección IP",
+        "tr": "IP Adresini Gir",
+        "ar": "إدخال عنوان IP"
+      }
+    },
+    "discovery.action.help": {
+      "comment": "TV search screen and IP address form: button that opens the troubleshooting help.",
+      "values": {
+        "en": "Get Help",
+        "fr": "Obtenir de l’aide",
+        "es": "Obtener ayuda",
+        "tr": "Yardım Al",
+        "ar": "الحصول على مساعدة"
+      }
+    },
+    "discovery.action.demo": {
+      "comment": "TV search screen: button that opens the Demo TV, a virtual TV inside the app.",
+      "values": {
+        "en": "Try the Demo TV",
+        "fr": "Essayer le téléviseur de démonstration",
+        "es": "Probar el televisor de demostración",
+        "tr": "Demo TV'yi Dene",
+        "ar": "تجربة التلفاز التجريبي"
+      }
+    },
+    "discovery.action.demo_caption": {
+      "comment": "TV search screen: caption under 'Try the Demo TV'.",
+      "values": {
+        "en": "No TV nearby? Explore the remote with a virtual TV.",
+        "fr": "Pas de téléviseur à proximité\u202f? Découvrez la télécommande avec un téléviseur virtuel.",
+        "es": "¿No tienes un televisor cerca? Explora el control remoto con un televisor virtual.",
+        "tr": "Yakınınızda televizyon yok mu? Kumandayı sanal bir televizyonla keşfedin.",
+        "ar": "لا يوجد تلفاز بالقرب منك؟ استكشف جهاز التحكم باستخدام تلفاز افتراضي."
+      }
+    },
+    "discovery.footer.missing_tv": {
+      "comment": "TV search screen: heading above the buttons to enter an IP address, get help or try the Demo TV.",
+      "values": {
+        "en": "Don’t see your TV?",
+        "fr": "Votre téléviseur n’apparaît pas\u202f?",
+        "es": "¿No ves tu televisor?",
+        "tr": "Televizyonunuzu göremiyor musunuz?",
+        "ar": "لا ترى تلفازك؟"
+      }
+    },
+    "discovery.unsupported_footnote": {
+      "comment": "TV search screen: footnote when devices were found that this version of the app cannot control. {count} is the number of such devices. Do not promise future support.",
+      "args": {
+        "count": "int"
+      },
+      "plural": "count",
+      "values": {
+        "en": {
+          "one": "Another device on your network isn’t supported.",
+          "other": "{count} other devices on your network aren’t supported."
+        },
+        "fr": {
+          "one": "{count} autre appareil de votre réseau n’est pas compatible.",
+          "many": "{count} d’autres appareils de votre réseau ne sont pas compatibles.",
+          "other": "{count} autres appareils de votre réseau ne sont pas compatibles."
+        },
+        "es": {
+          "one": "Otro dispositivo de tu red no es compatible.",
+          "many": "Otros {count} de dispositivos de tu red no son compatibles.",
+          "other": "Otros {count} dispositivos de tu red no son compatibles."
+        },
+        "tr": {
+          "one": "Ağınızdaki başka bir cihaz desteklenmiyor.",
+          "other": "Ağınızdaki diğer {count} cihaz desteklenmiyor."
+        },
+        "ar": {
+          "zero": "لا توجد أجهزة أخرى غير مدعومة على شبكتك.",
+          "one": "يوجد جهاز آخر غير مدعوم على شبكتك.",
+          "two": "يوجد جهازان آخران غير مدعومين على شبكتك.",
+          "few": "توجد {count} أجهزة أخرى غير مدعومة على شبكتك.",
+          "many": "يوجد {count} جهازًا آخر غير مدعوم على شبكتك.",
+          "other": "يوجد {count} جهاز آخر غير مدعوم على شبكتك."
+        }
+      }
+    },
+    "discovery.hint.confirm_on_tv": {
+      "comment": "TV list: short hint under a TV whose connection asks the user to accept a prompt on the TV screen.",
+      "values": {
+        "en": "You’ll confirm on the TV",
+        "fr": "Vous confirmerez sur le téléviseur",
+        "es": "Confirmarás en el televisor",
+        "tr": "Televizyonda onaylayacaksınız",
+        "ar": "ستؤكد الاتصال على التلفاز"
+      }
+    },
+    "discovery.hint.code_on_tv": {
+      "comment": "TV list: short hint under a TV whose connection shows a code on the TV that the user types in the app.",
+      "values": {
+        "en": "You’ll enter a code shown on the TV",
+        "fr": "Vous saisirez un code affiché sur le téléviseur",
+        "es": "Escribirás un código que aparece en el televisor",
+        "tr": "Televizyonda görünen kodu gireceksiniz",
+        "ar": "ستُدخل رمزًا يظهر على التلفاز"
+      }
+    },
+    "discovery.hint.no_pairing": {
+      "comment": "TV list: short hint under a TV that connects without any pairing step.",
+      "values": {
+        "en": "Connects right away",
+        "fr": "Connexion immédiate",
+        "es": "Se conecta al instante",
+        "tr": "Hemen bağlanır",
+        "ar": "يتصل على الفور"
+      }
+    },
+    "discovery.manual.title": {
+      "comment": "Form to type the TV's IP address: title of the sheet.",
+      "values": {
+        "en": "IP Address",
+        "fr": "Adresse IP",
+        "es": "Dirección IP",
+        "tr": "IP adresi",
+        "ar": "عنوان IP"
+      }
+    },
+    "discovery.manual.field_label": {
+      "comment": "IP address form: label of the text field (read by VoiceOver).",
+      "values": {
+        "en": "TV’s IP address",
+        "fr": "Adresse IP du téléviseur",
+        "es": "Dirección IP del televisor",
+        "tr": "Televizyonun IP adresi",
+        "ar": "عنوان IP للتلفاز"
+      }
+    },
+    "discovery.manual.footer": {
+      "comment": "IP address form: help under the field. {example} is a sample address such as 192.168.1.20.",
+      "args": {
+        "example": "string"
+      },
+      "values": {
+        "en": "Find it in your TV’s network settings. It looks like {example}.",
+        "fr": "Vous la trouverez dans les réglages réseau de votre téléviseur. Elle ressemble à {example}.",
+        "es": "La encontrarás en la configuración de red de tu televisor. Se parece a {example}.",
+        "tr": "Televizyonunuzun ağ ayarlarında bulabilirsiniz. {example} gibi görünür.",
+        "ar": "ستجده في إعدادات الشبكة على تلفازك، ويبدو مثل {example}."
+      }
+    },
+    "discovery.manual.connect": {
+      "comment": "IP address form: button that looks for a TV at the typed address and connects to it.",
+      "values": {
+        "en": "Connect",
+        "fr": "Se connecter",
+        "es": "Conectar",
+        "tr": "Bağlan",
+        "ar": "اتصال"
+      }
+    },
+    "discovery.manual.cancel": {
+      "comment": "IP address form: button that closes the form.",
+      "values": {
+        "en": "Cancel",
+        "fr": "Annuler",
+        "es": "Cancelar",
+        "tr": "Vazgeç",
+        "ar": "إلغاء"
+      }
+    },
+    "discovery.manual.checking": {
+      "comment": "IP address form: shown with a spinner while the app asks the address which TV it is. {address} is the typed IP address.",
+      "args": {
+        "address": "string"
+      },
+      "values": {
+        "en": "Looking for a TV at {address}…",
+        "fr": "Recherche d’un téléviseur à l’adresse {address}…",
+        "es": "Buscando un televisor en {address}…",
+        "tr": "{address} adresinde televizyon aranıyor…",
+        "ar": "جارٍ البحث عن تلفاز على العنوان {address}…"
+      }
+    },
+    "discovery.manual.error_format": {
+      "comment": "IP address form: error when the text is not an IP address. {example} is a sample address such as 192.168.1.20.",
+      "args": {
+        "example": "string"
+      },
+      "values": {
+        "en": "Enter an address like {example}.",
+        "fr": "Saisissez une adresse comme {example}.",
+        "es": "Escribe una dirección como {example}.",
+        "tr": "{example} gibi bir adres girin.",
+        "ar": "أدخل عنوانًا مثل {example}."
+      }
+    },
+    "discovery.manual.error_not_local": {
+      "comment": "IP address form: error when the address belongs to the internet, not to the home network.",
+      "values": {
+        "en": "This address isn’t on your local network.",
+        "fr": "Cette adresse ne fait pas partie de votre réseau local.",
+        "es": "Esta dirección no pertenece a tu red local.",
+        "tr": "Bu adres yerel ağınızda değil.",
+        "ar": "هذا العنوان ليس على شبكتك المحلية."
+      }
+    },
+    "discovery.manual.error_reserved": {
+      "comment": "IP address form: error when the address is a special one that no device can have (for example 0.0.0.0 or 255.255.255.255).",
+      "values": {
+        "en": "A TV can’t use this address.",
+        "fr": "Un téléviseur ne peut pas utiliser cette adresse.",
+        "es": "Un televisor no puede usar esta dirección.",
+        "tr": "Hiçbir televizyon bu adresi kullanamaz.",
+        "ar": "لا يمكن لأي تلفاز استخدام هذا العنوان."
+      }
+    },
+    "discovery.manual.not_found": {
+      "comment": "IP address form: no TV answered at the typed address. {address} is that IP address. A 'Get Help' button follows.",
+      "args": {
+        "address": "string"
+      },
+      "values": {
+        "en": "No TV answered at {address}. Check the address and make sure the TV is on.",
+        "fr": "Aucun téléviseur n’a répondu à l’adresse {address}. Vérifiez l’adresse et assurez-vous que le téléviseur est allumé.",
+        "es": "Ningún televisor respondió en {address}. Revisa la dirección y asegúrate de que el televisor esté encendido.",
+        "tr": "{address} adresinde yanıt veren bir televizyon yok. Adresi kontrol edin ve televizyonun açık olduğundan emin olun.",
+        "ar": "لم يستجب أي تلفاز على العنوان {address}. تحقق من العنوان وتأكد من أن التلفاز قيد التشغيل."
+      }
+    },
+    "discovery.manual.unsupported": {
+      "comment": "IP address form: a device answered at the typed address, but this version of the app cannot control it. {address} is that IP address. Do not promise future support.",
+      "args": {
+        "address": "string"
+      },
+      "values": {
+        "en": "The device at {address} isn’t supported.",
+        "fr": "L’appareil situé à l’adresse {address} n’est pas compatible.",
+        "es": "El dispositivo en {address} no es compatible.",
+        "tr": "{address} adresindeki cihaz desteklenmiyor.",
+        "ar": "الجهاز الموجود على العنوان {address} غير مدعوم."
+      }
+    },
+    "discovery.manual.found": {
+      "comment": "IP address form: shown with a checkmark when a TV answered; the form then closes and pairing starts.",
+      "values": {
+        "en": "TV found",
+        "fr": "Téléviseur trouvé",
+        "es": "Televisor encontrado",
+        "tr": "Televizyon bulundu",
+        "ar": "تم العثور على التلفاز"
+      }
+    }
+  }
+}
