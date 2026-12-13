@@ -16,17 +16,26 @@ public struct WebSocketRequest: Hashable, Sendable {
     public var trust: ServerTrust
     public var headers: [String: String]
     public var connectTimeout: Duration
+    /// Silence limit, counted from when `connect` returns. The transport answers the server's
+    /// pings itself, and once no frame at all (data, ping or pong) has arrived for this long it
+    /// fails `messages` with `TransportError.timedOut` and closes the socket. For servers that
+    /// ping but never answer client pings (Samsung, `docs/protocols/samsung.md` §4.3).
+    /// `nil`: no limit. Fakes ignore it; tests simulate the timeout by failing the stream with
+    /// `TransportError.timedOut`.
+    public var idleTimeout: Duration?
 
     public init(
         url: URL,
         trust: ServerTrust = .system,
         headers: [String: String] = [:],
-        connectTimeout: Duration = .seconds(5)
+        connectTimeout: Duration = .seconds(5),
+        idleTimeout: Duration? = nil
     ) {
         self.url = url
         self.trust = trust
         self.headers = headers
         self.connectTimeout = connectTimeout
+        self.idleTimeout = idleTimeout
     }
 }
 
