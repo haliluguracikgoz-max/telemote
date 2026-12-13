@@ -247,7 +247,9 @@
   iPad 13", light and dark; a localized caption on each (Arabic mirrored), no brand logos, no prices, ordered by the
   main features (up to 10 per device); every set checked by eye before upload
 - [ ] Other store fields: subscription review screenshot and localized subscription description, age rating,
-  category, copyright, review contact; every localization filled in App Store Connect
+  category, copyright, review contact; every localization filled in App Store Connect (subscription part done
+  2026-12-13: review screenshot paywall-en from iOS run 49137592499, review note, descriptions in en, fr, es-MX,
+  es-ES, tr, ar; RevenueCat shows the product Ready to Submit)
 - [ ] Review notes: demo login, Demo TV, path to every premium screen, screen-recording script, 4.3 differentiation
 - [ ] `PrivacyInfo.xcprivacy`, App Privacy answers, privacy policy + terms in 5 languages (served by the website, #17)
 - [ ] In-app open-source licenses screen
