@@ -136,6 +136,41 @@ import Testing
         scalar.value < 0x20 || (0x7F...0x9F).contains(scalar.value)
     }
 
+    /// Percent-decodes byte by byte and validates the UTF-8. Foundation's `removingPercentEncoding`
+    /// drops a leading U+FEFF on Linux, which would hide what the encoder really sent.
+    private static func percentDecoded(_ text: String) -> String? {
+        var bytes: [UInt8] = []
+        var input = text.utf8.makeIterator()
+        while let byte = input.next() {
+            guard byte == UInt8(ascii: "%") else {
+                bytes.append(byte)
+                continue
+            }
+            guard let high = hexValue(input.next()), let low = hexValue(input.next()) else {
+                return nil
+            }
+            bytes.append(high << 4 | low)
+        }
+        return String(validating: bytes, as: UTF8.self)
+    }
+
+    /// The value of a hexadecimal digit (either case); nil for anything else.
+    private static func hexValue(_ byte: UInt8?) -> UInt8? {
+        guard let byte else {
+            return nil
+        }
+        switch byte {
+        case 0x30...0x39:
+            return byte - 0x30
+        case 0x41...0x46:
+            return byte - 0x37
+        case 0x61...0x66:
+            return byte - 0x57
+        default:
+            return nil
+        }
+    }
+
     /// Checks one text: a valid `Lit_` target per character, in order, controls left out.
     private static func literalFailure(_ text: String) -> String? {
         let targets = ECPTarget.literals(text)
@@ -143,7 +178,7 @@ import Testing
         for target in targets {
             let prefix = "/keypress/Lit_"
             let character = target.hasPrefix(prefix) ? String(target.dropFirst(prefix.count)) : ""
-            let scalars = character.removingPercentEncoding?.unicodeScalars ?? "".unicodeScalars
+            let scalars = percentDecoded(character)?.unicodeScalars ?? "".unicodeScalars
             guard URL(string: FixtureTV.origin + target) != nil, scalars.count == 1 else {
                 return "bad target \(target)"
             }
@@ -180,8 +215,8 @@ import Testing
             return "bad parameters \(parameters) for \(deepLink.debugDescription)"
         }
         let roundTrips = parameters.allSatisfy { parameter in
-            ECPTarget.percentEncoded(parameter.value).removingPercentEncoding == parameter.value
-                && ECPTarget.percentEncoded(parameter.name).removingPercentEncoding == parameter.name
+            Self.percentDecoded(ECPTarget.percentEncoded(parameter.value)) == parameter.value
+                && Self.percentDecoded(ECPTarget.percentEncoded(parameter.name)) == parameter.name
         }
         let target = ECPTarget.launch(appID, parameters: parameters)
         guard roundTrips, URL(string: FixtureTV.origin + target) != nil else {
