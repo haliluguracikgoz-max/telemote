@@ -59,13 +59,16 @@ jobs:
       # An iOS 18 run has its own group, so it never cancels a regular run.
       group: ios-${{ github.ref }}-${{ (github.event_name == 'workflow_dispatch' && inputs.runtime) || 'latest' }}
       cancel-in-progress: true
-    # GitHub's Xcode 27 image (macOS 27; there is no macos-27 label). Xcode pinned below.
-    runs-on: xcode-27
+    # GitHub's Xcode 27 image (macOS 27; there is no macos-27 label). Xcode pinned below. iOS 18
+    # runs use macos-15: the only image with iOS 18 simulators (18.5, 18.6), and Xcode 27 cannot
+    # download them ("not available for download", run 49136422252).
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.runtime == 'ios18') && 'macos-15' || 'xcode-27' }}
     # A snapshot run adds about 25 minutes; an iOS 18 run may first download its runtime.
     timeout-minutes: ${{ (((github.event_name == 'workflow_dispatch' && inputs.snapshots != 'off') || contains(github.event.head_commit.message, '[snapshots]')) && 100) || (github.event_name == 'workflow_dispatch' && inputs.runtime == 'ios18' && 90) || 60 }}
     env:
-      # Xcode 27.2 (27B52): the newest stable Xcode on the image (its default is 27.1).
-      XCODE_APP: /Applications/Xcode_27.2.app
+      # Xcode 27.2 (27B52): the newest stable Xcode on the image (its default is 27.1). iOS 18 runs:
+      # Xcode 26.3, the newest on macos-15 (iOS 26.2 SDK, which the app's iOS 26 APIs need).
+      XCODE_APP: ${{ (github.event_name == 'workflow_dispatch' && inputs.runtime == 'ios18') && '/Applications/Xcode_26.3.app' || '/Applications/Xcode_27.2.app' }}
       MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode) || ((contains(github.event.head_commit.message, '[ios]') || contains(github.event.head_commit.message, '[snapshots]')) && 'test') || 'build' }}
       # latest or ios18 (#13). Used only in test mode.
       RUNTIME: ${{ (github.event_name == 'workflow_dispatch' && inputs.runtime) || 'latest' }}
