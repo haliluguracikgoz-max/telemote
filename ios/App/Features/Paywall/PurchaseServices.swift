@@ -10,9 +10,17 @@ enum PurchaseServices {
     /// - A usable RevenueCat key: RevenueCat, configured here with the signed-in backend user id.
     /// - No usable key: `UnavailablePurchases`, so the paywall explains it instead of crashing.
     ///
+    /// `measurement` is the app's Apple Ads measurement consent (#23): RevenueCat collects the
+    /// attribution token while it allows it. The stub and a build without a key never collect.
+    ///
     /// Call it once, on the main actor, before anything else touches purchases.
     @MainActor
-    static func make(apiKey: String?, appUserID: String?, usesStub: Bool) -> any PurchaseProviding {
+    static func make(
+        apiKey: String?,
+        appUserID: String?,
+        usesStub: Bool,
+        measurement: MeasurementConsent? = nil
+    ) -> any PurchaseProviding {
         #if DEBUG
         if usesStub {
             return StubPurchaseProvider()
@@ -21,7 +29,11 @@ enum PurchaseServices {
         guard let key = RevenueCatPurchaseService.usableAPIKey(apiKey) else {
             return UnavailablePurchases()
         }
-        return RevenueCatPurchaseService.configure(apiKey: key, appUserID: appUserID)
+        let service = RevenueCatPurchaseService.configure(apiKey: key, appUserID: appUserID)
+        if let measurement {
+            RevenueCatPurchaseService.collectAttribution(following: measurement)
+        }
+        return service
     }
 
     /// The app's access service: the cache lives in `directory` (`access-cache.json`, no personal
