@@ -157,15 +157,13 @@ struct JSONFuzzTests {
     }
 
     private func expectParsedOrRejected(_ data: Data) {
-        do {
+        do throws(TVError) {
             _ = try JSONValue.parse(data)
-        } catch let error as TVError {
+        } catch {
             guard case .protocolViolation = error else {
                 Issue.record("Unexpected error: \(error)")
                 return
             }
-        } catch {
-            Issue.record("Unexpected error: \(error)")
         }
     }
 }
