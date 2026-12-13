@@ -1,0 +1,624 @@
+{
+  "strings": {
+    "troubleshooting.title": {
+      "comment": "Navigation bar title of the troubleshooting center: a checklist that helps connect the phone to a TV.",
+      "values": {
+        "en": "Troubleshooting",
+        "fr": "Dépannage",
+        "es": "Solución de problemas",
+        "tr": "Sorun giderme",
+        "ar": "استكشاف الأخطاء وإصلاحها"
+      }
+    },
+    "troubleshooting.intro.discovery": {
+      "comment": "Troubleshooting center intro when it was opened because no TV was found.",
+      "values": {
+        "en": "If your TV doesn’t show up, check these steps one at a time.",
+        "fr": "Si votre téléviseur n’apparaît pas, vérifiez ces points un par un.",
+        "es": "Si tu televisor no aparece, revisa estos pasos uno por uno.",
+        "tr": "TV’niz görünmüyorsa bu adımları tek tek kontrol edin.",
+        "ar": "إذا لم يظهر التلفاز، فتحقّق من هذه الخطوات واحدة تلو الأخرى."
+      }
+    },
+    "troubleshooting.intro.pairing": {
+      "comment": "Troubleshooting center intro when it was opened from a pairing failure.",
+      "values": {
+        "en": "If pairing doesn’t work, these steps fix most problems.",
+        "fr": "Si l’association échoue, ces étapes résolvent la plupart des problèmes.",
+        "es": "Si la vinculación no funciona, estos pasos resuelven la mayoría de los problemas.",
+        "tr": "Eşleştirme olmuyorsa bu adımlar sorunların çoğunu çözer.",
+        "ar": "إذا لم ينجح الإقران، فهذه الخطوات تحلّ معظم المشكلات."
+      }
+    },
+    "troubleshooting.intro.remote": {
+      "comment": "Troubleshooting center intro when it was opened from the remote because the TV does not respond.",
+      "values": {
+        "en": "If your TV doesn’t respond, check these steps one at a time.",
+        "fr": "Si votre téléviseur ne répond pas, vérifiez ces points un par un.",
+        "es": "Si tu televisor no responde, revisa estos pasos uno por uno.",
+        "tr": "TV’niz yanıt vermiyorsa bu adımları tek tek kontrol edin.",
+        "ar": "إذا لم يستجب التلفاز، فتحقّق من هذه الخطوات واحدة تلو الأخرى."
+      }
+    },
+    "troubleshooting.suggested": {
+      "comment": "Small badge on the troubleshooting item that most likely fixes the problem. Keep it short.",
+      "values": {
+        "en": "Most likely",
+        "fr": "Le plus probable",
+        "es": "Lo más probable",
+        "tr": "En olası neden",
+        "ar": "السبب الأرجح"
+      }
+    },
+    "troubleshooting.status.testing": {
+      "comment": "Troubleshooting item status while the app checks again whether the problem is fixed.",
+      "values": {
+        "en": "Testing…",
+        "fr": "Test en cours…",
+        "es": "Probando…",
+        "tr": "Test ediliyor…",
+        "ar": "جارٍ الاختبار…"
+      }
+    },
+    "troubleshooting.status.passed": {
+      "comment": "Troubleshooting item status after a check passed.",
+      "values": {
+        "en": "Works now",
+        "fr": "Ça fonctionne",
+        "es": "Ya funciona",
+        "tr": "Artık çalışıyor",
+        "ar": "يعمل الآن"
+      }
+    },
+    "troubleshooting.status.failed": {
+      "comment": "Troubleshooting item status after a check failed.",
+      "values": {
+        "en": "Still not working",
+        "fr": "Ne fonctionne toujours pas",
+        "es": "Sigue sin funcionar",
+        "tr": "Hâlâ çalışmıyor",
+        "ar": "لا يزال لا يعمل"
+      }
+    },
+    "troubleshooting.resolved": {
+      "comment": "Banner at the top of the troubleshooting center after a check passed.",
+      "values": {
+        "en": "Your TV responds now.",
+        "fr": "Votre téléviseur répond maintenant.",
+        "es": "Tu televisor ya responde.",
+        "tr": "TV’niz artık yanıt veriyor.",
+        "ar": "يستجيب التلفاز الآن."
+      }
+    },
+    "troubleshooting.action.test_again": {
+      "comment": "Troubleshooting item button: checks again whether the problem is fixed.",
+      "values": {
+        "en": "Test again",
+        "fr": "Tester à nouveau",
+        "es": "Volver a probar",
+        "tr": "Yeniden test et",
+        "ar": "إعادة الاختبار"
+      }
+    },
+    "troubleshooting.action.open_settings": {
+      "comment": "Troubleshooting item button: opens this app's page in the iOS Settings app. Use the name of the Settings app in this language.",
+      "values": {
+        "en": "Open Settings",
+        "fr": "Ouvrir Réglages",
+        "es": "Abrir Ajustes",
+        "tr": "Ayarlar’ı aç",
+        "ar": "فتح الإعدادات"
+      }
+    },
+    "troubleshooting.action.pair_again": {
+      "comment": "Troubleshooting item button: pairs the TV again from scratch.",
+      "values": {
+        "en": "Pair again",
+        "fr": "Associer à nouveau",
+        "es": "Volver a vincular",
+        "tr": "Yeniden eşleştir",
+        "ar": "إعادة الإقران"
+      }
+    },
+    "troubleshooting.action.enter_ip": {
+      "comment": "Troubleshooting item button: opens the screen where the user types the TV's IP address.",
+      "values": {
+        "en": "Enter IP address",
+        "fr": "Saisir l’adresse IP",
+        "es": "Escribir la dirección IP",
+        "tr": "IP adresini gir",
+        "ar": "إدخال عنوان IP"
+      }
+    },
+    "troubleshooting.action.done": {
+      "comment": "Troubleshooting center toolbar button that closes the center.",
+      "values": {
+        "en": "Done",
+        "fr": "OK",
+        "es": "OK",
+        "tr": "Bitti",
+        "ar": "تم"
+      }
+    },
+    "troubleshooting.brand.samsung": {
+      "comment": "Heading above the Samsung-specific steps, shown when the TV's brand is not known yet. Samsung is a brand name: keep it in Latin letters.",
+      "values": {
+        "en": "Samsung TVs",
+        "fr": "Téléviseurs Samsung",
+        "es": "Televisores Samsung",
+        "tr": "Samsung TV’ler",
+        "ar": "أجهزة تلفاز Samsung"
+      }
+    },
+    "troubleshooting.brand.lg": {
+      "comment": "Heading above the LG-specific steps, shown when the TV's brand is not known yet. LG is a brand name: keep it in Latin letters.",
+      "values": {
+        "en": "LG TVs",
+        "fr": "Téléviseurs LG",
+        "es": "Televisores LG",
+        "tr": "LG TV’ler",
+        "ar": "أجهزة تلفاز LG"
+      }
+    },
+    "troubleshooting.brand.roku": {
+      "comment": "Heading above the Roku-specific steps (Roku TVs and Roku streaming players), shown when the TV's brand is not known yet. Roku is a brand name: keep it in Latin letters.",
+      "values": {
+        "en": "Roku TVs and players",
+        "fr": "Téléviseurs et lecteurs Roku",
+        "es": "Televisores y reproductores Roku",
+        "tr": "Roku TV’ler ve oynatıcılar",
+        "ar": "أجهزة تلفاز ومشغّلات Roku"
+      }
+    },
+    "troubleshooting.brand.android_tv": {
+      "comment": "Heading above the steps for TVs and streamers running Android TV or Google TV, shown when the TV's brand is not known yet. Android TV and Google TV are product names: keep them in Latin letters.",
+      "values": {
+        "en": "Android TV and Google TV",
+        "fr": "Android TV et Google TV",
+        "es": "Android TV y Google TV",
+        "tr": "Android TV ve Google TV",
+        "ar": "أجهزة Android TV وGoogle TV"
+      }
+    },
+    "troubleshooting.brand.other": {
+      "comment": "Heading above the steps for TVs of any other brand.",
+      "values": {
+        "en": "Other TVs",
+        "fr": "Autres téléviseurs",
+        "es": "Otros televisores",
+        "tr": "Diğer TV’ler",
+        "ar": "أجهزة التلفاز الأخرى"
+      }
+    },
+    "troubleshooting.local_network.title": {
+      "comment": "Troubleshooting item title: the iOS Local Network permission for this app.",
+      "values": {
+        "en": "Allow local network access",
+        "fr": "Autorisez l’accès au réseau local",
+        "es": "Permite el acceso a la red local",
+        "tr": "Yerel ağ erişimine izin verin",
+        "ar": "اسمح بالوصول إلى الشبكة المحلية"
+      }
+    },
+    "troubleshooting.local_network.body": {
+      "comment": "Troubleshooting item text: why the app needs the Local Network permission.",
+      "values": {
+        "en": "This app needs permission to find and control TVs on your Wi‑Fi network.",
+        "fr": "Cette application a besoin de votre autorisation pour trouver et contrôler les téléviseurs de votre réseau Wi‑Fi.",
+        "es": "Esta app necesita permiso para encontrar y controlar televisores en tu red Wi‑Fi.",
+        "tr": "Bu uygulamanın Wi‑Fi ağınızdaki TV’leri bulup kontrol edebilmesi için izin gerekir.",
+        "ar": "يحتاج هذا التطبيق إلى إذن للعثور على أجهزة التلفاز في شبكة Wi‑Fi والتحكم فيها."
+      }
+    },
+    "troubleshooting.local_network.step": {
+      "comment": "Troubleshooting step: Open Settings is the button below (troubleshooting.action.open_settings); Local Network is the switch on this app's page in iOS Settings. Use the iOS labels of this language.",
+      "values": {
+        "en": "Tap Open Settings, then turn on Local Network.",
+        "fr": "Touchez Ouvrir Réglages, puis activez Réseau local.",
+        "es": "Toca Abrir Ajustes y activa Red local.",
+        "tr": "“Ayarlar’ı aç” düğmesine dokunun, ardından Yerel Ağ’ı açın.",
+        "ar": "اضغط على «فتح الإعدادات»، ثم شغّل «الشبكة المحلية»."
+      }
+    },
+    "troubleshooting.same_network.title": {
+      "comment": "Troubleshooting item title: the phone and the TV must use the same Wi-Fi network.",
+      "values": {
+        "en": "Use the same Wi‑Fi network",
+        "fr": "Utilisez le même réseau Wi‑Fi",
+        "es": "Usa la misma red Wi‑Fi",
+        "tr": "Aynı Wi‑Fi ağını kullanın",
+        "ar": "استخدم شبكة Wi‑Fi نفسها"
+      }
+    },
+    "troubleshooting.same_network.body": {
+      "comment": "Troubleshooting item text: why the phone and the TV must be on the same network.",
+      "values": {
+        "en": "Your phone and TV must be on the same network. Guest networks and separate 2.4 GHz and 5 GHz networks can keep them apart.",
+        "fr": "Votre téléphone et votre téléviseur doivent être sur le même réseau. Les réseaux invités et les réseaux distincts 2,4 GHz et 5 GHz peuvent les séparer.",
+        "es": "Tu teléfono y tu televisor deben estar en la misma red. Las redes de invitados y las redes separadas de 2,4 GHz y 5 GHz pueden aislarlos.",
+        "tr": "Telefonunuz ve TV’niz aynı ağda olmalıdır. Misafir ağları ve ayrı 2,4 GHz ile 5 GHz ağları cihazları birbirinden ayırabilir.",
+        "ar": "يجب أن يكون الهاتف والتلفاز على الشبكة نفسها. قد تفصل بينهما شبكات الضيوف أو شبكتا 2.4 غيغاهرتز و5 غيغاهرتز المنفصلتان."
+      }
+    },
+    "troubleshooting.same_network.step_phone": {
+      "comment": "Troubleshooting step. Settings > Wi-Fi is the path in the iOS Settings app (> separates levels); use the iOS labels of this language.",
+      "values": {
+        "en": "On this phone, open Settings > Wi‑Fi and note the network name.",
+        "fr": "Sur ce téléphone, ouvrez Réglages > Wi‑Fi et notez le nom du réseau.",
+        "es": "En este teléfono, abre Ajustes > Wi‑Fi y fíjate en el nombre de la red.",
+        "tr": "Bu telefonda Ayarlar > Wi‑Fi bölümünü açın ve ağın adını not edin.",
+        "ar": "على هذا الهاتف، افتح الإعدادات > Wi‑Fi ولاحظ اسم الشبكة."
+      }
+    },
+    "troubleshooting.same_network.step_tv": {
+      "comment": "Troubleshooting step: check the network on the TV.",
+      "values": {
+        "en": "On the TV, open its network settings and check that it uses the same network.",
+        "fr": "Sur le téléviseur, ouvrez les réglages réseau et vérifiez qu’il utilise le même réseau.",
+        "es": "En el televisor, abre los ajustes de red y comprueba que use la misma red.",
+        "tr": "TV’de ağ ayarlarını açın ve aynı ağı kullandığını kontrol edin.",
+        "ar": "على التلفاز، افتح إعدادات الشبكة وتأكّد من أنه يستخدم الشبكة نفسها."
+      }
+    },
+    "troubleshooting.same_network.step_band": {
+      "comment": "Troubleshooting step about routers that offer one network name per Wi-Fi band.",
+      "values": {
+        "en": "If your router has separate networks for 2.4 GHz and 5 GHz, connect both devices to the same one.",
+        "fr": "Si votre routeur propose des réseaux distincts pour 2,4 GHz et 5 GHz, connectez les deux appareils au même réseau.",
+        "es": "Si tu router tiene redes distintas para 2,4 GHz y 5 GHz, conecta ambos dispositivos a la misma.",
+        "tr": "Yönlendiricinizde (modeminizde) 2,4 GHz ve 5 GHz için ayrı ağlar varsa iki cihazı da aynı ağa bağlayın.",
+        "ar": "إذا كان لجهاز التوجيه شبكتان منفصلتان بتردد 2.4 غيغاهرتز و5 غيغاهرتز، فاربط الجهازين بالشبكة نفسها."
+      }
+    },
+    "troubleshooting.power.title": {
+      "comment": "Troubleshooting item title: the TV must be on, or reachable while in standby.",
+      "values": {
+        "en": "Turn on the TV",
+        "fr": "Allumez le téléviseur",
+        "es": "Enciende el televisor",
+        "tr": "TV’yi açın",
+        "ar": "شغّل التلفاز"
+      }
+    },
+    "troubleshooting.power.body": {
+      "comment": "Troubleshooting item text: the TV must be on, or set to stay connected in standby.",
+      "values": {
+        "en": "The TV must be on, or set to stay connected in standby.",
+        "fr": "Le téléviseur doit être allumé, ou configuré pour rester connecté en veille.",
+        "es": "El televisor debe estar encendido o configurado para seguir conectado en modo de espera.",
+        "tr": "TV açık olmalı ya da bekleme modunda bağlı kalacak şekilde ayarlanmalıdır.",
+        "ar": "يجب أن يكون التلفاز قيد التشغيل، أو مضبوطًا ليبقى متصلًا في وضع الاستعداد."
+      }
+    },
+    "troubleshooting.power.samsung": {
+      "comment": "Troubleshooting step for Samsung TVs. Power On with Mobile, Settings, General, Network, Expert Settings, All Settings and Connection are the TV's menu labels: use the labels the TV most likely shows in this language. > separates menu levels.",
+      "values": {
+        "en": "To turn the TV on from this phone, turn on Power On with Mobile in Settings > General > Network > Expert Settings. On 2022 and newer models: Settings > All Settings > Connection > Network > Expert Settings.",
+        "fr": "Pour allumer le téléviseur depuis ce téléphone, activez Allumer avec le mobile dans Paramètres > Général > Réseau > Paramètres experts. Sur les modèles 2022 et plus récents : Paramètres > Tous les paramètres > Connexion > Réseau > Paramètres experts.",
+        "es": "Para encender el televisor desde este teléfono, activa Encender con dispositivo móvil en Configuración > General > Red > Configuración experta. En modelos de 2022 o posteriores: Configuración > Todos los ajustes > Conexión > Red > Configuración experta.",
+        "tr": "TV’yi bu telefondan açmak için Ayarlar > Genel > Ağ > Uzman Ayarları bölümünde Mobil ile Aç seçeneğini etkinleştirin. 2022 ve sonraki modellerde: Ayarlar > Tüm Ayarlar > Bağlantı > Ağ > Uzman Ayarları.",
+        "ar": "لتشغيل التلفاز من هذا الهاتف، فعّل «التشغيل بالجوّال» في الإعدادات > عام > الشبكة > إعدادات الخبراء. في طرز 2022 والأحدث: الإعدادات > كل الإعدادات > الاتصال > الشبكة > إعدادات الخبراء."
+      }
+    },
+    "troubleshooting.power.lg": {
+      "comment": "Troubleshooting step for LG TVs. Turn on via Wi-Fi, All Settings, General, Devices, External Devices, TV On With Mobile and Settings are the TV's menu labels: use the labels the TV most likely shows in this language. Mobile TV On is an English label on older models: keep it. > separates menu levels.",
+      "values": {
+        "en": "To turn the TV on from this phone, turn on Turn on via Wi‑Fi in All Settings > General > Devices > External Devices > TV On With Mobile. On older models: Settings > General > Mobile TV On.",
+        "fr": "Pour allumer le téléviseur depuis ce téléphone, activez Allumer via le Wi‑Fi dans Tous les paramètres > Général > Appareils > Appareils externes > Allumer la TV avec le mobile. Sur les modèles plus anciens : Paramètres > Général > Mobile TV On.",
+        "es": "Para encender el televisor desde este teléfono, activa Encender mediante Wi‑Fi en Todos los ajustes > General > Dispositivos > Dispositivos externos > Encender TV con el móvil. En modelos anteriores: Configuración > General > Mobile TV On.",
+        "tr": "TV’yi bu telefondan açmak için Tüm Ayarlar > Genel > Cihazlar > Harici Cihazlar > Mobil ile TV’yi Aç bölümünde Wi‑Fi ile Aç seçeneğini etkinleştirin. Eski modellerde: Ayarlar > Genel > Mobile TV On.",
+        "ar": "لتشغيل التلفاز من هذا الهاتف، فعّل «التشغيل عبر Wi‑Fi» في كل الإعدادات > عام > الأجهزة > الأجهزة الخارجية > تشغيل التلفاز بالجوّال. في الطرز الأقدم: الإعدادات > عام > Mobile TV On."
+      }
+    },
+    "troubleshooting.power.roku": {
+      "comment": "Troubleshooting step for Roku TVs and players. Fast TV Start, Settings, System and Power are the TV's menu labels; the TV has no Turkish or Arabic menus, so tr and ar keep the English labels. > separates menu levels.",
+      "values": {
+        "en": "If the TV doesn’t respond in standby, turn it on with its remote. On a TV (not a streaming player), turning on Fast TV Start in Settings > System > Power may keep it reachable.",
+        "fr": "Si le téléviseur ne répond pas en veille, allumez-le avec sa télécommande. Sur un téléviseur (pas sur un lecteur de streaming), activer Démarrage rapide de la TV dans Paramètres > Système > Alimentation peut le garder joignable.",
+        "es": "Si el televisor no responde en modo de espera, enciéndelo con su control remoto. En un televisor (no en un reproductor de streaming), activar Inicio rápido de TV en Configuración > Sistema > Energía puede mantenerlo accesible.",
+        "tr": "TV bekleme modunda yanıt vermiyorsa kumandasıyla açın. Bir TV’de (yayın oynatıcısında değil) Settings > System > Power > Fast TV Start seçeneğini açmak, TV’nin erişilebilir kalmasını sağlayabilir.",
+        "ar": "إذا لم يستجب التلفاز في وضع الاستعداد، فشغّله بجهاز التحكم الخاص به. على التلفاز (لا مشغّل البث)، قد يُبقيه تفعيل Fast TV Start في Settings > System > Power قابلًا للوصول."
+      }
+    },
+    "troubleshooting.power.android_tv": {
+      "comment": "Troubleshooting step for Android TV and Google TV. Remote start, Settings, Network & Internet and Network standby are the TV's menu labels: use the labels the TV most likely shows in this language. > separates menu levels.",
+      "values": {
+        "en": "To turn the TV on from this phone, turn on Remote start in Settings > Network & Internet. Some makers call it Network standby.",
+        "fr": "Pour allumer le téléviseur depuis ce téléphone, activez Démarrage à distance dans Paramètres > Réseau et Internet. Certains fabricants l’appellent Veille réseau.",
+        "es": "Para encender el televisor desde este teléfono, activa Inicio remoto en Configuración > Red e Internet. Algunos fabricantes lo llaman Espera de red.",
+        "tr": "TV’yi bu telefondan açmak için Ayarlar > Ağ ve İnternet bölümünde Uzaktan başlatma seçeneğini etkinleştirin. Bazı üreticiler buna Ağ bekleme modu der.",
+        "ar": "لتشغيل التلفاز من هذا الهاتف، فعّل «التشغيل عن بُعد» في الإعدادات > الشبكة والإنترنت. تسمّيه بعض الشركات المصنّعة «الاستعداد عبر الشبكة»."
+      }
+    },
+    "troubleshooting.power.other": {
+      "comment": "Troubleshooting step for TVs of other brands. Network standby and Wake on LAN are typical setting names (Wake on LAN is usually not translated).",
+      "values": {
+        "en": "Turn on the TV with its remote. Many TVs can stay connected in standby with a setting such as Network standby or Wake on LAN.",
+        "fr": "Allumez le téléviseur avec sa télécommande. De nombreux téléviseurs peuvent rester connectés en veille grâce à un réglage comme Veille réseau ou Wake on LAN.",
+        "es": "Enciende el televisor con su control remoto. Muchos televisores pueden seguir conectados en modo de espera con un ajuste como Espera de red o Wake on LAN.",
+        "tr": "TV’yi kumandasıyla açın. Birçok TV, Ağ bekleme modu veya Wake on LAN gibi bir ayarla bekleme modunda bağlı kalabilir.",
+        "ar": "شغّل التلفاز بجهاز التحكم الخاص به. يمكن لكثير من أجهزة التلفاز البقاء متصلة في وضع الاستعداد عبر إعداد مثل «الاستعداد عبر الشبكة» أو Wake on LAN."
+      }
+    },
+    "troubleshooting.tv_settings.title": {
+      "comment": "Troubleshooting item title: a setting on the TV must allow control from phone apps.",
+      "values": {
+        "en": "Allow phone control on the TV",
+        "fr": "Autorisez le contrôle par téléphone sur le téléviseur",
+        "es": "Permite el control desde el teléfono en el televisor",
+        "tr": "TV’de telefonla kontrole izin verin",
+        "ar": "اسمح بالتحكم من الهاتف على التلفاز"
+      }
+    },
+    "troubleshooting.tv_settings.body": {
+      "comment": "Troubleshooting item text: some TVs block phone apps until the user allows them.",
+      "values": {
+        "en": "Some TVs block phone apps until you allow them.",
+        "fr": "Certains téléviseurs bloquent les applications pour téléphone tant que vous ne les autorisez pas.",
+        "es": "Algunos televisores bloquean las apps del teléfono hasta que las permites.",
+        "tr": "Bazı TV’ler, siz izin verene kadar telefon uygulamalarını engeller.",
+        "ar": "تحظر بعض أجهزة التلفاز تطبيقات الهاتف إلى أن تسمح لها."
+      }
+    },
+    "troubleshooting.tv_settings.samsung": {
+      "comment": "Troubleshooting step for Samsung TVs. Settings, General, External Device Manager, Device Connection Manager, Device List, All Settings and Connection are the TV's menu labels: use the labels the TV most likely shows in this language. > separates menu levels.",
+      "values": {
+        "en": "On the TV, open Settings > General > External Device Manager > Device Connection Manager and make sure this phone is allowed in Device List. On newer models, External Device Manager is under Settings > All Settings > Connection.",
+        "fr": "Sur le téléviseur, ouvrez Paramètres > Général > Gestionnaire de périphériques externes > Gestionnaire de connexion de périphériques et vérifiez que ce téléphone est autorisé dans Liste des périphériques. Sur les modèles récents, le Gestionnaire de périphériques externes se trouve dans Paramètres > Tous les paramètres > Connexion.",
+        "es": "En el televisor, abre Configuración > General > Administrador de dispositivos externos > Administrador de conexión de dispositivos y comprueba que este teléfono esté permitido en Lista de dispositivos. En los modelos más recientes, el Administrador de dispositivos externos está en Configuración > Todos los ajustes > Conexión.",
+        "tr": "TV’de Ayarlar > Genel > Harici Aygıt Yöneticisi > Cihaz Bağlantı Yöneticisi bölümünü açın ve Cihaz Listesi’nde bu telefona izin verildiğinden emin olun. Yeni modellerde Harici Aygıt Yöneticisi, Ayarlar > Tüm Ayarlar > Bağlantı altında bulunur.",
+        "ar": "على التلفاز، افتح الإعدادات > عام > مدير الأجهزة الخارجية > مدير اتصال الأجهزة، وتأكّد من السماح لهذا الهاتف في قائمة الأجهزة. في الطرز الأحدث، يوجد مدير الأجهزة الخارجية ضمن الإعدادات > كل الإعدادات > الاتصال."
+      }
+    },
+    "troubleshooting.tv_settings.lg": {
+      "comment": "Troubleshooting step for LG TVs. LG Connect Apps is the name of a TV setting: keep it in Latin letters. Settings and Network are menu labels and Accept is the button on the TV's request: use the labels the TV most likely shows in this language.",
+      "values": {
+        "en": "On older models, turn on LG Connect Apps in Settings > Network. If you declined the request on the TV, try again and choose Accept.",
+        "fr": "Sur les modèles plus anciens, activez LG Connect Apps dans Paramètres > Réseau. Si vous avez refusé la demande sur le téléviseur, réessayez et choisissez Accepter.",
+        "es": "En modelos anteriores, activa LG Connect Apps en Configuración > Red. Si rechazaste la solicitud en el televisor, vuelve a intentarlo y elige Aceptar.",
+        "tr": "Eski modellerde Ayarlar > Ağ bölümünde LG Connect Apps seçeneğini açın. İsteği TV’de reddettiyseniz tekrar deneyin ve Kabul Et’i seçin.",
+        "ar": "في الطرز الأقدم، فعّل LG Connect Apps في الإعدادات > الشبكة. وإذا رفضت الطلب على التلفاز، فحاول مرة أخرى واختر «قبول»."
+      }
+    },
+    "troubleshooting.tv_settings.android_tv_service": {
+      "comment": "Troubleshooting step for Android TV and Google TV. Android TV Remote Service is the name of a system app: keep it in Latin letters. Settings, Apps, See all apps and Show system apps are menu labels: use the labels the TV most likely shows in this language.",
+      "values": {
+        "en": "Make sure Android TV Remote Service is turned on and up to date. You’ll find it in Settings > Apps > See all apps > Show system apps.",
+        "fr": "Vérifiez qu’Android TV Remote Service est activé et à jour. Vous le trouverez dans Paramètres > Applications > Voir toutes les applications > Afficher les applications système.",
+        "es": "Comprueba que Android TV Remote Service esté activado y actualizado. Lo encontrarás en Configuración > Apps > Ver todas las apps > Mostrar apps del sistema.",
+        "tr": "Android TV Remote Service’in açık ve güncel olduğundan emin olun. Ayarlar > Uygulamalar > Tüm uygulamaları göster > Sistem uygulamalarını göster bölümünde bulabilirsiniz.",
+        "ar": "تأكّد من أن Android TV Remote Service مفعّل ومحدَّث. ستجده في الإعدادات > التطبيقات > عرض كل التطبيقات > إظهار تطبيقات النظام."
+      }
+    },
+    "troubleshooting.tv_settings.android_tv_storage": {
+      "comment": "Troubleshooting step for Android TV and Google TV when the TV asks to pair again and again. Clear storage is the button on the app's page: use the label the TV most likely shows in this language.",
+      "values": {
+        "en": "If the TV keeps asking to pair, open Android TV Remote Service in the same list, choose Clear storage, then pair again.",
+        "fr": "Si le téléviseur demande sans cesse une association, ouvrez Android TV Remote Service dans la même liste, choisissez Effacer le stockage, puis associez-le à nouveau.",
+        "es": "Si el televisor pide vincularse una y otra vez, abre Android TV Remote Service en la misma lista, elige Borrar almacenamiento y vuelve a vincularlo.",
+        "tr": "TV sürekli eşleştirme istiyorsa aynı listede Android TV Remote Service’i açın, Depolama alanını temizle’yi seçin ve yeniden eşleştirin.",
+        "ar": "إذا ظلّ التلفاز يطلب الإقران، فافتح Android TV Remote Service في القائمة نفسها، واختر «محو مساحة التخزين»، ثم أعد الإقران."
+      }
+    },
+    "troubleshooting.tv_settings.other": {
+      "comment": "Troubleshooting step for TVs of other brands: find the setting that allows phone apps.",
+      "values": {
+        "en": "In the TV’s network or device settings, look for an option that allows control from mobile apps or over IP, and turn it on.",
+        "fr": "Dans les réglages réseau ou appareils du téléviseur, cherchez une option qui autorise le contrôle par les applications mobiles ou via IP, puis activez-la.",
+        "es": "En los ajustes de red o de dispositivos del televisor, busca una opción que permita el control desde apps móviles o por IP y actívala.",
+        "tr": "TV’nin ağ veya cihaz ayarlarında mobil uygulamalardan ya da IP üzerinden kontrole izin veren bir seçenek arayın ve açın.",
+        "ar": "في إعدادات الشبكة أو الأجهزة على التلفاز، ابحث عن خيار يسمح بالتحكم من تطبيقات الهاتف أو عبر IP، وفعّله."
+      }
+    },
+    "troubleshooting.roku.step_home": {
+      "comment": "Step 1 of the guide that changes the Roku setting \"Control by mobile apps\". Home is the button with a house on the TV remote.",
+      "values": {
+        "en": "On the TV remote, press Home.",
+        "fr": "Sur la télécommande, appuyez sur Accueil.",
+        "es": "En el control remoto, pulsa Inicio.",
+        "tr": "Kumandada Home tuşuna basın.",
+        "ar": "اضغط على زر الصفحة الرئيسية في جهاز التحكم عن بُعد."
+      }
+    },
+    "troubleshooting.roku.step_path": {
+      "comment": "Step 2 of the Roku guide. Settings, System, Advanced system settings and Control by mobile apps are the TV's menu labels; the TV has no Turkish or Arabic menus, so tr and ar keep the English labels. > separates menu levels.",
+      "values": {
+        "en": "Go to Settings > System > Advanced system settings > Control by mobile apps.",
+        "fr": "Accédez à Paramètres > Système > Paramètres système avancés > Contrôle par applications mobiles.",
+        "es": "Ve a Configuración > Sistema > Configuración avanzada del sistema > Control mediante apps móviles.",
+        "tr": "Settings > System > Advanced system settings > Control by mobile apps bölümüne gidin.",
+        "ar": "انتقل إلى Settings > System > Advanced system settings > Control by mobile apps."
+      }
+    },
+    "troubleshooting.roku.step_enable": {
+      "comment": "Step 3 of the Roku guide. Enabled and Network access are the TV's menu labels; tr and ar keep the English labels.",
+      "values": {
+        "en": "Choose Enabled. On some models, open Network access first.",
+        "fr": "Choisissez Activé. Sur certains modèles, ouvrez d’abord Accès réseau.",
+        "es": "Elige Habilitado. En algunos modelos, abre primero Acceso a la red.",
+        "tr": "Enabled seçeneğini belirleyin. Bazı modellerde önce Network access bölümünü açın.",
+        "ar": "اختر Enabled. في بعض الطرز، افتح Network access أولًا."
+      }
+    },
+    "troubleshooting.roku.step_return": {
+      "comment": "Step 4 of the Roku guide: the screen tests the connection again by itself when the user returns to the app.",
+      "values": {
+        "en": "Come back here. The connection is tested again automatically.",
+        "fr": "Revenez ici. La connexion sera testée à nouveau automatiquement.",
+        "es": "Vuelve aquí. La conexión se volverá a probar automáticamente.",
+        "tr": "Buraya geri dönün. Bağlantı otomatik olarak yeniden test edilir.",
+        "ar": "عُد إلى هنا. سيُختبر الاتصال مرة أخرى تلقائيًا."
+      }
+    },
+    "troubleshooting.roku.older": {
+      "comment": "Note under the Roku guide for older models. Settings, System, Advanced system settings, External Control, Network access and Default are the TV's menu labels; tr and ar keep the English labels. > separates menu levels.",
+      "values": {
+        "en": "On older models, go to Settings > System > Advanced system settings > External Control > Network access and choose Default.",
+        "fr": "Sur les modèles plus anciens, accédez à Paramètres > Système > Paramètres système avancés > Contrôle externe > Accès réseau et choisissez Par défaut.",
+        "es": "En modelos anteriores, ve a Configuración > Sistema > Configuración avanzada del sistema > Control externo > Acceso a la red y elige Predeterminado.",
+        "tr": "Eski modellerde Settings > System > Advanced system settings > External Control > Network access bölümüne gidin ve Default seçeneğini belirleyin.",
+        "ar": "في الطرز الأقدم، انتقل إلى Settings > System > Advanced system settings > External Control > Network access واختر Default."
+      }
+    },
+    "troubleshooting.roku.permissive": {
+      "comment": "Security note under the Roku guide. Permissive is a value of the TV setting (tr and ar keep the English label); it lets any device control the TV.",
+      "values": {
+        "en": "Avoid Permissive: it lets any device, even outside your home, control the TV.",
+        "fr": "Évitez Permissif : ce mode permet à n’importe quel appareil, même hors de chez vous, de contrôler le téléviseur.",
+        "es": "Evita Permisivo: permite que cualquier dispositivo, incluso fuera de tu casa, controle el televisor.",
+        "tr": "Permissive seçeneğini kullanmayın: Evinizin dışındakiler dahil her cihazın TV’yi kontrol etmesine izin verir.",
+        "ar": "تجنّب Permissive: فهو يتيح لأي جهاز، حتى من خارج منزلك، التحكم في التلفاز."
+      }
+    },
+    "troubleshooting.client_isolation.title": {
+      "comment": "Troubleshooting item title: the router may stop devices on the network from reaching each other.",
+      "values": {
+        "en": "Check your router",
+        "fr": "Vérifiez votre routeur",
+        "es": "Revisa tu router",
+        "tr": "Yönlendiricinizi kontrol edin",
+        "ar": "تحقّق من جهاز التوجيه"
+      }
+    },
+    "troubleshooting.client_isolation.body": {
+      "comment": "Troubleshooting item text about router client isolation.",
+      "values": {
+        "en": "Some routers, especially on guest networks, stop devices from seeing each other.",
+        "fr": "Certains routeurs, surtout sur les réseaux invités, empêchent les appareils de se voir.",
+        "es": "Algunos routers, sobre todo en redes de invitados, impiden que los dispositivos se vean entre sí.",
+        "tr": "Bazı yönlendiriciler, özellikle misafir ağlarında, cihazların birbirini görmesini engeller.",
+        "ar": "تمنع بعض أجهزة التوجيه، خاصةً في شبكات الضيوف، الأجهزة من رؤية بعضها."
+      }
+    },
+    "troubleshooting.client_isolation.step": {
+      "comment": "Troubleshooting step about router client isolation (AP isolation).",
+      "values": {
+        "en": "In your router’s settings, turn off AP isolation (also called client isolation) for the TV’s network, or connect both devices to your main network.",
+        "fr": "Dans les réglages de votre routeur, désactivez l’isolation AP (ou isolation des clients) pour le réseau du téléviseur, ou connectez les deux appareils à votre réseau principal.",
+        "es": "En los ajustes del router, desactiva el aislamiento de AP (también llamado aislamiento de clientes) para la red del televisor, o conecta ambos dispositivos a tu red principal.",
+        "tr": "Yönlendiricinizin ayarlarında TV’nin ağı için AP izolasyonunu (istemci izolasyonu olarak da bilinir) kapatın ya da iki cihazı da ana ağınıza bağlayın.",
+        "ar": "في إعدادات جهاز التوجيه، أوقف عزل نقطة الوصول (ويُسمّى أيضًا عزل العملاء) لشبكة التلفاز، أو اربط الجهازين بشبكتك الرئيسية."
+      }
+    },
+    "troubleshooting.vpn.title": {
+      "comment": "Troubleshooting item title: a VPN on the phone can hide the TV.",
+      "values": {
+        "en": "Turn off VPN",
+        "fr": "Désactivez le VPN",
+        "es": "Desactiva la VPN",
+        "tr": "VPN’i kapatın",
+        "ar": "أوقف تشغيل VPN"
+      }
+    },
+    "troubleshooting.vpn.body": {
+      "comment": "Troubleshooting item text: why a VPN can make the TV unreachable.",
+      "values": {
+        "en": "A VPN can send your traffic away from your home network, so the TV can’t be reached.",
+        "fr": "Un VPN peut acheminer votre trafic hors de votre réseau domestique, ce qui empêche de joindre le téléviseur.",
+        "es": "Una VPN puede desviar tu tráfico fuera de tu red doméstica, de modo que no se puede llegar al televisor.",
+        "tr": "VPN, trafiğinizi ev ağınızın dışına yönlendirebilir ve TV’ye ulaşılamaz.",
+        "ar": "قد توجّه شبكة VPN حركة البيانات بعيدًا عن شبكتك المنزلية، فيتعذّر الوصول إلى التلفاز."
+      }
+    },
+    "troubleshooting.vpn.step": {
+      "comment": "Troubleshooting step. Settings > VPN is the path in the iOS Settings app (> separates levels); use the iOS label of this language for Settings.",
+      "values": {
+        "en": "Turn off the VPN in Settings > VPN, or allow local network access in your VPN app, then test again.",
+        "fr": "Désactivez le VPN dans Réglages > VPN, ou autorisez l’accès au réseau local dans votre app VPN, puis testez à nouveau.",
+        "es": "Desactiva la VPN en Ajustes > VPN, o permite el acceso a la red local en tu app de VPN, y vuelve a probar.",
+        "tr": "Ayarlar > VPN bölümünden VPN’i kapatın veya VPN uygulamanızda yerel ağ erişimine izin verin, ardından yeniden test edin.",
+        "ar": "أوقف تشغيل VPN من الإعدادات > VPN، أو اسمح بالوصول إلى الشبكة المحلية في تطبيق VPN، ثم أعد الاختبار."
+      }
+    },
+    "troubleshooting.find_ip.title": {
+      "comment": "Troubleshooting item title: connect by typing the TV's IP address.",
+      "values": {
+        "en": "Enter the TV’s IP address",
+        "fr": "Saisissez l’adresse IP du téléviseur",
+        "es": "Escribe la dirección IP del televisor",
+        "tr": "TV’nin IP adresini girin",
+        "ar": "أدخل عنوان IP للتلفاز"
+      }
+    },
+    "troubleshooting.find_ip.body": {
+      "comment": "Troubleshooting item text: when the TV is not found, connect with its IP address; where to find it follows.",
+      "values": {
+        "en": "If the TV still isn’t found, connect with its IP address. The TV shows it in its network settings.",
+        "fr": "Si le téléviseur reste introuvable, connectez-vous avec son adresse IP. Elle figure dans les réglages réseau du téléviseur.",
+        "es": "Si sigues sin encontrar el televisor, conéctate con su dirección IP. El televisor la muestra en sus ajustes de red.",
+        "tr": "TV hâlâ bulunamıyorsa IP adresiyle bağlanın. TV bu adresi ağ ayarlarında gösterir.",
+        "ar": "إذا ظلّ التلفاز غير موجود، فاتصل به باستخدام عنوان IP الخاص به. يعرض التلفاز هذا العنوان في إعدادات الشبكة."
+      }
+    },
+    "troubleshooting.find_ip.samsung": {
+      "comment": "Where Samsung TVs show their IP address. Settings, General, Network, Network Status, IP Settings, All Settings and Connection are the TV's menu labels: use the labels the TV most likely shows in this language. > separates menu levels.",
+      "values": {
+        "en": "On the TV, open Settings > General > Network > Network Status > IP Settings. On 2022 and newer models: Settings > All Settings > Connection > Network > Network Status > IP Settings.",
+        "fr": "Sur le téléviseur, ouvrez Paramètres > Général > Réseau > État du réseau > Paramètres IP. Sur les modèles 2022 et plus récents : Paramètres > Tous les paramètres > Connexion > Réseau > État du réseau > Paramètres IP.",
+        "es": "En el televisor, abre Configuración > General > Red > Estado de red > Configuración de IP. En modelos de 2022 o posteriores: Configuración > Todos los ajustes > Conexión > Red > Estado de red > Configuración de IP.",
+        "tr": "TV’de Ayarlar > Genel > Ağ > Ağ Durumu > IP Ayarları bölümünü açın. 2022 ve sonraki modellerde: Ayarlar > Tüm Ayarlar > Bağlantı > Ağ > Ağ Durumu > IP Ayarları.",
+        "ar": "على التلفاز، افتح الإعدادات > عام > الشبكة > حالة الشبكة > إعدادات IP. في طرز 2022 والأحدث: الإعدادات > كل الإعدادات > الاتصال > الشبكة > حالة الشبكة > إعدادات IP."
+      }
+    },
+    "troubleshooting.find_ip.lg": {
+      "comment": "Where LG TVs show their IP address. All Settings, General, Network, Wi-Fi Connection and Wired Connection are the TV's menu labels: use the labels the TV most likely shows in this language. > separates menu levels.",
+      "values": {
+        "en": "On the TV, open All Settings > General > Network, then select Wi‑Fi Connection or Wired Connection. On older models, Network is directly under All Settings.",
+        "fr": "Sur le téléviseur, ouvrez Tous les paramètres > Général > Réseau, puis sélectionnez Connexion Wi‑Fi ou Connexion filaire. Sur les modèles plus anciens, Réseau se trouve directement dans Tous les paramètres.",
+        "es": "En el televisor, abre Todos los ajustes > General > Red y selecciona Conexión Wi‑Fi o Conexión por cable. En modelos anteriores, Red está directamente en Todos los ajustes.",
+        "tr": "TV’de Tüm Ayarlar > Genel > Ağ bölümünü açın, ardından Wi‑Fi Bağlantısı veya Kablolu Bağlantı’yı seçin. Eski modellerde Ağ doğrudan Tüm Ayarlar altındadır.",
+        "ar": "على التلفاز، افتح كل الإعدادات > عام > الشبكة، ثم اختر «اتصال Wi‑Fi» أو «اتصال سلكي». في الطرز الأقدم، توجد الشبكة مباشرةً ضمن كل الإعدادات."
+      }
+    },
+    "troubleshooting.find_ip.roku": {
+      "comment": "Where Roku TVs and players show their IP address. Settings, Network and About are the TV's menu labels; tr and ar keep the English labels. > separates menu levels.",
+      "values": {
+        "en": "On the TV, open Settings > Network > About.",
+        "fr": "Sur le téléviseur, ouvrez Paramètres > Réseau > À propos.",
+        "es": "En el televisor, abre Configuración > Red > Acerca de.",
+        "tr": "TV’de Settings > Network > About bölümünü açın.",
+        "ar": "على التلفاز، افتح Settings > Network > About."
+      }
+    },
+    "troubleshooting.find_ip.android_tv": {
+      "comment": "Where Android TV and Google TV show their IP address. Settings, Network & Internet, Device Preferences, About and Status are the TV's menu labels: use the labels the TV most likely shows in this language. > separates menu levels.",
+      "values": {
+        "en": "On the TV, open Settings > Network & Internet, then select your network. On some models: Settings > Device Preferences > About > Status.",
+        "fr": "Sur le téléviseur, ouvrez Paramètres > Réseau et Internet, puis sélectionnez votre réseau. Sur certains modèles : Paramètres > Préférences de l’appareil > À propos > État.",
+        "es": "En el televisor, abre Configuración > Red e Internet y selecciona tu red. En algunos modelos: Configuración > Preferencias del dispositivo > Información > Estado.",
+        "tr": "TV’de Ayarlar > Ağ ve İnternet bölümünü açın, ardından ağınızı seçin. Bazı modellerde: Ayarlar > Cihaz Tercihleri > Hakkında > Durum.",
+        "ar": "على التلفاز، افتح الإعدادات > الشبكة والإنترنت، ثم اختر شبكتك. في بعض الطرز: الإعدادات > إعدادات الجهاز المفضّلة > حول > الحالة."
+      }
+    },
+    "troubleshooting.find_ip.other": {
+      "comment": "Where TVs of other brands usually show their IP address. Network status and About are typical menu names.",
+      "values": {
+        "en": "Look in the TV’s network settings, often under Network status or About.",
+        "fr": "Consultez les réglages réseau du téléviseur, souvent sous État du réseau ou À propos.",
+        "es": "Busca en los ajustes de red del televisor, a menudo en Estado de red o Información.",
+        "tr": "TV’nin ağ ayarlarına bakın; adres genellikle Ağ durumu veya Hakkında bölümündedir.",
+        "ar": "ابحث في إعدادات الشبكة على التلفاز، وغالبًا ما يكون العنوان ضمن «حالة الشبكة» أو «حول»."
+      }
+    },
+    "troubleshooting.pair_again.title": {
+      "comment": "Troubleshooting item title: pair the TV again from scratch.",
+      "values": {
+        "en": "Pair the TV again",
+        "fr": "Associez à nouveau le téléviseur",
+        "es": "Vuelve a vincular el televisor",
+        "tr": "TV’yi yeniden eşleştirin",
+        "ar": "أعد إقران التلفاز"
+      }
+    },
+    "troubleshooting.pair_again.body": {
+      "comment": "Troubleshooting item text: when pairing again helps, and what it involves.",
+      "values": {
+        "en": "If the TV was reset or updated, or removed this phone from its list, pair it again. You’ll accept on the TV or enter a new code.",
+        "fr": "Si le téléviseur a été réinitialisé, mis à jour ou a retiré ce téléphone de sa liste, associez-le à nouveau. Vous devrez accepter sur le téléviseur ou saisir un nouveau code.",
+        "es": "Si el televisor se restableció, se actualizó o quitó este teléfono de su lista, vuelve a vincularlo. Tendrás que aceptar en el televisor o escribir un código nuevo.",
+        "tr": "TV sıfırlandıysa, güncellendiyse veya bu telefonu listesinden kaldırdıysa yeniden eşleştirin. TV’de onay vermeniz ya da yeni bir kod girmeniz gerekecek.",
+        "ar": "إذا أُعيد ضبط التلفاز أو حُدّث أو أزال هذا الهاتف من قائمته، فأعد إقرانه. ستحتاج إلى القبول على التلفاز أو إدخال رمز جديد."
+      }
+    }
+  }
+}

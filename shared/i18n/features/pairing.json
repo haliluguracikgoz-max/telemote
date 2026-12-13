@@ -1,0 +1,634 @@
+{
+  "strings": {
+    "pairing.navigation_title": {
+      "comment": "Navigation bar title of the screen that connects the phone to a TV for the first time (pairing). Keep it short.",
+      "values": {
+        "en": "Pairing",
+        "fr": "Association",
+        "es": "Vinculación",
+        "tr": "Eşleştirme",
+        "ar": "الإقران"
+      }
+    },
+    "pairing.connecting.title": {
+      "comment": "Pairing screen headline while the phone opens the connection. {tvName} is the TV's name as the user or the TV set it (for example \"Living Room TV\").",
+      "args": { "tvName": "string" },
+      "values": {
+        "en": "Connecting to {tvName}",
+        "fr": "Connexion à {tvName}",
+        "es": "Conectando con {tvName}",
+        "tr": "{tvName} adlı TV’ye bağlanılıyor",
+        "ar": "جارٍ الاتصال بالتلفاز {tvName}"
+      }
+    },
+    "pairing.connecting.body": {
+      "comment": "Pairing screen text under the headline while the phone opens the connection.",
+      "values": {
+        "en": "Keep the TV on. This usually takes a few seconds.",
+        "fr": "Laissez le téléviseur allumé. Cela ne prend généralement que quelques secondes.",
+        "es": "Mantén el televisor encendido. Esto suele tardar unos segundos.",
+        "tr": "TV’yi açık tutun. Bu genellikle birkaç saniye sürer.",
+        "ar": "أبقِ التلفاز قيد التشغيل. يستغرق ذلك عادةً بضع ثوانٍ."
+      }
+    },
+    "pairing.accept.allow_title": {
+      "comment": "Pairing screen headline when the TV shows a prompt asking whether to allow this phone; the user answers with the TV remote (the TV's button is labeled Allow).",
+      "values": {
+        "en": "Allow on your TV",
+        "fr": "Autorisez ce téléphone sur le téléviseur",
+        "es": "Autoriza este teléfono en el televisor",
+        "tr": "TV’nizde izin verin",
+        "ar": "اسمح بالاتصال على التلفاز"
+      }
+    },
+    "pairing.accept.allow_body": {
+      "comment": "Pairing screen text under the Allow headline. Allow is the label of the button on the TV's prompt; use the word the TV most likely shows in this language.",
+      "values": {
+        "en": "Your TV is asking whether to allow this phone. Select Allow with the TV remote.",
+        "fr": "Votre téléviseur demande s’il doit autoriser ce téléphone. Sélectionnez Autoriser avec la télécommande du téléviseur.",
+        "es": "Tu televisor pregunta si quieres permitir este teléfono. Selecciona Permitir con el control remoto del televisor.",
+        "tr": "TV’niz bu telefona izin verilip verilmeyeceğini soruyor. TV kumandasıyla İzin Ver’i seçin.",
+        "ar": "يسأل التلفاز عمّا إذا كنت تسمح لهذا الهاتف بالاتصال. اختر «السماح» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
+      }
+    },
+    "pairing.accept.accept_title": {
+      "comment": "Pairing screen headline when the TV shows a pairing request that the user accepts with the TV remote.",
+      "values": {
+        "en": "Accept on your TV",
+        "fr": "Acceptez la demande sur le téléviseur",
+        "es": "Acepta la solicitud en el televisor",
+        "tr": "TV’nizde kabul edin",
+        "ar": "اقبل الطلب على التلفاز"
+      }
+    },
+    "pairing.accept.accept_body": {
+      "comment": "Pairing screen text under the Accept headline. Accept is the label of the button on the TV's request; use the word the TV most likely shows in this language.",
+      "values": {
+        "en": "A request from this phone appears on your TV. Select Accept with the TV remote.",
+        "fr": "Une demande de ce téléphone s’affiche sur votre téléviseur. Sélectionnez Accepter avec la télécommande du téléviseur.",
+        "es": "En tu televisor aparece una solicitud de este teléfono. Selecciona Aceptar con el control remoto del televisor.",
+        "tr": "TV’nizde bu telefondan gelen bir istek görünüyor. TV kumandasıyla Kabul Et’i seçin.",
+        "ar": "يظهر على التلفاز طلب من هذا الهاتف. اختر «قبول» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
+      }
+    },
+    "pairing.accept.generic_body": {
+      "comment": "Pairing screen text under the Accept headline for TVs whose button label is not known.",
+      "values": {
+        "en": "A request from this phone appears on your TV. Accept it with the TV remote.",
+        "fr": "Une demande de ce téléphone s’affiche sur votre téléviseur. Acceptez-la avec la télécommande du téléviseur.",
+        "es": "En tu televisor aparece una solicitud de este teléfono. Acéptala con el control remoto del televisor.",
+        "tr": "TV’nizde bu telefondan gelen bir istek görünüyor. İsteği TV kumandasıyla kabul edin.",
+        "ar": "يظهر على التلفاز طلب من هذا الهاتف. اقبله باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
+      }
+    },
+    "pairing.accept.seconds_left": {
+      "comment": "Pairing screen countdown under the accept-on-TV prompt, also read by VoiceOver. {seconds} is the number of seconds left before the TV removes its prompt.",
+      "args": { "seconds": "int" },
+      "plural": "seconds",
+      "values": {
+        "en": { "one": "{seconds} second left", "other": "{seconds} seconds left" },
+        "fr": { "one": "Il reste {seconds} seconde", "many": "Il reste {seconds} de secondes", "other": "Il reste {seconds} secondes" },
+        "es": { "one": "Queda {seconds} segundo", "many": "Quedan {seconds} de segundos", "other": "Quedan {seconds} segundos" },
+        "tr": { "one": "{seconds} saniye kaldı", "other": "{seconds} saniye kaldı" },
+        "ar": {
+          "zero": "انتهى الوقت",
+          "one": "تبقّت ثانية واحدة",
+          "two": "تبقّت ثانيتان",
+          "few": "تبقّت {seconds} ثوانٍ",
+          "many": "تبقّت {seconds} ثانية",
+          "other": "تبقّت {seconds} ثانية"
+        }
+      }
+    },
+    "pairing.accept.countdown_label": {
+      "comment": "VoiceOver label of the countdown ring on the accept-on-TV step. VoiceOver then reads the seconds left.",
+      "values": {
+        "en": "Time left to answer on the TV",
+        "fr": "Temps restant pour répondre sur le téléviseur",
+        "es": "Tiempo restante para responder en el televisor",
+        "tr": "TV’de yanıt vermek için kalan süre",
+        "ar": "الوقت المتبقي للرد على التلفاز"
+      }
+    },
+    "pairing.accept.still_waiting": {
+      "comment": "Pairing screen: replaces the countdown when it reached zero but the TV may still answer for a few seconds.",
+      "values": {
+        "en": "Still waiting for your TV…",
+        "fr": "En attente de votre téléviseur…",
+        "es": "Esperando a tu televisor…",
+        "tr": "TV’nizden yanıt bekleniyor…",
+        "ar": "بانتظار ردّ التلفاز…"
+      }
+    },
+    "pairing.code.title": {
+      "comment": "Pairing screen headline when the TV shows a code to type on the phone.",
+      "values": {
+        "en": "Enter the code",
+        "fr": "Saisissez le code",
+        "es": "Escribe el código",
+        "tr": "Kodu girin",
+        "ar": "أدخل الرمز"
+      }
+    },
+    "pairing.code.body": {
+      "comment": "Pairing screen text under the code headline.",
+      "values": {
+        "en": "Type the code shown on your TV.",
+        "fr": "Tapez le code affiché sur votre téléviseur.",
+        "es": "Escribe el código que aparece en tu televisor.",
+        "tr": "TV’nizde görünen kodu yazın.",
+        "ar": "اكتب الرمز الظاهر على التلفاز."
+      }
+    },
+    "pairing.code.field_label": {
+      "comment": "VoiceOver label of the pairing code field.",
+      "values": {
+        "en": "Pairing code",
+        "fr": "Code d’association",
+        "es": "Código de vinculación",
+        "tr": "Eşleştirme kodu",
+        "ar": "رمز الإقران"
+      }
+    },
+    "pairing.code.remaining": {
+      "comment": "VoiceOver value of the pairing code field while the code is incomplete. {count} is the number of characters still to type.",
+      "args": { "count": "int" },
+      "plural": "count",
+      "values": {
+        "en": { "one": "{count} character left", "other": "{count} characters left" },
+        "fr": { "one": "Il reste {count} caractère", "many": "Il reste {count} de caractères", "other": "Il reste {count} caractères" },
+        "es": { "one": "Falta {count} carácter", "many": "Faltan {count} de caracteres", "other": "Faltan {count} caracteres" },
+        "tr": { "one": "{count} karakter kaldı", "other": "{count} karakter kaldı" },
+        "ar": {
+          "zero": "اكتمل الرمز",
+          "one": "تبقّى حرف واحد",
+          "two": "تبقّى حرفان",
+          "few": "تبقّت {count} أحرف",
+          "many": "تبقّى {count} حرفًا",
+          "other": "تبقّى {count} حرف"
+        }
+      }
+    },
+    "pairing.code.invalid_hex": {
+      "comment": "Hint under the pairing code field after the user typed a character that cannot be in the code. The code uses the digits 0 to 9 and the letters A to F.",
+      "values": {
+        "en": "Use only the digits 0–9 and the letters A–F.",
+        "fr": "Utilisez uniquement les chiffres 0 à 9 et les lettres A à F.",
+        "es": "Usa solo los dígitos del 0 al 9 y las letras de la A a la F.",
+        "tr": "Yalnızca 0–9 arası rakamları ve A–F arası harfleri kullanın.",
+        "ar": "استخدم الأرقام من 0 إلى 9 والأحرف من A إلى F فقط."
+      }
+    },
+    "pairing.code.invalid_digits": {
+      "comment": "Hint under the pairing code field after the user typed a character that cannot be in the code. The code uses digits only.",
+      "values": {
+        "en": "Use only the digits 0–9.",
+        "fr": "Utilisez uniquement les chiffres 0 à 9.",
+        "es": "Usa solo los dígitos del 0 al 9.",
+        "tr": "Yalnızca 0–9 arası rakamları kullanın.",
+        "ar": "استخدم الأرقام من 0 إلى 9 فقط."
+      }
+    },
+    "pairing.code.wrong": {
+      "comment": "Banner on the pairing screen after a wrong code. The TV now shows a new code.",
+      "values": {
+        "en": "That code didn’t work. Enter the new code shown on your TV.",
+        "fr": "Ce code n’a pas fonctionné. Saisissez le nouveau code affiché sur votre téléviseur.",
+        "es": "Ese código no funcionó. Escribe el nuevo código que aparece en tu televisor.",
+        "tr": "Bu kod işe yaramadı. TV’nizde görünen yeni kodu girin.",
+        "ar": "لم يعمل هذا الرمز. أدخل الرمز الجديد الظاهر على التلفاز."
+      }
+    },
+    "pairing.code.checking": {
+      "comment": "Pairing screen status while the TV checks the code the user typed.",
+      "values": {
+        "en": "Checking the code…",
+        "fr": "Vérification du code…",
+        "es": "Comprobando el código…",
+        "tr": "Kod kontrol ediliyor…",
+        "ar": "جارٍ التحقق من الرمز…"
+      }
+    },
+    "pairing.success.title": {
+      "comment": "Pairing screen headline when the phone is connected to the TV.",
+      "values": {
+        "en": "Connected",
+        "fr": "Connecté",
+        "es": "Conectado",
+        "tr": "Bağlandı",
+        "ar": "تم الاتصال"
+      }
+    },
+    "pairing.success.body": {
+      "comment": "Pairing screen text under the Connected headline. {tvName} is the TV's name as the user or the TV set it.",
+      "args": { "tvName": "string" },
+      "values": {
+        "en": "{tvName} is ready.",
+        "fr": "Vous pouvez maintenant utiliser {tvName}.",
+        "es": "Ya puedes usar {tvName}.",
+        "tr": "{tvName} kullanıma hazır.",
+        "ar": "يمكنك الآن استخدام {tvName}."
+      }
+    },
+    "pairing.cancelled.title": {
+      "comment": "Pairing screen headline when pairing ended without a connection because it was cancelled (not by an error).",
+      "values": {
+        "en": "Pairing stopped",
+        "fr": "Association interrompue",
+        "es": "Vinculación detenida",
+        "tr": "Eşleştirme durduruldu",
+        "ar": "توقّف الإقران"
+      }
+    },
+    "pairing.cancelled.body": {
+      "comment": "Pairing screen text under the Pairing stopped headline.",
+      "values": {
+        "en": "Pairing ended before the TV was connected.",
+        "fr": "L’association s’est arrêtée avant la connexion du téléviseur.",
+        "es": "La vinculación terminó antes de conectar el televisor.",
+        "tr": "Eşleştirme, TV bağlanmadan sona erdi.",
+        "ar": "انتهى الإقران قبل الاتصال بالتلفاز."
+      }
+    },
+    "pairing.action.cancel": {
+      "comment": "Pairing screen button: stops pairing and goes back.",
+      "values": {
+        "en": "Cancel",
+        "fr": "Annuler",
+        "es": "Cancelar",
+        "tr": "Vazgeç",
+        "ar": "إلغاء"
+      }
+    },
+    "pairing.action.try_again": {
+      "comment": "Pairing screen button after a failure: starts a new pairing attempt.",
+      "values": {
+        "en": "Try again",
+        "fr": "Réessayer",
+        "es": "Reintentar",
+        "tr": "Tekrar dene",
+        "ar": "إعادة المحاولة"
+      }
+    },
+    "pairing.action.test_again": {
+      "comment": "Pairing screen button after the user changed a setting on the TV: tests the connection again.",
+      "values": {
+        "en": "Test again",
+        "fr": "Tester à nouveau",
+        "es": "Volver a probar",
+        "tr": "Yeniden test et",
+        "ar": "إعادة الاختبار"
+      }
+    },
+    "pairing.action.pair_again": {
+      "comment": "Pairing screen button: forgets the TV's stored keys and pairs from scratch.",
+      "values": {
+        "en": "Pair again",
+        "fr": "Associer à nouveau",
+        "es": "Volver a vincular",
+        "tr": "Yeniden eşleştir",
+        "ar": "إعادة الإقران"
+      }
+    },
+    "pairing.action.get_help": {
+      "comment": "Pairing screen button after a failure: opens the troubleshooting center.",
+      "values": {
+        "en": "Get help",
+        "fr": "Obtenir de l’aide",
+        "es": "Obtener ayuda",
+        "tr": "Yardım al",
+        "ar": "الحصول على مساعدة"
+      }
+    },
+    "pairing.action.close": {
+      "comment": "Pairing screen button: leaves the pairing screen.",
+      "values": {
+        "en": "Close",
+        "fr": "Fermer",
+        "es": "Cerrar",
+        "tr": "Kapat",
+        "ar": "إغلاق"
+      }
+    },
+    "pairing.failure.unreachable.title": {
+      "comment": "Pairing failure headline: the TV does not answer (off, asleep or on another network).",
+      "values": {
+        "en": "Can’t reach your TV",
+        "fr": "Impossible de joindre votre téléviseur",
+        "es": "No se puede conectar con tu televisor",
+        "tr": "TV’nize ulaşılamıyor",
+        "ar": "تعذّر الوصول إلى التلفاز"
+      }
+    },
+    "pairing.failure.unreachable.body": {
+      "comment": "Pairing failure text: the TV does not answer.",
+      "values": {
+        "en": "Make sure the TV is on and connected to the same Wi‑Fi network as this phone.",
+        "fr": "Vérifiez que le téléviseur est allumé et connecté au même réseau Wi‑Fi que ce téléphone.",
+        "es": "Asegúrate de que el televisor esté encendido y conectado a la misma red Wi‑Fi que este teléfono.",
+        "tr": "TV’nin açık olduğundan ve bu telefonla aynı Wi‑Fi ağına bağlı olduğundan emin olun.",
+        "ar": "تأكّد من أن التلفاز قيد التشغيل ومتصل بشبكة Wi‑Fi نفسها التي يتصل بها هذا الهاتف."
+      }
+    },
+    "pairing.failure.connection_refused.title": {
+      "comment": "Pairing failure headline: the TV refused the connection (usually a TV setting blocks phone apps).",
+      "values": {
+        "en": "Your TV refused the connection",
+        "fr": "Votre téléviseur a refusé la connexion",
+        "es": "Tu televisor rechazó la conexión",
+        "tr": "TV’niz bağlantıyı reddetti",
+        "ar": "رفض التلفاز الاتصال"
+      }
+    },
+    "pairing.failure.connection_refused.body": {
+      "comment": "Pairing failure text: the TV refused the connection.",
+      "values": {
+        "en": "A setting on the TV may block phone apps. Check the TV’s settings, then try again.",
+        "fr": "Un réglage du téléviseur bloque peut-être les applications pour téléphone. Vérifiez les réglages du téléviseur, puis réessayez.",
+        "es": "Es posible que un ajuste del televisor bloquee las apps del teléfono. Revisa los ajustes del televisor y vuelve a intentarlo.",
+        "tr": "TV’deki bir ayar telefon uygulamalarını engelliyor olabilir. TV’nin ayarlarını kontrol edip tekrar deneyin.",
+        "ar": "قد يحظر أحد إعدادات التلفاز تطبيقات الهاتف. تحقّق من إعدادات التلفاز، ثم حاول مرة أخرى."
+      }
+    },
+    "pairing.failure.timed_out.title": {
+      "comment": "Pairing failure headline: the TV stopped answering during the connection.",
+      "values": {
+        "en": "Your TV stopped responding",
+        "fr": "Votre téléviseur ne répond plus",
+        "es": "Tu televisor dejó de responder",
+        "tr": "TV’niz yanıt vermiyor",
+        "ar": "توقّف التلفاز عن الاستجابة"
+      }
+    },
+    "pairing.failure.timed_out.body": {
+      "comment": "Pairing failure text: the connection took too long.",
+      "values": {
+        "en": "The connection took too long. Try again. If it keeps happening, restart the TV.",
+        "fr": "La connexion a pris trop de temps. Réessayez. Si le problème persiste, redémarrez le téléviseur.",
+        "es": "La conexión tardó demasiado. Vuelve a intentarlo. Si sigue ocurriendo, reinicia el televisor.",
+        "tr": "Bağlantı çok uzun sürdü. Tekrar deneyin. Sorun devam ederse TV’yi yeniden başlatın.",
+        "ar": "استغرق الاتصال وقتًا طويلًا. حاول مرة أخرى. وإذا تكررت المشكلة، فأعد تشغيل التلفاز."
+      }
+    },
+    "pairing.failure.pairing_required.title": {
+      "comment": "Pairing failure headline: pairing could not start (an internal problem; trying again usually works).",
+      "values": {
+        "en": "Pairing didn’t start",
+        "fr": "L’association n’a pas démarré",
+        "es": "La vinculación no se inició",
+        "tr": "Eşleştirme başlamadı",
+        "ar": "لم يبدأ الإقران"
+      }
+    },
+    "pairing.failure.pairing_required.body": {
+      "comment": "Pairing failure text: pairing could not start.",
+      "values": {
+        "en": "Something went wrong while starting to pair. Try again.",
+        "fr": "Un problème est survenu au démarrage de l’association. Réessayez.",
+        "es": "Algo salió mal al iniciar la vinculación. Vuelve a intentarlo.",
+        "tr": "Eşleştirme başlatılırken bir sorun oluştu. Tekrar deneyin.",
+        "ar": "حدث خطأ أثناء بدء الإقران. حاول مرة أخرى."
+      }
+    },
+    "pairing.failure.rejected.title": {
+      "comment": "Pairing failure headline: the pairing request was declined on the TV.",
+      "values": {
+        "en": "The request was declined",
+        "fr": "La demande a été refusée",
+        "es": "Se rechazó la solicitud",
+        "tr": "İstek reddedildi",
+        "ar": "رُفض الطلب"
+      }
+    },
+    "pairing.failure.rejected.body": {
+      "comment": "Pairing failure text: the pairing request was declined on the TV; the TV shows it again on the next try.",
+      "values": {
+        "en": "The request was declined on the TV. Try again and accept it with the TV remote.",
+        "fr": "La demande a été refusée sur le téléviseur. Réessayez et acceptez-la avec la télécommande du téléviseur.",
+        "es": "La solicitud se rechazó en el televisor. Vuelve a intentarlo y acéptala con el control remoto del televisor.",
+        "tr": "İstek TV’de reddedildi. Tekrar deneyin ve isteği TV kumandasıyla kabul edin.",
+        "ar": "رُفض الطلب على التلفاز. حاول مرة أخرى واقبله باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
+      }
+    },
+    "pairing.failure.rejected.body_device_list": {
+      "comment": "Pairing failure text for TVs that remember a denied phone in a device list. The menu names are the TV's own menu labels (Settings, General, External Device Manager, Device Connection Manager, Device List, All Settings, Connection): use the labels the TV most likely shows in this language. > separates menu levels.",
+      "values": {
+        "en": "Your TV remembers that this phone was denied. On the TV, go to Settings > General > External Device Manager > Device Connection Manager > Device List, allow or delete this phone, then try again. On newer models, External Device Manager is under Settings > All Settings > Connection.",
+        "fr": "Votre téléviseur se souvient que ce téléphone a été refusé. Sur le téléviseur, accédez à Paramètres > Général > Gestionnaire de périphériques externes > Gestionnaire de connexion de périphériques > Liste des périphériques, autorisez ou supprimez ce téléphone, puis réessayez. Sur les modèles récents, le Gestionnaire de périphériques externes se trouve dans Paramètres > Tous les paramètres > Connexion.",
+        "es": "Tu televisor recuerda que se denegó este teléfono. En el televisor, ve a Configuración > General > Administrador de dispositivos externos > Administrador de conexión de dispositivos > Lista de dispositivos, permite o elimina este teléfono y vuelve a intentarlo. En los modelos más recientes, el Administrador de dispositivos externos está en Configuración > Todos los ajustes > Conexión.",
+        "tr": "TV’niz bu telefonun reddedildiğini hatırlıyor. TV’de Ayarlar > Genel > Harici Aygıt Yöneticisi > Cihaz Bağlantı Yöneticisi > Cihaz Listesi bölümüne gidin, bu telefona izin verin veya telefonu silin, ardından tekrar deneyin. Yeni modellerde Harici Aygıt Yöneticisi, Ayarlar > Tüm Ayarlar > Bağlantı altında bulunur.",
+        "ar": "يتذكّر التلفاز أن هذا الهاتف قد رُفض. على التلفاز، انتقل إلى الإعدادات > عام > مدير الأجهزة الخارجية > مدير اتصال الأجهزة > قائمة الأجهزة، واسمح لهذا الهاتف أو احذفه، ثم حاول مرة أخرى. في الطرز الأحدث، يوجد مدير الأجهزة الخارجية ضمن الإعدادات > كل الإعدادات > الاتصال."
+      }
+    },
+    "pairing.failure.prompt_expired.title": {
+      "comment": "Pairing failure headline: nobody answered the prompt on the TV before it disappeared.",
+      "values": {
+        "en": "The request expired",
+        "fr": "La demande a expiré",
+        "es": "La solicitud caducó",
+        "tr": "İsteğin süresi doldu",
+        "ar": "انتهت مهلة الطلب"
+      }
+    },
+    "pairing.failure.prompt_expired.body": {
+      "comment": "Pairing failure text: nobody answered the prompt on the TV in time.",
+      "values": {
+        "en": "No one answered on the TV in time. Try again and keep the TV remote at hand.",
+        "fr": "Personne n’a répondu à temps sur le téléviseur. Réessayez en gardant la télécommande à portée de main.",
+        "es": "Nadie respondió a tiempo en el televisor. Vuelve a intentarlo y ten a mano el control remoto.",
+        "tr": "TV’de zamanında yanıt verilmedi. TV kumandasını yanınızda tutarak tekrar deneyin.",
+        "ar": "لم يتم الرد على التلفاز في الوقت المحدد. حاول مرة أخرى وأبقِ جهاز التحكم عن بُعد في متناول يدك."
+      }
+    },
+    "pairing.failure.wrong_code.title": {
+      "comment": "Pairing failure headline: the code typed on the phone was wrong too many times.",
+      "values": {
+        "en": "The code didn’t match",
+        "fr": "Le code ne correspond pas",
+        "es": "El código no coincide",
+        "tr": "Kod eşleşmedi",
+        "ar": "الرمز غير مطابق"
+      }
+    },
+    "pairing.failure.wrong_code.body": {
+      "comment": "Pairing failure text: the code was wrong; a new attempt shows a new code on the TV.",
+      "values": {
+        "en": "Try again. Your TV will show a new code.",
+        "fr": "Réessayez. Votre téléviseur affichera un nouveau code.",
+        "es": "Vuelve a intentarlo. Tu televisor mostrará un código nuevo.",
+        "tr": "Tekrar deneyin. TV’niz yeni bir kod gösterecek.",
+        "ar": "حاول مرة أخرى. سيعرض التلفاز رمزًا جديدًا."
+      }
+    },
+    "pairing.failure.unauthorized.title": {
+      "comment": "Pairing failure headline: the TV no longer accepts this phone's stored key (TV reset, phone removed from the TV's list).",
+      "values": {
+        "en": "Your TV no longer recognizes this phone",
+        "fr": "Votre téléviseur ne reconnaît plus ce téléphone",
+        "es": "Tu televisor ya no reconoce este teléfono",
+        "tr": "TV’niz bu telefonu artık tanımıyor",
+        "ar": "لم يعد التلفاز يتعرّف على هذا الهاتف"
+      }
+    },
+    "pairing.failure.unauthorized.body": {
+      "comment": "Pairing failure text: the TV no longer accepts this phone; the Pair again button follows.",
+      "values": {
+        "en": "The TV may have been reset, or this phone was removed from its list. Pair again to reconnect.",
+        "fr": "Le téléviseur a peut-être été réinitialisé, ou ce téléphone a été retiré de sa liste. Associez-le à nouveau pour vous reconnecter.",
+        "es": "Puede que el televisor se haya restablecido o que este teléfono se haya quitado de su lista. Vuelve a vincularlo para reconectarte.",
+        "tr": "TV sıfırlanmış ya da bu telefon TV’nin listesinden kaldırılmış olabilir. Yeniden bağlanmak için tekrar eşleştirin.",
+        "ar": "ربما أُعيد ضبط التلفاز، أو أُزيل هذا الهاتف من قائمته. أعد الإقران لإعادة الاتصال."
+      }
+    },
+    "pairing.failure.unsupported.title": {
+      "comment": "Pairing failure headline: this TV model or firmware cannot be controlled.",
+      "values": {
+        "en": "This TV can’t be controlled",
+        "fr": "Ce téléviseur ne peut pas être contrôlé",
+        "es": "Este televisor no se puede controlar",
+        "tr": "Bu TV kontrol edilemiyor",
+        "ar": "يتعذّر التحكم في هذا التلفاز"
+      }
+    },
+    "pairing.failure.unsupported.body": {
+      "comment": "Pairing failure text: this TV model or firmware cannot be controlled.",
+      "values": {
+        "en": "This TV model or its software doesn’t allow control from phone apps.",
+        "fr": "Ce modèle de téléviseur ou son logiciel ne permet pas le contrôle depuis une application pour téléphone.",
+        "es": "Este modelo de televisor o su software no permite el control desde apps del teléfono.",
+        "tr": "Bu TV modeli veya yazılımı, telefon uygulamalarından kontrole izin vermiyor.",
+        "ar": "لا يسمح طراز هذا التلفاز أو برنامجه بالتحكم فيه من تطبيقات الهاتف."
+      }
+    },
+    "pairing.failure.limited_mode.title": {
+      "comment": "Pairing failure headline: the TV's \"Control by mobile apps\" setting only allows limited control; the steps to change it follow.",
+      "values": {
+        "en": "Allow control from phone apps",
+        "fr": "Autorisez le contrôle par les applications mobiles",
+        "es": "Permite el control desde apps móviles",
+        "tr": "Mobil uygulamalardan kontrole izin verin",
+        "ar": "اسمح بالتحكم من تطبيقات الهاتف"
+      }
+    },
+    "pairing.failure.limited_mode.body": {
+      "comment": "Pairing failure text before the numbered steps that change the TV's \"Control by mobile apps\" setting. Ends with a colon because the steps follow.",
+      "values": {
+        "en": "Your TV only allows limited control from phone apps. Change one setting on the TV:",
+        "fr": "Votre téléviseur n’autorise qu’un contrôle limité par les applications mobiles. Modifiez un réglage sur le téléviseur :",
+        "es": "Tu televisor solo permite un control limitado desde apps móviles. Cambia un ajuste en el televisor:",
+        "tr": "TV’niz mobil uygulamalardan yalnızca sınırlı kontrole izin veriyor. TV’de tek bir ayarı değiştirin:",
+        "ar": "لا يسمح التلفاز إلا بتحكم محدود من تطبيقات الهاتف. غيّر إعدادًا واحدًا على التلفاز:"
+      }
+    },
+    "pairing.failure.limited_mode.auto_retest": {
+      "comment": "Pairing screen note under the steps that change a TV setting: the screen tests the connection again by itself when the user returns to the app.",
+      "values": {
+        "en": "When you come back, the connection is tested again automatically.",
+        "fr": "À votre retour, la connexion sera testée à nouveau automatiquement.",
+        "es": "Cuando vuelvas, la conexión se volverá a probar automáticamente.",
+        "tr": "Geri döndüğünüzde bağlantı otomatik olarak yeniden test edilir.",
+        "ar": "عند عودتك، سيُختبر الاتصال مرة أخرى تلقائيًا."
+      }
+    },
+    "pairing.failure.certificate_changed.title": {
+      "comment": "Pairing failure headline: the TV's security certificate differs from the one saved when it was paired (firmware update, or another device).",
+      "values": {
+        "en": "Your TV’s identity changed",
+        "fr": "L’identité de votre téléviseur a changé",
+        "es": "La identidad de tu televisor cambió",
+        "tr": "TV’nizin kimliği değişti",
+        "ar": "تغيّرت هوية التلفاز"
+      }
+    },
+    "pairing.failure.certificate_changed.body": {
+      "comment": "Pairing failure text: the TV's security certificate changed; the Pair again button follows.",
+      "values": {
+        "en": "The TV presented a different security certificate. This can happen after a software update. Pair again only if this is your TV.",
+        "fr": "Le téléviseur a présenté un certificat de sécurité différent. Cela peut arriver après une mise à jour logicielle. N’associez-le à nouveau que s’il s’agit bien de votre téléviseur.",
+        "es": "El televisor presentó un certificado de seguridad distinto. Esto puede ocurrir tras una actualización de software. Vuelve a vincularlo solo si es tu televisor.",
+        "tr": "TV farklı bir güvenlik sertifikası sundu. Bu, bir yazılım güncellemesinden sonra olabilir. Yalnızca bu TV sizinse yeniden eşleştirin.",
+        "ar": "قدّم التلفاز شهادة أمان مختلفة. قد يحدث ذلك بعد تحديث البرامج. لا تُعِد الإقران إلا إذا كان هذا تلفازك."
+      }
+    },
+    "pairing.failure.untrusted_host.title": {
+      "comment": "Pairing failure headline: the TV's address is not a private home-network address, so the app refuses to trust it.",
+      "values": {
+        "en": "This address isn’t on your local network",
+        "fr": "Cette adresse n’est pas sur votre réseau local",
+        "es": "Esta dirección no está en tu red local",
+        "tr": "Bu adres yerel ağınızda değil",
+        "ar": "هذا العنوان ليس على شبكتك المحلية"
+      }
+    },
+    "pairing.failure.untrusted_host.body": {
+      "comment": "Pairing failure text: the TV's address is not on the local network.",
+      "values": {
+        "en": "For your security, only TVs on your local network can be controlled. Check the address, or turn off any VPN.",
+        "fr": "Pour votre sécurité, seuls les téléviseurs de votre réseau local peuvent être contrôlés. Vérifiez l’adresse ou désactivez tout VPN.",
+        "es": "Por tu seguridad, solo se pueden controlar televisores de tu red local. Revisa la dirección o desactiva cualquier VPN.",
+        "tr": "Güvenliğiniz için yalnızca yerel ağınızdaki TV’ler kontrol edilebilir. Adresi kontrol edin veya açık bir VPN varsa kapatın.",
+        "ar": "حرصًا على أمانك، لا يمكن التحكم إلا في أجهزة التلفاز الموجودة على شبكتك المحلية. تحقّق من العنوان أو أوقف تشغيل أي شبكة VPN."
+      }
+    },
+    "pairing.failure.unexpected_reply.title": {
+      "comment": "Pairing failure headline: the TV sent something the app could not understand.",
+      "values": {
+        "en": "Unexpected reply from your TV",
+        "fr": "Réponse inattendue de votre téléviseur",
+        "es": "Respuesta inesperada de tu televisor",
+        "tr": "TV’nizden beklenmeyen yanıt",
+        "ar": "ردّ غير متوقع من التلفاز"
+      }
+    },
+    "pairing.failure.unexpected_reply.body": {
+      "comment": "Pairing failure text: the TV sent an unexpected reply.",
+      "values": {
+        "en": "Try again. If it keeps happening, update the TV’s software.",
+        "fr": "Réessayez. Si le problème persiste, mettez à jour le logiciel du téléviseur.",
+        "es": "Vuelve a intentarlo. Si sigue ocurriendo, actualiza el software del televisor.",
+        "tr": "Tekrar deneyin. Sorun devam ederse TV’nin yazılımını güncelleyin.",
+        "ar": "حاول مرة أخرى. وإذا تكررت المشكلة، فحدّث برامج التلفاز."
+      }
+    },
+    "pairing.failure.disabled_remotely.title": {
+      "comment": "Pairing failure headline: control of this kind of TV is paused from our server while a problem is fixed.",
+      "values": {
+        "en": "Temporarily unavailable",
+        "fr": "Temporairement indisponible",
+        "es": "No disponible temporalmente",
+        "tr": "Geçici olarak kullanılamıyor",
+        "ar": "غير متاح مؤقتًا"
+      }
+    },
+    "pairing.failure.disabled_remotely.body": {
+      "comment": "Pairing failure text: control of this kind of TV is paused while we fix a problem.",
+      "values": {
+        "en": "Control of this type of TV is paused while we fix a problem. Please try again later.",
+        "fr": "Le contrôle de ce type de téléviseur est suspendu le temps de corriger un problème. Réessayez plus tard.",
+        "es": "El control de este tipo de televisor está en pausa mientras solucionamos un problema. Vuelve a intentarlo más tarde.",
+        "tr": "Bir sorunu giderirken bu tür TV’lerin kontrolüne ara verdik. Lütfen daha sonra tekrar deneyin.",
+        "ar": "أوقفنا التحكم في هذا النوع من أجهزة التلفاز مؤقتًا ريثما نُصلح مشكلة. يُرجى المحاولة لاحقًا."
+      }
+    },
+    "pairing.failure.unknown.title": {
+      "comment": "Pairing failure headline for any other error.",
+      "values": {
+        "en": "Something went wrong",
+        "fr": "Un problème est survenu",
+        "es": "Algo salió mal",
+        "tr": "Bir sorun oluştu",
+        "ar": "حدث خطأ ما"
+      }
+    },
+    "pairing.failure.unknown.body": {
+      "comment": "Pairing failure text for any other error.",
+      "values": {
+        "en": "Try again. If it keeps happening, restart the TV.",
+        "fr": "Réessayez. Si le problème persiste, redémarrez le téléviseur.",
+        "es": "Vuelve a intentarlo. Si sigue ocurriendo, reinicia el televisor.",
+        "tr": "Tekrar deneyin. Sorun devam ederse TV’yi yeniden başlatın.",
+        "ar": "حاول مرة أخرى. وإذا تكررت المشكلة، فأعد تشغيل التلفاز."
+      }
+    }
+  }
+}

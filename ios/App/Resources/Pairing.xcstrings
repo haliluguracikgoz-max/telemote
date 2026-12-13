@@ -1,0 +1,2394 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "pairing.accept.accept_body" : {
+      "comment" : "Pairing screen text under the Accept headline. Accept is the label of the button on the TV's request; use the word the TV most likely shows in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يظهر على التلفاز طلب من هذا الهاتف. اختر «قبول» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A request from this phone appears on your TV. Select Accept with the TV remote."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu televisor aparece una solicitud de este teléfono. Selecciona Aceptar con el control remoto del televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une demande de ce téléphone s’affiche sur votre téléviseur. Sélectionnez Accepter avec la télécommande du téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizde bu telefondan gelen bir istek görünüyor. TV kumandasıyla Kabul Et’i seçin."
+          }
+        }
+      }
+    },
+    "pairing.accept.accept_title" : {
+      "comment" : "Pairing screen headline when the TV shows a pairing request that the user accepts with the TV remote.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اقبل الطلب على التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept on your TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acepta la solicitud en el televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceptez la demande sur le téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizde kabul edin"
+          }
+        }
+      }
+    },
+    "pairing.accept.allow_body" : {
+      "comment" : "Pairing screen text under the Allow headline. Allow is the label of the button on the TV's prompt; use the word the TV most likely shows in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يسأل التلفاز عمّا إذا كنت تسمح لهذا الهاتف بالاتصال. اختر «السماح» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your TV is asking whether to allow this phone. Select Allow with the TV remote."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu televisor pregunta si quieres permitir este teléfono. Selecciona Permitir con el control remoto del televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre téléviseur demande s’il doit autoriser ce téléphone. Sélectionnez Autoriser avec la télécommande du téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’niz bu telefona izin verilip verilmeyeceğini soruyor. TV kumandasıyla İzin Ver’i seçin."
+          }
+        }
+      }
+    },
+    "pairing.accept.allow_title" : {
+      "comment" : "Pairing screen headline when the TV shows a prompt asking whether to allow this phone; the user answers with the TV remote (the TV's button is labeled Allow).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسمح بالاتصال على التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow on your TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriza este teléfono en el televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez ce téléphone sur le téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizde izin verin"
+          }
+        }
+      }
+    },
+    "pairing.accept.countdown_label" : {
+      "comment" : "VoiceOver label of the countdown ring on the accept-on-TV step. VoiceOver then reads the seconds left.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الوقت المتبقي للرد على التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time left to answer on the TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo restante para responder en el televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps restant pour répondre sur le téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’de yanıt vermek için kalan süre"
+          }
+        }
+      }
+    },
+    "pairing.accept.generic_body" : {
+      "comment" : "Pairing screen text under the Accept headline for TVs whose button label is not known.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يظهر على التلفاز طلب من هذا الهاتف. اقبله باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A request from this phone appears on your TV. Accept it with the TV remote."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu televisor aparece una solicitud de este teléfono. Acéptala con el control remoto del televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une demande de ce téléphone s’affiche sur votre téléviseur. Acceptez-la avec la télécommande du téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizde bu telefondan gelen bir istek görünüyor. İsteği TV kumandasıyla kabul edin."
+          }
+        }
+      }
+    },
+    "pairing.accept.seconds_left" : {
+      "comment" : "Pairing screen countdown under the accept-on-TV prompt, also read by VoiceOver. {seconds} is the number of seconds left before the TV removes its prompt.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت %lld ثوانٍ"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت %lld ثانية"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت ثانية واحدة"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت %lld ثانية"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت ثانيتان"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "انتهى الوقت"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld second left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seconds left"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quedan %lld de segundos"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queda %lld segundo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quedan %lld segundos"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste %lld de secondes"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste %lld seconde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste %lld secondes"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saniye kaldı"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saniye kaldı"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pairing.accept.still_waiting" : {
+      "comment" : "Pairing screen: replaces the countdown when it reached zero but the TV may still answer for a few seconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بانتظار ردّ التلفاز…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still waiting for your TV…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando a tu televisor…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de votre téléviseur…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizden yanıt bekleniyor…"
+          }
+        }
+      }
+    },
+    "pairing.action.cancel" : {
+      "comment" : "Pairing screen button: stops pairing and goes back.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إلغاء"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vazgeç"
+          }
+        }
+      }
+    },
+    "pairing.action.close" : {
+      "comment" : "Pairing screen button: leaves the pairing screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إغلاق"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapat"
+          }
+        }
+      }
+    },
+    "pairing.action.get_help" : {
+      "comment" : "Pairing screen button after a failure: opens the troubleshooting center.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحصول على مساعدة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get help"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener ayuda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir de l’aide"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yardım al"
+          }
+        }
+      }
+    },
+    "pairing.action.pair_again" : {
+      "comment" : "Pairing screen button: forgets the TV's stored keys and pairs from scratch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة الإقران"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a vincular"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Associer à nouveau"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden eşleştir"
+          }
+        }
+      }
+    },
+    "pairing.action.test_again" : {
+      "comment" : "Pairing screen button after the user changed a setting on the TV: tests the connection again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة الاختبار"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a probar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester à nouveau"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden test et"
+          }
+        }
+      }
+    },
+    "pairing.action.try_again" : {
+      "comment" : "Pairing screen button after a failure: starts a new pairing attempt.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة المحاولة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar dene"
+          }
+        }
+      }
+    },
+    "pairing.cancelled.body" : {
+      "comment" : "Pairing screen text under the Pairing stopped headline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتهى الإقران قبل الاتصال بالتلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing ended before the TV was connected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vinculación terminó antes de conectar el televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’association s’est arrêtée avant la connexion du téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşleştirme, TV bağlanmadan sona erdi."
+          }
+        }
+      }
+    },
+    "pairing.cancelled.title" : {
+      "comment" : "Pairing screen headline when pairing ended without a connection because it was cancelled (not by an error).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توقّف الإقران"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing stopped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vinculación detenida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Association interrompue"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşleştirme durduruldu"
+          }
+        }
+      }
+    },
+    "pairing.code.body" : {
+      "comment" : "Pairing screen text under the code headline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب الرمز الظاهر على التلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the code shown on your TV."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe el código que aparece en tu televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapez le code affiché sur votre téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizde görünen kodu yazın."
+          }
+        }
+      }
+    },
+    "pairing.code.checking" : {
+      "comment" : "Pairing screen status while the TV checks the code the user typed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ التحقق من الرمز…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the code…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobando el código…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification du code…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kod kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "pairing.code.field_label" : {
+      "comment" : "VoiceOver label of the pairing code field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رمز الإقران"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código de vinculación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code d’association"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşleştirme kodu"
+          }
+        }
+      }
+    },
+    "pairing.code.invalid_digits" : {
+      "comment" : "Hint under the pairing code field after the user typed a character that cannot be in the code. The code uses digits only.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدم الأرقام من 0 إلى 9 فقط."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use only the digits 0–9."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa solo los dígitos del 0 al 9."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez uniquement les chiffres 0 à 9."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca 0–9 arası rakamları kullanın."
+          }
+        }
+      }
+    },
+    "pairing.code.invalid_hex" : {
+      "comment" : "Hint under the pairing code field after the user typed a character that cannot be in the code. The code uses the digits 0 to 9 and the letters A to F.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدم الأرقام من 0 إلى 9 والأحرف من A إلى F فقط."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use only the digits 0–9 and the letters A–F."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa solo los dígitos del 0 al 9 y las letras de la A a la F."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez uniquement les chiffres 0 à 9 et les lettres A à F."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca 0–9 arası rakamları ve A–F arası harfleri kullanın."
+          }
+        }
+      }
+    },
+    "pairing.code.remaining" : {
+      "comment" : "VoiceOver value of the pairing code field while the code is incomplete. {count} is the number of characters still to type.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت %lld أحرف"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّى %lld حرفًا"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّى حرف واحد"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّى %lld حرف"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّى حرفان"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "اكتمل الرمز"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld character left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld characters left"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Faltan %lld de caracteres"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Falta %lld carácter"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Faltan %lld caracteres"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste %lld de caractères"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste %lld caractère"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste %lld caractères"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld karakter kaldı"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld karakter kaldı"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pairing.code.title" : {
+      "comment" : "Pairing screen headline when the TV shows a code to type on the phone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدخل الرمز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe el código"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez le code"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kodu girin"
+          }
+        }
+      }
+    },
+    "pairing.code.wrong" : {
+      "comment" : "Banner on the pairing screen after a wrong code. The TV now shows a new code.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعمل هذا الرمز. أدخل الرمز الجديد الظاهر على التلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That code didn’t work. Enter the new code shown on your TV."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese código no funcionó. Escribe el nuevo código que aparece en tu televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce code n’a pas fonctionné. Saisissez le nouveau code affiché sur votre téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kod işe yaramadı. TV’nizde görünen yeni kodu girin."
+          }
+        }
+      }
+    },
+    "pairing.connecting.body" : {
+      "comment" : "Pairing screen text under the headline while the phone opens the connection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أبقِ التلفاز قيد التشغيل. يستغرق ذلك عادةً بضع ثوانٍ."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the TV on. This usually takes a few seconds."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén el televisor encendido. Esto suele tardar unos segundos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laissez le téléviseur allumé. Cela ne prend généralement que quelques secondes."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’yi açık tutun. Bu genellikle birkaç saniye sürer."
+          }
+        }
+      }
+    },
+    "pairing.connecting.title" : {
+      "comment" : "Pairing screen headline while the phone opens the connection. {tvName} is the TV's name as the user or the TV set it (for example \"Living Room TV\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ الاتصال بالتلفاز %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting to %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando con %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion à %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ adlı TV’ye bağlanılıyor"
+          }
+        }
+      }
+    },
+    "pairing.failure.certificate_changed.body" : {
+      "comment" : "Pairing failure text: the TV's security certificate changed; the Pair again button follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قدّم التلفاز شهادة أمان مختلفة. قد يحدث ذلك بعد تحديث البرامج. لا تُعِد الإقران إلا إذا كان هذا تلفازك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The TV presented a different security certificate. This can happen after a software update. Pair again only if this is your TV."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El televisor presentó un certificado de seguridad distinto. Esto puede ocurrir tras una actualización de software. Vuelve a vincularlo solo si es tu televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléviseur a présenté un certificat de sécurité différent. Cela peut arriver après une mise à jour logicielle. N’associez-le à nouveau que s’il s’agit bien de votre téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV farklı bir güvenlik sertifikası sundu. Bu, bir yazılım güncellemesinden sonra olabilir. Yalnızca bu TV sizinse yeniden eşleştirin."
+          }
+        }
+      }
+    },
+    "pairing.failure.certificate_changed.title" : {
+      "comment" : "Pairing failure headline: the TV's security certificate differs from the one saved when it was paired (firmware update, or another device).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيّرت هوية التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your TV’s identity changed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La identidad de tu televisor cambió"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’identité de votre téléviseur a changé"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizin kimliği değişti"
+          }
+        }
+      }
+    },
+    "pairing.failure.connection_refused.body" : {
+      "comment" : "Pairing failure text: the TV refused the connection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قد يحظر أحد إعدادات التلفاز تطبيقات الهاتف. تحقّق من إعدادات التلفاز، ثم حاول مرة أخرى."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A setting on the TV may block phone apps. Check the TV’s settings, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que un ajuste del televisor bloquee las apps del teléfono. Revisa los ajustes del televisor y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réglage du téléviseur bloque peut-être les applications pour téléphone. Vérifiez les réglages du téléviseur, puis réessayez."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’deki bir ayar telefon uygulamalarını engelliyor olabilir. TV’nin ayarlarını kontrol edip tekrar deneyin."
+          }
+        }
+      }
+    },
+    "pairing.failure.connection_refused.title" : {
+      "comment" : "Pairing failure headline: the TV refused the connection (usually a TV setting blocks phone apps).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رفض التلفاز الاتصال"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your TV refused the connection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu televisor rechazó la conexión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre téléviseur a refusé la connexion"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’niz bağlantıyı reddetti"
+          }
+        }
+      }
+    },
+    "pairing.failure.disabled_remotely.body" : {
+      "comment" : "Pairing failure text: control of this kind of TV is paused while we fix a problem.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أوقفنا التحكم في هذا النوع من أجهزة التلفاز مؤقتًا ريثما نُصلح مشكلة. يُرجى المحاولة لاحقًا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control of this type of TV is paused while we fix a problem. Please try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El control de este tipo de televisor está en pausa mientras solucionamos un problema. Vuelve a intentarlo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le contrôle de ce type de téléviseur est suspendu le temps de corriger un problème. Réessayez plus tard."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir sorunu giderirken bu tür TV’lerin kontrolüne ara verdik. Lütfen daha sonra tekrar deneyin."
+          }
+        }
+      }
+    },
+    "pairing.failure.disabled_remotely.title" : {
+      "comment" : "Pairing failure headline: control of this kind of TV is paused from our server while a problem is fixed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غير متاح مؤقتًا"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporarily unavailable"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No disponible temporalmente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporairement indisponible"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçici olarak kullanılamıyor"
+          }
+        }
+      }
+    },
+    "pairing.failure.limited_mode.auto_retest" : {
+      "comment" : "Pairing screen note under the steps that change a TV setting: the screen tests the connection again by itself when the user returns to the app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عند عودتك، سيُختبر الاتصال مرة أخرى تلقائيًا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you come back, the connection is tested again automatically."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando vuelvas, la conexión se volverá a probar automáticamente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À votre retour, la connexion sera testée à nouveau automatiquement."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri döndüğünüzde bağlantı otomatik olarak yeniden test edilir."
+          }
+        }
+      }
+    },
+    "pairing.failure.limited_mode.body" : {
+      "comment" : "Pairing failure text before the numbered steps that change the TV's \"Control by mobile apps\" setting. Ends with a colon because the steps follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يسمح التلفاز إلا بتحكم محدود من تطبيقات الهاتف. غيّر إعدادًا واحدًا على التلفاز:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your TV only allows limited control from phone apps. Change one setting on the TV:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu televisor solo permite un control limitado desde apps móviles. Cambia un ajuste en el televisor:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre téléviseur n’autorise qu’un contrôle limité par les applications mobiles. Modifiez un réglage sur le téléviseur :"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’niz mobil uygulamalardan yalnızca sınırlı kontrole izin veriyor. TV’de tek bir ayarı değiştirin:"
+          }
+        }
+      }
+    },
+    "pairing.failure.limited_mode.title" : {
+      "comment" : "Pairing failure headline: the TV's \"Control by mobile apps\" setting only allows limited control; the steps to change it follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسمح بالتحكم من تطبيقات الهاتف"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow control from phone apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite el control desde apps móviles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez le contrôle par les applications mobiles"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobil uygulamalardan kontrole izin verin"
+          }
+        }
+      }
+    },
+    "pairing.failure.pairing_required.body" : {
+      "comment" : "Pairing failure text: pairing could not start.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حدث خطأ أثناء بدء الإقران. حاول مرة أخرى."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong while starting to pair. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo salió mal al iniciar la vinculación. Vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un problème est survenu au démarrage de l’association. Réessayez."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşleştirme başlatılırken bir sorun oluştu. Tekrar deneyin."
+          }
+        }
+      }
+    },
+    "pairing.failure.pairing_required.title" : {
+      "comment" : "Pairing failure headline: pairing could not start (an internal problem; trying again usually works).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يبدأ الإقران"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing didn’t start"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vinculación no se inició"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’association n’a pas démarré"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşleştirme başlamadı"
+          }
+        }
+      }
+    },
+    "pairing.failure.prompt_expired.body" : {
+      "comment" : "Pairing failure text: nobody answered the prompt on the TV in time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يتم الرد على التلفاز في الوقت المحدد. حاول مرة أخرى وأبقِ جهاز التحكم عن بُعد في متناول يدك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one answered on the TV in time. Try again and keep the TV remote at hand."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadie respondió a tiempo en el televisor. Vuelve a intentarlo y ten a mano el control remoto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personne n’a répondu à temps sur le téléviseur. Réessayez en gardant la télécommande à portée de main."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’de zamanında yanıt verilmedi. TV kumandasını yanınızda tutarak tekrar deneyin."
+          }
+        }
+      }
+    },
+    "pairing.failure.prompt_expired.title" : {
+      "comment" : "Pairing failure headline: nobody answered the prompt on the TV before it disappeared.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتهت مهلة الطلب"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request expired"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La solicitud caducó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La demande a expiré"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İsteğin süresi doldu"
+          }
+        }
+      }
+    },
+    "pairing.failure.rejected.body" : {
+      "comment" : "Pairing failure text: the pairing request was declined on the TV; the TV shows it again on the next try.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رُفض الطلب على التلفاز. حاول مرة أخرى واقبله باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request was declined on the TV. Try again and accept it with the TV remote."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La solicitud se rechazó en el televisor. Vuelve a intentarlo y acéptala con el control remoto del televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La demande a été refusée sur le téléviseur. Réessayez et acceptez-la avec la télécommande du téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstek TV’de reddedildi. Tekrar deneyin ve isteği TV kumandasıyla kabul edin."
+          }
+        }
+      }
+    },
+    "pairing.failure.rejected.body_device_list" : {
+      "comment" : "Pairing failure text for TVs that remember a denied phone in a device list. The menu names are the TV's own menu labels (Settings, General, External Device Manager, Device Connection Manager, Device List, All Settings, Connection): use the labels the TV most likely shows in this language. > separates menu levels.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتذكّر التلفاز أن هذا الهاتف قد رُفض. على التلفاز، انتقل إلى الإعدادات > عام > مدير الأجهزة الخارجية > مدير اتصال الأجهزة > قائمة الأجهزة، واسمح لهذا الهاتف أو احذفه، ثم حاول مرة أخرى. في الطرز الأحدث، يوجد مدير الأجهزة الخارجية ضمن الإعدادات > كل الإعدادات > الاتصال."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your TV remembers that this phone was denied. On the TV, go to Settings > General > External Device Manager > Device Connection Manager > Device List, allow or delete this phone, then try again. On newer models, External Device Manager is under Settings > All Settings > Connection."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu televisor recuerda que se denegó este teléfono. En el televisor, ve a Configuración > General > Administrador de dispositivos externos > Administrador de conexión de dispositivos > Lista de dispositivos, permite o elimina este teléfono y vuelve a intentarlo. En los modelos más recientes, el Administrador de dispositivos externos está en Configuración > Todos los ajustes > Conexión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre téléviseur se souvient que ce téléphone a été refusé. Sur le téléviseur, accédez à Paramètres > Général > Gestionnaire de périphériques externes > Gestionnaire de connexion de périphériques > Liste des périphériques, autorisez ou supprimez ce téléphone, puis réessayez. Sur les modèles récents, le Gestionnaire de périphériques externes se trouve dans Paramètres > Tous les paramètres > Connexion."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’niz bu telefonun reddedildiğini hatırlıyor. TV’de Ayarlar > Genel > Harici Aygıt Yöneticisi > Cihaz Bağlantı Yöneticisi > Cihaz Listesi bölümüne gidin, bu telefona izin verin veya telefonu silin, ardından tekrar deneyin. Yeni modellerde Harici Aygıt Yöneticisi, Ayarlar > Tüm Ayarlar > Bağlantı altında bulunur."
+          }
+        }
+      }
+    },
+    "pairing.failure.rejected.title" : {
+      "comment" : "Pairing failure headline: the pairing request was declined on the TV.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رُفض الطلب"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request was declined"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se rechazó la solicitud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La demande a été refusée"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstek reddedildi"
+          }
+        }
+      }
+    },
+    "pairing.failure.timed_out.body" : {
+      "comment" : "Pairing failure text: the connection took too long.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استغرق الاتصال وقتًا طويلًا. حاول مرة أخرى. وإذا تكررت المشكلة، فأعد تشغيل التلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection took too long. Try again. If it keeps happening, restart the TV."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La conexión tardó demasiado. Vuelve a intentarlo. Si sigue ocurriendo, reinicia el televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion a pris trop de temps. Réessayez. Si le problème persiste, redémarrez le téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı çok uzun sürdü. Tekrar deneyin. Sorun devam ederse TV’yi yeniden başlatın."
+          }
+        }
+      }
+    },
+    "pairing.failure.timed_out.title" : {
+      "comment" : "Pairing failure headline: the TV stopped answering during the connection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توقّف التلفاز عن الاستجابة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your TV stopped responding"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu televisor dejó de responder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre téléviseur ne répond plus"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’niz yanıt vermiyor"
+          }
+        }
+      }
+    },
+    "pairing.failure.unauthorized.body" : {
+      "comment" : "Pairing failure text: the TV no longer accepts this phone; the Pair again button follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ربما أُعيد ضبط التلفاز، أو أُزيل هذا الهاتف من قائمته. أعد الإقران لإعادة الاتصال."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The TV may have been reset, or this phone was removed from its list. Pair again to reconnect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede que el televisor se haya restablecido o que este teléfono se haya quitado de su lista. Vuelve a vincularlo para reconectarte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléviseur a peut-être été réinitialisé, ou ce téléphone a été retiré de sa liste. Associez-le à nouveau pour vous reconnecter."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV sıfırlanmış ya da bu telefon TV’nin listesinden kaldırılmış olabilir. Yeniden bağlanmak için tekrar eşleştirin."
+          }
+        }
+      }
+    },
+    "pairing.failure.unauthorized.title" : {
+      "comment" : "Pairing failure headline: the TV no longer accepts this phone's stored key (TV reset, phone removed from the TV's list).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعد التلفاز يتعرّف على هذا الهاتف"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your TV no longer recognizes this phone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu televisor ya no reconoce este teléfono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre téléviseur ne reconnaît plus ce téléphone"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’niz bu telefonu artık tanımıyor"
+          }
+        }
+      }
+    },
+    "pairing.failure.unexpected_reply.body" : {
+      "comment" : "Pairing failure text: the TV sent an unexpected reply.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حاول مرة أخرى. وإذا تكررت المشكلة، فحدّث برامج التلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again. If it keeps happening, update the TV’s software."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a intentarlo. Si sigue ocurriendo, actualiza el software del televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayez. Si le problème persiste, mettez à jour le logiciel du téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar deneyin. Sorun devam ederse TV’nin yazılımını güncelleyin."
+          }
+        }
+      }
+    },
+    "pairing.failure.unexpected_reply.title" : {
+      "comment" : "Pairing failure headline: the TV sent something the app could not understand.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ردّ غير متوقع من التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unexpected reply from your TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta inesperada de tu televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponse inattendue de votre téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizden beklenmeyen yanıt"
+          }
+        }
+      }
+    },
+    "pairing.failure.unknown.body" : {
+      "comment" : "Pairing failure text for any other error.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حاول مرة أخرى. وإذا تكررت المشكلة، فأعد تشغيل التلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again. If it keeps happening, restart the TV."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a intentarlo. Si sigue ocurriendo, reinicia el televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayez. Si le problème persiste, redémarrez le téléviseur."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar deneyin. Sorun devam ederse TV’yi yeniden başlatın."
+          }
+        }
+      }
+    },
+    "pairing.failure.unknown.title" : {
+      "comment" : "Pairing failure headline for any other error.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حدث خطأ ما"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo salió mal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un problème est survenu"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir sorun oluştu"
+          }
+        }
+      }
+    },
+    "pairing.failure.unreachable.body" : {
+      "comment" : "Pairing failure text: the TV does not answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تأكّد من أن التلفاز قيد التشغيل ومتصل بشبكة Wi‑Fi نفسها التي يتصل بها هذا الهاتف."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make sure the TV is on and connected to the same Wi‑Fi network as this phone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asegúrate de que el televisor esté encendido y conectado a la misma red Wi‑Fi que este teléfono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez que le téléviseur est allumé et connecté au même réseau Wi‑Fi que ce téléphone."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nin açık olduğundan ve bu telefonla aynı Wi‑Fi ağına bağlı olduğundan emin olun."
+          }
+        }
+      }
+    },
+    "pairing.failure.unreachable.title" : {
+      "comment" : "Pairing failure headline: the TV does not answer (off, asleep or on another network).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر الوصول إلى التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t reach your TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede conectar con tu televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre votre téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nize ulaşılamıyor"
+          }
+        }
+      }
+    },
+    "pairing.failure.unsupported.body" : {
+      "comment" : "Pairing failure text: this TV model or firmware cannot be controlled.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يسمح طراز هذا التلفاز أو برنامجه بالتحكم فيه من تطبيقات الهاتف."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This TV model or its software doesn’t allow control from phone apps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de televisor o su software no permite el control desde apps del teléfono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce modèle de téléviseur ou son logiciel ne permet pas le contrôle depuis une application pour téléphone."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu TV modeli veya yazılımı, telefon uygulamalarından kontrole izin vermiyor."
+          }
+        }
+      }
+    },
+    "pairing.failure.unsupported.title" : {
+      "comment" : "Pairing failure headline: this TV model or firmware cannot be controlled.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتعذّر التحكم في هذا التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This TV can’t be controlled"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este televisor no se puede controlar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce téléviseur ne peut pas être contrôlé"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu TV kontrol edilemiyor"
+          }
+        }
+      }
+    },
+    "pairing.failure.untrusted_host.body" : {
+      "comment" : "Pairing failure text: the TV's address is not on the local network.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حرصًا على أمانك، لا يمكن التحكم إلا في أجهزة التلفاز الموجودة على شبكتك المحلية. تحقّق من العنوان أو أوقف تشغيل أي شبكة VPN."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For your security, only TVs on your local network can be controlled. Check the address, or turn off any VPN."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por tu seguridad, solo se pueden controlar televisores de tu red local. Revisa la dirección o desactiva cualquier VPN."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour votre sécurité, seuls les téléviseurs de votre réseau local peuvent être contrôlés. Vérifiez l’adresse ou désactivez tout VPN."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güvenliğiniz için yalnızca yerel ağınızdaki TV’ler kontrol edilebilir. Adresi kontrol edin veya açık bir VPN varsa kapatın."
+          }
+        }
+      }
+    },
+    "pairing.failure.untrusted_host.title" : {
+      "comment" : "Pairing failure headline: the TV's address is not a private home-network address, so the app refuses to trust it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا العنوان ليس على شبكتك المحلية"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This address isn’t on your local network"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta dirección no está en tu red local"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette adresse n’est pas sur votre réseau local"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu adres yerel ağınızda değil"
+          }
+        }
+      }
+    },
+    "pairing.failure.wrong_code.body" : {
+      "comment" : "Pairing failure text: the code was wrong; a new attempt shows a new code on the TV.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حاول مرة أخرى. سيعرض التلفاز رمزًا جديدًا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again. Your TV will show a new code."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a intentarlo. Tu televisor mostrará un código nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayez. Votre téléviseur affichera un nouveau code."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar deneyin. TV’niz yeni bir kod gösterecek."
+          }
+        }
+      }
+    },
+    "pairing.failure.wrong_code.title" : {
+      "comment" : "Pairing failure headline: the code typed on the phone was wrong too many times.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الرمز غير مطابق"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code didn’t match"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El código no coincide"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le code ne correspond pas"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kod eşleşmedi"
+          }
+        }
+      }
+    },
+    "pairing.navigation_title" : {
+      "comment" : "Navigation bar title of the screen that connects the phone to a TV for the first time (pairing). Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإقران"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vinculación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Association"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşleştirme"
+          }
+        }
+      }
+    },
+    "pairing.success.body" : {
+      "comment" : "Pairing screen text under the Connected headline. {tvName} is the TV's name as the user or the TV set it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكنك الآن استخدام %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is ready."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya puedes usar %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez maintenant utiliser %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kullanıma hazır."
+          }
+        }
+      }
+    },
+    "pairing.success.title" : {
+      "comment" : "Pairing screen headline when the phone is connected to the TV.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم الاتصال"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlandı"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
