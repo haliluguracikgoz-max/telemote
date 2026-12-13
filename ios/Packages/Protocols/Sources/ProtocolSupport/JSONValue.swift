@@ -102,7 +102,10 @@ extension JSONValue {
     /// `jsonData()` as a string, for WebSocket text frames.
     public func jsonString() throws(TVError) -> String {
         let data = try jsonData()
-        return String(decoding: data, as: UTF8.self)
+        guard let text = String(bytes: data, encoding: .utf8) else {
+            throw .protocolViolation("Unencodable JSON")
+        }
+        return text
     }
 }
 

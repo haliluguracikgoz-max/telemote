@@ -90,8 +90,8 @@ struct JSONValueTests {
         #expect(try JSONValue.parse(text) == frame)
     }
 
-    @Test func duplicateLiteralKeysKeepTheLastValue() {
-        let value: JSONValue = ["a": 1, "a": 2]
+    @Test func duplicateKeysKeepTheLastValue() {
+        let value = JSONValue(dictionaryLiteral: ("a", 1), ("a", 2))
         #expect(value["a"]?.intValue == 2)
     }
 
