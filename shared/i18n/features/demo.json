@@ -1,0 +1,524 @@
+{
+  "strings": {
+    "demo.device_name": {
+      "comment": "Name of the virtual TV that lets people try the remote without a real TV (Demo TV mode). Shown in the TV list and as the title of its screen.",
+      "values": {
+        "en": "Demo TV",
+        "fr": "Téléviseur de démonstration",
+        "es": "Televisor de demostración",
+        "tr": "Demo TV",
+        "ar": "التلفاز التجريبي"
+      }
+    },
+    "demo.intro": {
+      "comment": "One line above the virtual TV on the Demo TV screen, explaining what it is.",
+      "values": {
+        "en": "Everything you press on the remote shows up on this virtual TV.",
+        "fr": "Tout ce que vous touchez sur la télécommande s’affiche sur ce téléviseur virtuel.",
+        "es": "Todo lo que pulses en el control remoto aparece en este televisor virtual.",
+        "tr": "Kumandada bastığınız her şey bu sanal televizyonda görünür.",
+        "ar": "يظهر كل ما تضغط عليه في جهاز التحكم على هذا التلفاز الافتراضي."
+      }
+    },
+    "demo.app.live_tv": {
+      "comment": "App tile on the virtual TV's home screen that opens live TV channels. Short: it fits under an icon.",
+      "values": {
+        "en": "Live TV",
+        "fr": "TV en direct",
+        "es": "TV en vivo",
+        "tr": "Canlı TV",
+        "ar": "البث المباشر"
+      }
+    },
+    "demo.app.movies": {
+      "comment": "App tile on the virtual TV's home screen for a movie app. Short: it fits under an icon.",
+      "values": {
+        "en": "Movies",
+        "fr": "Films",
+        "es": "Películas",
+        "tr": "Filmler",
+        "ar": "أفلام"
+      }
+    },
+    "demo.app.series": {
+      "comment": "App tile on the virtual TV's home screen for a TV series app. Short: it fits under an icon.",
+      "values": {
+        "en": "Series",
+        "fr": "Séries",
+        "es": "Series",
+        "tr": "Diziler",
+        "ar": "مسلسلات"
+      }
+    },
+    "demo.app.sports": {
+      "comment": "App tile on the virtual TV's home screen for a sports app. Short: it fits under an icon.",
+      "values": {
+        "en": "Sports",
+        "fr": "Sport",
+        "es": "Deportes",
+        "tr": "Spor",
+        "ar": "رياضة"
+      }
+    },
+    "demo.app.music": {
+      "comment": "App tile on the virtual TV's home screen for a music app. Short: it fits under an icon.",
+      "values": {
+        "en": "Music",
+        "fr": "Musique",
+        "es": "Música",
+        "tr": "Müzik",
+        "ar": "موسيقى"
+      }
+    },
+    "demo.app.kids": {
+      "comment": "App tile on the virtual TV's home screen for a children's app. Short: it fits under an icon.",
+      "values": {
+        "en": "Kids",
+        "fr": "Enfants",
+        "es": "Niños",
+        "tr": "Çocuk",
+        "ar": "أطفال"
+      }
+    },
+    "demo.app.photos": {
+      "comment": "App tile on the virtual TV's home screen for a photo slideshow app. Short: it fits under an icon.",
+      "values": {
+        "en": "Photos",
+        "fr": "Photos",
+        "es": "Fotos",
+        "tr": "Fotoğraflar",
+        "ar": "صور"
+      }
+    },
+    "demo.app.search": {
+      "comment": "App tile on the virtual TV's home screen that opens a search screen. Short: it fits under an icon.",
+      "values": {
+        "en": "Search",
+        "fr": "Recherche",
+        "es": "Buscar",
+        "tr": "Ara",
+        "ar": "بحث"
+      }
+    },
+    "demo.genre.news": {
+      "comment": "Name of a news channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "News",
+        "fr": "Infos",
+        "es": "Noticias",
+        "tr": "Haber",
+        "ar": "الأخبار"
+      }
+    },
+    "demo.genre.nature": {
+      "comment": "Name of a nature channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Nature",
+        "fr": "Nature",
+        "es": "Naturaleza",
+        "tr": "Doğa",
+        "ar": "الطبيعة"
+      }
+    },
+    "demo.genre.movies": {
+      "comment": "Name of a movie channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Movies",
+        "fr": "Cinéma",
+        "es": "Cine",
+        "tr": "Sinema",
+        "ar": "السينما"
+      }
+    },
+    "demo.genre.sports": {
+      "comment": "Name of a sports channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Sports",
+        "fr": "Sport",
+        "es": "Deportes",
+        "tr": "Spor",
+        "ar": "الرياضة"
+      }
+    },
+    "demo.genre.kids": {
+      "comment": "Name of a children's channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Kids",
+        "fr": "Jeunesse",
+        "es": "Infantil",
+        "tr": "Çocuk",
+        "ar": "الأطفال"
+      }
+    },
+    "demo.genre.music": {
+      "comment": "Name of a music channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Music",
+        "fr": "Musique",
+        "es": "Música",
+        "tr": "Müzik",
+        "ar": "الموسيقى"
+      }
+    },
+    "demo.genre.documentary": {
+      "comment": "Name of a documentary channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Documentaries",
+        "fr": "Documentaires",
+        "es": "Documentales",
+        "tr": "Belgesel",
+        "ar": "الوثائقيات"
+      }
+    },
+    "demo.genre.cooking": {
+      "comment": "Name of a cooking channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Cooking",
+        "fr": "Cuisine",
+        "es": "Cocina",
+        "tr": "Yemek",
+        "ar": "الطبخ"
+      }
+    },
+    "demo.genre.travel": {
+      "comment": "Name of a travel channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Travel",
+        "fr": "Voyage",
+        "es": "Viajes",
+        "tr": "Seyahat",
+        "ar": "السفر"
+      }
+    },
+    "demo.genre.comedy": {
+      "comment": "Name of a comedy channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Comedy",
+        "fr": "Comédie",
+        "es": "Comedia",
+        "tr": "Komedi",
+        "ar": "الكوميديا"
+      }
+    },
+    "demo.genre.weather": {
+      "comment": "Name of a weather channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Weather",
+        "fr": "Météo",
+        "es": "El tiempo",
+        "tr": "Hava Durumu",
+        "ar": "الطقس"
+      }
+    },
+    "demo.genre.science": {
+      "comment": "Name of a science channel on the virtual TV, shown with its channel number. Short.",
+      "values": {
+        "en": "Science",
+        "fr": "Sciences",
+        "es": "Ciencia",
+        "tr": "Bilim",
+        "ar": "العلوم"
+      }
+    },
+    "demo.input.live_tv": {
+      "comment": "Name of the virtual TV's antenna input, shown when the user switches inputs (next to HDMI 1, HDMI 2...).",
+      "values": {
+        "en": "Live TV",
+        "fr": "TV en direct",
+        "es": "TV en vivo",
+        "tr": "Canlı TV",
+        "ar": "البث المباشر"
+      }
+    },
+    "demo.input.hdmi": {
+      "comment": "Name of an HDMI input of the virtual TV, shown when the user switches inputs. {port} is the port number, 1 to 3.",
+      "args": { "port": "int" },
+      "values": {
+        "en": "HDMI {port}",
+        "fr": "HDMI {port}",
+        "es": "HDMI {port}",
+        "tr": "HDMI {port}",
+        "ar": "منفذ HDMI {port}"
+      }
+    },
+    "demo.no_signal": {
+      "comment": "Large message on the virtual TV when an HDMI input with nothing connected to it is selected.",
+      "values": {
+        "en": "No Signal",
+        "fr": "Aucun signal",
+        "es": "Sin señal",
+        "tr": "Sinyal yok",
+        "ar": "لا توجد إشارة"
+      }
+    },
+    "demo.no_signal_detail": {
+      "comment": "Smaller text under No Signal on the virtual TV. {input} is the input's name, for example \"HDMI 2\".",
+      "args": { "input": "string" },
+      "values": {
+        "en": "Nothing is connected to {input}.",
+        "fr": "Aucun appareil n’est connecté à l’entrée {input}.",
+        "es": "No hay nada conectado a la entrada {input}.",
+        "tr": "{input} girişine bağlı bir cihaz yok.",
+        "ar": "لا يوجد جهاز متصل بـ{input}."
+      }
+    },
+    "demo.home.apps": {
+      "comment": "Section title above the app tiles on the virtual TV's home screen.",
+      "values": {
+        "en": "Apps",
+        "fr": "Applications",
+        "es": "Aplicaciones",
+        "tr": "Uygulamalar",
+        "ar": "التطبيقات"
+      }
+    },
+    "demo.menu.title": {
+      "comment": "Title of the settings panel that the Menu button opens on the virtual TV.",
+      "values": {
+        "en": "Quick Settings",
+        "fr": "Réglages rapides",
+        "es": "Ajustes rápidos",
+        "tr": "Hızlı Ayarlar",
+        "ar": "الإعدادات السريعة"
+      }
+    },
+    "demo.menu.picture_mode": {
+      "comment": "Row in the virtual TV's settings panel that changes the picture mode (Standard, Vivid, Cinema).",
+      "values": {
+        "en": "Picture Mode",
+        "fr": "Mode d’image",
+        "es": "Modo de imagen",
+        "tr": "Görüntü Modu",
+        "ar": "وضع الصورة"
+      }
+    },
+    "demo.menu.input": {
+      "comment": "Row in the virtual TV's settings panel that switches to the next input (antenna, HDMI 1...).",
+      "values": {
+        "en": "Input",
+        "fr": "Source",
+        "es": "Entrada",
+        "tr": "Kaynak",
+        "ar": "مصدر الإدخال"
+      }
+    },
+    "demo.menu.picture_off": {
+      "comment": "Row in the virtual TV's settings panel that turns the picture off while the sound keeps playing.",
+      "values": {
+        "en": "Turn Off Picture",
+        "fr": "Éteindre l’image",
+        "es": "Apagar la imagen",
+        "tr": "Görüntüyü Kapat",
+        "ar": "إطفاء الصورة"
+      }
+    },
+    "demo.picture_mode.standard": {
+      "comment": "Picture mode of the virtual TV: balanced, default colors.",
+      "values": {
+        "en": "Standard",
+        "fr": "Standard",
+        "es": "Estándar",
+        "tr": "Standart",
+        "ar": "قياسي"
+      }
+    },
+    "demo.picture_mode.vivid": {
+      "comment": "Picture mode of the virtual TV: brighter, more saturated colors (Vivid or Dynamic on TVs).",
+      "values": {
+        "en": "Vivid",
+        "fr": "Dynamique",
+        "es": "Dinámico",
+        "tr": "Dinamik",
+        "ar": "حيوي"
+      }
+    },
+    "demo.picture_mode.cinema": {
+      "comment": "Picture mode of the virtual TV: warmer, darker colors for films.",
+      "values": {
+        "en": "Cinema",
+        "fr": "Cinéma",
+        "es": "Cine",
+        "tr": "Sinema",
+        "ar": "سينما"
+      }
+    },
+    "demo.search.placeholder": {
+      "comment": "Placeholder in the empty search field of the virtual TV's search screen.",
+      "values": {
+        "en": "Search apps",
+        "fr": "Rechercher des applications",
+        "es": "Buscar aplicaciones",
+        "tr": "Uygulama ara",
+        "ar": "البحث في التطبيقات"
+      }
+    },
+    "demo.search.suggestions": {
+      "comment": "Title above the suggested apps on the virtual TV's search screen while the field is empty.",
+      "values": {
+        "en": "Suggestions",
+        "fr": "Suggestions",
+        "es": "Sugerencias",
+        "tr": "Öneriler",
+        "ar": "اقتراحات"
+      }
+    },
+    "demo.search.results": {
+      "comment": "Title above the apps that match the search text on the virtual TV's search screen.",
+      "values": {
+        "en": "Results",
+        "fr": "Résultats",
+        "es": "Resultados",
+        "tr": "Sonuçlar",
+        "ar": "النتائج"
+      }
+    },
+    "demo.search.no_results": {
+      "comment": "Message on the virtual TV's search screen when no app matches. {query} is the text typed in the search field.",
+      "args": { "query": "string" },
+      "values": {
+        "en": "No results for “{query}”",
+        "fr": "Aucun résultat pour « {query} »",
+        "es": "No hay resultados para «{query}»",
+        "tr": "“{query}” için sonuç yok",
+        "ar": "لا توجد نتائج عن «{query}»"
+      }
+    },
+    "demo.playback.playing": {
+      "comment": "Playback status on the virtual TV while a video, song or slideshow plays.",
+      "values": {
+        "en": "Playing",
+        "fr": "Lecture en cours",
+        "es": "Reproduciendo",
+        "tr": "Oynatılıyor",
+        "ar": "قيد التشغيل"
+      }
+    },
+    "demo.playback.paused": {
+      "comment": "Playback status on the virtual TV while a video, song or slideshow is paused.",
+      "values": {
+        "en": "Paused",
+        "fr": "En pause",
+        "es": "En pausa",
+        "tr": "Duraklatıldı",
+        "ar": "متوقف مؤقتًا"
+      }
+    },
+    "demo.playback.fast_forward": {
+      "comment": "Playback status on the virtual TV while fast-forwarding. {speed} is the speed multiplier: 2, 4 or 8.",
+      "args": { "speed": "int" },
+      "values": {
+        "en": "Fast Forward ×{speed}",
+        "fr": "Avance rapide ×{speed}",
+        "es": "Avance rápido ×{speed}",
+        "tr": "İleri sarma ×{speed}",
+        "ar": "تقديم سريع ×{speed}"
+      }
+    },
+    "demo.playback.rewind": {
+      "comment": "Playback status on the virtual TV while rewinding. {speed} is the speed multiplier: 2, 4 or 8.",
+      "args": { "speed": "int" },
+      "values": {
+        "en": "Rewind ×{speed}",
+        "fr": "Retour rapide ×{speed}",
+        "es": "Retroceso ×{speed}",
+        "tr": "Geri sarma ×{speed}",
+        "ar": "ترجيع ×{speed}"
+      }
+    },
+    "demo.playback.photo": {
+      "comment": "Position in the virtual TV's photo slideshow. {number} is the photo shown, {total} how many photos there are (12).",
+      "args": { "number": "int", "total": "int" },
+      "values": {
+        "en": "Photo {number} of {total}",
+        "fr": "Photo {number} sur {total}",
+        "es": "Foto {number} de {total}",
+        "tr": "Fotoğraf {number}/{total}",
+        "ar": "الصورة {number} من {total}"
+      }
+    },
+    "demo.hud.volume": {
+      "comment": "VoiceOver text of the volume display on the virtual TV. {level} is the volume, 0 to 100.",
+      "args": { "level": "int" },
+      "values": {
+        "en": "Volume {level}",
+        "fr": "Volume {level}",
+        "es": "Volumen {level}",
+        "tr": "Ses {level}",
+        "ar": "مستوى الصوت {level}"
+      }
+    },
+    "demo.hud.muted": {
+      "comment": "Volume display on the virtual TV while the sound is muted.",
+      "values": {
+        "en": "Muted",
+        "fr": "Son coupé",
+        "es": "Silenciado",
+        "tr": "Ses kapalı",
+        "ar": "الصوت مكتوم"
+      }
+    },
+    "demo.hud.typed_channel": {
+      "comment": "VoiceOver text while a channel number is typed with the number pad, before the virtual TV tunes it. {digits} are the digits typed so far, for example 1 or 12.",
+      "args": { "digits": "string" },
+      "values": {
+        "en": "Channel {digits}",
+        "fr": "Chaîne {digits}",
+        "es": "Canal {digits}",
+        "tr": "Kanal {digits}",
+        "ar": "القناة {digits}"
+      }
+    },
+    "demo.screen.off": {
+      "comment": "VoiceOver description of the virtual TV while it is turned off.",
+      "values": {
+        "en": "Off",
+        "fr": "Éteint",
+        "es": "Apagado",
+        "tr": "Kapalı",
+        "ar": "مطفأ"
+      }
+    },
+    "demo.screen.home": {
+      "comment": "VoiceOver description of the virtual TV while it shows its home screen with app tiles.",
+      "values": {
+        "en": "Home screen",
+        "fr": "Écran d’accueil",
+        "es": "Pantalla de inicio",
+        "tr": "Ana ekran",
+        "ar": "الشاشة الرئيسية"
+      }
+    },
+    "demo.screen.channel": {
+      "comment": "VoiceOver description of the virtual TV while it shows a live channel. {number} is the channel number, {name} the channel's name (for example \"News\").",
+      "args": { "number": "int", "name": "string" },
+      "values": {
+        "en": "Channel {number}, {name}",
+        "fr": "Chaîne {number}, {name}",
+        "es": "Canal {number}, {name}",
+        "tr": "Kanal {number}, {name}",
+        "ar": "القناة {number}، {name}"
+      }
+    },
+    "demo.screen.picture_off": {
+      "comment": "VoiceOver description of the virtual TV while its picture is turned off and the sound keeps playing.",
+      "values": {
+        "en": "Picture off",
+        "fr": "Image éteinte",
+        "es": "Imagen apagada",
+        "tr": "Görüntü kapalı",
+        "ar": "الصورة مطفأة"
+      }
+    },
+    "demo.screen.no_signal": {
+      "comment": "VoiceOver description of the virtual TV while an HDMI input with nothing connected is selected. {input} is the input's name, for example \"HDMI 2\".",
+      "args": { "input": "string" },
+      "values": {
+        "en": "{input}, no signal",
+        "fr": "{input}, aucun signal",
+        "es": "{input}, sin señal",
+        "tr": "{input}, sinyal yok",
+        "ar": "{input}، لا توجد إشارة"
+      }
+    }
+  }
+}

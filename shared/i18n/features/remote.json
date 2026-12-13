@@ -1,0 +1,615 @@
+{
+  "strings": {
+    "remote.key.power": {
+      "comment": "VoiceOver label of the remote's power button, which turns the TV on or off.",
+      "values": {
+        "en": "Power",
+        "fr": "Marche/Arrêt",
+        "es": "Encendido/apagado",
+        "tr": "Güç",
+        "ar": "الطاقة"
+      }
+    },
+    "remote.key.power_off": {
+      "comment": "VoiceOver label of the remote's power button on TVs that this phone can only turn off.",
+      "values": {
+        "en": "Turn Off TV",
+        "fr": "Éteindre le téléviseur",
+        "es": "Apagar el televisor",
+        "tr": "Televizyonu Kapat",
+        "ar": "إطفاء التلفاز"
+      }
+    },
+    "remote.key.wake": {
+      "comment": "Button on the remote screen that turns on a TV that is off (shown instead of the remote while the TV is off).",
+      "values": {
+        "en": "Turn On TV",
+        "fr": "Allumer le téléviseur",
+        "es": "Encender el televisor",
+        "tr": "Televizyonu Aç",
+        "ar": "تشغيل التلفاز"
+      }
+    },
+    "remote.key.up": {
+      "comment": "VoiceOver label of the up arrow of the remote's directional pad.",
+      "values": {
+        "en": "Up",
+        "fr": "Haut",
+        "es": "Arriba",
+        "tr": "Yukarı",
+        "ar": "أعلى"
+      }
+    },
+    "remote.key.down": {
+      "comment": "VoiceOver label of the down arrow of the remote's directional pad.",
+      "values": {
+        "en": "Down",
+        "fr": "Bas",
+        "es": "Abajo",
+        "tr": "Aşağı",
+        "ar": "أسفل"
+      }
+    },
+    "remote.key.left": {
+      "comment": "VoiceOver label of the left arrow of the remote's directional pad.",
+      "values": {
+        "en": "Left",
+        "fr": "Gauche",
+        "es": "Izquierda",
+        "tr": "Sol",
+        "ar": "يسار"
+      }
+    },
+    "remote.key.right": {
+      "comment": "VoiceOver label of the right arrow of the remote's directional pad.",
+      "values": {
+        "en": "Right",
+        "fr": "Droite",
+        "es": "Derecha",
+        "tr": "Sağ",
+        "ar": "يمين"
+      }
+    },
+    "remote.key.select": {
+      "comment": "Text in the round button at the center of the remote's directional pad, which confirms the highlighted item on the TV (OK on a TV remote). Very short: it must fit in a small round button.",
+      "values": {
+        "en": "OK",
+        "fr": "OK",
+        "es": "OK",
+        "tr": "OK",
+        "ar": "موافق"
+      }
+    },
+    "remote.key.back": {
+      "comment": "VoiceOver label of the remote's Back button (goes back one screen on the TV).",
+      "values": {
+        "en": "Back",
+        "fr": "Retour",
+        "es": "Atrás",
+        "tr": "Geri",
+        "ar": "رجوع"
+      }
+    },
+    "remote.key.home": {
+      "comment": "VoiceOver label of the remote's Home button (opens the TV's home screen).",
+      "values": {
+        "en": "Home",
+        "fr": "Accueil",
+        "es": "Inicio",
+        "tr": "Ana Ekran",
+        "ar": "الشاشة الرئيسية"
+      }
+    },
+    "remote.key.menu": {
+      "comment": "VoiceOver label of the remote's Menu button (opens the TV's menu or options).",
+      "values": {
+        "en": "Menu",
+        "fr": "Menu",
+        "es": "Menú",
+        "tr": "Menü",
+        "ar": "القائمة"
+      }
+    },
+    "remote.key.volume_up": {
+      "comment": "VoiceOver label of the button that turns the TV's volume up.",
+      "values": {
+        "en": "Volume Up",
+        "fr": "Monter le volume",
+        "es": "Subir el volumen",
+        "tr": "Sesi Artır",
+        "ar": "رفع الصوت"
+      }
+    },
+    "remote.key.volume_down": {
+      "comment": "VoiceOver label of the button that turns the TV's volume down.",
+      "values": {
+        "en": "Volume Down",
+        "fr": "Baisser le volume",
+        "es": "Bajar el volumen",
+        "tr": "Sesi Azalt",
+        "ar": "خفض الصوت"
+      }
+    },
+    "remote.key.mute": {
+      "comment": "VoiceOver label of the button that mutes or unmutes the TV.",
+      "values": {
+        "en": "Mute",
+        "fr": "Couper le son",
+        "es": "Silenciar",
+        "tr": "Sessiz",
+        "ar": "كتم الصوت"
+      }
+    },
+    "remote.key.channel_up": {
+      "comment": "VoiceOver label of the button that goes to the next TV channel.",
+      "values": {
+        "en": "Channel Up",
+        "fr": "Chaîne suivante",
+        "es": "Canal siguiente",
+        "tr": "Sonraki Kanal",
+        "ar": "القناة التالية"
+      }
+    },
+    "remote.key.channel_down": {
+      "comment": "VoiceOver label of the button that goes to the previous TV channel in the channel list.",
+      "values": {
+        "en": "Channel Down",
+        "fr": "Chaîne précédente",
+        "es": "Canal anterior",
+        "tr": "Önceki Kanal",
+        "ar": "القناة السابقة"
+      }
+    },
+    "remote.key.previous_channel": {
+      "comment": "VoiceOver label of the button that returns to the channel watched just before the current one (printed PRE-CH or Last on many TV remotes). Different from Channel Down.",
+      "values": {
+        "en": "Previous Channel",
+        "fr": "Dernière chaîne regardée",
+        "es": "Último canal visto",
+        "tr": "Son İzlenen Kanal",
+        "ar": "آخر قناة تمت مشاهدتها"
+      }
+    },
+    "remote.key.show_number_pad": {
+      "comment": "VoiceOver label of the button that shows the number pad in place of the arrow keys.",
+      "values": {
+        "en": "Number Pad",
+        "fr": "Pavé numérique",
+        "es": "Teclado numérico",
+        "tr": "Sayı Tuşları",
+        "ar": "لوحة الأرقام"
+      }
+    },
+    "remote.key.show_dpad": {
+      "comment": "VoiceOver label of the button that brings the arrow keys back in place of the number pad.",
+      "values": {
+        "en": "Arrow Keys",
+        "fr": "Touches fléchées",
+        "es": "Teclas de dirección",
+        "tr": "Yön Tuşları",
+        "ar": "مفاتيح الأسهم"
+      }
+    },
+    "remote.key.play": {
+      "comment": "VoiceOver label of the remote's Play button (media playback on the TV).",
+      "values": {
+        "en": "Play",
+        "fr": "Lecture",
+        "es": "Reproducir",
+        "tr": "Oynat",
+        "ar": "تشغيل"
+      }
+    },
+    "remote.key.pause": {
+      "comment": "VoiceOver label of the remote's Pause button (media playback on the TV).",
+      "values": {
+        "en": "Pause",
+        "fr": "Pause",
+        "es": "Pausa",
+        "tr": "Duraklat",
+        "ar": "إيقاف مؤقت"
+      }
+    },
+    "remote.key.play_pause": {
+      "comment": "VoiceOver label of the remote's combined Play and Pause button (media playback on the TV).",
+      "values": {
+        "en": "Play/Pause",
+        "fr": "Lecture/Pause",
+        "es": "Reproducir/pausar",
+        "tr": "Oynat/Duraklat",
+        "ar": "تشغيل/إيقاف مؤقت"
+      }
+    },
+    "remote.key.rewind": {
+      "comment": "VoiceOver label of the remote's Rewind button (media playback on the TV).",
+      "values": {
+        "en": "Rewind",
+        "fr": "Retour rapide",
+        "es": "Retroceder",
+        "tr": "Geri Sar",
+        "ar": "ترجيع"
+      }
+    },
+    "remote.key.fast_forward": {
+      "comment": "VoiceOver label of the remote's Fast Forward button (media playback on the TV).",
+      "values": {
+        "en": "Fast Forward",
+        "fr": "Avance rapide",
+        "es": "Avance rápido",
+        "tr": "İleri Sar",
+        "ar": "تقديم سريع"
+      }
+    },
+    "remote.key.stop": {
+      "comment": "VoiceOver label of the remote's Stop button (media playback on the TV).",
+      "values": {
+        "en": "Stop",
+        "fr": "Arrêt",
+        "es": "Detener",
+        "tr": "Durdur",
+        "ar": "إيقاف"
+      }
+    },
+    "remote.key.skip_backward": {
+      "comment": "VoiceOver label of the remote's button that jumps back a few seconds in the video playing on the TV.",
+      "values": {
+        "en": "Skip Back",
+        "fr": "Saut arrière",
+        "es": "Saltar hacia atrás",
+        "tr": "Geri Atla",
+        "ar": "تخطي للخلف"
+      }
+    },
+    "remote.key.skip_forward": {
+      "comment": "VoiceOver label of the remote's button that jumps ahead a few seconds in the video playing on the TV.",
+      "values": {
+        "en": "Skip Forward",
+        "fr": "Saut avant",
+        "es": "Saltar hacia adelante",
+        "tr": "İleri Atla",
+        "ar": "تخطي للأمام"
+      }
+    },
+    "remote.key.record": {
+      "comment": "VoiceOver label of the remote's Record button (records the program on the TV).",
+      "values": {
+        "en": "Record",
+        "fr": "Enregistrer",
+        "es": "Grabar",
+        "tr": "Kaydet",
+        "ar": "تسجيل"
+      }
+    },
+    "remote.rocker.volume": {
+      "comment": "Short caption printed between the volume up and down buttons, like on a TV remote. Five characters at most if possible: it shrinks to fit a narrow button.",
+      "values": {
+        "en": "VOL",
+        "fr": "VOL",
+        "es": "VOL",
+        "tr": "SES",
+        "ar": "الصوت"
+      }
+    },
+    "remote.rocker.channel": {
+      "comment": "Short caption printed between the channel up and down buttons, like on a TV remote. Five characters at most if possible: it shrinks to fit a narrow button.",
+      "values": {
+        "en": "CH",
+        "fr": "CH",
+        "es": "CANAL",
+        "tr": "KANAL",
+        "ar": "القناة"
+      }
+    },
+    "remote.status.connected": {
+      "comment": "Connection status chip on the remote screen: the phone is connected to the TV and the buttons work.",
+      "values": {
+        "en": "Connected",
+        "fr": "Connecté",
+        "es": "Conectado",
+        "tr": "Bağlı",
+        "ar": "متصل"
+      }
+    },
+    "remote.status.connecting": {
+      "comment": "Connection status chip on the remote screen while the phone connects to the TV.",
+      "values": {
+        "en": "Connecting…",
+        "fr": "Connexion…",
+        "es": "Conectando…",
+        "tr": "Bağlanıyor…",
+        "ar": "جارٍ الاتصال…"
+      }
+    },
+    "remote.status.reconnecting": {
+      "comment": "Connection status chip on the remote screen while the phone reconnects to the TV after the connection dropped.",
+      "values": {
+        "en": "Reconnecting…",
+        "fr": "Reconnexion…",
+        "es": "Reconectando…",
+        "tr": "Yeniden bağlanıyor…",
+        "ar": "جارٍ إعادة الاتصال…"
+      }
+    },
+    "remote.status.waking": {
+      "comment": "Connection status chip on the remote screen while the phone turns the TV on.",
+      "values": {
+        "en": "Turning On…",
+        "fr": "Allumage…",
+        "es": "Encendiendo…",
+        "tr": "Açılıyor…",
+        "ar": "جارٍ تشغيل التلفاز…"
+      }
+    },
+    "remote.status.pairing": {
+      "comment": "Connection status chip on the remote screen when the TV waits for the phone to be paired with it.",
+      "values": {
+        "en": "Waiting for Pairing",
+        "fr": "Association en attente",
+        "es": "Vinculación pendiente",
+        "tr": "Eşleştirme bekleniyor",
+        "ar": "بانتظار الإقران"
+      }
+    },
+    "remote.status.asleep": {
+      "comment": "Connection status chip on the remote screen when the TV is off or asleep and does not answer.",
+      "values": {
+        "en": "TV Is Off",
+        "fr": "Téléviseur éteint",
+        "es": "Televisor apagado",
+        "tr": "TV kapalı",
+        "ar": "التلفاز مطفأ"
+      }
+    },
+    "remote.status.disconnected": {
+      "comment": "Connection status chip on the remote screen when the phone is not connected to the TV.",
+      "values": {
+        "en": "Not Connected",
+        "fr": "Non connecté",
+        "es": "Sin conexión",
+        "tr": "Bağlı değil",
+        "ar": "غير متصل"
+      }
+    },
+    "remote.status.paused": {
+      "comment": "Connection status chip on the remote screen when control of this TV brand is paused by the service while a problem is fixed.",
+      "values": {
+        "en": "Paused",
+        "fr": "En pause",
+        "es": "En pausa",
+        "tr": "Duraklatıldı",
+        "ar": "متوقف مؤقتًا"
+      }
+    },
+    "remote.status.failed": {
+      "comment": "Connection status chip on the remote screen when the phone could not connect to the TV.",
+      "values": {
+        "en": "Can’t Connect",
+        "fr": "Connexion impossible",
+        "es": "No se puede conectar",
+        "tr": "Bağlanılamıyor",
+        "ar": "تعذّر الاتصال"
+      }
+    },
+    "remote.action.wake": {
+      "comment": "Button in the connection status chip that turns the TV on. Very short.",
+      "values": {
+        "en": "Turn On",
+        "fr": "Allumer",
+        "es": "Encender",
+        "tr": "Aç",
+        "ar": "تشغيل"
+      }
+    },
+    "remote.action.reconnect": {
+      "comment": "Button in the connection status chip and on the remote screen that tries to connect to the TV again.",
+      "values": {
+        "en": "Try Again",
+        "fr": "Réessayer",
+        "es": "Reintentar",
+        "tr": "Tekrar Dene",
+        "ar": "إعادة المحاولة"
+      }
+    },
+    "remote.action.pair_again": {
+      "comment": "Button on the remote screen that opens pairing again because the TV no longer accepts this phone.",
+      "values": {
+        "en": "Pair Again",
+        "fr": "Associer à nouveau",
+        "es": "Volver a vincular",
+        "tr": "Yeniden Eşleştir",
+        "ar": "إعادة الإقران"
+      }
+    },
+    "remote.action.troubleshoot": {
+      "comment": "Button on the remote screen that opens the troubleshooting help for a connection problem.",
+      "values": {
+        "en": "Get Help",
+        "fr": "Obtenir de l’aide",
+        "es": "Obtener ayuda",
+        "tr": "Yardım Al",
+        "ar": "الحصول على مساعدة"
+      }
+    },
+    "remote.issue.unreachable": {
+      "comment": "Error message on the remote screen when the TV did not answer a button press or the connection.",
+      "values": {
+        "en": "Your TV didn’t respond. Make sure it’s on and connected to the same Wi‑Fi network as this phone.",
+        "fr": "Votre téléviseur ne répond pas. Vérifiez qu’il est allumé et connecté au même réseau Wi‑Fi que ce téléphone.",
+        "es": "Tu televisor no responde. Comprueba que esté encendido y conectado a la misma red Wi‑Fi que este teléfono.",
+        "tr": "Televizyonunuz yanıt vermedi. Açık olduğundan ve bu telefonla aynı Wi‑Fi ağına bağlı olduğundan emin olun.",
+        "ar": "لم يستجب التلفاز. تأكد من أنه قيد التشغيل ومتصل بشبكة Wi‑Fi نفسها التي يتصل بها هذا الهاتف."
+      }
+    },
+    "remote.issue.pairing_needed": {
+      "comment": "Error message on the remote screen when the TV no longer accepts this phone (it was unpaired or declined).",
+      "values": {
+        "en": "Your TV no longer accepts this phone. Pair them again to keep using the remote.",
+        "fr": "Votre téléviseur n’accepte plus ce téléphone. Associez-les à nouveau pour continuer à utiliser la télécommande.",
+        "es": "Tu televisor ya no acepta este teléfono. Vuelve a vincularlos para seguir usando el control remoto.",
+        "tr": "Televizyonunuz artık bu telefonu kabul etmiyor. Kumandayı kullanmaya devam etmek için yeniden eşleştirin.",
+        "ar": "لم يعد التلفاز يقبل هذا الهاتف. أعد الإقران لمواصلة استخدام جهاز التحكم عن بُعد."
+      }
+    },
+    "remote.issue.unsupported": {
+      "comment": "Error message on the remote screen when the TV rejected a button it does not support.",
+      "values": {
+        "en": "Your TV doesn’t support that button.",
+        "fr": "Votre téléviseur ne prend pas en charge ce bouton.",
+        "es": "Tu televisor no admite ese botón.",
+        "tr": "Televizyonunuz bu tuşu desteklemiyor.",
+        "ar": "لا يدعم التلفاز هذا الزر."
+      }
+    },
+    "remote.issue.limited_mode": {
+      "comment": "Error message on the remote screen when the TV's settings allow only limited control from phones.",
+      "values": {
+        "en": "Your TV allows only limited control from phones. Turn on full control in the TV’s settings.",
+        "fr": "Votre téléviseur limite le contrôle depuis les téléphones. Activez le contrôle complet dans ses réglages.",
+        "es": "Tu televisor limita el control desde teléfonos. Activa el control completo en sus ajustes.",
+        "tr": "Televizyonunuz telefonlardan yalnızca sınırlı kontrole izin veriyor. Tam kontrolü televizyonun ayarlarından açın.",
+        "ar": "يسمح التلفاز بتحكم محدود فقط من الهواتف. فعّل التحكم الكامل من إعدادات التلفاز."
+      }
+    },
+    "remote.issue.certificate_changed": {
+      "comment": "Error message on the remote screen when the TV presented a different security certificate than before (possible impersonation or a factory reset).",
+      "values": {
+        "en": "Your TV’s security certificate changed. Check what to do before you connect again.",
+        "fr": "Le certificat de sécurité de votre téléviseur a changé. Consultez l’aide avant de vous reconnecter.",
+        "es": "El certificado de seguridad de tu televisor cambió. Consulta la ayuda antes de volver a conectarte.",
+        "tr": "Televizyonunuzun güvenlik sertifikası değişti. Yeniden bağlanmadan önce yapmanız gerekenlere göz atın.",
+        "ar": "تغيّرت شهادة الأمان الخاصة بالتلفاز. اطّلع على المساعدة قبل الاتصال مجددًا."
+      }
+    },
+    "remote.issue.untrusted_host": {
+      "comment": "Error message on the remote screen when a connection was blocked because the TV's address is not on the home network.",
+      "values": {
+        "en": "This connection was blocked to keep you safe. Your TV must be on your home network.",
+        "fr": "Cette connexion a été bloquée pour votre sécurité. Votre téléviseur doit être sur votre réseau domestique.",
+        "es": "Esta conexión se bloqueó por tu seguridad. Tu televisor debe estar en tu red doméstica.",
+        "tr": "Bu bağlantı güvenliğiniz için engellendi. Televizyonunuz ev ağınızda olmalıdır.",
+        "ar": "حُظر هذا الاتصال حفاظًا على أمانك. يجب أن يكون التلفاز متصلًا بشبكتك المنزلية."
+      }
+    },
+    "remote.issue.unexpected_reply": {
+      "comment": "Error message on the remote screen when the TV sent a reply that could not be understood.",
+      "values": {
+        "en": "Your TV sent an unexpected reply. Try again.",
+        "fr": "Votre téléviseur a envoyé une réponse inattendue. Réessayez.",
+        "es": "Tu televisor envió una respuesta inesperada. Inténtalo de nuevo.",
+        "tr": "Televizyonunuz beklenmedik bir yanıt gönderdi. Tekrar deneyin.",
+        "ar": "أرسل التلفاز ردًا غير متوقع. حاول مرة أخرى."
+      }
+    },
+    "remote.issue.paused_remotely": {
+      "comment": "Error message on the remote screen when the service paused control of this TV brand while a problem (for example a TV software update) is fixed.",
+      "values": {
+        "en": "Control of this TV brand is paused while we fix a problem. Try again later.",
+        "fr": "Le contrôle de cette marque de téléviseurs est suspendu le temps de corriger un problème. Réessayez plus tard.",
+        "es": "El control de esta marca de televisores está en pausa mientras solucionamos un problema. Inténtalo más tarde.",
+        "tr": "Bir sorun giderilene kadar bu televizyon markasının kontrolü geçici olarak durduruldu. Daha sonra tekrar deneyin.",
+        "ar": "أوقفنا التحكم في أجهزة التلفاز من هذه العلامة التجارية مؤقتًا ريثما نصلح مشكلة. حاول مرة أخرى لاحقًا."
+      }
+    },
+    "remote.toast.dismiss": {
+      "comment": "VoiceOver label of the button that closes an error message on the remote screen.",
+      "values": {
+        "en": "Dismiss",
+        "fr": "Fermer",
+        "es": "Cerrar",
+        "tr": "Kapat",
+        "ar": "إغلاق"
+      }
+    },
+    "remote.panel.asleep_title": {
+      "comment": "Title on the remote screen in place of the buttons while the TV is off or asleep.",
+      "values": {
+        "en": "Your TV Is Off",
+        "fr": "Votre téléviseur est éteint",
+        "es": "Tu televisor está apagado",
+        "tr": "Televizyonunuz kapalı",
+        "ar": "التلفاز مطفأ"
+      }
+    },
+    "remote.panel.asleep_wake_body": {
+      "comment": "Text under the title while the TV is off, when this phone can turn it on (a Turn On TV button follows).",
+      "values": {
+        "en": "Turn it on from here or with its own remote.",
+        "fr": "Allumez-le d’ici ou avec sa propre télécommande.",
+        "es": "Enciéndelo desde aquí o con su propio control remoto.",
+        "tr": "Buradan ya da kendi kumandasıyla açın.",
+        "ar": "شغّله من هنا أو باستخدام جهاز التحكم الخاص به."
+      }
+    },
+    "remote.panel.asleep_body": {
+      "comment": "Text under the title while the TV is off, when this phone cannot turn it on (a Try Again button follows).",
+      "values": {
+        "en": "Turn it on with its own remote, then try again.",
+        "fr": "Allumez-le avec sa propre télécommande, puis réessayez.",
+        "es": "Enciéndelo con su propio control remoto y vuelve a intentarlo.",
+        "tr": "Kendi kumandasıyla açın, ardından tekrar deneyin.",
+        "ar": "شغّله باستخدام جهاز التحكم الخاص به، ثم حاول مرة أخرى."
+      }
+    },
+    "remote.panel.pairing_title": {
+      "comment": "Title on the remote screen in place of the buttons when the phone must be paired with the TV first.",
+      "values": {
+        "en": "Pairing Needed",
+        "fr": "Association requise",
+        "es": "Se necesita vincular",
+        "tr": "Eşleştirme gerekiyor",
+        "ar": "يلزم الإقران"
+      }
+    },
+    "remote.panel.pairing_body": {
+      "comment": "Text under the Pairing Needed title on the remote screen (a Pair Again button follows).",
+      "values": {
+        "en": "Pair this phone with your TV to use the remote.",
+        "fr": "Associez ce téléphone à votre téléviseur pour utiliser la télécommande.",
+        "es": "Vincula este teléfono con tu televisor para usar el control remoto.",
+        "tr": "Kumandayı kullanmak için bu telefonu televizyonunuzla eşleştirin.",
+        "ar": "اقرن هذا الهاتف بالتلفاز لاستخدام جهاز التحكم عن بُعد."
+      }
+    },
+    "remote.panel.failed_title": {
+      "comment": "Title on the remote screen in place of the buttons when the TV cannot be reached (an explanation and a button follow).",
+      "values": {
+        "en": "Can’t Reach Your TV",
+        "fr": "Impossible de joindre le téléviseur",
+        "es": "No se puede contactar con el televisor",
+        "tr": "Televizyona ulaşılamıyor",
+        "ar": "تعذّر الوصول إلى التلفاز"
+      }
+    },
+    "remote.panel.problem_title": {
+      "comment": "Title on the remote screen in place of the buttons for any other connection problem (an explanation and a button follow).",
+      "values": {
+        "en": "Connection Problem",
+        "fr": "Problème de connexion",
+        "es": "Problema de conexión",
+        "tr": "Bağlantı sorunu",
+        "ar": "مشكلة في الاتصال"
+      }
+    },
+    "remote.panel.paused_title": {
+      "comment": "Title on the remote screen in place of the buttons when the service paused control of this TV brand (an explanation follows).",
+      "values": {
+        "en": "Remote Paused",
+        "fr": "Télécommande en pause",
+        "es": "Control remoto en pausa",
+        "tr": "Kumanda duraklatıldı",
+        "ar": "جهاز التحكم متوقف مؤقتًا"
+      }
+    },
+    "remote.panel.connecting": {
+      "comment": "Shown on the remote screen while connecting to a TV whose buttons are not known yet. {tvName} is the TV's name as the user or the TV set it (for example \"Living Room TV\").",
+      "args": { "tvName": "string" },
+      "values": {
+        "en": "Connecting to {tvName}…",
+        "fr": "Connexion à {tvName}…",
+        "es": "Conectando con {tvName}…",
+        "tr": "{tvName} adlı TV’ye bağlanılıyor…",
+        "ar": "جارٍ الاتصال بالتلفاز {tvName}…"
+      }
+    }
+  }
+}
