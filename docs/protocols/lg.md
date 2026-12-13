@@ -1,9 +1,9 @@
 # LG webOS (2014+): SSAP protocol notes
 
-Owner: LG brand session. Status: Phase 1 preparation, researched 2026-12-13 against current
-reference implementations and public on-device logs. **No real TV was contacted** for this
-document; everything below comes from the sources linked inline (section 1 lists them with
-licenses). Fixtures live in [`shared/protocol-fixtures/lg/`](../../shared/protocol-fixtures/lg/README.md),
+Owner: LG brand session. Status: researched 2026-12-13 against current reference implementations
+and public on-device logs; the iOS adapter implements it (section 17). **No real TV was contacted**
+for this document; everything below comes from the sources linked inline (section 1 lists them
+with licenses). Fixtures live in [`shared/protocol-fixtures/lg/`](../../shared/protocol-fixtures/lg/README.md),
 the mock TV in [`tools/mock-tvs/lg/`](../../tools/mock-tvs/lg/README.md).
 
 Evidence tags used throughout:
@@ -746,3 +746,50 @@ not on version numbers, wherever possible.
 10. Whether a unicast magic packet to the last IP wakes a TV in standby (iOS without the multicast
     entitlement).
 11. `getChannelList` list-level fields and `registerRemoteKeyboard` first reply.
+
+## 17. Telemote implementation (iOS adapter)
+
+- Code: [`ios/Packages/Protocols/Sources/LGWebOS/`](../../ios/Packages/Protocols/Sources/LGWebOS/),
+  Foundation only (builds and tests on Linux). Entry point `LGWebOSAdapter` (`.lgWebOS`), which
+  creates `actor LGWebOSController: TVController`.
+  - `SSAPCodec.swift`: envelopes (section 4): frames up to 8 MiB, ids up to 64 characters. A
+    malformed frame is dropped, or fails the request it answers with `TVError.protocolViolation`.
+  - `LGPayloads.swift`, `LGLists.swift`: volume, foreground app, apps (≤ 512), inputs (≤ 64) and
+    channels (≤ 10 000). Display names are cleaned and cut to 128 characters; identifiers are checked
+    before they go back to the TV.
+  - `LGPointer.swift`: the pointer socket (section 9). A `socketPath` is followed only to the TV's
+    own address, only as ws/wss with a `/resources/<token>/netinput.pointer.sock` path, and a ws path
+    is opened as wss when the main socket uses TLS.
+  - `LGVocabulary.swift`: URIs, our unsigned manifest (section 6), the credential keys.
+  - `LGWebOS.swift` (`LGTiming`: the section 13 values), `LGLink.swift`, `LGWebOSController*.swift`:
+    connection and handshake (sections 3, 5), the services after registration, commands (7, 9, 11).
+- Lifecycle, as the session manager expects:
+  - The controller never reconnects on its own. A drop publishes `.disconnected`; the session
+    manager calls `connect(pairing: nil)` again and owns Wake-on-LAN for a TV that is off.
+  - `connect` returns only once connected. Task cancellation or `disconnect()` ends a running
+    connect, the TV prompt included, with `.cancelled`.
+  - Without a connection, `perform` throws `.unreachable`.
+- Decisions where this document left a choice:
+  - wss:3001 first. Plain ws:3000 only when wss cannot connect and the TV never registered over TLS
+    (no stored pin, no `lg.transport = wss`).
+  - `getSystemInfo` is asked after registration, together with the service list, the
+    subscriptions, the pointer socket and `getinfo`. The TV answers it either way (section 5.2).
+  - Keep-alive: a `getPowerState` request every 10 s; 15 s without any frame ends the link. The
+    transport contract has no client ping, and no source shows the TV pinging, so
+    `WebSocketRequest.idleTimeout` stays nil.
+  - A request answered with `401 … (not registered)` deletes the key and ends the session with
+    `.unauthorized`. Any other `401`/`403`/`404` means `.unsupported`; any other code is
+    `.protocolViolation`, so launching an app that is not installed (`500`) is a protocol violation
+    for now.
+  - `holdableKeys` is empty: the pointer socket has no key down/up.
+  - `refreshedDevice()` reports the model, the capabilities and one MAC for `TVDevice.macAddress`
+    (wired first; one chosen before stays). All known MACs stay with the credentials
+    (`lg.macAddresses`), and the controller wakes all of them.
+- Tests: [`ios/Packages/Protocols/Tests/LGWebOSTests/`](../../ios/Packages/Protocols/Tests/LGWebOSTests/).
+  - Fixture replay through the `TransportTesting` fakes.
+  - Decoder fuzzing: the `fuzz-messages.json` corpus, plus seeded random mutations.
+  - Every suite has a one-minute limit per test, so a hang fails instead of stalling CI. The fuzz
+    suite runs serialized and yields now and then, and fixture files are parsed once per run, so
+    the timing tests keep their threads on a small runner.
+  - `LGMockTVIntegrationTests` (macOS, `TELEMOTE_INTEGRATION=1`): they start the mock themselves on
+    127.0.0.1:13001/13000 when nothing answers there.
