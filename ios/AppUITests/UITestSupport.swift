@@ -90,4 +90,17 @@ extension XCTestCase {
     func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[identifier].firstMatch
     }
+
+    /// Waits until the label of the element with `identifier` is `expected`; false on timeout.
+    @MainActor
+    func label(
+        of identifier: String,
+        in app: XCUIApplication,
+        becomes expected: String,
+        timeout: TimeInterval
+    ) -> Bool {
+        let predicate = NSPredicate(format: "label == %@", expected)
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element(identifier, in: app))
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
 }

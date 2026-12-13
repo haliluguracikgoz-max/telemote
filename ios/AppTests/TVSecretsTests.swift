@@ -49,7 +49,7 @@ struct TVSecretsTests {
             storage: StorageLocation(directory: directory, isShared: false),
             tokenStore: InMemoryTokenStore(),
             onboardingProgress: InMemoryOnboardingProgressStore(),
-            discovery: StaticTVDiscovery(devices: []),
+            discovery: { _ in StaticTVDiscovery(devices: []) },
             adapters: AppEnvironment.liveAdapters,
             tv: AppEnvironment.tvDependencies(
                 credentials: InMemoryCredentialStore(),

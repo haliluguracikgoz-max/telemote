@@ -1,7 +1,22 @@
 import AuthFeature
 import Foundation
+import Testing
 
 @testable import Telemote
+
+/// Waits until `condition` holds, checking every few milliseconds; records an issue on timeout.
+@MainActor
+func waitUntil(timeout: Duration = .seconds(5), _ condition: @MainActor () -> Bool) async {
+    let clock = ContinuousClock()
+    let deadline = clock.now.advanced(by: timeout)
+    while !condition() {
+        guard clock.now < deadline else {
+            Issue.record("The condition did not hold within \(timeout)")
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+}
 
 /// What the app model suites share: the UI-test composition root (the in-process stub backend and
 /// store, with the session and the first-run progress in memory) on a data directory of its own,

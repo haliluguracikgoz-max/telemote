@@ -39,7 +39,11 @@ enum AppEvent: Hashable, Sendable {
     case demoChosen(TVDevice)
     case paired(TVDevice)
     case pairingCancelled
-    /// Add or switch a TV, from the remote.
+    /// Pair the remote's TV again, from scratch (the remote's failure panel or troubleshooting).
+    case pairAgain(TVDevice)
+    /// Switch the remote to another saved TV (the remote's TV menu).
+    case tvSelected(TVDevice)
+    /// Add a TV, from the remote.
     case addTV
     case setupCancelled
     case signedOut
@@ -112,6 +116,12 @@ struct AppFlow: Hashable, Sendable {
             route = .remote(device)
         case (.pairingCancelled, .pairing):
             route = pairingOrigin
+        case (.pairAgain(let device), .remote):
+            pairingOrigin = route
+            route = .pairing(device)
+        case (.tvSelected(let device), .remote):
+            lastDevice = device
+            route = .remote(device)
         case (.addTV, .remote):
             route = .setup
         case (.setupCancelled, .setup):

@@ -1,0 +1,79 @@
+import PairingFeature
+import RemoteCore
+
+/// The pairing on screen: its model, and the controller that the session manager makes for it on
+/// the first attempt (checking the kill switches) and adopts once the TV is paired, so the TV shows
+/// no second prompt.
+@MainActor
+final class PairingAttempt {
+    let device: TVDevice
+    let model: PairingModel
+    private let slot: PairingControllerSlot
+
+    init(device: TVDevice, sessions: SessionManager, credentials: any CredentialStore) {
+        let slot = PairingControllerSlot(device: device, sessions: sessions)
+        let deviceID = device.id
+        self.device = device
+        self.slot = slot
+        model = PairingModel(
+            device: device,
+            connection: PairingConnection(
+                connect: { pairing in try await slot.connect(pairing: pairing) },
+                disconnect: { await slot.disconnect() },
+                forgetCredentials: { try await credentials.setCredentials(nil, for: deviceID) }
+            )
+        )
+    }
+
+    /// The controller the attempts use; nil until the first attempt made it.
+    func controller() async -> (any TVController)? {
+        await slot.controller
+    }
+}
+
+/// Makes the pairing's controller once, through the session manager, and keeps it for every
+/// attempt: a retry talks to the same controller, and the paired one is the one adopted.
+actor PairingControllerSlot {
+    private let device: TVDevice
+    private let sessions: SessionManager
+    private var making: Task<any TVController, any Error>?
+    private(set) var controller: (any TVController)?
+
+    init(device: TVDevice, sessions: SessionManager) {
+        self.device = device
+        self.sessions = sessions
+    }
+
+    /// Connects, pairing through `pairing` when the TV asks. Throws a `TVError`
+    /// (`.disabledRemotely` when the TV's protocol is switched off remotely).
+    func connect(pairing: any PairingInteraction) async throws {
+        let controller = try await make()
+        if Task.isCancelled {
+            throw TVError.cancelled
+        }
+        try await controller.connect(pairing: pairing)
+    }
+
+    func disconnect() async {
+        await controller?.disconnect()
+    }
+
+    private func make() async throws -> any TVController {
+        if let controller {
+            return controller
+        }
+        if let making {
+            return try await making.value
+        }
+        let sessions = sessions
+        let device = device
+        let task = Task { () async throws -> any TVController in
+            try await sessions.makePairingController(for: device)
+        }
+        making = task
+        defer { making = nil }
+        let made = try await task.value
+        controller = made
+        return made
+    }
+}

@@ -1,11 +1,13 @@
 import AndroidTVRemote
 import BackendClient
+import DemoTV
 import Entitlements
 import Foundation
 import OnboardingFeature
 import ProtocolSupport
 import RemoteCore
 import RokuECP
+import SamsungTizen
 import Transport
 
 /// The composition root: every long-lived dependency, built once at launch on the main actor.
@@ -45,6 +47,7 @@ final class AppEnvironment {
     let access: AccessService
 
     /// - Parameters:
+    ///   - makeDiscovery: builds TV discovery, which knows the saved TVs.
     ///   - tv: what the brand adapters use: transports, client identities, TV secrets, client name.
     ///   - makePurchases: builds the store for the signed-in backend user id (nil when signed out),
     ///     once, before anything else touches purchases.
@@ -54,7 +57,7 @@ final class AppEnvironment {
         storage: StorageLocation,
         tokenStore: any TokenStore,
         onboardingProgress: any OnboardingProgressStore,
-        discovery: any TVDiscovering,
+        discovery makeDiscovery: @MainActor (_ devices: DeviceRepository) -> any TVDiscovering,
         adapters: [any TVAdapter.Type],
         tv: AdapterDependencies,
         http: any HTTPClient,
@@ -65,11 +68,12 @@ final class AppEnvironment {
         self.storage = storage
         self.tokenStore = tokenStore
         self.onboardingProgress = onboardingProgress
-        self.discovery = discovery
         self.adapters = adapters
         credentials = tv.credentials
         clientIdentities = tv.clientIdentities
-        devices = DeviceRepository(directory: storage.directory, credentials: tv.credentials)
+        let devices = DeviceRepository(directory: storage.directory, credentials: tv.credentials)
+        self.devices = devices
+        discovery = makeDiscovery(devices)
         let backend = BackendClient(
             configuration: AppEnvironment.backendConfiguration(for: configuration),
             http: http,
@@ -78,10 +82,12 @@ final class AppEnvironment {
         self.backend = backend
         let remoteConfig = RemoteConfigStore(fileURL: storage.directory.appending(path: "remote-config.json"))
         self.remoteConfig = remoteConfig
+        // The session saves what a TV reports about itself (name, model, MAC address) to `devices`.
         sessions = SessionManager(
             factory: AppTVControllerFactory(adapters: adapters, dependencies: tv, killSwitches: remoteConfig),
             killSwitches: remoteConfig,
-            waker: WakeOnLANWaker(datagrams: tv.datagrams)
+            waker: WakeOnLANWaker(datagrams: tv.datagrams),
+            devices: devices
         )
         let storedUser = backend.storedUser()
         let purchases = makePurchases(storedUser?.id)
@@ -139,6 +145,26 @@ final class AppEnvironment {
         adapters.contains { $0.tvProtocol == .demo }
     }
 
+    /// The Demo TV's record, named in the user's language.
+    static func demoDevice() -> TVDevice {
+        DemoTVController.makeDevice(name: String(localized: L10n.Demo.deviceName))
+    }
+
+    /// The TV the remote opens with at launch: the last used saved TV (the Demo TV named in the
+    /// current language), or the Demo TV for a UI test that starts as a returning Demo TV user.
+    var launchDevice: TVDevice? {
+        var device = devices.saved.lastUsed
+        #if DEBUG
+        if device == nil, options.startsWithDemoTV {
+            device = AppEnvironment.demoDevice()
+        }
+        #endif
+        if device?.tvProtocol == .demo {
+            device = AppEnvironment.demoDevice()
+        }
+        return device
+    }
+
     /// What discovery needs: the TVs it finds, the brands it offers and the Demo TV. UI tests may
     /// reach mock TVs on the loopback address (DEBUG builds only).
     var discoveryDependencies: DiscoveryDependencies {
@@ -170,14 +196,6 @@ final class AppEnvironment {
 }
 
 // MARK: - Launch
-
-/// The parts of a live launch that reach outside the app: the backend's HTTP client, TV discovery
-/// on the local network, and the store for the signed-in backend user id (nil when signed out).
-struct LiveServices {
-    var http: @MainActor () -> any HTTPClient
-    var discovery: @MainActor () -> any TVDiscovering
-    var purchases: @MainActor (_ appUserID: String?) -> any PurchaseProviding
-}
 
 extension AppEnvironment {
     /// Prepares local storage for this launch and builds the environment with `live`. UI tests
@@ -211,7 +229,7 @@ extension AppEnvironment {
             storage: storage,
             tokenStore: tokenStore,
             onboardingProgress: UserDefaultsOnboardingProgressStore(),
-            discovery: live.discovery(),
+            discovery: live.discovery,
             adapters: liveAdapters,
             tv: tv,
             http: live.http(),
@@ -219,8 +237,14 @@ extension AppEnvironment {
         )
     }
 
-    /// The brand adapters of the shipping app, one per protocol, registered as each brand lands.
-    static let liveAdapters: [any TVAdapter.Type] = [RokuECPAdapter.self, AndroidTVRemoteAdapter.self]
+    /// The adapters of the shipping app, one per protocol: the brands registered as each lands, and
+    /// the Demo TV (the session and the Demo TV screen share it through `DemoTVStation.shared`).
+    static let liveAdapters: [any TVAdapter.Type] = [
+        RokuECPAdapter.self,
+        AndroidTVRemoteAdapter.self,
+        SamsungTizenAdapter.self,
+        DemoTVAdapter.self,
+    ]
 
     /// The Network.framework transports for the brand adapters, with `credentials`, the client
     /// identities for mutual TLS, and the name the TV shows for this remote.
@@ -282,19 +306,29 @@ extension AppEnvironment {
             ),
             configuration: configuration
         )
-        return AppEnvironment(
+        let environment = AppEnvironment(
             configuration: configuration,
             options: options,
             storage: storage,
             tokenStore: tokenStore,
             onboardingProgress: InMemoryOnboardingProgressStore(progress),
-            discovery: StaticTVDiscovery(devices: []),
+            discovery: { _ in StaticTVDiscovery(devices: []) },
             adapters: liveAdapters,
             tv: tv,
             http: stub,
             // Made-up stub accounts never reach RevenueCat or the App Store.
             purchases: { _ in StubPurchaseProvider() }
         )
+        if options.startsWithDemoTV, environment.devices.saved.lastUsed == nil {
+            // A returning Demo TV user: `launchDevice` opens the Demo TV at once; it is saved too.
+            let devices = environment.devices
+            let demo = demoDevice()
+            Task {
+                _ = try? await devices.save(demo)
+                try? await devices.markUsed(demo.id)
+            }
+        }
+        return environment
     }
 
     /// The token store's form of the stub's launch session, with the free window and the server

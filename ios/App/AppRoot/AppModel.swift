@@ -3,7 +3,9 @@ import BackendClient
 import Entitlements
 import Observation
 import OnboardingFeature
+import PairingFeature
 import RemoteCore
+import RemoteFeature
 import SettingsFeature
 
 /// The app above its features: who is signed in (auth's `SessionModel`), what the account may use
@@ -18,10 +20,19 @@ final class AppModel {
     private(set) var flow: AppFlow
     /// The first run, while the flow shows it or a pairing started from it.
     private(set) var onboarding: OnboardingModel?
-    /// The add-or-switch-a-TV list, while the flow shows it or a pairing started from it.
+    /// The add-a-TV list, while the flow shows it or a pairing started from it.
     private(set) var setupList: DiscoveryListModel?
-    /// Troubleshooting that a discovery screen asked for; the root view presents it, then clears it.
-    var helpRequest: DiscoveryHelpRequest?
+    /// The pairing on screen.
+    private(set) var pairing: PairingAttempt?
+    /// The remote of the TV on screen.
+    private(set) var remote: RemoteScreenModel?
+    /// The troubleshooting center a screen asked for; the root view presents it, then clears it.
+    var troubleshooting: TroubleshootingRequest?
+    /// What a troubleshooting button asked for, run once its sheet is gone.
+    @ObservationIgnored var troubleshootingHandOff: TroubleshootingHandOff?
+    /// The saved TVs, for the remote's TV menu.
+    private(set) var savedTVs: [TVDevice]
+    @ObservationIgnored private var settingsModel: SettingsModel?
     /// The closable paywall (ADR 0002) that the free-window banner or the settings screen opened;
     /// the root view presents it while true. The hard paywall is a screen of its own (`.paywall`).
     var isPaywallPresented = false
@@ -30,6 +41,7 @@ final class AppModel {
     /// - Parameter lastDevice: the TV the remote opens with, from the saved TVs.
     init(environment: AppEnvironment, lastDevice: TVDevice?) {
         self.environment = environment
+        savedTVs = environment.devices.saved.devices
         let session = SessionModel(auth: environment.backend, wipeLocalData: { await environment.wipeLocalData() })
         self.session = session
         flow = AppFlow(
@@ -91,6 +103,17 @@ final class AppModel {
         }
     }
 
+    /// The settings model that the Settings sheet and the locked paywall share (the sign-out and
+    /// deletion dialogs are its state), made on first use.
+    var settings: SettingsModel {
+        if let settingsModel {
+            return settingsModel
+        }
+        let made = makeSettingsModel()
+        settingsModel = made
+        return made
+    }
+
     /// The settings screen's model: this session, the account's plan and its store actions, and the
     /// build's version and links.
     func makeSettingsModel() -> SettingsModel {
@@ -124,6 +147,21 @@ final class AppModel {
     /// Keeps each feature model alive exactly while its screen can show, including during a pairing
     /// started from it (cancelling the pairing returns to the same list).
     private func updateFeatureModels() {
+        // Compared by id: the remote's device takes what the TV reports about itself.
+        if case .pairing(let device) = flow.route {
+            if pairing?.device.id != device.id {
+                pairing = makePairing(for: device)
+            }
+        } else {
+            pairing = nil
+        }
+        if case .remote(let device) = flow.route {
+            if remote?.device.id != device.id {
+                remote = makeRemote(for: device)
+            }
+        } else {
+            remote = nil
+        }
         switch flow.route {
         case .onboarding:
             if onboarding == nil {
@@ -161,9 +199,8 @@ final class AppModel {
             isSignedIn: { [weak self] in self?.session.isSignedIn ?? false },
             routes: OnboardingRoutes(
                 selectTV: { [weak self] device in self?.handle(.deviceChosen(device)) },
-                needHelp: { [weak self] request in self?.helpRequest = request },
-                // The Demo TV card shows only once its adapter is registered (`isDemoAvailable`).
-                tryDemo: {},
+                needHelp: { [weak self] request in self?.requestHelp(request) },
+                tryDemo: { [weak self] in self?.startDemo() },
                 // `handle(.paired)` already moved on to the remote.
                 finished: {}
             )
@@ -175,8 +212,8 @@ final class AppModel {
             dependencies: environment.discoveryDependencies,
             routes: DiscoveryRoutes(
                 selectTV: { [weak self] device in self?.handle(.deviceChosen(device)) },
-                needHelp: { [weak self] request in self?.helpRequest = request },
-                tryDemo: {}
+                needHelp: { [weak self] request in self?.requestHelp(request) },
+                tryDemo: { [weak self] in self?.startDemo() }
             )
         )
     }
@@ -193,12 +230,14 @@ final class AppModel {
         let devices = environment.devices
         async let config: Void = refreshRemoteConfig()
         async let accountUpdates: Void = followAccountUpdates(changes)
+        async let savedTVUpdates: Void = followSavedTVs()
         // Finishes TV removals that an earlier run could not complete.
-        async let savedTVs = try? devices.load()
+        async let loadedTVs = try? devices.load()
         await session.run()
         await accountUpdates
         await config
-        _ = await savedTVs
+        _ = await loadedTVs
+        await savedTVUpdates
     }
 
     /// The app is back in the foreground: the TV reconnects, purchases are re-read (and linked if
@@ -215,6 +254,13 @@ final class AppModel {
     /// The app went to the background: the session lets the TV connection go after a grace period.
     func didEnterBackground() async {
         await environment.sessions.enterBackground()
+    }
+
+    /// Keeps `savedTVs` current until the task is cancelled.
+    func followSavedTVs() async {
+        for await saved in environment.devices.updates() {
+            savedTVs = saved.devices
+        }
     }
 
     /// Gives the access service the account's latest free window and server clock from every
@@ -235,5 +281,22 @@ final class AppModel {
         if await environment.remoteConfig.refresh(using: { try await backend.remoteConfig(previous: $0) }) {
             await environment.sessions.killSwitchesDidChange()
         }
+    }
+}
+
+// MARK: - Launch
+
+extension AppModel {
+    /// The model for this process: the build's configuration, the launch arguments, the live
+    /// services, and the remote opening at once on the last used TV.
+    static func launch() -> AppModel {
+        let configuration = AppConfiguration.main
+        let options = LaunchOptions.current
+        let environment = AppEnvironment.launch(
+            configuration: configuration,
+            options: options,
+            live: .live(configuration: configuration, options: options)
+        )
+        return AppModel(environment: environment, lastDevice: environment.launchDevice)
     }
 }

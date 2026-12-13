@@ -1,0 +1,44 @@
+import Discovery
+import Entitlements
+import OnboardingFeature
+import RemoteCore
+import Transport
+
+/// The parts of a live launch that reach outside the app: the backend's HTTP client, TV discovery
+/// on the local network, and the store for the signed-in backend user id (nil when signed out).
+struct LiveServices {
+    var http: @MainActor () -> any HTTPClient
+    /// Discovery that knows the saved TVs in `devices`: found again, they keep their id, so their
+    /// stored secrets apply, and the user's names for them.
+    var discovery: @MainActor (_ devices: DeviceRepository) -> any TVDiscovering
+    var purchases: @MainActor (_ appUserID: String?) -> any PurchaseProviding
+
+    /// The services of a real launch: URLSession for the backend; Bonjour, SSDP and unicast probes
+    /// for TVs; RevenueCat with the build's key (the stub store for `--stub-purchases` in DEBUG
+    /// builds, an unavailable store without a usable key).
+    static func live(configuration: AppConfiguration, options: LaunchOptions) -> LiveServices {
+        LiveServices(
+            http: { URLSessionHTTPClient() },
+            discovery: { devices in
+                let service = DiscoveryService(
+                    dependencies: .live(
+                        http: URLSessionHTTPClient(),
+                        webSockets: NWWebSocketConnector(),
+                        streams: NWStreamConnector(),
+                        // Multicast SSDP needs the multicast entitlement, which the app does not
+                        // have yet; discovery then searches with unicast.
+                        isMulticastEntitled: false
+                    )
+                )
+                return LiveTVDiscovery(service: service) { devices.saved.devices }
+            },
+            purchases: { appUserID in
+                PurchaseServices.make(
+                    apiKey: configuration.revenueCatAPIKey,
+                    appUserID: appUserID,
+                    usesStub: options.usesStubPurchases
+                )
+            }
+        )
+    }
+}

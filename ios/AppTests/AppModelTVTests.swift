@@ -1,0 +1,193 @@
+import Foundation
+import OnboardingFeature
+import PairingFeature
+import RemoteCore
+import Testing
+
+@testable import Telemote
+
+/// The TV side of the app model on the UI-test composition root: the Demo TV, pairing through the
+/// session manager, switching TVs, pairing again and the troubleshooting hand-offs. The TVs are
+/// Demo TVs with ids and addresses of their own, so each test drives virtual TVs of its own.
+@MainActor
+@Suite("App model: TVs")
+struct AppModelTVTests: AppModelTesting {
+    // MARK: - Demo TV
+
+    @Test func theDemoTVOpensItsRemoteAndBecomesTheLastTV() async {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let model = AppModel(environment: environment, lastDevice: nil)
+        #expect(model.screen == .setup)
+
+        await model.openDemo()
+        let demo = AppEnvironment.demoDevice()
+        #expect(model.screen == .remote(demo))
+        #expect(model.remote?.device.id == demo.id)
+        #expect(environment.devices.saved.lastUsed?.id == demo.id)
+        #expect(environment.launchDevice == demo)
+    }
+
+    // MARK: - Pairing
+
+    @Test func pairingSavesTheTVAndHandsItsConnectionToTheSession() async throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let model = AppModel(environment: environment, lastDevice: nil)
+        let tv = virtualTV("Den")
+        model.handle(.deviceChosen(tv))
+        #expect(model.screen == .pairing(tv))
+        let pairing = try #require(model.pairing)
+
+        pairing.model.start()
+        await waitUntil { pairing.model.phase == .paired }
+        await model.pairingSucceeded()
+
+        #expect(isRemote(model.screen, of: tv))
+        #expect(model.remote?.device.id == tv.id)
+        #expect(model.pairing == nil)
+        #expect(environment.devices.saved.lastUsed?.id == tv.id)
+        #expect(environment.sessions.state.device?.id == tv.id)
+        await waitUntil { environment.sessions.state.isConnected }
+    }
+
+    @Test func theAttemptKeepsTheControllerItPairedWith() async throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let tv = virtualTV("Hall")
+        let attempt = PairingAttempt(device: tv, sessions: environment.sessions, credentials: environment.credentials)
+        let before = await attempt.controller()
+        #expect(before == nil)
+
+        attempt.model.start()
+        await waitUntil { attempt.model.phase == .paired }
+        let paired = try #require(await attempt.controller())
+        let again = try #require(await attempt.controller())
+        #expect(paired.device.id == tv.id)
+        #expect(paired === again)
+    }
+
+    @Test func pairingTheTVAgainForgetsItsSecretsAndCanBeCancelled() async throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let tv = virtualTV("Bedroom")
+        try await environment.credentials.setCredentials(DeviceCredentials(token: "fixture-token"), for: tv.id)
+        let model = AppModel(environment: environment, lastDevice: tv)
+        #expect(model.screen == .remote(tv))
+
+        await model.pairAgain(tv)
+        #expect(model.screen == .pairing(tv))
+        #expect(try await environment.credentials.credentials(for: tv.id) == nil)
+
+        model.handle(.pairingCancelled)
+        #expect(model.screen == .remote(tv))
+    }
+
+    // MARK: - TV menu
+
+    @Test func theTVMenuSwitchesTVsAndRemembersTheLastOne() async throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let first = virtualTV("Living room")
+        let second = virtualTV("Kitchen")
+        try await environment.devices.save(first)
+        try await environment.devices.save(second)
+        let model = AppModel(environment: environment, lastDevice: first)
+        let firstRemote = try #require(model.remote)
+
+        model.selectTV(second)
+        #expect(model.screen == .remote(second))
+        #expect(model.remote?.device.id == second.id)
+        #expect(model.remote !== firstRemote)
+        await waitUntil { environment.devices.saved.lastUsedID == second.id }
+
+        // Picking the TV on screen changes nothing.
+        let secondRemote = model.remote
+        model.selectTV(second)
+        #expect(model.remote === secondRemote)
+    }
+
+    @Test func theTVMenuListsTheSavedTVs() async throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let model = AppModel(environment: environment, lastDevice: nil)
+        #expect(model.savedTVs.isEmpty)
+        let following = Task { await model.followSavedTVs() }
+        defer { following.cancel() }
+
+        let tv = virtualTV("Office")
+        try await environment.devices.save(tv)
+        await waitUntil { model.savedTVs.map(\.id) == [tv.id] }
+    }
+
+    // MARK: - Troubleshooting
+
+    @Test func helpFromDiscoveryNeverOffersPairAgain() throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let model = AppModel(environment: environment, lastDevice: nil)
+
+        model.requestHelp(DiscoveryHelpRequest(reason: .addressNotAnswering, tvProtocol: .rokuECP))
+        let request = try #require(model.troubleshooting)
+        let expected = TroubleshootingContext(entryPoint: .discovery, tvProtocol: .rokuECP, issue: .unreachable)
+        #expect(request.context == expected)
+        #expect(request.device == nil)
+        let offersPairAgain = model.pairAgainHandOff(for: request) != nil
+        #expect(!offersPairAgain)
+    }
+
+    @Test func pairAgainFromTroubleshootingWaitsForTheSheetToClose() async throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let tv = virtualTV("Study")
+        let model = AppModel(environment: environment, lastDevice: tv)
+        let request = TroubleshootingRequest(
+            context: TroubleshootingContext(entryPoint: .remote, tvProtocol: .demo, issue: .unauthorized),
+            device: tv
+        )
+        let pairAgain = try #require(model.pairAgainHandOff(for: request))
+
+        pairAgain()
+        #expect(model.screen == .remote(tv))
+        model.troubleshootingDismissed()
+        await waitUntil { model.screen == .pairing(tv) }
+        #expect(model.troubleshootingHandOff == nil)
+    }
+
+    @Test func enterIPAddressFromTheRemoteOpensManualEntryToAddATV() {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let model = AppModel(environment: environment, lastDevice: virtualTV("Garage"))
+
+        model.troubleshootingHandOff = .enterIPAddress
+        model.troubleshootingDismissed()
+        #expect(model.screen == .setup)
+        #expect(model.setupList?.isManualEntryPresented == true)
+    }
+
+    @Test func closingTroubleshootingWithDoneChangesNothing() {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let tv = virtualTV("Attic")
+        let model = AppModel(environment: environment, lastDevice: tv)
+
+        model.troubleshootingDismissed()
+        #expect(model.screen == .remote(tv))
+    }
+
+    // MARK: - Helpers
+
+    /// A Demo TV with an id of its own (`DemoTVStation` keeps one virtual TV per id) and an
+    /// address of its own (saved TVs with the same protocol and address are the same TV).
+    private func virtualTV(_ name: String) -> TVDevice {
+        let id = DeviceID.random()
+        return TVDevice(id: id, tvProtocol: .demo, name: name, host: "\(id.rawValue).demo.invalid")
+    }
+
+    private func isRemote(_ route: AppRoute, of device: TVDevice) -> Bool {
+        if case .remote(let shown) = route {
+            return shown.id == device.id
+        }
+        return false
+    }
+}

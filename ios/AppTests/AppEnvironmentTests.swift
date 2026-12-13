@@ -100,17 +100,46 @@ struct AppEnvironmentTests {
         #expect(environment.devices.saved.lastUsed == roku)
     }
 
-    @Test func discoveryOffersTheShippedBrands() async {
-        #expect(AppEnvironment.liveAdapters.map { $0.tvProtocol } == [.rokuECP, .androidTVRemote])
+    @Test func discoveryOffersTheShippedBrandsAndTheDemoTV() async {
+        let shipped = AppEnvironment.liveAdapters.map { $0.tvProtocol }
+        #expect(shipped == [.rokuECP, .androidTVRemote, .samsungTizen, .demo])
         let environment = launch([LaunchOptions.Argument.stubKillSwitchPrefix + "roku"])
-        #expect(environment.supportedProtocols == [.rokuECP, .androidTVRemote])
+        // The Demo TV is offered on its own card, not as a brand.
+        #expect(environment.supportedProtocols == [.rokuECP, .androidTVRemote, .samsungTizen])
+        #expect(environment.isDemoAvailable)
         #expect(environment.discoveryDependencies.allowsLoopbackAddresses)
-        // No Demo TV card until remote's Demo TV adapter is registered.
-        #expect(environment.isDemoAvailable == false)
 
         let backend = environment.backend
         await environment.remoteConfig.refresh { try await backend.remoteConfig(previous: $0) }
-        #expect(environment.supportedProtocols == [.androidTVRemote])
+        #expect(environment.supportedProtocols == [.androidTVRemote, .samsungTizen])
+    }
+
+    @Test func aFreshLaunchHasNoTVToOpen() {
+        #expect(launch([]).launchDevice == nil)
+    }
+
+    @Test func aSavedDemoTVOpensWithItsNameInTheCurrentLanguage() async throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var saved = AppEnvironment.demoDevice()
+        saved.name = "Name from another language"
+        try await JSONFileDeviceStore(directory: directory).save(SavedDevices(devices: [saved], lastUsedID: saved.id))
+
+        let environment = AppEnvironment.uiTesting(
+            configuration: .main,
+            options: LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.uiTesting]),
+            storage: StorageLocation(directory: directory, isShared: false)
+        )
+        #expect(environment.launchDevice == AppEnvironment.demoDevice())
+    }
+
+    @Test func aUITestCanStartAsAReturningDemoTVUser() async {
+        let environment = launch([LaunchOptions.Argument.signedIn, LaunchOptions.Argument.demoTV])
+        let demo = AppEnvironment.demoDevice()
+        #expect(environment.launchDevice == demo)
+        // Saved too, so the TV menu lists it.
+        await waitUntil { environment.devices.saved.lastUsed?.id == demo.id }
     }
 
     @Test func stubKillSwitchesApplyAfterTheFirstRefresh() async {
@@ -188,7 +217,7 @@ struct AppEnvironmentTests {
             options: LaunchOptions(arguments: arguments),
             live: LiveServices(
                 http: { UnusedTransport() },
-                discovery: { StaticTVDiscovery(devices: []) },
+                discovery: { _ in StaticTVDiscovery(devices: []) },
                 purchases: { _ in UnavailablePurchases() }
             )
         )

@@ -1,0 +1,54 @@
+{
+  "strings": {
+    "app.tv_menu.title": {
+      "comment": "Header of the menu that opens from the TV's name at the top of the remote. The menu lists the TVs the user saved, to switch between them.",
+      "values": {
+        "en": "Your TVs",
+        "fr": "Vos téléviseurs",
+        "es": "Tus televisores",
+        "tr": "Televizyonlarınız",
+        "ar": "أجهزة التلفاز لديك"
+      }
+    },
+    "app.tv_menu.add": {
+      "comment": "Item at the end of the TV menu at the top of the remote. Starts adding another TV: the app searches the network, then pairs with the TV.",
+      "values": {
+        "en": "Add a TV",
+        "fr": "Ajouter un téléviseur",
+        "es": "Agregar un televisor",
+        "tr": "Televizyon Ekle",
+        "ar": "إضافة تلفاز"
+      }
+    },
+    "app.tv_menu.hint": {
+      "comment": "VoiceOver hint of the TV's name at the top of the remote, which opens the TV menu. Describes what the button does, in the third person.",
+      "values": {
+        "en": "Shows your TVs and lets you add one.",
+        "fr": "Affiche vos téléviseurs et permet d’en ajouter un.",
+        "es": "Muestra tus televisores y te permite agregar uno.",
+        "tr": "Televizyonlarınızı gösterir ve yeni bir televizyon eklemenizi sağlar.",
+        "ar": "يعرض أجهزة التلفاز لديك ويتيح لك إضافة جهاز جديد."
+      }
+    },
+    "app.action.cancel": {
+      "comment": "Toolbar button on the add-a-TV screen opened from the remote. Leaves without adding a TV and returns to the remote.",
+      "values": {
+        "en": "Cancel",
+        "fr": "Annuler",
+        "es": "Cancelar",
+        "tr": "Vazgeç",
+        "ar": "إلغاء"
+      }
+    },
+    "app.checking_access": {
+      "comment": "VoiceOver label of the spinner shown for a moment after sign-in while the app confirms whether the account can use the app (free access period or subscription).",
+      "values": {
+        "en": "Checking your subscription…",
+        "fr": "Vérification de votre abonnement…",
+        "es": "Comprobando tu suscripción…",
+        "tr": "Aboneliğiniz kontrol ediliyor…",
+        "ar": "جارٍ التحقق من اشتراكك…"
+      }
+    }
+  }
+}

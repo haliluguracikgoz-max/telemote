@@ -102,6 +102,30 @@ struct AppFlowTests {
         #expect(flow.lastDevice == bedroom)
     }
 
+    @Test func pairingTheTVAgainReturnsToItsRemoteWhenCancelled() {
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
+        flow.handle(.pairAgain(livingRoom))
+        #expect(flow.screen == .pairing(livingRoom))
+        flow.handle(.pairingCancelled)
+        #expect(flow.screen == .remote(livingRoom))
+
+        flow.handle(.pairAgain(livingRoom))
+        flow.handle(.paired(livingRoom))
+        #expect(flow.screen == .remote(livingRoom))
+    }
+
+    @Test func theRemoteSwitchesToAnotherSavedTV() {
+        var flow = AppFlow(isSignedIn: true, lastDevice: livingRoom, isOnboardingComplete: true)
+        flow.handle(.tvSelected(bedroom))
+        #expect(flow.screen == .remote(bedroom))
+        #expect(flow.lastDevice == bedroom)
+
+        // Only the remote switches TVs: a late pick during setup does nothing.
+        flow.handle(.addTV)
+        flow.handle(.tvSelected(livingRoom))
+        #expect(flow.screen == .setup)
+    }
+
     // MARK: - Account
 
     @Test func signingOutKeepsTheTVsForTheNextSignIn() {
