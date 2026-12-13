@@ -109,11 +109,14 @@ an address that signs up again gets a new free window.
 ADR 0002: Telemote is one annual subscription; the first 24 hours after an account's first sign-in
 are free.
 
-- `user.firstLoginAt`: the account's first successful code verification. Set once.
+- `user.firstLoginAt`: the account's first successful code verification. Set once, for every
+  account including the review demo.
 - `user.trialEndsAt`: the end of its free window, `firstLoginAt` + `FREE_WINDOW_HOURS` (server
   setting, default 24, served as `freeWindowHours` by `/v1/config`). Fixed when the account is
   created: a later change of the setting applies to new accounts only. `trialEndsAt` equal to
-  `firstLoginAt` means no free window.
+  `firstLoginAt` means no free window. `trialEndsAt` is authoritative: clients never derive it
+  from `firstLoginAt` and `freeWindowHours`, which differ from it for the review demo account and
+  after a change of the setting.
 - `serverTime`: the server clock when the response was made, in verify, refresh and `GET /v1/me`
   responses. The app keeps `serverTime - deviceTime` as its clock offset and compares
   `trialEndsAt` with device time plus that offset.
