@@ -151,17 +151,19 @@ extension AppModel {
     func troubleshootingTest(
         forPairing pairing: PairingAttempt
     ) -> @Sendable (TroubleshootingTopic) async -> TroubleshootingTestResult {
-        var checks = troubleshootingChecks()
-        checks.connectWithoutPairing = pairing.connectWithoutPairing
+        let checks = troubleshootingChecks(connectWithoutPairing: pairing.connectWithoutPairing)
         let device = pairing.device
         return { topic in await checks.run(topic, for: device) }
     }
 
-    private func troubleshootingChecks() -> TroubleshootingChecks {
+    private func troubleshootingChecks(
+        connectWithoutPairing: (@Sendable () async throws -> Void)? = nil
+    ) -> TroubleshootingChecks {
         TroubleshootingChecks(
             sessions: environment.sessions,
             discovery: environment.discovery,
-            isVPNActive: { VPNStatus.isActive() }
+            isVPNActive: { VPNStatus.isActive() },
+            connectWithoutPairing: connectWithoutPairing
         )
     }
 
