@@ -1,0 +1,2190 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "paywall.action.close" : {
+      "comment" : "Paywall: VoiceOver label of the close (X) button. The button exists only while the free access period is still running.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إغلاق"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapat"
+          }
+        }
+      }
+    },
+    "paywall.action.delete_account" : {
+      "comment" : "Paywall after the free access period or the subscription has ended: button that starts deleting the user's account (the app then asks to confirm).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف الحساب"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le compte"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesabı sil"
+          }
+        }
+      }
+    },
+    "paywall.action.proceed" : {
+      "comment" : "Paywall: button under the thank-you message after a purchase or a restore; it closes the paywall and opens the app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "متابعة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam et"
+          }
+        }
+      }
+    },
+    "paywall.action.restore" : {
+      "comment" : "Paywall: button that restores an App Store subscription the user already bought (for example on a new phone).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استعادة المشتريات"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Purchases"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar compras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer les achats"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alımları geri yükle"
+          }
+        }
+      }
+    },
+    "paywall.action.sign_out" : {
+      "comment" : "Paywall after the free access period or the subscription has ended: button that signs the user out (the app then asks to confirm).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل الخروج"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign Out"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se déconnecter"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkış yap"
+          }
+        }
+      }
+    },
+    "paywall.action.subscribe" : {
+      "comment" : "Paywall and free-time banner: button that starts the purchase of the yearly subscription. Short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشترك"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscribe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscribirse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’abonner"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abone ol"
+          }
+        }
+      }
+    },
+    "paywall.action.try_again" : {
+      "comment" : "Paywall: button under an error message that loads the price again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة المحاولة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar dene"
+          }
+        }
+      }
+    },
+    "paywall.banner.hours_left" : {
+      "comment" : "Banner shown in the app during the free access period after the first sign-in; also read by VoiceOver. {hours} is the number of whole hours left (1 or more). Neutral tone, no urgency.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت %lld ساعات من الوصول المجاني"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت %lld ساعة من الوصول المجاني"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت ساعة واحدة من الوصول المجاني"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت %lld ساعة من الوصول المجاني"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت ساعتان من الوصول المجاني"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّى أقل من ساعة من الوصول المجاني"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hour of free access left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hours of free access left"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Te quedan %lld de horas de acceso gratis"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Te queda %lld hora de acceso gratis"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Te quedan %lld horas de acceso gratis"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il vous reste %lld d’heures d’accès gratuit"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il vous reste %lld heure d’accès gratuit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il vous reste %lld heures d’accès gratuit"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ücretsiz erişiminizin bitmesine %lld saat kaldı"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ücretsiz erişiminizin bitmesine %lld saat kaldı"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "paywall.banner.minutes_left" : {
+      "comment" : "Banner shown in the app during the last hour of the free access period; also read by VoiceOver. {minutes} is the number of minutes left (1 to 59). Neutral tone, no urgency.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت %lld دقائق من الوصول المجاني"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت %lld دقيقة من الوصول المجاني"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت دقيقة واحدة من الوصول المجاني"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت %lld دقيقة من الوصول المجاني"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّت دقيقتان من الوصول المجاني"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تبقّى أقل من دقيقة من الوصول المجاني"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minute of free access left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutes of free access left"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Te quedan %lld de minutos de acceso gratis"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Te queda %lld minuto de acceso gratis"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Te quedan %lld minutos de acceso gratis"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il vous reste %lld de minutes d’accès gratuit"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il vous reste %lld minute d’accès gratuit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il vous reste %lld minutes d’accès gratuit"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ücretsiz erişiminizin bitmesine %lld dakika kaldı"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ücretsiz erişiminizin bitmesine %lld dakika kaldı"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "paywall.failure.activation_failed" : {
+      "comment" : "Paywall error: the App Store took the payment, but the subscription is not active yet in the app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تمت عملية الدفع، لكن اشتراكك لم يُفعَّل بعد. جرّب استعادة مشترياتك أو تواصل مع الدعم."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your payment went through, but your subscription isn’t active yet. Try restoring your purchases, or contact support."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu pago se realizó, pero tu suscripción aún no está activa. Prueba a restaurar tus compras o contacta con soporte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre paiement a bien été effectué, mais votre abonnement n’est pas encore actif. Essayez de restaurer vos achats ou contactez l’assistance."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ödemeniz alındı ancak aboneliğiniz henüz etkin değil. Satın alımlarınızı geri yüklemeyi deneyin veya destekle iletişime geçin."
+          }
+        }
+      }
+    },
+    "paywall.failure.busy" : {
+      "comment" : "Paywall error: another purchase is still being processed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هناك عملية شراء أخرى قيد التنفيذ. انتظر قليلًا ثم حاول مرة أخرى."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another purchase is in progress. Wait a moment, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay otra compra en curso. Espera un momento y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre achat est en cours. Patientez un instant, puis réessayez."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam eden başka bir satın alma işlemi var. Biraz bekleyip tekrar deneyin."
+          }
+        }
+      }
+    },
+    "paywall.failure.network" : {
+      "comment" : "Paywall error: no connection to the App Store (offline or the network failed).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتعذّر الوصول إلى App Store. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t reach the App Store. Check your internet connection and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede conectar con App Store. Revisa tu conexión a internet y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre l’App Store. Vérifiez votre connexion Internet et réessayez."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store’a ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin."
+          }
+        }
+      }
+    },
+    "paywall.failure.not_allowed" : {
+      "comment" : "Paywall error: in-app purchases are restricted on this device (for example by parental restrictions).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عمليات الشراء داخل التطبيقات مقيّدة على هذا الجهاز. تحقّق من قيود الجهاز أو اسأل الشخص الذي يديره."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In-app purchases are restricted on this device. Check the device’s restrictions, or ask the person who manages it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las compras dentro de apps están restringidas en este dispositivo. Revisa sus restricciones o pregunta a la persona que lo administra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les achats intégrés sont restreints sur cet appareil. Vérifiez ses restrictions ou demandez à la personne qui le gère."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu cihazda uygulama içi satın almalar kısıtlanmış. Cihazın kısıtlamalarını kontrol edin veya cihazı yöneten kişiye sorun."
+          }
+        }
+      }
+    },
+    "paywall.failure.offer_unavailable" : {
+      "comment" : "Paywall error: the subscription and its price could not be loaded from the App Store.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتعذّر تحميل الاشتراك حاليًا. حاول مرة أخرى."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The subscription can’t be loaded right now. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede cargar la suscripción en este momento. Vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger l’abonnement pour le moment. Réessayez."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonelik şu anda yüklenemiyor. Tekrar deneyin."
+          }
+        }
+      }
+    },
+    "paywall.failure.owned_by_another_account" : {
+      "comment" : "Paywall error: this App Store subscription already belongs to another account of the app (another email address).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراك App Store هذا مرتبط بحساب آخر. سجّل الدخول بالبريد الإلكتروني الذي استخدمته عند الاشتراك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This App Store subscription is linked to another account. Sign in with the email address you used when you subscribed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta suscripción de App Store está vinculada a otra cuenta. Inicia sesión con el correo electrónico que usaste al suscribirte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet abonnement App Store est associé à un autre compte. Connectez-vous avec l’adresse e‑mail utilisée lors de l’abonnement."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu App Store aboneliği başka bir hesaba bağlı. Abone olurken kullandığınız e‑posta adresiyle giriş yapın."
+          }
+        }
+      }
+    },
+    "paywall.failure.payment_failed" : {
+      "comment" : "Paywall error: the payment was declined or failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم تكتمل عملية الدفع. تحقّق من طريقة الدفع في إعدادات حساب Apple، ثم حاول مرة أخرى."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The payment didn’t go through. Check the payment method in your Apple Account settings, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo completar el pago. Revisa el método de pago en los ajustes de tu cuenta de Apple y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le paiement n’a pas abouti. Vérifiez le moyen de paiement dans les réglages de votre compte Apple, puis réessayez."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ödeme gerçekleşmedi. Apple Hesabı ayarlarınızdaki ödeme yöntemini kontrol edip tekrar deneyin."
+          }
+        }
+      }
+    },
+    "paywall.failure.store_problem" : {
+      "comment" : "Paywall error: the App Store reported a temporary problem with the request.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر على App Store إكمال الطلب. حاول مرة أخرى بعد قليل."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The App Store couldn’t complete the request. Try again in a moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store no pudo completar la solicitud. Vuelve a intentarlo en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’App Store n’a pas pu traiter la demande. Réessayez dans un instant."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store isteği tamamlayamadı. Birazdan tekrar deneyin."
+          }
+        }
+      }
+    },
+    "paywall.failure.unavailable" : {
+      "comment" : "Paywall error: purchases cannot be made with this copy of the app right now (the store connection is not set up).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عمليات الشراء غير متاحة حاليًا. حاول مرة أخرى لاحقًا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchases aren’t available right now. Try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las compras no están disponibles en este momento. Vuelve a intentarlo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les achats ne sont pas disponibles pour le moment. Réessayez plus tard."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alma şu anda kullanılamıyor. Daha sonra tekrar deneyin."
+          }
+        }
+      }
+    },
+    "paywall.failure.unknown" : {
+      "comment" : "Paywall error: an unexpected problem with a purchase or a restore.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حدث خطأ. حاول مرة أخرى."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo salió mal. Vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un problème est survenu. Réessayez."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir sorun oluştu. Tekrar deneyin."
+          }
+        }
+      }
+    },
+    "paywall.header.free_window.subtitle" : {
+      "comment" : "Paywall text under the headline while the free access period is still running. It says honestly that subscribing now starts the first paid year today (the free time does not carry over).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يزال وصولك المجاني ساريًا. إذا اشتركت الآن، فستبدأ سنتك الأولى اليوم."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your free access is still running. If you subscribe now, your first year starts today."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu acceso gratis sigue activo. Si te suscribes ahora, tu primer año empieza hoy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre accès gratuit est toujours en cours. Si vous vous abonnez maintenant, votre première année commence aujourd’hui."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz erişiminiz devam ediyor. Şimdi abone olursanız ilk yılınız bugün başlar."
+          }
+        }
+      }
+    },
+    "paywall.header.free_window.title" : {
+      "comment" : "Paywall headline when the user opens the paywall early, while the free access period after the first sign-in is still running. Two lines at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احتفظ بالوصول الكامل بعد انتهاء الفترة المجانية"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep full access after your free time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén el acceso completo después de tu tiempo gratis"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardez l’accès complet après votre période gratuite"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz süreniz bitince de tüm özellikleri kullanın"
+          }
+        }
+      }
+    },
+    "paywall.header.free_window_ended.subtitle" : {
+      "comment" : "Paywall text under the headline after the free access period has ended.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشترك لتواصل استخدام هاتفك كجهاز تحكم عن بُعد للتلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscribe to keep using your phone as a TV remote."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscríbete para seguir usando tu teléfono como control remoto del televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnez-vous pour continuer à utiliser votre téléphone comme télécommande."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefonunuzu TV kumandası olarak kullanmaya devam etmek için abone olun."
+          }
+        }
+      }
+    },
+    "paywall.header.free_window_ended.title" : {
+      "comment" : "Paywall headline after the free access period has ended. The paywall cannot be closed in this state. Two lines at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتهى وصولك المجاني"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your free access has ended"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu acceso gratis ha terminado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre accès gratuit est terminé"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz erişiminiz sona erdi"
+          }
+        }
+      }
+    },
+    "paywall.header.subscription_ended.subtitle" : {
+      "comment" : "Paywall text under the headline after the user's subscription has ended.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشترك من جديد لتواصل استخدام هاتفك كجهاز تحكم عن بُعد للتلفاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscribe again to keep using your phone as a TV remote."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a suscribirte para seguir usando tu teléfono como control remoto del televisor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnez-vous de nouveau pour continuer à utiliser votre téléphone comme télécommande."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefonunuzu TV kumandası olarak kullanmaya devam etmek için yeniden abone olun."
+          }
+        }
+      }
+    },
+    "paywall.header.subscription_ended.title" : {
+      "comment" : "Paywall headline after the user's yearly subscription has ended (cancelled, expired or refunded). The paywall cannot be closed in this state. Two lines at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتهى اشتراكك"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your subscription has ended"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu suscripción ha terminado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre abonnement a pris fin"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aboneliğiniz sona erdi"
+          }
+        }
+      }
+    },
+    "paywall.link.privacy" : {
+      "comment" : "Paywall: link to the Privacy Policy web page. Short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سياسة الخصوصية"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política de privacidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politique de confidentialité"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizlilik Politikası"
+          }
+        }
+      }
+    },
+    "paywall.link.support" : {
+      "comment" : "Paywall: link that opens an email to the support team.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التواصل مع الدعم"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contact Support"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contactar con soporte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contacter l’assistance"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destekle iletişime geç"
+          }
+        }
+      }
+    },
+    "paywall.link.terms" : {
+      "comment" : "Paywall: link to the Terms of Use (end user license agreement) web page. Short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شروط الاستخدام"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Use"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Términos de uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conditions d’utilisation"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanım Koşulları"
+          }
+        }
+      }
+    },
+    "paywall.notice.free_window" : {
+      "comment" : "Notice shown before sign-in (App Store requirement): how long the free access lasts after the first sign-in and the yearly price needed after it. {hours} is the length of the free access in hours (usually 24). {price} is the localized yearly price from the App Store with its currency (for example \"$3.99\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "أول %1$lld ساعات بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "أول %1$lld ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الساعة الأولى بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "أول %1$lld ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الساعتان الأوليان بعد تسجيل الدخول مجانيتان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The first hour after you sign in is free. After that, the app requires a subscription of %2$@ per year."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The first %1$lld hours after you sign in are free. After that, the app requires a subscription of %2$@ per year."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratis durante %1$lld de horas después de iniciar sesión. Después, necesitarás una suscripción de %2$@ al año para seguir usando la app."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratis durante %1$lld hora después de iniciar sesión. Después, necesitarás una suscripción de %2$@ al año para seguir usando la app."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratis durante %1$lld horas después de iniciar sesión. Después, necesitarás una suscripción de %2$@ al año para seguir usando la app."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratuit pendant %1$lld d’heures après votre connexion. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratuit pendant %1$lld heure après votre connexion. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratuit pendant %1$lld heures après votre connexion. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Giriş yaptıktan sonraki ilk %1$lld saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık %2$@ tutarında bir abonelik gerekir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Giriş yaptıktan sonraki ilk %1$lld saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık %2$@ tutarında bir abonelik gerekir."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "paywall.notice.free_window_without_price" : {
+      "comment" : "Notice shown before sign-in when the price cannot be loaded from the App Store (for example offline): how long the free access lasts after the first sign-in and that a yearly subscription is needed after it. {hours} is the length of the free access in hours (usually 24).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "أول %lld ساعات بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "أول %lld ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الساعة الأولى بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "أول %lld ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الساعتان الأوليان بعد تسجيل الدخول مجانيتان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The first hour after you sign in is free. After that, the app requires a yearly subscription."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The first %lld hours after you sign in are free. After that, the app requires a yearly subscription."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratis durante %lld de horas después de iniciar sesión. Después, necesitarás una suscripción anual para seguir usando la app."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratis durante %lld hora después de iniciar sesión. Después, necesitarás una suscripción anual para seguir usando la app."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratis durante %lld horas después de iniciar sesión. Después, necesitarás una suscripción anual para seguir usando la app."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratuit pendant %lld d’heures après votre connexion. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratuit pendant %lld heure après votre connexion. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gratuit pendant %lld heures après votre connexion. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Giriş yaptıktan sonraki ilk %lld saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Giriş yaptıktan sonraki ilk %lld saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "paywall.offer.loading" : {
+      "comment" : "Paywall: shown in place of the price (and read by VoiceOver) while the price loads from the App Store.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ تحميل السعر…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading the price…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargando el precio…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement du prix…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fiyat yükleniyor…"
+          }
+        }
+      }
+    },
+    "paywall.offer.price_per_year" : {
+      "comment" : "Paywall: the subscription price, shown above the Subscribe button. {price} is the localized price from the App Store, already formatted with its currency (for example \"$3.99\"). The subscription is billed once a year.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ سنويًا"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per year"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ al año"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ par an"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yıllık %@"
+          }
+        }
+      }
+    },
+    "paywall.offer.renewal_terms" : {
+      "comment" : "Paywall: required subscription terms right under the Subscribe button (App Store Guideline 3.1.2). It must say that the subscription renews automatically every year until cancelled, and where and when to cancel. \"App Store\" is Apple's store name: keep it in Latin letters, as Apple does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتجدد الاشتراك تلقائيًا كل سنة إلى أن تلغيه. يمكنك الإلغاء في أي وقت من إعدادات الاشتراكات في App Store، على أن يكون ذلك قبل موعد التجديد بيوم واحد على الأقل لتجنّب الرسوم التالية."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renews automatically every year until you cancel. Cancel any time in your App Store subscription settings, at least one day before the renewal date to avoid the next charge."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suscripción se renueva automáticamente cada año hasta que la canceles. Puedes cancelarla cuando quieras en los ajustes de suscripciones de App Store, al menos un día antes de la fecha de renovación para evitar el próximo cobro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renouvellement automatique chaque année jusqu’à résiliation. Vous pouvez résilier à tout moment dans les réglages d’abonnement de l’App Store, au moins un jour avant la date de renouvellement pour éviter le prochain prélèvement."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İptal edene kadar her yıl otomatik olarak yenilenir. App Store abonelik ayarlarından istediğiniz zaman iptal edebilirsiniz; bir sonraki ücretin alınmaması için yenileme tarihinden en az bir gün önce iptal edin."
+          }
+        }
+      }
+    },
+    "paywall.pending.body" : {
+      "comment" : "Paywall: text under the headline when the purchase waits for approval. The app unlocks by itself once the purchase is approved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحتاج طلب الشراء إلى موافقة، من منظّم العائلة مثلًا. وسيُتاح الوصول فور الموافقة عليه."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your purchase needs approval, for example from your family organizer. Access unlocks as soon as it’s approved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu compra necesita aprobación, por ejemplo, de la persona que organiza tu grupo familiar. El acceso se desbloqueará en cuanto se apruebe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre achat doit être approuvé, par exemple par l’organisateur du partage familial. L’accès sera débloqué dès son approbation."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alma işleminizin onaylanması gerekiyor; örneğin aile düzenleyicinizin onayı. Onaylandığı anda erişiminiz açılır."
+          }
+        }
+      }
+    },
+    "paywall.pending.title" : {
+      "comment" : "Paywall: headline when the purchase waits for someone's approval (for example a parent through Family Sharing).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بانتظار الموافقة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for approval"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendiente de aprobación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente d’approbation"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onay bekleniyor"
+          }
+        }
+      }
+    },
+    "paywall.progress.purchasing" : {
+      "comment" : "Paywall: shown on the Subscribe button (and read by VoiceOver) while the App Store completes the purchase.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ إتمام عملية الشراء…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completing your purchase…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completando tu compra…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finalisation de votre achat…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alma işleminiz tamamlanıyor…"
+          }
+        }
+      }
+    },
+    "paywall.progress.restoring" : {
+      "comment" : "Paywall: shown (and read by VoiceOver) while purchases are being restored.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ استعادة مشترياتك…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restoring your purchases…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurando tus compras…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restauration de vos achats…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alımlarınız geri yükleniyor…"
+          }
+        }
+      }
+    },
+    "paywall.restore.nothing_found" : {
+      "comment" : "Paywall: message after Restore Purchases found no active subscription for the Apple Account signed in on the device.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يُعثر على اشتراك نشط لاستعادته في حساب Apple هذا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active subscription to restore was found for this Apple Account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró ninguna suscripción activa que restaurar en esta cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun abonnement actif à restaurer n’a été trouvé pour ce compte Apple."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Apple Hesabı için geri yüklenecek etkin bir abonelik bulunamadı."
+          }
+        }
+      }
+    },
+    "paywall.success.purchased.body" : {
+      "comment" : "Paywall: text under the headline after a successful purchase.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراكك مفعّل، وجميع الميزات جاهزة للاستخدام."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your subscription is active. Every feature is ready to use."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu suscripción está activa. Todas las funciones están listas para usar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre abonnement est actif. Toutes les fonctionnalités sont prêtes."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aboneliğiniz etkin. Tüm özellikler kullanıma hazır."
+          }
+        }
+      }
+    },
+    "paywall.success.purchased.title" : {
+      "comment" : "Paywall: headline after a successful purchase of the yearly subscription.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شكرًا لاشتراكك"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thank you for subscribing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gracias por suscribirte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci pour votre abonnement"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abone olduğunuz için teşekkürler"
+          }
+        }
+      }
+    },
+    "paywall.success.restored.body" : {
+      "comment" : "Paywall: text under the headline after purchases were restored.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أصبح اشتراكك مفعّلًا من جديد."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your subscription is active again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu suscripción vuelve a estar activa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre abonnement est de nouveau actif."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aboneliğiniz yeniden etkin."
+          }
+        }
+      }
+    },
+    "paywall.success.restored.title" : {
+      "comment" : "Paywall: headline after purchases were restored and an active subscription was found.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تمت استعادة المشتريات"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchases restored"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compras restauradas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Achats restaurés"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alımlar geri yüklendi"
+          }
+        }
+      }
+    },
+    "paywall.value.connection.body" : {
+      "comment" : "Paywall list of what the subscription includes, second item: one-line description under the title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتصل عبر شبكتك المنزلية ويعيد الاتصال في لحظات."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connects over your home network and reconnects in a moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se conecta a través de tu red doméstica y se reconecta en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecte via votre réseau domestique et se reconnecte en un instant."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ev ağınız üzerinden bağlanır, bağlantı koparsa hemen yeniden kurar."
+          }
+        }
+      }
+    },
+    "paywall.value.connection.title" : {
+      "comment" : "Paywall list of what the subscription includes, second item: title. The app finds TVs on the home Wi‑Fi network.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يعثر على تلفازك عبر شبكة Wi‑Fi"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds your TV on Wi‑Fi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra tu televisor en tu red Wi‑Fi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détecte votre téléviseur via le Wi‑Fi"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizi Wi‑Fi ağında bulur"
+          }
+        }
+      }
+    },
+    "paywall.value.everything.body" : {
+      "comment" : "Paywall list of what the subscription includes, third item: one-line description under the title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جميع الميزات والتحديثات مقابل سعر سنوي واحد."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every feature and every update, for one yearly price."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las funciones y actualizaciones por un único precio al año."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les fonctionnalités et toutes les mises à jour, pour un seul prix annuel."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm özellikler ve güncellemeler, yıllık tek bir ücretle."
+          }
+        }
+      }
+    },
+    "paywall.value.everything.title" : {
+      "comment" : "Paywall list of what the subscription includes, third item: title. There is only one plan and it includes every feature.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كل شيء مشمول"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything included"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo incluido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout est inclus"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her şey dahil"
+          }
+        }
+      }
+    },
+    "paywall.value.privacy.body" : {
+      "comment" : "Paywall list of what the subscription includes, fourth item: one-line description under the title. The account holds only the user's email address.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حسابك هو بريدك الإلكتروني فقط."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account is just your email address."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta es solo tu correo electrónico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte se résume à votre adresse e‑mail."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesabınız yalnızca e‑posta adresinizden oluşur."
+          }
+        }
+      }
+    },
+    "paywall.value.privacy.title" : {
+      "comment" : "Paywall list of what the subscription includes, fourth item: title. The app shows no ads and does no tracking.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا إعلانات ولا تتبّع"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ads, no tracking"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin anuncios ni rastreo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ni publicité ni pistage"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reklam yok, takip yok"
+          }
+        }
+      }
+    },
+    "paywall.value.remote.body" : {
+      "comment" : "Paywall list of what the subscription includes, first item: one-line description under the title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تنقّل بين القوائم، واضبط الصوت والقنوات، وتحكّم في التشغيل."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigate, change the volume and channels, and control playback."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navega, cambia el volumen y los canales, y controla la reproducción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naviguez, réglez le volume, changez de chaîne et contrôlez la lecture."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menülerde gezinin, sesi ve kanalı değiştirin, oynatmayı yönetin."
+          }
+        }
+      }
+    },
+    "paywall.value.remote.title" : {
+      "comment" : "Paywall list of what the subscription includes, first item: title. One line if possible.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جهاز التحكم الكامل على هاتفك"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The full remote on your phone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El control remoto completo en tu teléfono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La télécommande complète sur votre téléphone"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kumandanın tamamı telefonunuzda"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

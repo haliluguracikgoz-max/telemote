@@ -1,0 +1,597 @@
+{
+  "strings": {
+    "paywall.header.free_window.title": {
+      "comment": "Paywall headline when the user opens the paywall early, while the free access period after the first sign-in is still running. Two lines at most.",
+      "values": {
+        "en": "Keep full access after your free time",
+        "fr": "Gardez l’accès complet après votre période gratuite",
+        "es": "Mantén el acceso completo después de tu tiempo gratis",
+        "tr": "Ücretsiz süreniz bitince de tüm özellikleri kullanın",
+        "ar": "احتفظ بالوصول الكامل بعد انتهاء الفترة المجانية"
+      }
+    },
+    "paywall.header.free_window.subtitle": {
+      "comment": "Paywall text under the headline while the free access period is still running. It says honestly that subscribing now starts the first paid year today (the free time does not carry over).",
+      "values": {
+        "en": "Your free access is still running. If you subscribe now, your first year starts today.",
+        "fr": "Votre accès gratuit est toujours en cours. Si vous vous abonnez maintenant, votre première année commence aujourd’hui.",
+        "es": "Tu acceso gratis sigue activo. Si te suscribes ahora, tu primer año empieza hoy.",
+        "tr": "Ücretsiz erişiminiz devam ediyor. Şimdi abone olursanız ilk yılınız bugün başlar.",
+        "ar": "لا يزال وصولك المجاني ساريًا. إذا اشتركت الآن، فستبدأ سنتك الأولى اليوم."
+      }
+    },
+    "paywall.header.free_window_ended.title": {
+      "comment": "Paywall headline after the free access period has ended. The paywall cannot be closed in this state. Two lines at most.",
+      "values": {
+        "en": "Your free access has ended",
+        "fr": "Votre accès gratuit est terminé",
+        "es": "Tu acceso gratis ha terminado",
+        "tr": "Ücretsiz erişiminiz sona erdi",
+        "ar": "انتهى وصولك المجاني"
+      }
+    },
+    "paywall.header.free_window_ended.subtitle": {
+      "comment": "Paywall text under the headline after the free access period has ended.",
+      "values": {
+        "en": "Subscribe to keep using your phone as a TV remote.",
+        "fr": "Abonnez-vous pour continuer à utiliser votre téléphone comme télécommande.",
+        "es": "Suscríbete para seguir usando tu teléfono como control remoto del televisor.",
+        "tr": "Telefonunuzu TV kumandası olarak kullanmaya devam etmek için abone olun.",
+        "ar": "اشترك لتواصل استخدام هاتفك كجهاز تحكم عن بُعد للتلفاز."
+      }
+    },
+    "paywall.header.subscription_ended.title": {
+      "comment": "Paywall headline after the user's yearly subscription has ended (cancelled, expired or refunded). The paywall cannot be closed in this state. Two lines at most.",
+      "values": {
+        "en": "Your subscription has ended",
+        "fr": "Votre abonnement a pris fin",
+        "es": "Tu suscripción ha terminado",
+        "tr": "Aboneliğiniz sona erdi",
+        "ar": "انتهى اشتراكك"
+      }
+    },
+    "paywall.header.subscription_ended.subtitle": {
+      "comment": "Paywall text under the headline after the user's subscription has ended.",
+      "values": {
+        "en": "Subscribe again to keep using your phone as a TV remote.",
+        "fr": "Abonnez-vous de nouveau pour continuer à utiliser votre téléphone comme télécommande.",
+        "es": "Vuelve a suscribirte para seguir usando tu teléfono como control remoto del televisor.",
+        "tr": "Telefonunuzu TV kumandası olarak kullanmaya devam etmek için yeniden abone olun.",
+        "ar": "اشترك من جديد لتواصل استخدام هاتفك كجهاز تحكم عن بُعد للتلفاز."
+      }
+    },
+    "paywall.value.remote.title": {
+      "comment": "Paywall list of what the subscription includes, first item: title. One line if possible.",
+      "values": {
+        "en": "The full remote on your phone",
+        "fr": "La télécommande complète sur votre téléphone",
+        "es": "El control remoto completo en tu teléfono",
+        "tr": "Kumandanın tamamı telefonunuzda",
+        "ar": "جهاز التحكم الكامل على هاتفك"
+      }
+    },
+    "paywall.value.remote.body": {
+      "comment": "Paywall list of what the subscription includes, first item: one-line description under the title.",
+      "values": {
+        "en": "Navigate, change the volume and channels, and control playback.",
+        "fr": "Naviguez, réglez le volume, changez de chaîne et contrôlez la lecture.",
+        "es": "Navega, cambia el volumen y los canales, y controla la reproducción.",
+        "tr": "Menülerde gezinin, sesi ve kanalı değiştirin, oynatmayı yönetin.",
+        "ar": "تنقّل بين القوائم، واضبط الصوت والقنوات، وتحكّم في التشغيل."
+      }
+    },
+    "paywall.value.connection.title": {
+      "comment": "Paywall list of what the subscription includes, second item: title. The app finds TVs on the home Wi‑Fi network.",
+      "values": {
+        "en": "Finds your TV on Wi‑Fi",
+        "fr": "Détecte votre téléviseur via le Wi‑Fi",
+        "es": "Encuentra tu televisor en tu red Wi‑Fi",
+        "tr": "TV’nizi Wi‑Fi ağında bulur",
+        "ar": "يعثر على تلفازك عبر شبكة Wi‑Fi"
+      }
+    },
+    "paywall.value.connection.body": {
+      "comment": "Paywall list of what the subscription includes, second item: one-line description under the title.",
+      "values": {
+        "en": "Connects over your home network and reconnects in a moment.",
+        "fr": "Se connecte via votre réseau domestique et se reconnecte en un instant.",
+        "es": "Se conecta a través de tu red doméstica y se reconecta en un momento.",
+        "tr": "Ev ağınız üzerinden bağlanır, bağlantı koparsa hemen yeniden kurar.",
+        "ar": "يتصل عبر شبكتك المنزلية ويعيد الاتصال في لحظات."
+      }
+    },
+    "paywall.value.everything.title": {
+      "comment": "Paywall list of what the subscription includes, third item: title. There is only one plan and it includes every feature.",
+      "values": {
+        "en": "Everything included",
+        "fr": "Tout est inclus",
+        "es": "Todo incluido",
+        "tr": "Her şey dahil",
+        "ar": "كل شيء مشمول"
+      }
+    },
+    "paywall.value.everything.body": {
+      "comment": "Paywall list of what the subscription includes, third item: one-line description under the title.",
+      "values": {
+        "en": "Every feature and every update, for one yearly price.",
+        "fr": "Toutes les fonctionnalités et toutes les mises à jour, pour un seul prix annuel.",
+        "es": "Todas las funciones y actualizaciones por un único precio al año.",
+        "tr": "Tüm özellikler ve güncellemeler, yıllık tek bir ücretle.",
+        "ar": "جميع الميزات والتحديثات مقابل سعر سنوي واحد."
+      }
+    },
+    "paywall.value.privacy.title": {
+      "comment": "Paywall list of what the subscription includes, fourth item: title. The app shows no ads and does no tracking.",
+      "values": {
+        "en": "No ads, no tracking",
+        "fr": "Ni publicité ni pistage",
+        "es": "Sin anuncios ni rastreo",
+        "tr": "Reklam yok, takip yok",
+        "ar": "لا إعلانات ولا تتبّع"
+      }
+    },
+    "paywall.value.privacy.body": {
+      "comment": "Paywall list of what the subscription includes, fourth item: one-line description under the title. The account holds only the user's email address.",
+      "values": {
+        "en": "Your account is just your email address.",
+        "fr": "Votre compte se résume à votre adresse e‑mail.",
+        "es": "Tu cuenta es solo tu correo electrónico.",
+        "tr": "Hesabınız yalnızca e‑posta adresinizden oluşur.",
+        "ar": "حسابك هو بريدك الإلكتروني فقط."
+      }
+    },
+    "paywall.offer.price_per_year": {
+      "comment": "Paywall: the subscription price, shown above the Subscribe button. {price} is the localized price from the App Store, already formatted with its currency (for example \"$3.99\"). The subscription is billed once a year.",
+      "args": { "price": "string" },
+      "values": {
+        "en": "{price} per year",
+        "fr": "{price} par an",
+        "es": "{price} al año",
+        "tr": "Yıllık {price}",
+        "ar": "{price} سنويًا"
+      }
+    },
+    "paywall.offer.loading": {
+      "comment": "Paywall: shown in place of the price (and read by VoiceOver) while the price loads from the App Store.",
+      "values": {
+        "en": "Loading the price…",
+        "fr": "Chargement du prix…",
+        "es": "Cargando el precio…",
+        "tr": "Fiyat yükleniyor…",
+        "ar": "جارٍ تحميل السعر…"
+      }
+    },
+    "paywall.offer.renewal_terms": {
+      "comment": "Paywall: required subscription terms right under the Subscribe button (App Store Guideline 3.1.2). It must say that the subscription renews automatically every year until cancelled, and where and when to cancel. \"App Store\" is Apple's store name: keep it in Latin letters, as Apple does.",
+      "values": {
+        "en": "Renews automatically every year until you cancel. Cancel any time in your App Store subscription settings, at least one day before the renewal date to avoid the next charge.",
+        "fr": "Renouvellement automatique chaque année jusqu’à résiliation. Vous pouvez résilier à tout moment dans les réglages d’abonnement de l’App Store, au moins un jour avant la date de renouvellement pour éviter le prochain prélèvement.",
+        "es": "La suscripción se renueva automáticamente cada año hasta que la canceles. Puedes cancelarla cuando quieras en los ajustes de suscripciones de App Store, al menos un día antes de la fecha de renovación para evitar el próximo cobro.",
+        "tr": "İptal edene kadar her yıl otomatik olarak yenilenir. App Store abonelik ayarlarından istediğiniz zaman iptal edebilirsiniz; bir sonraki ücretin alınmaması için yenileme tarihinden en az bir gün önce iptal edin.",
+        "ar": "يتجدد الاشتراك تلقائيًا كل سنة إلى أن تلغيه. يمكنك الإلغاء في أي وقت من إعدادات الاشتراكات في App Store، على أن يكون ذلك قبل موعد التجديد بيوم واحد على الأقل لتجنّب الرسوم التالية."
+      }
+    },
+    "paywall.action.subscribe": {
+      "comment": "Paywall and free-time banner: button that starts the purchase of the yearly subscription. Short.",
+      "values": {
+        "en": "Subscribe",
+        "fr": "S’abonner",
+        "es": "Suscribirse",
+        "tr": "Abone ol",
+        "ar": "اشترك"
+      }
+    },
+    "paywall.action.restore": {
+      "comment": "Paywall: button that restores an App Store subscription the user already bought (for example on a new phone).",
+      "values": {
+        "en": "Restore Purchases",
+        "fr": "Restaurer les achats",
+        "es": "Restaurar compras",
+        "tr": "Satın alımları geri yükle",
+        "ar": "استعادة المشتريات"
+      }
+    },
+    "paywall.action.close": {
+      "comment": "Paywall: VoiceOver label of the close (X) button. The button exists only while the free access period is still running.",
+      "values": {
+        "en": "Close",
+        "fr": "Fermer",
+        "es": "Cerrar",
+        "tr": "Kapat",
+        "ar": "إغلاق"
+      }
+    },
+    "paywall.action.try_again": {
+      "comment": "Paywall: button under an error message that loads the price again.",
+      "values": {
+        "en": "Try again",
+        "fr": "Réessayer",
+        "es": "Reintentar",
+        "tr": "Tekrar dene",
+        "ar": "إعادة المحاولة"
+      }
+    },
+    "paywall.action.proceed": {
+      "comment": "Paywall: button under the thank-you message after a purchase or a restore; it closes the paywall and opens the app.",
+      "values": {
+        "en": "Continue",
+        "fr": "Continuer",
+        "es": "Continuar",
+        "tr": "Devam et",
+        "ar": "متابعة"
+      }
+    },
+    "paywall.action.sign_out": {
+      "comment": "Paywall after the free access period or the subscription has ended: button that signs the user out (the app then asks to confirm).",
+      "values": {
+        "en": "Sign Out",
+        "fr": "Se déconnecter",
+        "es": "Cerrar sesión",
+        "tr": "Çıkış yap",
+        "ar": "تسجيل الخروج"
+      }
+    },
+    "paywall.action.delete_account": {
+      "comment": "Paywall after the free access period or the subscription has ended: button that starts deleting the user's account (the app then asks to confirm).",
+      "values": {
+        "en": "Delete Account",
+        "fr": "Supprimer le compte",
+        "es": "Eliminar cuenta",
+        "tr": "Hesabı sil",
+        "ar": "حذف الحساب"
+      }
+    },
+    "paywall.link.terms": {
+      "comment": "Paywall: link to the Terms of Use (end user license agreement) web page. Short.",
+      "values": {
+        "en": "Terms of Use",
+        "fr": "Conditions d’utilisation",
+        "es": "Términos de uso",
+        "tr": "Kullanım Koşulları",
+        "ar": "شروط الاستخدام"
+      }
+    },
+    "paywall.link.privacy": {
+      "comment": "Paywall: link to the Privacy Policy web page. Short.",
+      "values": {
+        "en": "Privacy Policy",
+        "fr": "Politique de confidentialité",
+        "es": "Política de privacidad",
+        "tr": "Gizlilik Politikası",
+        "ar": "سياسة الخصوصية"
+      }
+    },
+    "paywall.link.support": {
+      "comment": "Paywall: link that opens an email to the support team.",
+      "values": {
+        "en": "Contact Support",
+        "fr": "Contacter l’assistance",
+        "es": "Contactar con soporte",
+        "tr": "Destekle iletişime geç",
+        "ar": "التواصل مع الدعم"
+      }
+    },
+    "paywall.progress.purchasing": {
+      "comment": "Paywall: shown on the Subscribe button (and read by VoiceOver) while the App Store completes the purchase.",
+      "values": {
+        "en": "Completing your purchase…",
+        "fr": "Finalisation de votre achat…",
+        "es": "Completando tu compra…",
+        "tr": "Satın alma işleminiz tamamlanıyor…",
+        "ar": "جارٍ إتمام عملية الشراء…"
+      }
+    },
+    "paywall.progress.restoring": {
+      "comment": "Paywall: shown (and read by VoiceOver) while purchases are being restored.",
+      "values": {
+        "en": "Restoring your purchases…",
+        "fr": "Restauration de vos achats…",
+        "es": "Restaurando tus compras…",
+        "tr": "Satın alımlarınız geri yükleniyor…",
+        "ar": "جارٍ استعادة مشترياتك…"
+      }
+    },
+    "paywall.success.purchased.title": {
+      "comment": "Paywall: headline after a successful purchase of the yearly subscription.",
+      "values": {
+        "en": "Thank you for subscribing",
+        "fr": "Merci pour votre abonnement",
+        "es": "Gracias por suscribirte",
+        "tr": "Abone olduğunuz için teşekkürler",
+        "ar": "شكرًا لاشتراكك"
+      }
+    },
+    "paywall.success.purchased.body": {
+      "comment": "Paywall: text under the headline after a successful purchase.",
+      "values": {
+        "en": "Your subscription is active. Every feature is ready to use.",
+        "fr": "Votre abonnement est actif. Toutes les fonctionnalités sont prêtes.",
+        "es": "Tu suscripción está activa. Todas las funciones están listas para usar.",
+        "tr": "Aboneliğiniz etkin. Tüm özellikler kullanıma hazır.",
+        "ar": "اشتراكك مفعّل، وجميع الميزات جاهزة للاستخدام."
+      }
+    },
+    "paywall.success.restored.title": {
+      "comment": "Paywall: headline after purchases were restored and an active subscription was found.",
+      "values": {
+        "en": "Purchases restored",
+        "fr": "Achats restaurés",
+        "es": "Compras restauradas",
+        "tr": "Satın alımlar geri yüklendi",
+        "ar": "تمت استعادة المشتريات"
+      }
+    },
+    "paywall.success.restored.body": {
+      "comment": "Paywall: text under the headline after purchases were restored.",
+      "values": {
+        "en": "Your subscription is active again.",
+        "fr": "Votre abonnement est de nouveau actif.",
+        "es": "Tu suscripción vuelve a estar activa.",
+        "tr": "Aboneliğiniz yeniden etkin.",
+        "ar": "أصبح اشتراكك مفعّلًا من جديد."
+      }
+    },
+    "paywall.pending.title": {
+      "comment": "Paywall: headline when the purchase waits for someone's approval (for example a parent through Family Sharing).",
+      "values": {
+        "en": "Waiting for approval",
+        "fr": "En attente d’approbation",
+        "es": "Pendiente de aprobación",
+        "tr": "Onay bekleniyor",
+        "ar": "بانتظار الموافقة"
+      }
+    },
+    "paywall.pending.body": {
+      "comment": "Paywall: text under the headline when the purchase waits for approval. The app unlocks by itself once the purchase is approved.",
+      "values": {
+        "en": "Your purchase needs approval, for example from your family organizer. Access unlocks as soon as it’s approved.",
+        "fr": "Votre achat doit être approuvé, par exemple par l’organisateur du partage familial. L’accès sera débloqué dès son approbation.",
+        "es": "Tu compra necesita aprobación, por ejemplo, de la persona que organiza tu grupo familiar. El acceso se desbloqueará en cuanto se apruebe.",
+        "tr": "Satın alma işleminizin onaylanması gerekiyor; örneğin aile düzenleyicinizin onayı. Onaylandığı anda erişiminiz açılır.",
+        "ar": "يحتاج طلب الشراء إلى موافقة، من منظّم العائلة مثلًا. وسيُتاح الوصول فور الموافقة عليه."
+      }
+    },
+    "paywall.restore.nothing_found": {
+      "comment": "Paywall: message after Restore Purchases found no active subscription for the Apple Account signed in on the device.",
+      "values": {
+        "en": "No active subscription to restore was found for this Apple Account.",
+        "fr": "Aucun abonnement actif à restaurer n’a été trouvé pour ce compte Apple.",
+        "es": "No se encontró ninguna suscripción activa que restaurar en esta cuenta de Apple.",
+        "tr": "Bu Apple Hesabı için geri yüklenecek etkin bir abonelik bulunamadı.",
+        "ar": "لم يُعثر على اشتراك نشط لاستعادته في حساب Apple هذا."
+      }
+    },
+    "paywall.failure.unavailable": {
+      "comment": "Paywall error: purchases cannot be made with this copy of the app right now (the store connection is not set up).",
+      "values": {
+        "en": "Purchases aren’t available right now. Try again later.",
+        "fr": "Les achats ne sont pas disponibles pour le moment. Réessayez plus tard.",
+        "es": "Las compras no están disponibles en este momento. Vuelve a intentarlo más tarde.",
+        "tr": "Satın alma şu anda kullanılamıyor. Daha sonra tekrar deneyin.",
+        "ar": "عمليات الشراء غير متاحة حاليًا. حاول مرة أخرى لاحقًا."
+      }
+    },
+    "paywall.failure.not_allowed": {
+      "comment": "Paywall error: in-app purchases are restricted on this device (for example by parental restrictions).",
+      "values": {
+        "en": "In-app purchases are restricted on this device. Check the device’s restrictions, or ask the person who manages it.",
+        "fr": "Les achats intégrés sont restreints sur cet appareil. Vérifiez ses restrictions ou demandez à la personne qui le gère.",
+        "es": "Las compras dentro de apps están restringidas en este dispositivo. Revisa sus restricciones o pregunta a la persona que lo administra.",
+        "tr": "Bu cihazda uygulama içi satın almalar kısıtlanmış. Cihazın kısıtlamalarını kontrol edin veya cihazı yöneten kişiye sorun.",
+        "ar": "عمليات الشراء داخل التطبيقات مقيّدة على هذا الجهاز. تحقّق من قيود الجهاز أو اسأل الشخص الذي يديره."
+      }
+    },
+    "paywall.failure.offer_unavailable": {
+      "comment": "Paywall error: the subscription and its price could not be loaded from the App Store.",
+      "values": {
+        "en": "The subscription can’t be loaded right now. Try again.",
+        "fr": "Impossible de charger l’abonnement pour le moment. Réessayez.",
+        "es": "No se puede cargar la suscripción en este momento. Vuelve a intentarlo.",
+        "tr": "Abonelik şu anda yüklenemiyor. Tekrar deneyin.",
+        "ar": "يتعذّر تحميل الاشتراك حاليًا. حاول مرة أخرى."
+      }
+    },
+    "paywall.failure.network": {
+      "comment": "Paywall error: no connection to the App Store (offline or the network failed).",
+      "values": {
+        "en": "Can’t reach the App Store. Check your internet connection and try again.",
+        "fr": "Impossible de joindre l’App Store. Vérifiez votre connexion Internet et réessayez.",
+        "es": "No se puede conectar con App Store. Revisa tu conexión a internet y vuelve a intentarlo.",
+        "tr": "App Store’a ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+        "ar": "يتعذّر الوصول إلى App Store. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى."
+      }
+    },
+    "paywall.failure.store_problem": {
+      "comment": "Paywall error: the App Store reported a temporary problem with the request.",
+      "values": {
+        "en": "The App Store couldn’t complete the request. Try again in a moment.",
+        "fr": "L’App Store n’a pas pu traiter la demande. Réessayez dans un instant.",
+        "es": "App Store no pudo completar la solicitud. Vuelve a intentarlo en un momento.",
+        "tr": "App Store isteği tamamlayamadı. Birazdan tekrar deneyin.",
+        "ar": "تعذّر على App Store إكمال الطلب. حاول مرة أخرى بعد قليل."
+      }
+    },
+    "paywall.failure.payment_failed": {
+      "comment": "Paywall error: the payment was declined or failed.",
+      "values": {
+        "en": "The payment didn’t go through. Check the payment method in your Apple Account settings, then try again.",
+        "fr": "Le paiement n’a pas abouti. Vérifiez le moyen de paiement dans les réglages de votre compte Apple, puis réessayez.",
+        "es": "No se pudo completar el pago. Revisa el método de pago en los ajustes de tu cuenta de Apple y vuelve a intentarlo.",
+        "tr": "Ödeme gerçekleşmedi. Apple Hesabı ayarlarınızdaki ödeme yöntemini kontrol edip tekrar deneyin.",
+        "ar": "لم تكتمل عملية الدفع. تحقّق من طريقة الدفع في إعدادات حساب Apple، ثم حاول مرة أخرى."
+      }
+    },
+    "paywall.failure.owned_by_another_account": {
+      "comment": "Paywall error: this App Store subscription already belongs to another account of the app (another email address).",
+      "values": {
+        "en": "This App Store subscription is linked to another account. Sign in with the email address you used when you subscribed.",
+        "fr": "Cet abonnement App Store est associé à un autre compte. Connectez-vous avec l’adresse e‑mail utilisée lors de l’abonnement.",
+        "es": "Esta suscripción de App Store está vinculada a otra cuenta. Inicia sesión con el correo electrónico que usaste al suscribirte.",
+        "tr": "Bu App Store aboneliği başka bir hesaba bağlı. Abone olurken kullandığınız e‑posta adresiyle giriş yapın.",
+        "ar": "اشتراك App Store هذا مرتبط بحساب آخر. سجّل الدخول بالبريد الإلكتروني الذي استخدمته عند الاشتراك."
+      }
+    },
+    "paywall.failure.activation_failed": {
+      "comment": "Paywall error: the App Store took the payment, but the subscription is not active yet in the app.",
+      "values": {
+        "en": "Your payment went through, but your subscription isn’t active yet. Try restoring your purchases, or contact support.",
+        "fr": "Votre paiement a bien été effectué, mais votre abonnement n’est pas encore actif. Essayez de restaurer vos achats ou contactez l’assistance.",
+        "es": "Tu pago se realizó, pero tu suscripción aún no está activa. Prueba a restaurar tus compras o contacta con soporte.",
+        "tr": "Ödemeniz alındı ancak aboneliğiniz henüz etkin değil. Satın alımlarınızı geri yüklemeyi deneyin veya destekle iletişime geçin.",
+        "ar": "تمت عملية الدفع، لكن اشتراكك لم يُفعَّل بعد. جرّب استعادة مشترياتك أو تواصل مع الدعم."
+      }
+    },
+    "paywall.failure.busy": {
+      "comment": "Paywall error: another purchase is still being processed.",
+      "values": {
+        "en": "Another purchase is in progress. Wait a moment, then try again.",
+        "fr": "Un autre achat est en cours. Patientez un instant, puis réessayez.",
+        "es": "Hay otra compra en curso. Espera un momento y vuelve a intentarlo.",
+        "tr": "Devam eden başka bir satın alma işlemi var. Biraz bekleyip tekrar deneyin.",
+        "ar": "هناك عملية شراء أخرى قيد التنفيذ. انتظر قليلًا ثم حاول مرة أخرى."
+      }
+    },
+    "paywall.failure.unknown": {
+      "comment": "Paywall error: an unexpected problem with a purchase or a restore.",
+      "values": {
+        "en": "Something went wrong. Try again.",
+        "fr": "Un problème est survenu. Réessayez.",
+        "es": "Algo salió mal. Vuelve a intentarlo.",
+        "tr": "Bir sorun oluştu. Tekrar deneyin.",
+        "ar": "حدث خطأ. حاول مرة أخرى."
+      }
+    },
+    "paywall.banner.hours_left": {
+      "comment": "Banner shown in the app during the free access period after the first sign-in; also read by VoiceOver. {hours} is the number of whole hours left (1 or more). Neutral tone, no urgency.",
+      "args": { "hours": "int" },
+      "plural": "hours",
+      "values": {
+        "en": {
+          "one": "{hours} hour of free access left",
+          "other": "{hours} hours of free access left"
+        },
+        "fr": {
+          "one": "Il vous reste {hours} heure d’accès gratuit",
+          "many": "Il vous reste {hours} d’heures d’accès gratuit",
+          "other": "Il vous reste {hours} heures d’accès gratuit"
+        },
+        "es": {
+          "one": "Te queda {hours} hora de acceso gratis",
+          "many": "Te quedan {hours} de horas de acceso gratis",
+          "other": "Te quedan {hours} horas de acceso gratis"
+        },
+        "tr": {
+          "one": "Ücretsiz erişiminizin bitmesine {hours} saat kaldı",
+          "other": "Ücretsiz erişiminizin bitmesine {hours} saat kaldı"
+        },
+        "ar": {
+          "zero": "تبقّى أقل من ساعة من الوصول المجاني",
+          "one": "تبقّت ساعة واحدة من الوصول المجاني",
+          "two": "تبقّت ساعتان من الوصول المجاني",
+          "few": "تبقّت {hours} ساعات من الوصول المجاني",
+          "many": "تبقّت {hours} ساعة من الوصول المجاني",
+          "other": "تبقّت {hours} ساعة من الوصول المجاني"
+        }
+      }
+    },
+    "paywall.banner.minutes_left": {
+      "comment": "Banner shown in the app during the last hour of the free access period; also read by VoiceOver. {minutes} is the number of minutes left (1 to 59). Neutral tone, no urgency.",
+      "args": { "minutes": "int" },
+      "plural": "minutes",
+      "values": {
+        "en": {
+          "one": "{minutes} minute of free access left",
+          "other": "{minutes} minutes of free access left"
+        },
+        "fr": {
+          "one": "Il vous reste {minutes} minute d’accès gratuit",
+          "many": "Il vous reste {minutes} de minutes d’accès gratuit",
+          "other": "Il vous reste {minutes} minutes d’accès gratuit"
+        },
+        "es": {
+          "one": "Te queda {minutes} minuto de acceso gratis",
+          "many": "Te quedan {minutes} de minutos de acceso gratis",
+          "other": "Te quedan {minutes} minutos de acceso gratis"
+        },
+        "tr": {
+          "one": "Ücretsiz erişiminizin bitmesine {minutes} dakika kaldı",
+          "other": "Ücretsiz erişiminizin bitmesine {minutes} dakika kaldı"
+        },
+        "ar": {
+          "zero": "تبقّى أقل من دقيقة من الوصول المجاني",
+          "one": "تبقّت دقيقة واحدة من الوصول المجاني",
+          "two": "تبقّت دقيقتان من الوصول المجاني",
+          "few": "تبقّت {minutes} دقائق من الوصول المجاني",
+          "many": "تبقّت {minutes} دقيقة من الوصول المجاني",
+          "other": "تبقّت {minutes} دقيقة من الوصول المجاني"
+        }
+      }
+    },
+    "paywall.notice.free_window": {
+      "comment": "Notice shown before sign-in (App Store requirement): how long the free access lasts after the first sign-in and the yearly price needed after it. {hours} is the length of the free access in hours (usually 24). {price} is the localized yearly price from the App Store with its currency (for example \"$3.99\").",
+      "args": { "hours": "int", "price": "string" },
+      "plural": "hours",
+      "values": {
+        "en": {
+          "one": "The first hour after you sign in is free. After that, the app requires a subscription of {price} per year.",
+          "other": "The first {hours} hours after you sign in are free. After that, the app requires a subscription of {price} per year."
+        },
+        "fr": {
+          "one": "Gratuit pendant {hours} heure après votre connexion. Ensuite, un abonnement de {price} par an est nécessaire pour continuer à utiliser l’application.",
+          "many": "Gratuit pendant {hours} d’heures après votre connexion. Ensuite, un abonnement de {price} par an est nécessaire pour continuer à utiliser l’application.",
+          "other": "Gratuit pendant {hours} heures après votre connexion. Ensuite, un abonnement de {price} par an est nécessaire pour continuer à utiliser l’application."
+        },
+        "es": {
+          "one": "Gratis durante {hours} hora después de iniciar sesión. Después, necesitarás una suscripción de {price} al año para seguir usando la app.",
+          "many": "Gratis durante {hours} de horas después de iniciar sesión. Después, necesitarás una suscripción de {price} al año para seguir usando la app.",
+          "other": "Gratis durante {hours} horas después de iniciar sesión. Después, necesitarás una suscripción de {price} al año para seguir usando la app."
+        },
+        "tr": {
+          "one": "Giriş yaptıktan sonraki ilk {hours} saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık {price} tutarında bir abonelik gerekir.",
+          "other": "Giriş yaptıktan sonraki ilk {hours} saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık {price} tutarında bir abonelik gerekir."
+        },
+        "ar": {
+          "zero": "يتطلب استخدام التطبيق اشتراكًا بقيمة {price} سنويًا.",
+          "one": "الساعة الأولى بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة {price} سنويًا.",
+          "two": "الساعتان الأوليان بعد تسجيل الدخول مجانيتان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة {price} سنويًا.",
+          "few": "أول {hours} ساعات بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة {price} سنويًا.",
+          "many": "أول {hours} ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة {price} سنويًا.",
+          "other": "أول {hours} ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة {price} سنويًا."
+        }
+      }
+    },
+    "paywall.notice.free_window_without_price": {
+      "comment": "Notice shown before sign-in when the price cannot be loaded from the App Store (for example offline): how long the free access lasts after the first sign-in and that a yearly subscription is needed after it. {hours} is the length of the free access in hours (usually 24).",
+      "args": { "hours": "int" },
+      "plural": "hours",
+      "values": {
+        "en": {
+          "one": "The first hour after you sign in is free. After that, the app requires a yearly subscription.",
+          "other": "The first {hours} hours after you sign in are free. After that, the app requires a yearly subscription."
+        },
+        "fr": {
+          "one": "Gratuit pendant {hours} heure après votre connexion. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application.",
+          "many": "Gratuit pendant {hours} d’heures après votre connexion. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application.",
+          "other": "Gratuit pendant {hours} heures après votre connexion. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+        },
+        "es": {
+          "one": "Gratis durante {hours} hora después de iniciar sesión. Después, necesitarás una suscripción anual para seguir usando la app.",
+          "many": "Gratis durante {hours} de horas después de iniciar sesión. Después, necesitarás una suscripción anual para seguir usando la app.",
+          "other": "Gratis durante {hours} horas después de iniciar sesión. Después, necesitarás una suscripción anual para seguir usando la app."
+        },
+        "tr": {
+          "one": "Giriş yaptıktan sonraki ilk {hours} saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir.",
+          "other": "Giriş yaptıktan sonraki ilk {hours} saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
+        },
+        "ar": {
+          "zero": "يتطلب استخدام التطبيق اشتراكًا سنويًا.",
+          "one": "الساعة الأولى بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا.",
+          "two": "الساعتان الأوليان بعد تسجيل الدخول مجانيتان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا.",
+          "few": "أول {hours} ساعات بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا.",
+          "many": "أول {hours} ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا.",
+          "other": "أول {hours} ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+        }
+      }
+    }
+  }
+}
