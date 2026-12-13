@@ -322,5 +322,27 @@ extension L10n {
                 LocalizedStringResource("remote.toast.dismiss", defaultValue: "Dismiss", table: "Remote")
             }
         }
+
+        nonisolated enum TopBar {
+            /// Add a TV
+            static var addTv: LocalizedStringResource {
+                LocalizedStringResource("remote.top_bar.add_tv", defaultValue: "Add a TV", table: "Remote")
+            }
+
+            /// Settings
+            static var settings: LocalizedStringResource {
+                LocalizedStringResource("remote.top_bar.settings", defaultValue: "Settings", table: "Remote")
+            }
+
+            /// Shows your TVs and lets you add one.
+            static var tvMenuHint: LocalizedStringResource {
+                LocalizedStringResource("remote.top_bar.tv_menu_hint", defaultValue: "Shows your TVs and lets you add one.", table: "Remote")
+            }
+
+            /// Your TVs
+            static var yourTvs: LocalizedStringResource {
+                LocalizedStringResource("remote.top_bar.your_tvs", defaultValue: "Your TVs", table: "Remote")
+            }
+        }
     }
 }

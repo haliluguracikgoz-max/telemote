@@ -3,11 +3,11 @@ import RemoteCore
 import RemoteFeature
 import SwiftUI
 
-/// The remote for one TV: the connection chip and the power key, then the controls the TV
-/// supports (D-pad, Back, Home and Menu, volume and channel rockers, number pad, media
-/// transport), arranged for portrait and landscape phones and for iPad. While the controls cannot
-/// be used, a panel says why and offers the next step. A failed press shows an inline toast with
-/// the error haptic.
+/// The remote for one TV: a top bar (the TV's name with a menu to switch or add a TV, and
+/// settings), the connection chip and the power key, then the controls the TV supports (D-pad,
+/// Back, Home and Menu, volume and channel rockers, number pad, media transport), arranged for
+/// portrait and landscape phones and for iPad. While the controls cannot be used, a panel says
+/// why and offers the next step. A failed press shows an inline toast with the error haptic.
 ///
 /// Create the model once per TV, not in a `body`, and keep it current from the session:
 ///
@@ -17,7 +17,9 @@ import SwiftUI
 /// ```
 ///
 /// Pass a companion (the Demo TV screen) to show it above the remote in portrait and beside it in
-/// landscape.
+/// landscape. The screen draws its own top bar, so show it without a navigation bar. The layout
+/// fits whatever space it gets: a banner above it (`safeAreaInset(edge: .top)`) only makes the
+/// keys smaller.
 struct RemoteScreen<Companion: View>: View {
     private let model: RemoteScreenModel
     private let companion: Companion?
@@ -50,8 +52,11 @@ struct RemoteScreen<Companion: View>: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            arrangement(layout(for: proxy.size), in: proxy.size)
+        VStack(spacing: Tokens.Spacing.sm) {
+            RemoteTopBar(model: model)
+            GeometryReader { proxy in
+                arrangement(layout(for: proxy.size), in: proxy.size)
+            }
         }
         .padding(.horizontal, Tokens.Spacing.lg)
         .padding(.vertical, Tokens.Spacing.md)
@@ -187,6 +192,7 @@ struct RemoteHeader: View {
         let chip = model.chip
         HStack(spacing: Tokens.Spacing.md) {
             StatusChip(chip.status.title, tone: chip.tone.statusTone, action: chipAction(chip))
+                .accessibilityIdentifier("remote.status")
             Spacer(minLength: 0)
             if let power = model.powerButton {
                 RemoteButton(systemImage: "power", action: powerAction(power), prominence: .destructive)
