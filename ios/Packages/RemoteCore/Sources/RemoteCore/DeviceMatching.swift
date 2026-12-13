@@ -64,6 +64,49 @@ enum DeviceMatching {
         return normalized(result)
     }
 
+    /// Hardware ids a TV report may add, and their longest accepted length: a TV cannot grow the
+    /// saved list without bound.
+    static let maximumHardwareIDs = 32
+    static let maximumHardwareIDLength = 128
+
+    /// `known` updated with what the TV reported about itself while connecting: its own name,
+    /// manufacturer, model, MAC address, capabilities and hardware ids. What the user chose (a
+    /// custom name, the room) and the address stay as they are. Reported text is cleaned like a
+    /// name, and too long or too many hardware ids are dropped.
+    static func refreshed(_ known: TVDevice, with reported: TVDevice) -> TVDevice {
+        var result = known
+        result.name = cleanName(reported.name) ?? known.name
+        result.manufacturer = cleanName(reported.manufacturer) ?? known.manufacturer
+        result.model = cleanName(reported.model) ?? known.model
+        result.macAddress = reported.macAddress ?? known.macAddress
+        if !reported.capabilities.isEmpty {
+            result.capabilities = reported.capabilities
+        }
+        result.lastSeen = [reported.lastSeen, known.lastSeen].compactMap { $0 }.max()
+        let capacity = max(0, maximumHardwareIDs - known.hardwareIDs.count)
+        let added = reported.hardwareIDs
+            .subtracting(known.hardwareIDs)
+            .filter { !$0.isEmpty && $0.count <= maximumHardwareIDLength }
+            .sorted()
+            .prefix(capacity)
+        result.hardwareIDs = known.hardwareIDs.union(added)
+        return result
+    }
+
+    /// `device` (an edit of the name or room) with the TV's own facts it lacks taken from `known`,
+    /// so an edit never drops a MAC address the TV reported.
+    static func filling(_ device: TVDevice, from known: TVDevice) -> TVDevice {
+        var result = device
+        result.manufacturer = device.manufacturer ?? known.manufacturer
+        result.model = device.model ?? known.model
+        result.macAddress = device.macAddress ?? known.macAddress
+        if device.capabilities.isEmpty {
+            result.capabilities = known.capabilities
+        }
+        result.hardwareIDs = device.hardwareIDs.union(known.hardwareIDs)
+        return result
+    }
+
     /// The device with its custom name and room cleaned (see `cleanName`).
     static func normalized(_ device: TVDevice) -> TVDevice {
         var result = device

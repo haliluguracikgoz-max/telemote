@@ -11,12 +11,16 @@ import Foundation
 ///   for a bounded time.
 /// - Sends commands in order through a `CommandEngine`; a command sent while a reconnect is in
 ///   progress waits up to `commandGracePeriod`.
+/// - After each connect, saves what the TV reported about itself (`refreshedDevice()`: MAC
+///   address, model...) into the session's device, so Wake TV can use it, and into `devices`.
 ///
 /// The app calls `enterBackground()` and `enterForeground()` from its scene phase.
 public actor SessionManager {
     let factory: any TVControllerFactory
     let killSwitches: any KillSwitchProvider
     let waker: (any TVWaker)?
+    /// Where reports of the TVs about themselves are saved.
+    let devices: DeviceRepository?
     let clock: any Clock<Duration>
     let configuration: Configuration
     private let broadcaster = StateBroadcaster(SessionState.idle)
@@ -33,12 +37,14 @@ public actor SessionManager {
         factory: any TVControllerFactory,
         killSwitches: any KillSwitchProvider,
         waker: (any TVWaker)? = nil,
+        devices: DeviceRepository? = nil,
         clock: any Clock<Duration> = ContinuousClock(),
         configuration: Configuration = Configuration()
     ) {
         self.factory = factory
         self.killSwitches = killSwitches
         self.waker = waker
+        self.devices = devices
         self.clock = clock
         self.configuration = configuration
     }
@@ -67,7 +73,7 @@ public actor SessionManager {
             if current.phase == .connected {
                 return
             }
-            session?.device = device
+            session?.device = DeviceMatching.filling(device, from: current.device)
             id = current.id
         } else {
             await endSession()
@@ -123,11 +129,12 @@ public actor SessionManager {
         await endSession()
     }
 
-    /// Keeps the active TV's details (name, room) fresh after an edit.
+    /// Keeps the active TV's details (name, room) fresh after an edit. What the TV reported about
+    /// itself (MAC address, model...) stays when `device` lacks it.
     public func update(_ device: TVDevice) {
         guard let current = session, current.device.id == device.id, current.device.hasSameEndpoint(as: device)
         else { return }
-        session?.device = device
+        session?.device = DeviceMatching.filling(device, from: current.device)
         publish()
     }
 

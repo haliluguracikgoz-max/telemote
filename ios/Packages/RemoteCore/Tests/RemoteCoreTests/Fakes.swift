@@ -11,11 +11,15 @@ struct SessionHarness {
     let killSwitches = FakeKillSwitches()
     let waker = FakeWaker()
 
-    func makeManager(_ configuration: SessionManager.Configuration = .testing()) -> SessionManager {
+    func makeManager(
+        _ configuration: SessionManager.Configuration = .testing(),
+        devices: DeviceRepository? = nil
+    ) -> SessionManager {
         SessionManager(
             factory: factory,
             killSwitches: killSwitches,
             waker: waker,
+            devices: devices,
             clock: clock,
             configuration: configuration
         )

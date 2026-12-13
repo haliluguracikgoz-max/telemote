@@ -230,6 +230,7 @@ extension SessionManager {
         session = current
         current.engine.setHoldableKeys(snapshot.holdableKeys)
         publish()
+        await recordReport(of: before.controller, id, runID)
         return true
     }
 
@@ -288,6 +289,26 @@ extension SessionManager {
         guard now.connection != .connected, isSameRun(id, runID), session?.phase == .connected else { return }
         session?.latest = now
         await connectionDropped(session: id, error: now.connection.failure)
+    }
+
+    /// Saves what the TV reported about itself while connecting (`refreshedDevice()`): into the
+    /// session's device at once, so Wake TV can use a MAC address the TV reported, and into the
+    /// repository in the background, so the connection never waits for a file write.
+    private func recordReport(of controller: any TVController, _ id: Int, _ runID: Int) async {
+        guard let reported = await controller.refreshedDevice() else { return }
+        guard isSameRun(id, runID), var current = session, current.phase == .connected,
+            reported.id == current.device.id
+        else { return }
+        let refreshed = DeviceMatching.refreshed(current.device, with: reported)
+        if refreshed != current.device {
+            current.device = refreshed
+            session = current
+            publish()
+        }
+        guard let devices else { return }
+        Task {
+            _ = try? await devices.refresh(reported)
+        }
     }
 
     private func connectionDropped(session id: Int, error: TVError?) async {

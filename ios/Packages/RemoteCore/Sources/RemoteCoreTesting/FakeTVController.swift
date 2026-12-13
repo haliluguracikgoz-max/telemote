@@ -40,6 +40,7 @@ public actor FakeTVController: TVController {
     private var pendingConnect: Suspension?
     private var pendingPerform: Suspension?
     private var performFailure: TVError?
+    private var reportedDevice: TVDevice?
     /// Published between `.connecting` and the connected state, like the late updates of a real
     /// adapter.
     private var noise: [ControllerState] = []
@@ -125,7 +126,16 @@ public actor FakeTVController: TVController {
         performs.increment()
     }
 
+    public func refreshedDevice() -> TVDevice? {
+        reportedDevice
+    }
+
     // MARK: - Test controls
+
+    /// What `refreshedDevice()` returns: the device as the TV described itself.
+    public func setRefreshedDevice(_ device: TVDevice?) {
+        reportedDevice = device
+    }
 
     /// Replaces what the next `connect` calls do.
     public func script(_ steps: [ConnectStep]) {

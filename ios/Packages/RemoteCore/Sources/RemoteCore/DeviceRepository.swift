@@ -110,6 +110,23 @@ public actor DeviceRepository {
         return result
     }
 
+    /// Saves what a TV reported about itself while connecting (see
+    /// `TVController.refreshedDevice()`): its own name, manufacturer, model, MAC address,
+    /// capabilities and hardware ids. The user's name and room, the address and the order stay.
+    /// A TV that is not saved is not added.
+    /// - Returns: The TV as saved, or nil when it is not saved.
+    @discardableResult
+    public func refresh(_ reported: TVDevice) async throws -> TVDevice? {
+        var result: TVDevice?
+        try await change { saved in
+            guard let index = saved.devices.firstIndex(where: { $0.id == reported.id }) else { return }
+            let refreshed = DeviceMatching.refreshed(saved.devices[index], with: reported)
+            saved.devices[index] = refreshed
+            result = refreshed
+        }
+        return result
+    }
+
     /// Remembers the TV the user picked last. Unknown ids are ignored.
     public func markUsed(_ id: DeviceID) async throws {
         try await change { saved in
