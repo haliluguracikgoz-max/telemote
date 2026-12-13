@@ -408,7 +408,7 @@ canonical mapping for Telemote's `RemoteKey`.
 | options / tools | `KEY_TOOLS` | [V1] [stws-remote-keys] |
 | info | `KEY_INFO` | [V2] [hb-remote-defaults], [hoang-samsung] |
 | guide | `KEY_GUIDE` | [V2] [hoang-samsung], [stws-remote-keys] |
-| source / input | `KEY_SOURCE` | [V2] [hoang-samsung], [stws-remote-keys] |
+| source / input | `KEY_SOURCE` | [V2] [hoang-samsung], [stws-remote-keys]; what the TV shows varies by set (below) |
 | volume up / down, mute | `KEY_VOLUP` `KEY_VOLDOWN` `KEY_MUTE` | [V2] [ha-mp], [hoang-samsung] |
 | channel up / down | `KEY_CHUP` `KEY_CHDOWN` | [V2] [ha-mp], [hoang-samsung] |
 | channel list | `KEY_CH_LIST` | [V1] [stws-remote-keys] |
@@ -430,6 +430,24 @@ canonical mapping for Telemote's `RemoteKey`.
 | multi view | `KEY_MULTI_VIEW` | [U] as a Multi View key; openHAB holds it 4 s to rotate a 2023-or-older Frame on its rotating mount [V1, [oh-readme-orientation]] |
 
 Capability rule: show a control only when its key is [V2], or after a device test confirms it.
+
+**Source** (`KEY_SOURCE`, issue #27). The key does what the remote's Source button does, and that
+depends on the set; no report was found of a Tizen year that ignores it. Samsung's support pages
+describe a Source screen to pick an input from (2018 QLED, [samsung-src-2018]), the source list (a
+2020 page, [samsung-src-2020]), the Connected Devices screen of the newer home screen
+([samsung-src-new]), and, in a 2026 page, pressing Source to cycle through the inputs
+([samsung-src-cycle]). Home Assistant users open the list with `KEY_SOURCE` and pick with arrow keys
+and `KEY_ENTER`; one user needed different arrow sequences on two TVs ([ha-community-src], 2020). On
+a 2019 commercial Tizen set the list order follows use history and skips inputs that are not live
+([samygo-690u], second-hand). So the adapter sends the key alone, on every supported year (2016
+on), never a macro of arrows after it; the button is best called Source and promises no particular
+input. What the owner's 2023 CU7100 shows is §12 item 13.
+
+**No input list.** No local API lists or selects inputs. Samsung's SmartThings API does
+(`mediaInputSource`: `supportedInputSources`, `setInputSource`), but only through Samsung's cloud
+(`api.smartthings.com`, [st-input-cloud]), which Telemote does not use. `KEY_HDMI1`-`KEY_HDMI4` are
+list-only (table above), and IP Remote is §12 item 10. So the adapter never reports `.inputList`,
+and `switchInput` throws `unsupported`.
 
 ## 5. REST application endpoints
 
@@ -597,6 +615,8 @@ Last activity = last push or commit seen on 2026-12-13.
 | [xbmc/xbmc docs/README.Tizen.md][kodi-tizen] | **GPL-2.0** | 2026 | mDNS behaviour only |
 | Samsung [Smart View SDK][samsung-sdk], support pages, [IP Control PDF][samsung-ip-control] | vendor docs | n/a | behaviour |
 | Samsung Community [thread on the connect prompt][samsung-community-once] | user posts | about 2022-2023 | TV settings only |
+| Samsung support pages on the Source button ([2018][samsung-src-2018], [2020][samsung-src-2020], [new home screen][samsung-src-new], [2026][samsung-src-cycle]) | vendor docs | 2020-2026 | behaviour |
+| Home Assistant Community [post on source macros][ha-community-src], SamyGO [forum post][samygo-690u], SmartThings Community [thread on setInputSource][st-input-cloud] | user posts | 2019-2023 | behaviour only |
 
 No code has been ported. `shared/protocol-fixtures/samsung/keys.json` reproduces the key-name lists
 of samsung-tv-control and samsungctl (both MIT), so `THIRD_PARTY_NOTICES.md` needs both MIT notices,
@@ -625,6 +645,8 @@ and the in-app licenses screen too once the app embeds the list.
     Telemote waits for the answer (§14); the owner's next test (§14.1) should tell. Build 5 on the
     owner's CU7100: no prompt for the stored token on reconnects [O, 2026-12-13, §14.1]; the answer
     time and the set's Access Notification setting are still unknown.
+13. What does `KEY_SOURCE` show on 2022+ sets with the new home screen, and on the owner's 2023
+    CU7100 in particular: the source list, Connected Devices, or the next input? (§4.6, #27)
 
 ## 13. Spec corrections
 
@@ -702,7 +724,8 @@ implements this document as follows.
   the pointer only between `touchEnable` and `touchDisable`; the app list from `ed.installedApp.get`
   (capability `appList` once the TV answered one); launches with the launch type from that list,
   `DEEP_LINK` otherwise, a missing acknowledgement counting as sent after 3 s. Volume and mute are
-  keys only: no absolute volume and no input list.
+  keys only: no absolute volume. Source is `KEY_SOURCE` on every supported year, and there is no
+  input list (§4.6, #27).
 - **Power** (§6): off is a `KEY_POWER` click (The Frame: 40 Presses 100 ms apart, then Release); the
   drop that follows is reported as asleep, not as a lost connection. On is `KEY_POWER` over a new
   channel while the info reports `"standby"`, else Wake-on-LAN through the shared `WakeOnLANSender`
@@ -746,7 +769,8 @@ implements this document as follows.
   (translated from Turkish). Read against build 2: no more drops and no Allow prompt on reconnects,
   so this set reuses the stored token without a prompt (§12 item 12) and keeps the channel open
   without an app-side silence watchdog (§12 item 2). Not reported: how long the TV takes to answer
-  the token, whether it pings, power off and on, and which keys work.
+  the token, whether it pings, power off and on, and which keys work. The Source key (#27) is §12
+  item 13.
 
 <!-- Reference links (pinned to the commits read on 2026-12-13) -->
 
@@ -839,3 +863,10 @@ implements this document as follows.
 [samsung-community-once]: https://community.samsung.com/us/conversations/LED-and-OLED-TVs/Samsung-7-Series-65-Inch-TV-How-to-Disable-Pop-Up-to-Connect/us_2385020
 [samsung-sdk]: https://developer.samsung.com/smarttv/develop/extension-libraries/smart-view-sdk/getting-started.html
 [samsung-ip-control]: https://image-us.samsung.com/SamsungUS/samsungbusiness/tv-ci-resources/Samsung-IP-Control.pdf
+[samsung-src-2018]: https://www.samsung.com/sg/support/tv-audio-video/how-to-switch-between-external-devices-connected-to-samsung-2018-qled-tv/
+[samsung-src-2020]: https://www.samsung.com/za/support/tv-audio-video/how-to-change-the-input-signal-with-external-devices
+[samsung-src-new]: https://www.samsung.com/hk_en/support/tv-audio-video/how-do-you-switch-video-sources/
+[samsung-src-cycle]: https://www.samsung.com/ae/support/tv-audio-video/how-to-change-samsung-tv-source/
+[ha-community-src]: https://community.home-assistant.io/t/improving-samsung-tv-control/151922/92
+[samygo-690u]: https://forum.samygo.tv/viewtopic.php?p=106296
+[st-input-cloud]: https://community.smartthings.com/t/setinputsource-syntax-for-samsungtv/219538

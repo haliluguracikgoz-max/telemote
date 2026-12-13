@@ -133,6 +133,8 @@ gets the stored token again; a denied name gets `ms.channel.unauthorized` at onc
   `KEY_POWER` switches off (network standby, sockets dropped after 200 ms without a close frame,
   dark after `--standby-window`), or on again during network standby. On `frame-2022` a click or a
   short hold toggles Art Mode and a hold of `--frame-hold` ms switches off.
+  Every other key, `KEY_SOURCE` included (#27, `ws-key-source.json`), is only recorded: the mock
+  shows no source list and has no inputs to switch.
 - `SendInputString` (base64 UTF-8, full text) and `SendInputEnd`: applied to the focused field
   (`POST /__mock/ime`); recorded as ignored when no field is focused. `SendInputEnd` sends
   `ms.remote.imeEnd` [M].

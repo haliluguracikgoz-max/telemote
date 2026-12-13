@@ -296,6 +296,22 @@ ws('ws-keys', {
   },
 });
 
+ws('ws-key-source', {
+  summary: 'The Source key (#27) on a 2016 set over 8001: one KEY_SOURCE click, like the remote\'s Source button. The TV sends nothing back.',
+  status: 'verified-multiple', anchor: 'keys', sources: ['stws-remote-keys', 'hoang-samsung', 'ha-community-src', 'samsung-src-2018', 'samsung-src-new', 'samsung-src-cycle'],
+  notes: [
+    'The adapter sends KEY_SOURCE alone, the same way on every supported year (2016 on). What the TV shows varies by set (docs §4.6): the source list, Connected Devices on the newer home screen, or the next input.',
+    'No local API lists or selects inputs (SmartThings is cloud only), so the adapter reports no input list.',
+  ],
+  mockCfg: mock('2016', { paired: [{ name: NAME, token: null }] }), conn: connection('ws'),
+  frames: [
+    connectFrame(),
+    key('Click', 'KEY_SOURCE'),
+    none(100, 'Keys are not acknowledged.'),
+  ],
+  expect: { outcome: 'connected', token: { action: 'none', value: null }, promptShown: false, mockState: { keys: [{ cmd: 'Click', key: 'KEY_SOURCE' }] } },
+});
+
 const textCases = ['Hello', 'Hello world', 'İstanbul’da kahve', 'مرحبا بالعالم', 'Señal ñandú', '📺 TV', ''].map((text) => ({ text, base64: b64(text) }));
 const inputString = (text) => app({ method: 'ms.remote.control', params: { Cmd: b64(text), DataOfCmd: 'base64', TypeOfRemote: 'SendInputString' } });
 ws('ws-text-input', {

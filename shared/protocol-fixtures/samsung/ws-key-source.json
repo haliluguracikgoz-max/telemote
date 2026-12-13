@@ -1,0 +1,107 @@
+{
+  "fixture": "ws-key-source",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "The Source key (#27) on a 2016 set over 8001: one KEY_SOURCE click, like the remote's Source button. The TV sends nothing back.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#46-keys",
+  "sources": [
+    "stws-remote-keys",
+    "hoang-samsung",
+    "ha-community-src",
+    "samsung-src-2018",
+    "samsung-src-new",
+    "samsung-src-cycle"
+  ],
+  "notes": [
+    "The adapter sends KEY_SOURCE alone, the same way on every supported year (2016 on). What the TV shows varies by set (docs §4.6): the source list, Connected Devices on the newer home screen, or the next input.",
+    "No local API lists or selects inputs (SmartThings is cloud only), so the adapter reports no input list."
+  ],
+  "mock": {
+    "profile": "2016",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": null
+      }
+    ]
+  },
+  "connection": {
+    "scheme": "ws",
+    "port": 8001,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ]
+    ],
+    "url": "ws://{host}:8001/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU="
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Click",
+          "DataOfCmd": "KEY_SOURCE",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "none": true,
+      "forMs": 100,
+      "note": "Keys are not acknowledged."
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "token": {
+      "action": "none",
+      "value": null
+    },
+    "promptShown": false,
+    "mockState": {
+      "keys": [
+        {
+          "cmd": "Click",
+          "key": "KEY_SOURCE"
+        }
+      ]
+    }
+  }
+}

@@ -41,6 +41,7 @@ mock TV (`tools/mock-tvs/samsung/`) and a later Android adapter all read these f
 | `ws-timeout-instant.json` | `ms.channel.timeOut` at once, no prompt (other subnet, asleep, blocked) |
 | `ws-closed-before-connect.json` | TV ends TCP right after the upgrade, no event |
 | `ws-keys.json` | Click, Press/Release hold, digit sequence with 300 ms pacing; no replies |
+| `ws-key-source.json` | The Source key (#27): one `KEY_SOURCE` click on a 2016 set over 8001; no reply, and no input list |
 | `ws-text-input.json` | `imeStart`/`imeUpdate`, textReceived broadcast, full-text `SendInputString`, `SendInputEnd`, `imeEnd`; plus base64 encoding cases |
 | `ws-pointer.json` | Touchpad: `touchEnable`, relative moves, left click, `touchDisable` |
 | `ws-app-list.json` | `ed.installedApp.get` and its reply (2017) |

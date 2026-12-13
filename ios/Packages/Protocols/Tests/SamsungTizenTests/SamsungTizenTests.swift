@@ -12,8 +12,8 @@ let samsungSessionFixtures = [
     "ws-app-icon", "ws-app-launch", "ws-app-launch-no-ack", "ws-app-launch-unknown", "ws-app-list",
     "ws-app-list-ignored", "ws-closed-before-connect", "ws-connect-port8001", "ws-connect-pre-event-flood",
     "ws-connect-pre-events", "ws-connect-token-new", "ws-connect-token-numeric", "ws-connect-token-reuse",
-    "ws-connect-token-rotated", "ws-error-encrypted-tv", "ws-error-unknown-method", "ws-keys", "ws-ping",
-    "ws-pointer", "ws-power-frame", "ws-power-off", "ws-power-on-network-standby", "ws-text-input",
+    "ws-connect-token-rotated", "ws-error-encrypted-tv", "ws-error-unknown-method", "ws-key-source", "ws-keys",
+    "ws-ping", "ws-pointer", "ws-power-frame", "ws-power-off", "ws-power-on-network-standby", "ws-text-input",
     "ws-timeout-instant", "ws-timeout-prompt", "ws-unauthorized-deny", "ws-unauthorized-port8001",
     "ws-unauthorized-remembered", "ws-unsolicited-events",
 ]
