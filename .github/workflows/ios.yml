@@ -216,6 +216,9 @@ jobs:
                   # upload-artifact refuses " : < > | * ? CR LF in file names (XCTest's "Debug
                   # description for ..." attachments have quotes, run 49140843656); a slash makes a folder.
                   name = re.sub(r'[":<>|*?\r\n/\\]', "_", name).strip() or item["exportedFileName"]
+                  # Images only: the texts XCTest attaches stay in the result bundle (uploaded on failure).
+                  if not name.lower().endswith(".png"):
+                      continue
                   if source.exists():
                       shutil.copy(source, out / name)
                       print(out / name)
