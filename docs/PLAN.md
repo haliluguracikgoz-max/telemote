@@ -127,9 +127,11 @@
 ## Phase 2: Subscription, paywall, design polish, full localization (ADR 0002, issue #15)
 
 - [ ] Backend: `firstLoginAt` + `trialEndsAt` (24 h after the first login) and `serverTime` on sign-in and `GET /v1/me`; review demo account gets a fresh window at each sign-in
-- [ ] Free day once per email address (ADR 0003, #22): deletion marker (keyed email hash + `trialEndsAt`,
+- [x] Free day once per email address (ADR 0003, #22): deletion marker (keyed email hash + `trialEndsAt`,
   12 months, never for the review demo account), privacy policy, terms, delete-account page and in-app
-  deletion text in 5 languages; disclosure live before the backend deploys
+  deletion text in 5 languages; disclosure live before the backend deploys (website 3a51ad7 live 09:53 UTC,
+  backend 73473d1 deployed 10:00 UTC as cf636609 with migration 0004; production check: an account recreated
+  after deletion kept the same `trialEndsAt`; app texts 0057642, ab6013d)
 - [ ] `Entitlements` package: access policy (free window or active `premium` -> allowed; else paywall), server-time offset, offline cache; unit tests on Linux
 - [ ] RevenueCat `purchases-ios` in the app target: configure with the backend user id, offerings, purchase, restore, customer info updates
 - [ ] One product: auto-renewable annual subscription 3.99 USD (`app.telemote.premium.annual`), entitlement `premium`, offering `default`; price only from the store
