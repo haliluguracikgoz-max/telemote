@@ -188,10 +188,13 @@ public struct RemoteDPad: View {
                 .allowsHitTesting(false)
             if let select {
                 RemoteButton(action: select, shape: .circle, prominence: .accent) {
+                    // The OK key does not grow with the text, so its word stops at xxxLarge, where
+                    // every language still fits; VoiceOver says it at any size.
                     Text(selectTitle)
                         .font(Tokens.Typography.headline.font)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .padding(Tokens.Spacing.sm)
                 }
                 .frame(width: geometry.centerDiameter, height: geometry.centerDiameter)
@@ -250,11 +253,13 @@ public struct RemoteRocker: View {
         VStack(spacing: 0) {
             RemoteButton(systemImage: increaseSystemImage, action: increase, shape: .rounded(top: radius, bottom: 0))
                 .frame(height: segmentHeight)
+            // As narrow as a key: the caption stops growing at xxxLarge, like the OK key's word.
             Text(caption)
                 .font(Tokens.Typography.caption.font)
                 .foregroundStyle(Tokens.Color.textSecondary.color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .padding(.horizontal, Tokens.Spacing.xs)
                 .frame(maxWidth: .infinity, minHeight: 26)
                 .accessibilityHidden(true)

@@ -139,11 +139,20 @@ struct RemoteScreen<Companion: View>: View {
         if layout.scrolls {
             // Only accessibility text sizes and very small windows scroll: a scroll view delays
             // the press state a little while it tells taps from scrolls.
-            ScrollView {
-                remoteStack(layout)
-                    .padding(.bottom, Tokens.Spacing.xxxl)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    remoteStack(layout)
+                        .padding(.bottom, Tokens.Spacing.xxxl)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .onChange(of: model.isNumberPadShown) {
+                    // The number pad key sits below the D-pad, so the pad that takes the D-pad's
+                    // place (or the D-pad again) would open out of view: bring it into view.
+                    withAnimation(.easeInOut(duration: Tokens.Motion.normal)) {
+                        proxy.scrollTo(RemoteControlsView.padAnchor, anchor: .top)
+                    }
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
         } else {
             remoteStack(layout)
         }
@@ -187,26 +196,54 @@ struct RemoteScreen<Companion: View>: View {
 }
 
 /// The chip that says how the connection is doing (with its button, while the controls are
-/// shown), the Source key (#27) and the power key.
+/// shown), the Source key (#27) and the power key. At accessibility text sizes the chip takes a
+/// line of its own, above the keys.
 struct RemoteHeader: View {
     let model: RemoteScreenModel
     let keySize: CGFloat
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        let chip = model.chip
-        HStack(spacing: Tokens.Spacing.md) {
-            StatusChip(chip.status.title, tone: chip.tone.statusTone, action: chipAction(chip))
-                .accessibilityIdentifier("remote.status")
-            Spacer(minLength: 0)
-            if let source = model.sourceButton {
-                RemoteSourceKey(model: model, source: source, keySize: keySize)
-            }
-            if let power = model.powerButton {
-                RemoteButton(systemImage: "power", action: powerAction(power), prominence: .destructive)
-                    .frame(width: keySize, height: keySize)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // At these sizes the chip's words and the Source key's do not fit on one line:
+                // on two lines neither is cut short. The remote scrolls at these sizes anyway.
+                VStack(alignment: .leading, spacing: Tokens.Spacing.md) {
+                    statusChip
+                    if model.sourceButton != nil || model.powerButton != nil {
+                        HStack(spacing: Tokens.Spacing.md) {
+                            Spacer(minLength: 0)
+                            keys
+                        }
+                    }
+                }
+            } else {
+                HStack(spacing: Tokens.Spacing.md) {
+                    statusChip
+                    Spacer(minLength: 0)
+                    keys
+                }
             }
         }
         .frame(minHeight: keySize)
+    }
+
+    private var statusChip: some View {
+        let chip = model.chip
+        return StatusChip(chip.status.title, tone: chip.tone.statusTone, action: chipAction(chip))
+            .accessibilityIdentifier("remote.status")
+    }
+
+    @ViewBuilder
+    private var keys: some View {
+        if let source = model.sourceButton {
+            RemoteSourceKey(model: model, source: source, keySize: keySize)
+        }
+        if let power = model.powerButton {
+            RemoteButton(systemImage: "power", action: powerAction(power), prominence: .destructive)
+                .frame(width: keySize, height: keySize)
+        }
     }
 
     /// A panel offers its own buttons: the chip keeps its button only while the controls show.

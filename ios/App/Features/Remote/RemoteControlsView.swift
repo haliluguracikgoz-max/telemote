@@ -7,6 +7,9 @@ import SwiftUI
 /// place) with Back, Home and Menu, then the volume and channel rockers with the keys between
 /// them, the number pad on iPad, and the media transport rows. Only keys the TV supports appear.
 struct RemoteControlsView: View {
+    /// The scroll target of the D-pad and of the number pad in its place.
+    static let padAnchor = "remote.pad"
+
     let model: RemoteScreenModel
     let layout: RemoteLayout
 
@@ -43,6 +46,21 @@ struct RemoteControlsView: View {
 
     @ViewBuilder
     private var navigation: some View {
+        pad
+            .id(Self.padAnchor)
+        if !controls.navigationKeys.isEmpty {
+            RemoteKeyRow(
+                items: controls.navigationKeys.map { model.keyItem($0) },
+                keySize: keySize,
+                spacing: spacing,
+                keepsPhysicalDirection: false
+            )
+        }
+    }
+
+    /// The D-pad, the number pad in its place, or OK alone.
+    @ViewBuilder
+    private var pad: some View {
         if showsNumberPadInPlaceOfDPad {
             numberPad
                 .frame(width: CGFloat(layout.dpadDiameter), height: CGFloat(layout.dpadDiameter))
@@ -64,14 +82,6 @@ struct RemoteControlsView: View {
                     .minimumScaleFactor(0.6)
             }
             .frame(width: keySize, height: keySize)
-        }
-        if !controls.navigationKeys.isEmpty {
-            RemoteKeyRow(
-                items: controls.navigationKeys.map { model.keyItem($0) },
-                keySize: keySize,
-                spacing: spacing,
-                keepsPhysicalDirection: false
-            )
         }
     }
 
