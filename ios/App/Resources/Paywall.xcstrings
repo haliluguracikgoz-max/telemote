@@ -1295,19 +1295,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %1$lld d’heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %1$lld d’heures à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %1$lld heure à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %1$lld heure à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %1$lld heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %1$lld heures à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
                 }
               }
             }
@@ -1319,13 +1319,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Bir e-posta adresiyle yapılan ilk girişten itibaren %1$lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık %2$@ tutarında bir abonelik gerekir."
+                  "value" : "Bir e‑posta adresiyle yapılan ilk girişten itibaren %1$lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık %2$@ tutarında bir abonelik gerekir."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Bir e-posta adresiyle yapılan ilk girişten itibaren %1$lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık %2$@ tutarında bir abonelik gerekir."
+                  "value" : "Bir e‑posta adresiyle yapılan ilk girişten itibaren %1$lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık %2$@ tutarında bir abonelik gerekir."
                 }
               }
             }
@@ -1427,19 +1427,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %lld d’heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %lld d’heures à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %lld heure à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %lld heure à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %lld heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %lld heures à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
                 }
               }
             }
@@ -1451,13 +1451,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Bir e-posta adresiyle yapılan ilk girişten itibaren %lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
+                  "value" : "Bir e‑posta adresiyle yapılan ilk girişten itibaren %lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Bir e-posta adresiyle yapılan ilk girişten itibaren %lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
+                  "value" : "Bir e‑posta adresiyle yapılan ilk girişten itibaren %lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
                 }
               }
             }

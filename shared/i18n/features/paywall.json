@@ -537,9 +537,9 @@
           "other": "Free for {hours} hours from the first sign-in with an email address, once per address. After that, the app requires a subscription of {price} per year."
         },
         "fr": {
-          "one": "Gratuit pendant {hours} heure à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement de {price} par an est nécessaire pour continuer à utiliser l’application.",
-          "many": "Gratuit pendant {hours} d’heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement de {price} par an est nécessaire pour continuer à utiliser l’application.",
-          "other": "Gratuit pendant {hours} heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement de {price} par an est nécessaire pour continuer à utiliser l’application."
+          "one": "Gratuit pendant {hours} heure à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement de {price} par an est nécessaire pour continuer à utiliser l’application.",
+          "many": "Gratuit pendant {hours} d’heures à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement de {price} par an est nécessaire pour continuer à utiliser l’application.",
+          "other": "Gratuit pendant {hours} heures à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement de {price} par an est nécessaire pour continuer à utiliser l’application."
         },
         "es": {
           "one": "Gratis durante {hours} hora desde el primer inicio de sesión con una dirección de correo, una sola vez por dirección. Después, necesitarás una suscripción de {price} al año para seguir usando la app.",
@@ -547,8 +547,8 @@
           "other": "Gratis durante {hours} horas desde el primer inicio de sesión con una dirección de correo, una sola vez por dirección. Después, necesitarás una suscripción de {price} al año para seguir usando la app."
         },
         "tr": {
-          "one": "Bir e-posta adresiyle yapılan ilk girişten itibaren {hours} saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık {price} tutarında bir abonelik gerekir.",
-          "other": "Bir e-posta adresiyle yapılan ilk girişten itibaren {hours} saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık {price} tutarında bir abonelik gerekir."
+          "one": "Bir e‑posta adresiyle yapılan ilk girişten itibaren {hours} saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık {price} tutarında bir abonelik gerekir.",
+          "other": "Bir e‑posta adresiyle yapılan ilk girişten itibaren {hours} saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık {price} tutarında bir abonelik gerekir."
         },
         "ar": {
           "zero": "يتطلب استخدام التطبيق اشتراكًا بقيمة {price} سنويًا.",
@@ -570,9 +570,9 @@
           "other": "Free for {hours} hours from the first sign-in with an email address, once per address. After that, the app requires a yearly subscription."
         },
         "fr": {
-          "one": "Gratuit pendant {hours} heure à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application.",
-          "many": "Gratuit pendant {hours} d’heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application.",
-          "other": "Gratuit pendant {hours} heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+          "one": "Gratuit pendant {hours} heure à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application.",
+          "many": "Gratuit pendant {hours} d’heures à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application.",
+          "other": "Gratuit pendant {hours} heures à partir de la première connexion avec une adresse e‑mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
         },
         "es": {
           "one": "Gratis durante {hours} hora desde el primer inicio de sesión con una dirección de correo, una sola vez por dirección. Después, necesitarás una suscripción anual para seguir usando la app.",
@@ -580,8 +580,8 @@
           "other": "Gratis durante {hours} horas desde el primer inicio de sesión con una dirección de correo, una sola vez por dirección. Después, necesitarás una suscripción anual para seguir usando la app."
         },
         "tr": {
-          "one": "Bir e-posta adresiyle yapılan ilk girişten itibaren {hours} saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir.",
-          "other": "Bir e-posta adresiyle yapılan ilk girişten itibaren {hours} saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
+          "one": "Bir e‑posta adresiyle yapılan ilk girişten itibaren {hours} saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir.",
+          "other": "Bir e‑posta adresiyle yapılan ilk girişten itibaren {hours} saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
         },
         "ar": {
           "zero": "يتطلب استخدام التطبيق اشتراكًا سنويًا.",
