@@ -10,6 +10,11 @@ import SwiftUI
 /// At the default text sizes the time left and Subscribe share one line. At accessibility text sizes
 /// Subscribe moves under the text: sharing the width there squeezes both into narrow columns that
 /// break words in the middle.
+///
+/// Like the system's bars, the banner's text stops growing at the first accessibility size (AX1): the
+/// banner stays on every signed-in screen, and at AX5 it would cover almost half of it and break long
+/// words again. The cap is visual only: VoiceOver reads the whole text, Subscribe keeps its 44-point
+/// target, and the paywall itself keeps full Dynamic Type.
 struct FreeWindowBanner: View {
     /// Seconds left in the free window; nil outside it.
     let remaining: TimeInterval?
@@ -26,6 +31,7 @@ struct FreeWindowBanner: View {
                     row(timeLeft)
                 }
             }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .glassSurface(in: RoundedRectangle(cornerRadius: Tokens.Radius.lg, style: .continuous))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("paywall.banner")
