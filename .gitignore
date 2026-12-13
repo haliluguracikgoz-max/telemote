@@ -59,3 +59,4 @@ captures/
 .cxx/
 android/**/build/
 .claude/session-directory.md
+.claude/reports/
