@@ -101,7 +101,9 @@
   (#13: layouts unit-tested on Linux, views in the green iOS run 49081427798; the iPad and landscape screenshots come with the store screenshots)
 - [x] Troubleshooting center, brand-aware (§8.3)
 - [x] Demo TV mode reacting to every command (§8.4) (#13)
-- [ ] Settings: account (email, sign out, delete account), language (system per-app page), about
+- [x] Settings: account (email, sign out, delete account), language (system per-app page), about
+  (d258633, 37e9f68, a9aad4e, db34681, 4da3a24, 0057642, 8d41bce; SettingsFeature 31 tests, Linux CI 49113408472;
+  SettingsUITests and PaywallUITests in iOS run 49114688921)
 - [ ] Done when: adapters pass mock integration tests, latency budget met against mocks, demo mode fully usable, login works against Railway
 
 ## Website, legal pages and support mail (issues #17, #18; before the first TestFlight build)
