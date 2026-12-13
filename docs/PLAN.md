@@ -83,7 +83,9 @@
 - [x] Local-network pre-permission explainer and denied-permission recovery to Settings (#11; iOS run 49099157421)
 - [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV (unicast and the stored MAC
   work: `WakeOnLANSender`, `WakeOnLANWaker`; directed broadcast waits for Apple's multicast entitlement)
-- [ ] Fuzz tests for every parser (malformed JSON, truncated protobuf, oversized frames)
+- [x] Fuzz tests for every parser (malformed JSON, truncated protobuf, oversized frames) (core 2464c1f, a75143e;
+  transport fe6fdb3, 1823a10, cf25829; discovery 06e53d2, 5efad00, 3d22dcc; samsung d6fddb1, 239b643; lg 302804d,
+  21ce0de; roku c05076b, fe91a85, 6f0cb68; androidtv f4244f4; Linux CI 49136888560, macOS 49137259336)
 
 ### Brand adapters (each: verified `docs/protocols/<b>.md`, fixtures, mock server, unit + integration tests)
 - [x] Samsung Tizen: wss 8002 + token, ws 8001 fallback, Click/Press/Release keys, text, app list, launch, device info, WOL (§6.1)
