@@ -20,8 +20,17 @@ enum LGFixtures {
     static let wiredMAC = "00:00:5E:00:53:01"
     static let wifiMAC = "00:00:5E:00:53:02"
 
+    /// Parsed fixture files. Every fake TV replays dozens of cases, and parsing a file again for
+    /// each of them kept a debug build on the Linux runner busy for half a minute.
+    private static let parsedFiles = Mutex<[String: FixtureJSON]>([:])
+
     static func file(_ name: String) throws -> FixtureJSON {
-        try Fixtures.json(directory + name)
+        if let parsed = parsedFiles.withLock({ $0[name] }) {
+            return parsed
+        }
+        let parsed = try Fixtures.json(directory + name)
+        parsedFiles.withLock { $0[name] = parsed }
+        return parsed
     }
 
     static func cases(_ file: String) throws -> [FixtureJSON] {
