@@ -1,11 +1,15 @@
-# Cheap Linux checks on every push and pull request: generators, tool tests, Swift lint and format,
-# the Foundation-only Swift packages, and the mock TV self-tests. The simulator build lives in
-# ios.yml (macOS minutes cost 10x on a private repo).
+# Cheap Linux checks for pushes to main and pull requests: generators, tool tests, mock TV
+# self-tests, SwiftLint, swift-format and the Foundation-only Swift packages. The simulator build
+# lives in ios.yml (macOS minutes cost 10x on a private repo).
 #
-# Many sessions push to main in parallel, so the `changes` job (tools/ci/changes.py) decides what
-# each push can break: only those jobs run, and only the changed Swift packages plus the packages
-# that depend on them are tested. Every push to main gets its own run (no cancelling), so each
-# session reads the result of its own commit. A manual run tests everything.
+# Actions minutes are limited (private repo; GitHub bills every job rounded up to the minute):
+# - One job, so a run pays the rounding once. Each check still runs when an earlier one fails, so
+#   one run reports every problem.
+# - Pushes to main share one concurrency group and are never cancelled: while a run is in
+#   progress, newer pushes collapse into a single pending run (GitHub drops the older pending one).
+# - tools/ci/changes.py picks the checks from the files changed since the last green run on main,
+#   so a collapsed run still covers every push, and a red package is retested until it is green.
+# - Sessions wait for the run that covers their commit with `python tools/ci/ci_wait.py`.
 name: CI
 
 on:
@@ -20,43 +24,56 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Pull requests: newest run wins. Pushes: one group per commit, never cancelled.
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # Pull requests: newest run wins. Main: one running plus at most one pending run.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+  actions: read
 
 defaults:
   run:
     shell: bash
 
 jobs:
-  changes:
-    name: What changed
+  checks:
+    name: Checks
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      generators: ${{ steps.decide.outputs.generators }}
-      lint: ${{ steps.decide.outputs.lint }}
-      packages: ${{ steps.decide.outputs.packages }}
-      mocktvs: ${{ steps.decide.outputs.mocktvs }}
+    timeout-minutes: 45
+    env:
+      SWIFT_IMAGE: swift:6.4-noble
+      SWIFTLINT_IMAGE: ghcr.io/realm/swiftlint:0.65.1
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Decide
+      - name: Decide what to check
         id: decide
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$EVENT" = push ] && git cat-file -e "${BEFORE}^{commit}" 2> /dev/null; then
-            git diff --name-only "$BEFORE" "$GITHUB_SHA" > changed.txt
-          elif [ "$EVENT" = pull_request ] && [ -n "$BASE" ]; then
+          base=""
+          if [ "$EVENT" = push ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ]; then
+            # Everything since the last green run on main, including pushes whose own runs were
+            # collapsed into this one.
+            green=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main \
+              --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
+            if [ -n "$green" ] && git merge-base --is-ancestor "$green" "$GITHUB_SHA" 2> /dev/null; then
+              base=$green
+            elif git cat-file -e "${BEFORE}^{commit}" 2> /dev/null; then
+              base=$BEFORE
+            fi
+          fi
+          if [ "$EVENT" = pull_request ] && [ -n "$BASE" ]; then
             git diff --name-only "$BASE...$GITHUB_SHA" > changed.txt
+          elif [ -n "$base" ]; then
+            echo "Changes since $base"
+            git diff --name-only "$base" "$GITHUB_SHA" > changed.txt
           else
             : > changed.txt
             all=--all
@@ -64,70 +81,82 @@ jobs:
           echo "Changed files:"; cat changed.txt
           python3 tools/ci/changes.py ${all:-} < changed.txt | tee -a "$GITHUB_OUTPUT"
 
-  generators:
-    name: Generators and tool tests
-    needs: changes
-    if: needs.changes.outputs.generators == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
+      - name: Generators and tool tests
+        if: ${{ !cancelled() && steps.decide.outputs.generators == 'true' }}
+        run: |
+          python3 -m unittest discover -s tools -p "test_*.py"
+          python3 tools/i18n-gen/i18n_gen.py --check
+          python3 tools/tokens-gen/tokens_gen.py --check
+          python3 tools/i18n-gen/check_hardcoded_strings.py
 
-      - name: Python version
-        run: python3 --version
+      - uses: actions/setup-node@v7
+        if: ${{ !cancelled() && steps.decide.outputs.mocktvs == 'true' }}
+        with:
+          node-version-file: .nvmrc
 
-      - name: Tool unit tests
-        run: python3 -m unittest discover -s tools -p "test_*.py" -v
-
-      - name: Strings are generated and current
-        run: python3 tools/i18n-gen/i18n_gen.py --check
-
-      - name: Design tokens are generated and current
-        run: python3 tools/tokens-gen/tokens_gen.py --check
-
-      - name: No hard-coded UI strings
-        run: python3 tools/i18n-gen/check_hardcoded_strings.py
-
-  swiftlint:
-    name: SwiftLint
-    needs: changes
-    if: needs.changes.outputs.lint == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
+      - name: Mock TV self-tests
+        if: ${{ !cancelled() && steps.decide.outputs.mocktvs == 'true' }}
+        run: |
+          shopt -s nullglob
+          tests=(tools/mock-tvs/*/selftest.mjs)
+          [ ${#tests[@]} -gt 0 ] || { echo "no mock TVs yet"; exit 0; }
+          fail=0
+          for t in "${tests[@]}"; do
+            echo "::group::$t"
+            node "$t" || { echo "::error::$t failed"; fail=1; }
+            echo "::endgroup::"
+          done
+          exit $fail
 
       - name: SwiftLint (strict)
+        if: ${{ !cancelled() && steps.decide.outputs.lint == 'true' }}
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work/ios ghcr.io/realm/swiftlint:0.65.1 \
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work/ios "$SWIFTLINT_IMAGE" \
             swiftlint lint --strict --reporter github-actions-logging
-
-  swift-format:
-    name: swift-format
-    needs: changes
-    if: needs.changes.outputs.lint == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    container: swift:6.4-noble
-    steps:
-      - uses: actions/checkout@v7
 
       # Formats in place, then fails if anything changed. The diff is printed and uploaded as the
       # swift-format-patch artifact: apply it locally with `git apply swift-format.patch`.
-      - name: Format check
+      - name: swift-format
+        if: ${{ !cancelled() && steps.decide.outputs.lint == 'true' }}
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          mapfile -t files < <(git ls-files 'ios/*.swift' | grep -v '/Generated/')
-          echo "${#files[@]} Swift files"
-          swift format format --in-place --parallel --configuration ios/.swift-format "${files[@]}"
-          if ! git diff --quiet; then
-            git diff > swift-format.patch
-            git diff --stat
-            git diff
+          git ls-files 'ios/*.swift' | grep -v '/Generated/' > "$RUNNER_TEMP/swift-files.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/swift-files.txt") Swift files"
+          format() {
+            docker run --rm -v "$GITHUB_WORKSPACE:/work" -v "$RUNNER_TEMP:/files:ro" -w /work \
+              "$SWIFT_IMAGE" bash -c "xargs -d '\n' swift format $* --parallel --configuration ios/.swift-format < /files/swift-files.txt"
+          }
+          format format --in-place
+          if ! git diff --quiet -- ios; then
+            git diff -- ios > swift-format.patch
+            git diff --stat -- ios
+            git diff -- ios
             echo "::error::swift-format changes needed: download the swift-format-patch artifact and run 'git apply swift-format.patch'"
             exit 1
           fi
-          swift format lint --strict --parallel --configuration ios/.swift-format "${files[@]}"
+          format lint --strict
+
+      # Each package must build on Linux (Apple-only code sits behind #if canImport(...)).
+      # Packages with a Tests folder also run their tests.
+      - name: Swift packages (Linux)
+        if: ${{ !cancelled() && steps.decide.outputs.packages != '' }}
+        env:
+          PACKAGES: ${{ steps.decide.outputs.packages }}
+        run: |
+          echo "Packages: $PACKAGES"
+          docker run --rm -e PACKAGES -v "$GITHUB_WORKSPACE:/work" -w /work "$SWIFT_IMAGE" bash -c '
+            swift --version
+            fail=0
+            for name in $PACKAGES; do
+              pkg="ios/Packages/$name"
+              echo "::group::$name"
+              if [ -d "$pkg/Tests" ]; then
+                swift test --package-path "$pkg" || { echo "::error::$name tests failed"; fail=1; }
+              else
+                swift build --package-path "$pkg" || { echo "::error::$name build failed"; fail=1; }
+              fi
+              echo "::endgroup::"
+            done
+            exit $fail'
 
       - name: Upload format patch
         if: failure()
@@ -137,60 +166,3 @@ jobs:
           path: swift-format.patch
           if-no-files-found: ignore
           retention-days: 7
-
-  packages:
-    name: Swift packages (Linux)
-    needs: changes
-    if: needs.changes.outputs.packages != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    container: swift:6.4-noble
-    env:
-      PACKAGES: ${{ needs.changes.outputs.packages }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Swift version
-        run: swift --version
-
-      # Each package must build on Linux (Apple-only code sits behind #if canImport(...)).
-      # Packages with a Tests folder also run their tests.
-      - name: Build and test the affected packages
-        run: |
-          echo "Packages: $PACKAGES"
-          fail=0
-          for name in $PACKAGES; do
-            pkg="ios/Packages/$name"
-            echo "::group::$name"
-            if [ -d "$pkg/Tests" ]; then
-              swift test --package-path "$pkg" || { echo "::error::$name tests failed"; fail=1; }
-            else
-              swift build --package-path "$pkg" || { echo "::error::$name build failed"; fail=1; }
-            fi
-            echo "::endgroup::"
-          done
-          exit $fail
-
-  mock-tvs:
-    name: Mock TV self-tests
-    needs: changes
-    if: needs.changes.outputs.mocktvs == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-
-      - name: Run every mock TV self-test
-        run: |
-          shopt -s nullglob
-          tests=(tools/mock-tvs/*/selftest.mjs)
-          [ ${#tests[@]} -gt 0 ] || { echo "no mock TVs yet"; exit 0; }
-          for t in "${tests[@]}"; do
-            echo "::group::$t"
-            node "$t"
-            echo "::endgroup::"
-          done

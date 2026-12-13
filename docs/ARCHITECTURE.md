@@ -100,7 +100,13 @@ git push origin main                                               # retry after
 ```
 
 Never `git add -A`, `git commit -a`, `pull`, `stash`, `reset`, `checkout`, `rebase` or a force
-push. Never put `[ios]` in a message (it starts the macOS job; the CEO batches those). Read CI with
-`gh run list --workflow ci.yml --limit 5` and `gh run view <id> --log-failed`. If only the
-swift-format job fails, `gh run download <id> -n swift-format-patch` and apply just your hunks:
+push. Never put `[ios]` in a message (it starts the macOS job; the CEO batches those).
+
+CI minutes are paid, so push coherent pieces (about one push per 30 minutes per session at most).
+`ci.yml` is one job; pushes to main coalesce (one running run plus one pending run, which always
+carries the newest push), and each run checks everything changed since the last green run. After a
+push, `python tools/ci/ci_wait.py` finds the run that checks your HEAD, waits for it (polling the
+API once a minute costs no Actions minutes) and prints the error lines; `--no-wait` just reports.
+A red run can come from another session's change: fix only what is yours, and tell its owner.
+If only swift-format fails, `gh run download <id> -n swift-format-patch` and apply just your hunks:
 `git apply --include='<your path glob>' swift-format.patch`.
