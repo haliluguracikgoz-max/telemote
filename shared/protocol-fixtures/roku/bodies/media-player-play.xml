@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<player error="false" state="play">
+	<plugin bandwidth="25000000 bps" id="151908" name="The Roku Channel"/>
+	<format audio="eac3" captions="none" container="hls" drm="widevine" video="hevc" video_res="3840x2160"/>
+	<buffering current="1000" max="1000" target="0"/>
+	<new_stream speed="128000 bps"/>
+	<position>754000 ms</position>
+	<duration>5400000 ms</duration>
+	<is_live>false</is_live>
+	<runtime>5400000 ms</runtime>
+	<stream_segment bitrate="15000000" media_sequence="1" segment_type="mux" time="754000"/>
+</player>

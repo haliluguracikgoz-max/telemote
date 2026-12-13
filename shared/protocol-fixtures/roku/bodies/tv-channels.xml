@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<tv-channels>
+	<channel>
+		<number>2.1</number>
+		<name>WTLM-HD</name>
+		<type>air-digital</type>
+		<user-hidden>false</user-hidden>
+	</channel>
+	<channel>
+		<number>2.2</number>
+		<name>WTLM-SD</name>
+		<type>air-digital</type>
+		<user-hidden>false</user-hidden>
+	</channel>
+	<channel>
+		<number>7.1</number>
+		<name>Metro News</name>
+		<type>air-digital</type>
+		<user-hidden>false</user-hidden>
+	</channel>
+	<channel>
+		<number>9.1</number>
+		<name>Shop Now</name>
+		<type>air-digital</type>
+		<user-hidden>true</user-hidden>
+	</channel>
+	<channel>
+		<number>11.1</number>
+		<name>Arts &amp; Science</name>
+		<type>air-digital</type>
+		<user-hidden>false</user-hidden>
+	</channel>
+</tv-channels>

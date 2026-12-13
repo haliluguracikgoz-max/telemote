@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<device-info>
+	<udn>29000000-0000-1000-8008-026f7a8b9c0d</udn>
+	<serial-number>YJ00CF012345</serial-number>
+	<device-id>S0D00CF01234</device-id>
+	<advertising-id>7c1e2a90-5b3d-5f4e-9a8b-0c1d2e3f4a5b</advertising-id>
+	<vendor-name>Roku</vendor-name>
+	<model-name>Roku Streaming Stick</model-name>
+	<model-number>3999X</model-number>
+	<model-region>US</model-region>
+	<is-tv>false</is-tv>
+	<is-stick>true</is-stick>
+	<ui-resolution>1080p</ui-resolution>
+	<supports-ethernet>false</supports-ethernet>
+	<wifi-mac>02:6f:7a:8b:9c:0d</wifi-mac>
+	<wifi-driver>realtek</wifi-driver>
+	<has-wifi-extender>false</has-wifi-extender>
+	<has-wifi-5G-support>true</has-wifi-5G-support>
+	<can-use-wifi-extender>true</can-use-wifi-extender>
+	<network-type>wifi</network-type>
+	<network-name>Telemote-Lab</network-name>
+	<friendly-device-name>Bedroom Stick</friendly-device-name>
+	<friendly-model-name>Roku Streaming Stick</friendly-model-name>
+	<default-device-name>Roku Streaming Stick - YJ00CF012345</default-device-name>
+	<user-device-name>Bedroom Stick</user-device-name>
+	<user-device-location/>
+	<build-number>BZE.15E04420A</build-number>
+	<software-version>15.2.4</software-version>
+	<software-build>4420</software-build>
+	<secure-device>true</secure-device>
+	<ecp-setting-mode>enabled</ecp-setting-mode>
+	<language>en</language>
+	<country>US</country>
+	<locale>en_US</locale>
+	<time-zone-auto>true</time-zone-auto>
+	<time-zone>US/Pacific</time-zone>
+	<time-zone-name>United States/Pacific</time-zone-name>
+	<time-zone-tz>America/Los_Angeles</time-zone-tz>
+	<time-zone-offset>-480</time-zone-offset>
+	<clock-format>12-hour</clock-format>
+	<uptime>43200</uptime>
+	<power-mode>PowerOn</power-mode>
+	<supports-suspend>false</supports-suspend>
+	<supports-find-remote>true</supports-find-remote>
+	<find-remote-is-possible>false</find-remote-is-possible>
+	<supports-audio-guide>true</supports-audio-guide>
+	<supports-rva>true</supports-rva>
+	<has-hands-free-voice-remote>false</has-hands-free-voice-remote>
+	<developer-enabled>false</developer-enabled>
+	<keyed-developer-id/>
+	<search-enabled>true</search-enabled>
+	<search-channels-enabled>true</search-channels-enabled>
+	<voice-search-enabled>true</voice-search-enabled>
+	<notifications-enabled>true</notifications-enabled>
+	<notifications-first-use>false</notifications-first-use>
+	<supports-private-listening>true</supports-private-listening>
+	<headphones-connected>false</headphones-connected>
+	<supports-audio-settings>false</supports-audio-settings>
+	<supports-ecs-textedit>true</supports-ecs-textedit>
+	<supports-ecs-microphone>true</supports-ecs-microphone>
+	<supports-wake-on-wlan>false</supports-wake-on-wlan>
+	<supports-airplay>true</supports-airplay>
+	<has-play-on-roku>true</has-play-on-roku>
+	<has-mobile-screensaver>false</has-mobile-screensaver>
+	<support-url>roku.com/support</support-url>
+	<grandcentral-version>10.9.31</grandcentral-version>
+	<trc-version>3.0</trc-version>
+	<trc-channel-version>9.2.6</trc-channel-version>
+	<supports-tv-power-control>true</supports-tv-power-control>
+	<supports-audio-volume-control>true</supports-audio-volume-control>
+</device-info>

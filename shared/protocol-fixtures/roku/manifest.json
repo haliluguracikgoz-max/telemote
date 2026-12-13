@@ -1,0 +1,3189 @@
+{
+  "format": "telemote-protocol-fixtures",
+  "formatVersion": 1,
+  "brand": "roku",
+  "protocol": "Roku External Control Protocol (ECP)",
+  "documentation": "docs/protocols/roku.md",
+  "device": {"address": "192.168.1.134", "ecpPort": 8060, "ssdpPort": 1900},
+  "sources": {
+    "ecp-doc": "https://developer.roku.com/dev/docs/external-control-api",
+    "ecp-doc-2017": "https://github.com/tispratik/docs-1/blob/master/develop/guides/remote-api-ecp.md",
+    "support-mobile-app": "https://support.roku.com/article/install-the-mobile-app",
+    "support-fast-tv-start": "https://support.roku.com/en-gb/article/listen-to-music-with-the-screen-off",
+    "forum-limited-403": "https://forum.developer.roku.com/t/roku-keypress-ecp-command-returning-http-status-code-401/11049",
+    "forum-aws-403": "https://forum.developer.roku.com/t/ecp-returning-403-forbidden-from-aws-requests/10853",
+    "forum-get-400": "https://forum.developer.roku.com/t/having-issues-with-some-ecp-commands/9463",
+    "forum-hostname-403": "https://forum.developer.roku.com/t/ecp-port-8060-not-working/7873",
+    "forum-stick-volume": "https://forum.developer.roku.com/t/does-keypress-volumeup-actually-work-on-a-roku-tv-i-get-200-ok-on-a-stick-but-nothing-happens/11541",
+    "forum-power-state": "https://forum.developer.roku.com/t/roku-tv-ecp-commands-power-state/5130",
+    "forum-low-power": "https://forum.developer.roku.com/t/any-ways-to-wake-up-a-roku-tv-in-lower-power-state/11325",
+    "ha-core-131969": "https://github.com/home-assistant/core/issues/131969",
+    "ha-core-133238": "https://github.com/home-assistant/core/issues/133238",
+    "ha-roku-manifest": "https://github.com/home-assistant/core/blob/dev/homeassistant/components/roku/manifest.json",
+    "meta-roku-notes": "https://github.com/facebookincubator/muse-gadget-sdk/blob/main/skills/gadget-roku-tvs-and-players/SKILL.md",
+    "roku-deploy": "https://github.com/rokucommunity/roku-deploy/blob/master/src/RokuDeploy.ts",
+    "rokuecp": "https://github.com/ctalkington/python-rokuecp",
+    "python-roku": "https://github.com/jcarbaugh/python-roku",
+    "roku-scanner": "https://github.com/CCecilia/Roku-Scanner",
+    "brs-engine": "https://github.com/lvcabral/brs-engine",
+    "upnp-uda-1.1": "https://upnp.org/specs/arch/UPnP-arch-DeviceArchitecture-v1.1.pdf",
+    "dial-spec": "http://www.dial-multiscreen.org/dial-protocol-specification",
+    "rfc3986": "https://www.rfc-editor.org/rfc/rfc3986#section-2.3"
+  },
+  "http": [
+    {
+      "id": "root-description",
+      "summary": "UPnP root device description served at the SSDP LOCATION URL.",
+      "endpoint": "/",
+      "confidence": "modelled",
+      "basis": ["brs-engine", "ha-roku-manifest", "roku-scanner"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {"method": "GET", "target": "/", "headers": [["Host", "192.168.1.134:8060"]], "body": ""},
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "1168"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/root-description-tv.xml"
+      },
+      "parser": "rootDescription",
+      "expect": {
+        "outcome": "ok",
+        "rootDescription": {
+          "isRokuECP": true,
+          "friendlyName": "Living Room & Den",
+          "manufacturer": "Roku",
+          "modelName": "Roku TV",
+          "serialNumber": "X01900ABC123",
+          "udn": "uuid:28000000-0000-1000-8008-021a2b3c4d5e"
+        }
+      }
+    },
+    {
+      "id": "device-info-tv",
+      "summary": "Roku TV, Control by mobile apps = Enabled, powered on.",
+      "endpoint": "query/device-info",
+      "confidence": "observed",
+      "basis": ["ecp-doc", "forum-aws-403", "rokuecp", "meta-roku-notes"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/device-info",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "3493"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/device-info-tv.xml"
+      },
+      "parser": "deviceInfo",
+      "expect": {
+        "outcome": "ok",
+        "deviceInfo": {
+          "serialNumber": "X01900ABC123",
+          "deviceId": "S01900ABC123",
+          "udn": "28000000-0000-1000-8008-021a2b3c4d5e",
+          "vendorName": "Roku",
+          "modelName": "Roku TV",
+          "modelNumber": "A090X",
+          "displayName": "Living Room & Den",
+          "userDeviceLocation": "Oturma odası",
+          "isTV": true,
+          "softwareVersion": "16.1.0",
+          "softwareBuild": "4127",
+          "networkType": "wifi",
+          "wifiMAC": "02:1a:2b:3c:4d:5e",
+          "ethernetMAC": "02:1a:2b:3c:4d:5f",
+          "powerMode": "PowerOn",
+          "isPoweredOn": true,
+          "ecpSettingMode": "enabled",
+          "supportsWakeOnWLAN": true,
+          "supportsFindRemote": true,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      },
+      "notes": "Field set modelled on published device-info captures; identifiers are synthetic. Headers as captured on Roku OS 12.0.0 (forum-aws-403)."
+    },
+    {
+      "id": "device-info-tv-limited",
+      "summary": "device-info still answers in Limited mode and reports ecp-setting-mode = limited.",
+      "endpoint": "query/device-info",
+      "confidence": "observed",
+      "basis": ["ha-core-133238", "meta-roku-notes"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/device-info",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "3493"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/device-info-tv-limited.xml"
+      },
+      "parser": "deviceInfo",
+      "expect": {
+        "outcome": "ok",
+        "deviceInfo": {
+          "serialNumber": "X01900ABC123",
+          "deviceId": "S01900ABC123",
+          "udn": "28000000-0000-1000-8008-021a2b3c4d5e",
+          "vendorName": "Roku",
+          "modelName": "Roku TV",
+          "modelNumber": "A090X",
+          "displayName": "Living Room & Den",
+          "userDeviceLocation": "Oturma odası",
+          "isTV": true,
+          "softwareVersion": "16.1.0",
+          "softwareBuild": "4127",
+          "networkType": "wifi",
+          "wifiMAC": "02:1a:2b:3c:4d:5e",
+          "ethernetMAC": "02:1a:2b:3c:4d:5f",
+          "powerMode": "PowerOn",
+          "isPoweredOn": true,
+          "ecpSettingMode": "limited",
+          "supportsWakeOnWLAN": true,
+          "supportsFindRemote": true,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-tv-standby",
+      "summary": "Roku TV in standby that keeps its network (power-mode Ready); the mock does this while Fast TV Start is on.",
+      "endpoint": "query/device-info",
+      "confidence": "observed",
+      "basis": ["meta-roku-notes", "rokuecp", "support-fast-tv-start"],
+      "mock": {"profile": "tv", "set": [["power", "standby"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/device-info",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "3491"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/device-info-tv-standby.xml"
+      },
+      "parser": "deviceInfo",
+      "expect": {
+        "outcome": "ok",
+        "deviceInfo": {
+          "serialNumber": "X01900ABC123",
+          "deviceId": "S01900ABC123",
+          "udn": "28000000-0000-1000-8008-021a2b3c4d5e",
+          "vendorName": "Roku",
+          "modelName": "Roku TV",
+          "modelNumber": "A090X",
+          "displayName": "Living Room & Den",
+          "userDeviceLocation": "Oturma odası",
+          "isTV": true,
+          "softwareVersion": "16.1.0",
+          "softwareBuild": "4127",
+          "networkType": "wifi",
+          "wifiMAC": "02:1a:2b:3c:4d:5e",
+          "ethernetMAC": "02:1a:2b:3c:4d:5f",
+          "powerMode": "Ready",
+          "isPoweredOn": false,
+          "ecpSettingMode": "enabled",
+          "supportsWakeOnWLAN": true,
+          "supportsFindRemote": true,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-tv-no-ecp-setting-mode",
+      "summary": "Older firmware without the ecp-setting-mode field (seen on Roku OS 14.1.4).",
+      "endpoint": "query/device-info",
+      "confidence": "observed",
+      "basis": ["ha-core-131969", "ha-core-133238"],
+      "mock": {"profile": "tv", "set": [["ecpSettingModeField", "false"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/device-info",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "3447"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/device-info-tv-no-ecp-setting-mode.xml"
+      },
+      "parser": "deviceInfo",
+      "expect": {
+        "outcome": "ok",
+        "deviceInfo": {
+          "serialNumber": "X01900ABC123",
+          "deviceId": "S01900ABC123",
+          "udn": "28000000-0000-1000-8008-021a2b3c4d5e",
+          "vendorName": "Roku",
+          "modelName": "Roku TV",
+          "modelNumber": "A090X",
+          "displayName": "Living Room & Den",
+          "userDeviceLocation": "Oturma odası",
+          "isTV": true,
+          "softwareVersion": "16.1.0",
+          "softwareBuild": "4127",
+          "networkType": "wifi",
+          "wifiMAC": "02:1a:2b:3c:4d:5e",
+          "ethernetMAC": "02:1a:2b:3c:4d:5f",
+          "powerMode": "PowerOn",
+          "isPoweredOn": true,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": true,
+          "supportsFindRemote": true,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      },
+      "notes": "The mode is then unknown up front: classify the first refused command instead."
+    },
+    {
+      "id": "device-info-stick",
+      "summary": "Streaming stick (Roku OS 15.2.4) with the OS 15.0 player fields supports-tv-power-control and supports-audio-volume-control.",
+      "endpoint": "query/device-info",
+      "confidence": "documented",
+      "basis": ["ecp-doc", "rokuecp"],
+      "mock": {"profile": "stick", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/device-info",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/15.2.4 UPnP/1.0 Roku/15.2.4"],
+          ["Content-Length", "3161"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/device-info-stick.xml"
+      },
+      "parser": "deviceInfo",
+      "expect": {
+        "outcome": "ok",
+        "deviceInfo": {
+          "serialNumber": "YJ00CF012345",
+          "deviceId": "S0D00CF01234",
+          "udn": "29000000-0000-1000-8008-026f7a8b9c0d",
+          "vendorName": "Roku",
+          "modelName": "Roku Streaming Stick",
+          "modelNumber": "3999X",
+          "displayName": "Bedroom Stick",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": "15.2.4",
+          "softwareBuild": "4420",
+          "networkType": "wifi",
+          "wifiMAC": "02:6f:7a:8b:9c:0d",
+          "ethernetMAC": null,
+          "powerMode": "PowerOn",
+          "isPoweredOn": true,
+          "ecpSettingMode": "enabled",
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": true,
+          "supportsTVPowerControl": true,
+          "supportsAudioVolumeControl": true
+        }
+      }
+    },
+    {
+      "id": "device-info-disabled",
+      "summary": "Control by mobile apps = Disabled: every request, device-info included, gets 401.",
+      "endpoint": "query/device-info",
+      "confidence": "observed",
+      "basis": ["meta-roku-notes", "roku-deploy"],
+      "mock": {"profile": "tv", "set": [["mode", "disabled"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/device-info",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 401,
+        "reason": "Unauthorized",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "controlDisabled"},
+      "notes": "Status observed on Roku OS 16.0.4; the empty body is modelled (not recorded). roku-deploy also treats a 403 on device-info from a Roku server as Disabled."
+    },
+    {
+      "id": "device-info-hostname-host-header",
+      "summary": "A Host header with a DNS name instead of the IP address is refused with 403 (DNS-rebinding protection).",
+      "endpoint": "query/device-info",
+      "confidence": "observed",
+      "basis": ["forum-hostname-403"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/device-info",
+        "headers": [["Host", "roku.local:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "forbidden"},
+      "notes": "Status observed; the empty body is modelled. Always send the IP literal in Host."
+    },
+    {
+      "id": "device-info-deep-standby",
+      "summary": "TV powered off with Fast TV Start off: the network is down, the connection gets no HTTP answer.",
+      "endpoint": "query/device-info",
+      "confidence": "observed",
+      "basis": ["forum-power-state", "forum-low-power"],
+      "mock": {"profile": "tv", "set": [["power", "deep"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/device-info",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": null,
+      "expect": {"outcome": "unreachable"},
+      "notes": "A real TV usually does not accept the TCP connection at all (timeout or refusal); the mock accepts and closes. Either way the outcome is unreachable."
+    },
+    {
+      "id": "apps-tv",
+      "summary": "Installed apps on a Roku TV, including the TV inputs (type tvin).",
+      "endpoint": "query/apps",
+      "confidence": "observed",
+      "basis": ["ecp-doc-2017", "rokuecp"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/apps",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "966"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/apps-tv.xml"
+      },
+      "parser": "apps",
+      "expect": {
+        "outcome": "ok",
+        "apps": [
+          {"id": "tvinput.dtv", "name": "Live TV", "type": "tvin"},
+          {"id": "tvinput.hdmi1", "name": "Game console", "type": "tvin"},
+          {"id": "tvinput.hdmi2", "name": "HDMI 2", "type": "tvin"},
+          {"id": "tvinput.hdmi3", "name": "HDMI 3", "type": "tvin"},
+          {"id": "tvinput.cvbs", "name": "AV", "type": "tvin"},
+          {"id": "12", "name": "Netflix", "type": "appl"},
+          {"id": "837", "name": "YouTube", "type": "appl"},
+          {"id": "13", "name": "Prime Video", "type": "appl"},
+          {"id": "151908", "name": "The Roku Channel", "type": "appl"},
+          {"id": "41468", "name": "Tubi - Free Movies & TV", "type": "appl"},
+          {"id": "74519", "name": "Pluto TV - It's Free TV", "type": "appl"},
+          {"id": "600001", "name": "Müzik Dünyası", "type": "appl"}
+        ]
+      }
+    },
+    {
+      "id": "apps-stick",
+      "summary": "Installed apps on a streaming stick (no inputs).",
+      "endpoint": "query/apps",
+      "confidence": "observed",
+      "basis": ["ecp-doc-2017", "rokuecp"],
+      "mock": {"profile": "stick", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/apps",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/15.2.4 UPnP/1.0 Roku/15.2.4"],
+          ["Content-Length", "636"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/apps-stick.xml"
+      },
+      "parser": "apps",
+      "expect": {
+        "outcome": "ok",
+        "apps": [
+          {"id": "12", "name": "Netflix", "type": "appl"},
+          {"id": "837", "name": "YouTube", "type": "appl"},
+          {"id": "13", "name": "Prime Video", "type": "appl"},
+          {"id": "151908", "name": "The Roku Channel", "type": "appl"},
+          {"id": "41468", "name": "Tubi - Free Movies & TV", "type": "appl"},
+          {"id": "74519", "name": "Pluto TV - It's Free TV", "type": "appl"},
+          {"id": "600001", "name": "Müzik Dünyası", "type": "appl"}
+        ]
+      }
+    },
+    {
+      "id": "apps-limited",
+      "summary": "query/apps is refused in Limited mode.",
+      "endpoint": "query/apps",
+      "confidence": "observed",
+      "basis": ["ha-core-131969", "ha-core-133238", "meta-roku-notes"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/apps",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "40"],
+          ["Content-Type", "text/plain; charset=\"utf-8\""]
+        ],
+        "body": "ECP command not allowed in Limited mode."
+      },
+      "expect": {"outcome": "limitedMode"}
+    },
+    {
+      "id": "active-app-home",
+      "summary": "Home screen: <app>Roku</app> without an id.",
+      "endpoint": "query/active-app",
+      "confidence": "observed",
+      "basis": ["ecp-doc-2017", "meta-roku-notes", "rokuecp"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/active-app",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "84"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/active-app-home.xml"
+      },
+      "parser": "activeApp",
+      "expect": {
+        "outcome": "ok",
+        "activeApp": {"appId": null, "name": "Roku", "type": null, "isHome": true, "screensaverActive": false}
+      }
+    },
+    {
+      "id": "active-app-app",
+      "summary": "An app in the foreground.",
+      "endpoint": "query/active-app",
+      "confidence": "observed",
+      "basis": ["ecp-doc-2017", "rokuecp"],
+      "mock": {"profile": "tv", "set": [["activeApp", "12"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/active-app",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "141"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/active-app-app.xml"
+      },
+      "parser": "activeApp",
+      "expect": {
+        "outcome": "ok",
+        "activeApp": {
+          "appId": "12",
+          "name": "Netflix",
+          "type": "appl",
+          "isHome": false,
+          "screensaverActive": false
+        }
+      }
+    },
+    {
+      "id": "active-app-screensaver",
+      "summary": "Screensaver running over the home screen.",
+      "endpoint": "query/active-app",
+      "confidence": "observed",
+      "basis": ["ecp-doc-2017", "rokuecp"],
+      "mock": {"profile": "tv", "set": [["screensaver", "true"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/active-app",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "171"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/active-app-screensaver.xml"
+      },
+      "parser": "activeApp",
+      "expect": {
+        "outcome": "ok",
+        "activeApp": {"appId": null, "name": "Roku", "type": null, "isHome": true, "screensaverActive": true}
+      }
+    },
+    {
+      "id": "active-app-input",
+      "summary": "Roku TV showing an HDMI input (a renamed input keeps its tvinput id).",
+      "endpoint": "query/active-app",
+      "confidence": "observed",
+      "basis": ["rokuecp"],
+      "mock": {"profile": "tv", "set": [["activeApp", "tvinput.hdmi1"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/active-app",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "139"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/active-app-input.xml"
+      },
+      "parser": "activeApp",
+      "expect": {
+        "outcome": "ok",
+        "activeApp": {
+          "appId": "tvinput.hdmi1",
+          "name": "Game console",
+          "type": "tvin",
+          "isHome": false,
+          "screensaverActive": false
+        }
+      }
+    },
+    {
+      "id": "active-app-limited",
+      "summary": "query/active-app still answers in Limited mode.",
+      "endpoint": "query/active-app",
+      "confidence": "observed",
+      "basis": ["ha-core-131969", "ha-core-133238", "meta-roku-notes"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"], ["activeApp", "12"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/active-app",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "141"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/active-app-app.xml"
+      },
+      "parser": "activeApp",
+      "expect": {
+        "outcome": "ok",
+        "activeApp": {
+          "appId": "12",
+          "name": "Netflix",
+          "type": "appl",
+          "isHome": false,
+          "screensaverActive": false
+        }
+      }
+    },
+    {
+      "id": "media-player-close",
+      "summary": "Nothing playing.",
+      "endpoint": "query/media-player",
+      "confidence": "observed",
+      "basis": ["ecp-doc", "rokuecp"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/media-player",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "113"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/media-player-close.xml"
+      },
+      "parser": "mediaPlayer",
+      "expect": {
+        "outcome": "ok",
+        "mediaPlayer": {
+          "state": "close",
+          "error": false,
+          "appId": null,
+          "positionMs": null,
+          "durationMs": null,
+          "isLive": false
+        }
+      }
+    },
+    {
+      "id": "media-player-play",
+      "summary": "An app playing a stream.",
+      "endpoint": "query/media-player",
+      "confidence": "documented",
+      "basis": ["ecp-doc", "rokuecp"],
+      "mock": {"profile": "tv", "set": [["activeApp", "151908"], ["media", "play"], ["positionMs", "754000"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/media-player",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "561"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/media-player-play.xml"
+      },
+      "parser": "mediaPlayer",
+      "expect": {
+        "outcome": "ok",
+        "mediaPlayer": {
+          "state": "play",
+          "error": false,
+          "appId": "151908",
+          "positionMs": 754000,
+          "durationMs": 5400000,
+          "isLive": false
+        }
+      }
+    },
+    {
+      "id": "media-player-pause",
+      "summary": "Playback paused.",
+      "endpoint": "query/media-player",
+      "confidence": "observed",
+      "basis": ["rokuecp"],
+      "mock": {"profile": "tv", "set": [["activeApp", "12"], ["media", "pause"], ["positionMs", "3600000"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/media-player",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "551"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/media-player-pause.xml"
+      },
+      "parser": "mediaPlayer",
+      "expect": {
+        "outcome": "ok",
+        "mediaPlayer": {
+          "state": "pause",
+          "error": false,
+          "appId": "12",
+          "positionMs": 3600000,
+          "durationMs": 5400000,
+          "isLive": false
+        }
+      }
+    },
+    {
+      "id": "media-player-limited",
+      "summary": "query/media-player is refused in Limited mode.",
+      "endpoint": "query/media-player",
+      "confidence": "observed",
+      "basis": ["ha-core-131969", "ha-core-133238", "meta-roku-notes"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/media-player",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "40"],
+          ["Content-Type", "text/plain; charset=\"utf-8\""]
+        ],
+        "body": "ECP command not allowed in Limited mode."
+      },
+      "expect": {"outcome": "limitedMode"}
+    },
+    {
+      "id": "icon-app",
+      "summary": "App icon. Real devices send JPEG or PNG; the mock sends a small PNG.",
+      "endpoint": "query/icon",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/icon/12",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "2396"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "image/png"]
+        ],
+        "bodyFile": "bodies/icon-12.png"
+      },
+      "expect": {"outcome": "ok"},
+      "notes": "Roku documents Content-Type image/jpeg for its example; accept any image/* and decode by content, not by header."
+    },
+    {
+      "id": "icon-unknown-app",
+      "summary": "Icon for an id that is not installed.",
+      "endpoint": "query/icon",
+      "confidence": "modelled",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/icon/99999",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 404,
+        "reason": "Not Found",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "notFound"},
+      "notes": "Status not documented; 404 modelled. Show the app without an icon."
+    },
+    {
+      "id": "icon-limited",
+      "summary": "query/icon needs Enabled since Roku OS 14.1, so Limited refuses it.",
+      "endpoint": "query/icon",
+      "confidence": "documented",
+      "basis": ["ecp-doc", "forum-limited-403"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/icon/12",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "40"],
+          ["Content-Type", "text/plain; charset=\"utf-8\""]
+        ],
+        "body": "ECP command not allowed in Limited mode."
+      },
+      "expect": {"outcome": "limitedMode"}
+    },
+    {
+      "id": "tv-channels",
+      "summary": "Roku TV antenna channel lineup (user-hidden channels included).",
+      "endpoint": "query/tv-channels",
+      "confidence": "documented",
+      "basis": ["ecp-doc", "rokuecp"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/tv-channels",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "739"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/tv-channels.xml"
+      },
+      "parser": "tvChannels",
+      "expect": {
+        "outcome": "ok",
+        "tvChannels": [
+          {"number": "2.1", "name": "WTLM-HD", "userHidden": false},
+          {"number": "2.2", "name": "WTLM-SD", "userHidden": false},
+          {"number": "7.1", "name": "Metro News", "userHidden": false},
+          {"number": "9.1", "name": "Shop Now", "userHidden": true},
+          {"number": "11.1", "name": "Arts & Science", "userHidden": false}
+        ]
+      }
+    },
+    {
+      "id": "tv-channels-empty",
+      "summary": "Roku TV without a channel scan.",
+      "endpoint": "query/tv-channels",
+      "confidence": "observed",
+      "basis": ["rokuecp", "meta-roku-notes"],
+      "mock": {"profile": "tv", "set": [["channels", "empty"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/tv-channels",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "55"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/tv-channels-empty.xml"
+      },
+      "parser": "tvChannels",
+      "expect": {"outcome": "ok", "tvChannels": []}
+    },
+    {
+      "id": "tv-channels-stick",
+      "summary": "Streaming players have no tuner.",
+      "endpoint": "query/tv-channels",
+      "confidence": "modelled",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "stick", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/tv-channels",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 404,
+        "reason": "Not Found",
+        "headers": [["Server", "Roku/15.2.4 UPnP/1.0 Roku/15.2.4"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "notFound"},
+      "notes": "Status on players not documented; 404 modelled. Gate the feature on is-tv instead of probing."
+    },
+    {
+      "id": "tv-channels-limited",
+      "summary": "query/tv-channels needs Enabled since Roku OS 14.1.",
+      "endpoint": "query/tv-channels",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/tv-channels",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "40"],
+          ["Content-Type", "text/plain; charset=\"utf-8\""]
+        ],
+        "body": "ECP command not allowed in Limited mode."
+      },
+      "expect": {"outcome": "limitedMode"}
+    },
+    {
+      "id": "tv-active-channel-tuner",
+      "summary": "Live TV input active: channel plus programme and signal data.",
+      "endpoint": "query/tv-active-channel",
+      "confidence": "documented",
+      "basis": ["ecp-doc", "rokuecp"],
+      "mock": {"profile": "tv", "set": [["activeApp", "tvinput.dtv"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/tv-active-channel",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "925"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/tv-active-channel-tuner.xml"
+      },
+      "parser": "tvActiveChannel",
+      "expect": {
+        "outcome": "ok",
+        "tvActiveChannel": {
+          "number": "2.1",
+          "name": "WTLM-HD",
+          "activeInput": true,
+          "programTitle": "Evening News"
+        }
+      }
+    },
+    {
+      "id": "tv-active-channel-other-input",
+      "summary": "Another input active: last tuned channel, active-input = false, no programme data.",
+      "endpoint": "query/tv-active-channel",
+      "confidence": "modelled",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": [["activeApp", "tvinput.hdmi1"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/tv-active-channel",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "235"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/tv-active-channel-other-input.xml"
+      },
+      "parser": "tvActiveChannel",
+      "expect": {
+        "outcome": "ok",
+        "tvActiveChannel": {"number": "2.1", "name": "WTLM-HD", "activeInput": false, "programTitle": null}
+      }
+    },
+    {
+      "id": "tv-active-channel-limited",
+      "summary": "query/tv-active-channel needs Enabled since Roku OS 14.1.",
+      "endpoint": "query/tv-active-channel",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/tv-active-channel",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "40"],
+          ["Content-Type", "text/plain; charset=\"utf-8\""]
+        ],
+        "body": "ECP command not allowed in Limited mode."
+      },
+      "expect": {"outcome": "limitedMode"}
+    },
+    {
+      "id": "audio-device",
+      "summary": "Roku TV volume and mute state (Roku OS 16.1+).",
+      "endpoint": "query/audio-device",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": [["volume", "23"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/audio-device",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "137"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/audio-device.xml"
+      },
+      "parser": "audioDevice",
+      "expect": {"outcome": "ok", "audioDevice": {"volume": 23, "muted": false}},
+      "notes": "Only the documented <global> part is modelled; real devices may add a destination list."
+    },
+    {
+      "id": "audio-device-older-firmware",
+      "summary": "query/audio-device on firmware before Roku OS 16.1.",
+      "endpoint": "query/audio-device",
+      "confidence": "modelled",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "stick", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/audio-device",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 404,
+        "reason": "Not Found",
+        "headers": [["Server", "Roku/15.2.4 UPnP/1.0 Roku/15.2.4"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "notFound"},
+      "notes": "Status not documented; 404 modelled. Gate on software-version >= 16.1 and treat 404 as unsupported."
+    },
+    {
+      "id": "audio-device-limited",
+      "summary": "query/audio-device needs Enabled.",
+      "endpoint": "query/audio-device",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/audio-device",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "40"],
+          ["Content-Type", "text/plain; charset=\"utf-8\""]
+        ],
+        "body": "ECP command not allowed in Limited mode."
+      },
+      "expect": {"outcome": "limitedMode"}
+    },
+    {
+      "id": "keypress-home",
+      "summary": "Key press accepted.",
+      "endpoint": "keypress",
+      "confidence": "observed",
+      "basis": ["ecp-doc", "forum-aws-403"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Home",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"},
+      "notes": "Treat any 2xx as success: 202 is the captured status; some reports show 200."
+    },
+    {
+      "id": "keypress-lowercase",
+      "summary": "Key names are case-insensitive (Roku's own examples use lowercase).",
+      "endpoint": "keypress",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/home",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keydown-right",
+      "summary": "Key held down (for long presses and repeat).",
+      "endpoint": "keydown",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keydown/Right",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keyup-right",
+      "summary": "Key released.",
+      "endpoint": "keyup",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keyup/Right",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keypress-volume-up-tv",
+      "summary": "Roku TV volume key.",
+      "endpoint": "keypress",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/VolumeUp",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keypress-volume-up-stick",
+      "summary": "Volume key on a streaming stick: accepted, no local effect.",
+      "endpoint": "keypress",
+      "confidence": "observed",
+      "basis": ["forum-stick-volume", "ecp-doc"],
+      "mock": {"profile": "stick", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/VolumeUp",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/15.2.4 UPnP/1.0 Roku/15.2.4"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"},
+      "notes": "The report saw 200 OK (Roku OS 15.2.4); the mock answers 202 like every keypress: treat any 2xx as success. A 2xx does not prove an effect: a player forwards volume over HDMI-CEC only when the TV supports it. On players show volume keys only when supports-audio-volume-control is true (OS 15.0+)."
+    },
+    {
+      "id": "keypress-power-off",
+      "summary": "Roku TV PowerOff.",
+      "endpoint": "keypress",
+      "confidence": "documented",
+      "basis": ["ecp-doc", "meta-roku-notes"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/PowerOff",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keypress-power-on-standby",
+      "summary": "PowerOn while the TV is in standby (not in Roku's key list; observed working).",
+      "endpoint": "keypress",
+      "confidence": "observed",
+      "basis": ["meta-roku-notes", "rokuecp", "python-roku"],
+      "mock": {"profile": "tv", "set": [["power", "standby"]]},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/PowerOn",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keypress-input-hdmi1",
+      "summary": "Roku TV input switch.",
+      "endpoint": "keypress",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/InputHDMI1",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keypress-unknown-key",
+      "summary": "Unknown key name.",
+      "endpoint": "keypress",
+      "confidence": "observed",
+      "basis": ["forum-limited-403"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Teleport",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 404,
+        "reason": "Not Found",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "notFound"},
+      "notes": "Status from a forum report; the empty body is modelled."
+    },
+    {
+      "id": "keypress-get-method",
+      "summary": "keypress with GET instead of POST.",
+      "endpoint": "keypress",
+      "confidence": "observed",
+      "basis": ["forum-get-400"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/keypress/Home",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 400,
+        "reason": "Bad Request",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "badRequest"},
+      "notes": "Status from a forum report; the empty body is modelled."
+    },
+    {
+      "id": "keypress-lit-ascii",
+      "summary": "Text entry: one printable ASCII character.",
+      "endpoint": "keypress",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Lit_a",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keypress-lit-utf8",
+      "summary": "Text entry: a non-ASCII character as percent-encoded UTF-8 (ü).",
+      "endpoint": "keypress",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Lit_%C3%BC",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keypress-lit-euro",
+      "summary": "Text entry: Roku's documented example, the euro sign.",
+      "endpoint": "keypress",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Lit_%E2%82%AC",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keypress-lit-space",
+      "summary": "Text entry: a space is %20 (not +).",
+      "endpoint": "keypress",
+      "confidence": "observed",
+      "basis": ["meta-roku-notes", "rfc3986"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Lit_%20",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keypress-lit-empty",
+      "summary": "Lit_ without a character.",
+      "endpoint": "keypress",
+      "confidence": "modelled",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Lit_",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 400,
+        "reason": "Bad Request",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "badRequest"},
+      "notes": "Status not documented; 400 modelled. Clients never send it."
+    },
+    {
+      "id": "keypress-limited",
+      "summary": "Key press refused in Limited mode (mock reproduction of the captured refusal).",
+      "endpoint": "keypress",
+      "confidence": "observed",
+      "basis": ["forum-limited-403", "meta-roku-notes"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"]]},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Home",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "40"],
+          ["Content-Type", "text/plain; charset=\"utf-8\""]
+        ],
+        "body": "ECP command not allowed in Limited mode."
+      },
+      "expect": {"outcome": "limitedMode"}
+    },
+    {
+      "id": "keypress-lit-limited-strict",
+      "summary": "Text entry in Limited mode where the device refuses everything but device-info and active-app.",
+      "endpoint": "keypress",
+      "confidence": "observed",
+      "basis": ["meta-roku-notes"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"], ["limitedPolicy", "strict"]]},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Lit_a",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "40"],
+          ["Content-Type", "text/plain; charset=\"utf-8\""]
+        ],
+        "body": "ECP command not allowed in Limited mode."
+      },
+      "expect": {"outcome": "limitedMode"},
+      "notes": "Contradicts Roku's support article (text input allowed in Limited); both behaviours are in the fixtures."
+    },
+    {
+      "id": "keypress-lit-limited-roku-doc",
+      "summary": "Text entry in Limited mode as Roku's support article describes it (allowed).",
+      "endpoint": "keypress",
+      "confidence": "documented",
+      "basis": ["support-mobile-app"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"], ["limitedPolicy", "roku-doc"]]},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Lit_a",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "keypress-disabled",
+      "summary": "Key press with Control by mobile apps = Disabled.",
+      "endpoint": "keypress",
+      "confidence": "modelled",
+      "basis": ["meta-roku-notes"],
+      "mock": {"profile": "tv", "set": [["mode", "disabled"]]},
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Home",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 401,
+        "reason": "Unauthorized",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "controlDisabled"},
+      "notes": "401 was observed on device-info; the same status for every endpoint is modelled."
+    },
+    {
+      "id": "launch-app",
+      "summary": "Launch an installed app.",
+      "endpoint": "launch",
+      "confidence": "observed",
+      "basis": ["ecp-doc-2017", "meta-roku-notes"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/launch/837",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "launch-deep-link",
+      "summary": "Deep link: launch with contentId and mediaType.",
+      "endpoint": "launch",
+      "confidence": "documented",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/launch/151908?contentId=a1b2c3d4e5f60718&mediaType=episode",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "launch-live-tv-channel",
+      "summary": "Tune a Roku TV channel: launch the tuner input with ch=<number>.",
+      "endpoint": "launch",
+      "confidence": "observed",
+      "basis": ["rokuecp"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/launch/tvinput.dtv?ch=7.1",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"},
+      "notes": "rokuecp sends ch, chan and lcn together for compatibility; ch alone is shown here."
+    },
+    {
+      "id": "launch-input-hdmi2",
+      "summary": "Switch input by launching its tvinput id.",
+      "endpoint": "launch",
+      "confidence": "observed",
+      "basis": ["rokuecp"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/launch/tvinput.hdmi2",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "launch-not-installed",
+      "summary": "Launch an app that is not installed.",
+      "endpoint": "launch",
+      "confidence": "modelled",
+      "basis": ["ecp-doc-2017", "meta-roku-notes"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/launch/99999",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 404,
+        "reason": "Not Found",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "notFound"},
+      "notes": "Launch fails for apps that are not installed; the 404 status is modelled. Refresh query/apps."
+    },
+    {
+      "id": "launch-limited-strict",
+      "summary": "Launch in Limited mode where the device refuses everything but device-info and active-app.",
+      "endpoint": "launch",
+      "confidence": "observed",
+      "basis": ["meta-roku-notes"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"], ["limitedPolicy", "strict"]]},
+      "request": {
+        "method": "POST",
+        "target": "/launch/837",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "40"],
+          ["Content-Type", "text/plain; charset=\"utf-8\""]
+        ],
+        "body": "ECP command not allowed in Limited mode."
+      },
+      "expect": {"outcome": "limitedMode"}
+    },
+    {
+      "id": "launch-limited-roku-doc",
+      "summary": "Launch in Limited mode as Roku's support article describes it (allowed).",
+      "endpoint": "launch",
+      "confidence": "documented",
+      "basis": ["support-mobile-app"],
+      "mock": {"profile": "tv", "set": [["mode", "limited"], ["limitedPolicy", "roku-doc"]]},
+      "request": {
+        "method": "POST",
+        "target": "/launch/837",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    },
+    {
+      "id": "search-browse-removed",
+      "summary": "Legacy search command: removed in Roku OS 12.0, may still answer 200 and do nothing.",
+      "endpoint": "search/browse",
+      "confidence": "observed",
+      "basis": ["ecp-doc", "meta-roku-notes", "forum-stick-volume"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "POST",
+        "target": "/search/browse?keyword=news",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"},
+      "notes": "Do not use. A Roku OS 15.2.4 stick answered 503 instead (forum-stick-volume). Type the query with Lit_ into the TV search screen instead."
+    },
+    {
+      "id": "unknown-endpoint",
+      "summary": "Unknown path.",
+      "endpoint": "unknown",
+      "confidence": "modelled",
+      "basis": ["ecp-doc"],
+      "mock": {"profile": "tv", "set": []},
+      "request": {
+        "method": "GET",
+        "target": "/query/no-such-thing",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 404,
+        "reason": "Not Found",
+        "headers": [["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "notFound"}
+    },
+    {
+      "id": "observed-keypress-limited-14.1.4",
+      "summary": "Verbatim Limited-mode refusal captured from a Roku device on Roku OS 14.1.4.",
+      "endpoint": "keypress",
+      "confidence": "observed",
+      "basis": ["forum-limited-403"],
+      "mock": null,
+      "request": {
+        "method": "POST",
+        "target": "/keypress/home",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 403,
+        "reason": "Forbidden",
+        "headers": [
+          ["Server", "Roku/14.1.4 UPnP/1.0 Roku/14.1.4"],
+          ["Content-Length", "40"],
+          ["Content-Type", "text/plain; charset=\"utf-8\""]
+        ],
+        "body": "ECP command not allowed in Limited mode."
+      },
+      "expect": {"outcome": "limitedMode"}
+    },
+    {
+      "id": "observed-keypress-accepted-12.0.0",
+      "summary": "Verbatim key press answer captured on Roku OS 12.0.0.",
+      "endpoint": "keypress",
+      "confidence": "observed",
+      "basis": ["forum-aws-403"],
+      "mock": null,
+      "request": {
+        "method": "POST",
+        "target": "/keypress/Home",
+        "headers": [["Host", "192.168.1.134:8060"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "response": {
+        "status": 202,
+        "reason": "Accepted",
+        "headers": [["Server", "Roku/12.0.0 UPnP/1.0 Roku/12.0.0"], ["Content-Length", "0"]],
+        "body": ""
+      },
+      "expect": {"outcome": "ok"}
+    }
+  ],
+  "ssdp": {
+    "requests": [
+      {
+        "id": "msearch-multicast",
+        "summary": "Multicast search (needs the iOS multicast entitlement). MX is required for multicast by UPnP 1.1.",
+        "confidence": "documented",
+        "basis": ["ecp-doc", "upnp-uda-1.1"],
+        "destination": "239.255.255.250:1900",
+        "datagram": "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: roku:ecp\r\n\r\n",
+        "mock": {"profile": "tv", "set": [], "answer": "ssdp-answer-tv"}
+      },
+      {
+        "id": "msearch-unicast",
+        "summary": "Unicast search to one host (no entitlement needed). UPnP 1.1 unicast form: HOST is the target, no MX.",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "destination": "192.168.1.134:1900",
+        "datagram": "M-SEARCH * HTTP/1.1\r\nHOST: 192.168.1.134:1900\r\nMAN: \"ssdp:discover\"\r\nST: roku:ecp\r\n\r\n",
+        "mock": {"profile": "tv", "set": [], "answer": "ssdp-answer-tv"},
+        "notes": "Unverified that real Roku devices answer unicast M-SEARCH; probe TCP 8060 and GET /query/device-info as well."
+      },
+      {
+        "id": "msearch-doc-example",
+        "summary": "The search request exactly as in Roku's ECP reference (no MX).",
+        "confidence": "documented",
+        "basis": ["ecp-doc"],
+        "destination": "239.255.255.250:1900",
+        "datagram": "M-SEARCH * HTTP/1.1\r\nHost: 239.255.255.250:1900\r\nMan: \"ssdp:discover\"\r\nST: roku:ecp\r\n\r\n",
+        "mock": {"profile": "tv", "set": [], "answer": "ssdp-answer-tv"}
+      },
+      {
+        "id": "msearch-unicast-stick",
+        "summary": "Unicast search answered by a streaming stick (no WAKEUP header).",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1", "roku-scanner"],
+        "destination": "192.168.1.134:1900",
+        "datagram": "M-SEARCH * HTTP/1.1\r\nHOST: 192.168.1.134:1900\r\nMAN: \"ssdp:discover\"\r\nST: roku:ecp\r\n\r\n",
+        "mock": {"profile": "stick", "set": [], "answer": "ssdp-answer-stick"}
+      },
+      {
+        "id": "msearch-rootdevice",
+        "summary": "ST upnp:rootdevice: Roku answers with its UPnP root device, which clients searching for roku:ecp ignore.",
+        "confidence": "observed",
+        "basis": ["upnp-uda-1.1"],
+        "destination": "239.255.255.250:1900",
+        "datagram": "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: upnp:rootdevice\r\n\r\n",
+        "mock": {"profile": "tv", "set": [], "answer": "ssdp-answer-tv-rootdevice"},
+        "notes": "Behaviour seen in a GPL-licensed SSDP tool (cited for behaviour only, no code used)."
+      },
+      {
+        "id": "msearch-other-st",
+        "summary": "A search target Roku does not serve: no answer.",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "destination": "239.255.255.250:1900",
+        "datagram": "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: urn:example-com:device:nothing:1\r\n\r\n",
+        "mock": {"profile": "tv", "set": [], "answer": null}
+      },
+      {
+        "id": "msearch-missing-man",
+        "summary": "M-SEARCH without MAN \"ssdp:discover\" is invalid: no answer.",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "destination": "239.255.255.250:1900",
+        "datagram": "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMX: 2\r\nST: roku:ecp\r\n\r\n",
+        "mock": {"profile": "tv", "set": [], "answer": null}
+      },
+      {
+        "id": "msearch-deep-standby",
+        "summary": "TV in deep standby (Fast TV Start off): no answer.",
+        "confidence": "observed",
+        "basis": ["forum-power-state", "forum-low-power"],
+        "destination": "192.168.1.134:1900",
+        "datagram": "M-SEARCH * HTTP/1.1\r\nHOST: 192.168.1.134:1900\r\nMAN: \"ssdp:discover\"\r\nST: roku:ecp\r\n\r\n",
+        "mock": {"profile": "tv", "set": [["power", "deep"]], "answer": null}
+      }
+    ],
+    "responses": [
+      {
+        "id": "ssdp-answer-tv",
+        "summary": "Roku TV answer as the mock sends it (WAKEUP header present on Roku TVs with Wake-on-LAN).",
+        "origin": "mock",
+        "confidence": "observed",
+        "basis": ["roku-scanner", "ecp-doc", "dial-spec"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nCache-Control: max-age=3600\r\nST: roku:ecp\r\nUSN: uuid:roku:ecp:X01900ABC123\r\nExt:\r\nServer: Roku/16.1.0 UPnP/1.0 Roku/16.1.0\r\nLOCATION: http://192.168.1.134:8060/\r\ndevice-group.roku.com: 1A2B3C4D5E6F7081920\r\nWAKEUP: MAC=02-1a-2b-3c-4d-5e;Timeout=10\r\n\r\n",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": "X01900ABC123",
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": "02:1a:2b:3c:4d:5e",
+            "wakeupTimeoutSeconds": 10,
+            "maxAgeSeconds": 3600
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-stick",
+        "summary": "Streaming stick answer as the mock sends it.",
+        "origin": "mock",
+        "confidence": "observed",
+        "basis": ["roku-scanner", "ecp-doc"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nCache-Control: max-age=3600\r\nST: roku:ecp\r\nUSN: uuid:roku:ecp:YJ00CF012345\r\nExt:\r\nServer: Roku/15.2.4 UPnP/1.0 Roku/15.2.4\r\nLOCATION: http://192.168.1.134:8060/\r\ndevice-group.roku.com: 9F8E7D6C5B4A3928170\r\n\r\n",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": "YJ00CF012345",
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": null,
+            "wakeupTimeoutSeconds": null,
+            "maxAgeSeconds": 3600
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-tv-rootdevice",
+        "summary": "Answer to ST upnp:rootdevice: not a roku:ecp answer, ignored by the client.",
+        "origin": "mock",
+        "confidence": "observed",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nCache-Control: max-age=3600\r\nST: upnp:rootdevice\r\nUSN: uuid:28000000-0000-1000-8008-021a2b3c4d5e::upnp:rootdevice\r\nExt:\r\nServer: Roku/16.1.0 UPnP/1.0 Roku/16.1.0\r\nLOCATION: http://192.168.1.134:8060/\r\nWAKEUP: MAC=02-1a-2b-3c-4d-5e;Timeout=10\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-doc-example",
+        "summary": "Answer exactly as in Roku's ECP reference.",
+        "origin": "doc",
+        "confidence": "documented",
+        "basis": ["ecp-doc"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nCache-Control: max-age=3600\r\nST: roku:ecp\r\nLocation: http://192.168.1.134:8060/\r\nUSN: uuid:roku:ecp:P0A070000007\r\n\r\n",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": "P0A070000007",
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": null,
+            "wakeupTimeoutSeconds": null,
+            "maxAgeSeconds": 3600
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-9.2.0-shape",
+        "summary": "Header order and casing of an answer captured from Roku OS 9.2.0 (identifiers replaced).",
+        "origin": "observed",
+        "confidence": "observed",
+        "basis": ["roku-scanner"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nCache-Control: max-age=3600\r\nST: roku:ecp\r\nUSN: uuid:roku:ecp:YN00AB123456\r\nExt:\r\nServer: Roku/9.2.0 UPnP/1.0 Roku/9.2.0\r\nLOCATION: http://192.168.1.134:8060/\r\ndevice-group.roku.com: 0A1B2C3D4E5F60718293\r\nWAKEUP: MAC=02-aa-bb-cc-dd-ee;Timeout=10\r\n\r\n",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": "YN00AB123456",
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": "02:aa:bb:cc:dd:ee",
+            "wakeupTimeoutSeconds": 10,
+            "maxAgeSeconds": 3600
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-lowercase-lf",
+        "summary": "Lowercase header names and bare LF line ends are accepted.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\ncache-control: max-age=1800\nst: roku:ecp\nlocation: http://192.168.1.134:8060/\nusn: uuid:roku:ecp:X01900ABC123\n\n",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": "X01900ABC123",
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": null,
+            "wakeupTimeoutSeconds": null,
+            "maxAgeSeconds": 1800
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-no-final-blank-line",
+        "summary": "Missing final blank line is accepted.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: http://192.168.1.134:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": "X01900ABC123",
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": null,
+            "wakeupTimeoutSeconds": null,
+            "maxAgeSeconds": null
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-duplicate-location",
+        "summary": "Repeated header: the first occurrence wins.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: http://192.168.1.134:8060/\r\nLOCATION: http://192.168.1.99:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123\r\n\r\n",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": "X01900ABC123",
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": null,
+            "wakeupTimeoutSeconds": null,
+            "maxAgeSeconds": null
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-no-cache-control",
+        "summary": "No Cache-Control: max age unknown, answer still accepted.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: http://192.168.1.134:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123\r\n\r\n",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": "X01900ABC123",
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": null,
+            "wakeupTimeoutSeconds": null,
+            "maxAgeSeconds": null
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-usn-without-serial",
+        "summary": "USN without the uuid:roku:ecp:<serial> form: serial unknown, answer still accepted.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nCache-Control: max-age=3600\r\nST: roku:ecp\r\nLOCATION: http://192.168.1.134:8060/\r\nUSN: uuid:28000000-0000-1000-8008-021a2b3c4d5e\r\n\r\n",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": null,
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": null,
+            "wakeupTimeoutSeconds": null,
+            "maxAgeSeconds": 3600
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-wakeup-colons-uppercase",
+        "summary": "WAKEUP MAC with colons and uppercase hex (DIAL spec style) is normalised.",
+        "origin": "fuzz",
+        "confidence": "documented",
+        "basis": ["dial-spec"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nCache-Control: max-age=3600\r\nST: roku:ecp\r\nLOCATION: http://192.168.1.134:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123\r\nWAKEUP: MAC=02:1A:2B:3C:4D:5E;Timeout=60\r\n\r\n",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": "X01900ABC123",
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": "02:1a:2b:3c:4d:5e",
+            "wakeupTimeoutSeconds": 60,
+            "maxAgeSeconds": 3600
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-wakeup-bad-mac",
+        "summary": "Unparsable WAKEUP MAC is ignored, the answer is still accepted.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["dial-spec"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: http://192.168.1.134:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123\r\nWAKEUP: MAC=zz-zz-zz;Timeout=ten\r\n\r\n",
+        "expect": {
+          "result": "accept",
+          "ssdp": {
+            "serialNumber": "X01900ABC123",
+            "host": "192.168.1.134",
+            "port": 8060,
+            "wakeupMAC": null,
+            "wakeupTimeoutSeconds": null,
+            "maxAgeSeconds": null
+          }
+        }
+      },
+      {
+        "id": "ssdp-answer-location-other-host",
+        "summary": "LOCATION host differs from the sender: rejected (spoofing / reflection).",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: http://192.168.1.77:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-location-public",
+        "summary": "LOCATION on a public address: rejected (ECP is local-network only).",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["forum-aws-403"],
+        "from": "203.0.113.7",
+        "datagram": "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: http://203.0.113.7:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-location-hostname",
+        "summary": "LOCATION with a host name: rejected (ECP needs the IP literal).",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["forum-hostname-403"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: http://roku.local:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-location-https",
+        "summary": "LOCATION that is not plain http: rejected.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["ecp-doc"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: https://192.168.1.134:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-location-ipv6",
+        "summary": "LOCATION with an IPv6 literal: rejected (Roku ECP is IPv4).",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["ecp-doc"],
+        "from": "fe80::1",
+        "datagram": "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: http://[fe80::1]:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-missing-location",
+        "summary": "No LOCATION header: rejected.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nCache-Control: max-age=3600\r\nST: roku:ecp\r\nUSN: uuid:roku:ecp:X01900ABC123\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-status-404",
+        "summary": "Non-200 status line: rejected.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 404 Not Found\r\nST: roku:ecp\r\nLOCATION: http://192.168.1.134:8060/\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-not-roku",
+        "summary": "Another device's answer (DIAL search target): rejected.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["dial-spec"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nST: urn:dial-multiscreen-org:service:dial:1\r\nLOCATION: http://192.168.1.134:8008/ssdp/device-desc.xml\r\nUSN: uuid:3e1cc7c8-0000-0000-0000-000000000000::urn:dial-multiscreen-org:service:dial:1\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-notify",
+        "summary": "A NOTIFY advertisement is not an answer to M-SEARCH: rejected.",
+        "origin": "fuzz",
+        "confidence": "documented",
+        "basis": ["ecp-doc", "upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCache-Control: max-age=3600\r\nNT: roku:ecp\r\nNTS: ssdp:alive\r\nLocation: http://192.168.1.134:8060/\r\nUSN: uuid:roku:ecp:X01900ABC123\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-truncated",
+        "summary": "Datagram cut off before LOCATION: rejected.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nCache-Control: max-age=3600\r\nST: roku:ecp\r\nUSN: uuid:roku:ecp:X0190",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-garbage",
+        "summary": "Random bytes: rejected.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagramBase64": "n0Lp8YxQ2r7KcV1mZbT4eW9sUaHdJg3kRf5oNq6iXy0=",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-invalid-utf8",
+        "summary": "Invalid UTF-8 in a header value: rejected.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagramBase64": "SFRUUC8xLjEgMjAwIE9LDQpTVDogcm9rdTplY3ANCkxPQ0FUSU9OOiBodHRwOi8vMTkyLjE2OC4xLjEzNDo4MDYwLw0KU2VydmVyOiBSb2t1wyj/DQoNCg==",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-nul-byte",
+        "summary": "NUL byte in the datagram: rejected.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "datagram": "HTTP/1.1 200 OK\r\nST: roku:ecp\u0000\r\nLOCATION: http://192.168.1.134:8060/\r\n\r\n",
+        "expect": {"result": "reject"}
+      },
+      {
+        "id": "ssdp-answer-oversized",
+        "summary": "Datagram larger than 8 KiB: rejected before parsing.",
+        "origin": "fuzz",
+        "confidence": "modelled",
+        "basis": ["upnp-uda-1.1"],
+        "from": "192.168.1.134",
+        "generate": [
+          {
+            "text": "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: http://192.168.1.134:8060/\r\nX-Filler: ",
+            "count": 1
+          },
+          {"text": "a", "count": 9000},
+          {"text": "\r\n\r\n", "count": 1}
+        ],
+        "expect": {"result": "reject"}
+      }
+    ]
+  },
+  "parsing": [
+    {
+      "id": "device-info-minimal",
+      "parser": "deviceInfo",
+      "summary": "Only vendor-name present: other fields null or false, display name falls back.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<vendor-name>Roku</vendor-name>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": "Roku",
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Roku",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": null,
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-power-mode-poweroff",
+      "parser": "deviceInfo",
+      "summary": "power-mode PowerOff (Roku OS 7.5 capture): not powered on.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<power-mode>PowerOff</power-mode>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Roku",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": "PowerOff",
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-power-mode-displayoff",
+      "parser": "deviceInfo",
+      "summary": "Hypothetical power-mode DisplayOff (no capture shows it): not powered on.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<power-mode>DisplayOff</power-mode>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Roku",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": "DisplayOff",
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-power-mode-headless",
+      "parser": "deviceInfo",
+      "summary": "Hypothetical power-mode Headless (no capture shows it): not powered on.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<power-mode>Headless</power-mode>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Roku",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": "Headless",
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-power-mode-suspend",
+      "parser": "deviceInfo",
+      "summary": "Unknown power-mode value (no capture shows it): not powered on.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<power-mode>Suspend</power-mode>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Roku",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": "Suspend",
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-ecp-mode-enabled",
+      "parser": "deviceInfo",
+      "summary": "ecp-setting-mode enabled.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<ecp-setting-mode>enabled</ecp-setting-mode>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Roku",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": null,
+          "isPoweredOn": false,
+          "ecpSettingMode": "enabled",
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-ecp-mode-permissive",
+      "parser": "deviceInfo",
+      "summary": "ecp-setting-mode permissive.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<ecp-setting-mode>permissive</ecp-setting-mode>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Roku",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": null,
+          "isPoweredOn": false,
+          "ecpSettingMode": "permissive",
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-ecp-mode-default",
+      "parser": "deviceInfo",
+      "summary": "ecp-setting-mode default (legacy menu name, not observed in the field): passed through lowercased.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<ecp-setting-mode>Default</ecp-setting-mode>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Roku",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": null,
+          "isPoweredOn": false,
+          "ecpSettingMode": "default",
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-user-name-cdata",
+      "parser": "deviceInfo",
+      "summary": "CDATA and numeric entities in names.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<user-device-name><![CDATA[Kids & Guests]]></user-device-name>\n\t<user-device-location>Salle de s&#xE9;jour</user-device-location>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Kids & Guests",
+          "userDeviceLocation": "Salle de séjour",
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": null,
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-name-fallback",
+      "parser": "deviceInfo",
+      "summary": "Empty user-device-name falls back to friendly-device-name.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<friendly-device-name>Bedroom TV</friendly-device-name>\n\t<user-device-name/>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Bedroom TV",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": null,
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-duplicate-elements",
+      "parser": "deviceInfo",
+      "summary": "Repeated element: the first occurrence wins.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<power-mode>Ready</power-mode>\n\t<power-mode>PowerOn</power-mode>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Roku",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": "Ready",
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-odd-values",
+      "parser": "deviceInfo",
+      "summary": "Booleans in other case or invalid; MACs with dashes, uppercase or invalid.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<is-tv>TRUE</is-tv>\n\t<supports-find-remote>yes</supports-find-remote>\n\t<wifi-mac>02-1A-2B-3C-4D-5E</wifi-mac>\n\t<ethernet-mac>not-a-mac</ethernet-mac>\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": null,
+          "modelNumber": null,
+          "displayName": "Roku",
+          "userDeviceLocation": null,
+          "isTV": true,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": "02:1a:2b:3c:4d:5e",
+          "ethernetMAC": null,
+          "powerMode": null,
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-bom",
+      "parser": "deviceInfo",
+      "summary": "UTF-8 byte order mark before the declaration is skipped.",
+      "bodyBase64": "77u/PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiID8+CjxkZXZpY2UtaW5mbz4KCTxtb2RlbC1uYW1lPlJva3UgVWx0cmE8L21vZGVsLW5hbWU+CjwvZGV2aWNlLWluZm8+Cg==",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": "Roku Ultra",
+          "modelNumber": null,
+          "displayName": "Roku Ultra",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": null,
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-comments-pi",
+      "parser": "deviceInfo",
+      "summary": "Comments and processing instructions are ignored; single-quoted attributes are fine.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<!-- capture -->\n<device-info note='x'>\n\t<?roku hint?>\n\t<model-name>Roku Express</model-name>\n\t<!-- <model-name>ignored</model-name> -->\n</device-info>\n",
+      "expect": {
+        "result": "accept",
+        "deviceInfo": {
+          "serialNumber": null,
+          "deviceId": null,
+          "udn": null,
+          "vendorName": null,
+          "modelName": "Roku Express",
+          "modelNumber": null,
+          "displayName": "Roku Express",
+          "userDeviceLocation": null,
+          "isTV": false,
+          "softwareVersion": null,
+          "softwareBuild": null,
+          "networkType": null,
+          "wifiMAC": null,
+          "ethernetMAC": null,
+          "powerMode": null,
+          "isPoweredOn": false,
+          "ecpSettingMode": null,
+          "supportsWakeOnWLAN": false,
+          "supportsFindRemote": false,
+          "supportsTVPowerControl": null,
+          "supportsAudioVolumeControl": null
+        }
+      }
+    },
+    {
+      "id": "device-info-truncated",
+      "parser": "deviceInfo",
+      "summary": "Body cut off mid-element.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<udn>28000000-0000-1000-8008-021a2b3c4d5e</udn>\n\t<serial-number>X0190",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "device-info-unclosed-root",
+      "parser": "deviceInfo",
+      "summary": "Root element never closed.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<model-name>Roku TV</model-name>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "device-info-wrong-root",
+      "parser": "deviceInfo",
+      "summary": "Well-formed XML with another root element.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<apps/>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "device-info-mismatched-tags",
+      "parser": "deviceInfo",
+      "summary": "Mismatched end tag.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<model-name>Roku TV</model-number>\n</device-info>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "device-info-two-roots",
+      "parser": "deviceInfo",
+      "summary": "Two root elements.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info/>\n<device-info/>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "device-info-text-after-root",
+      "parser": "deviceInfo",
+      "summary": "Text after the root element.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info/>\ntrailing",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "empty-body",
+      "parser": "deviceInfo",
+      "summary": "Empty body.",
+      "body": "",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "whitespace-body",
+      "parser": "deviceInfo",
+      "summary": "Whitespace-only body.",
+      "body": " \n\t\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "html-error-page",
+      "parser": "deviceInfo",
+      "summary": "An HTML page from something that is not a Roku.",
+      "body": "<html><head><title>404 Not Found</title></head><body><h1>Not Found</h1><br></body></html>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "doctype-entity-expansion",
+      "parser": "deviceInfo",
+      "summary": "DOCTYPE with nested entities (billion laughs): refused without expanding.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<!DOCTYPE lolz [<!ENTITY lol \"lol\"><!ENTITY lol1 \"&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;\"><!ENTITY lol2 \"&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;\">]>\n<device-info><model-name>&lol2;</model-name></device-info>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "doctype-external-entity",
+      "parser": "deviceInfo",
+      "summary": "DOCTYPE with an external entity (XXE): refused.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<!DOCTYPE device-info [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]>\n<device-info><model-name>&xxe;</model-name></device-info>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "undefined-entity",
+      "parser": "deviceInfo",
+      "summary": "Undefined named entity.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<user-device-name>Living&nbsp;Room</user-device-name>\n</device-info>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "bare-ampersand",
+      "parser": "deviceInfo",
+      "summary": "Unescaped ampersand.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<user-device-name>Tom & Jerry</user-device-name>\n</device-info>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "invalid-numeric-entity",
+      "parser": "deviceInfo",
+      "summary": "Numeric entity for a character XML forbids (U+0000).",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<user-device-name>A&#0;B</user-device-name>\n</device-info>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "control-character",
+      "parser": "deviceInfo",
+      "summary": "Raw control character (U+0001) in text.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<device-info>\n\t<user-device-name>A\u0001B</user-device-name>\n</device-info>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "invalid-utf8",
+      "parser": "deviceInfo",
+      "summary": "Invalid UTF-8 byte sequence.",
+      "bodyBase64": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiID8+CjxkZXZpY2UtaW5mbz4KCTx1c2VyLWRldmljZS1uYW1lPkNhZsMoPC91c2VyLWRldmljZS1uYW1lPgo8L2RldmljZS1pbmZvPgo=",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "utf16-body",
+      "parser": "deviceInfo",
+      "summary": "UTF-16 encoded body: refused (Roku sends UTF-8).",
+      "bodyBase64": "//48AGQAZQB2AGkAYwBlAC0AaQBuAGYAbwAvAD4A",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "lt-in-attribute",
+      "parser": "apps",
+      "summary": "< inside an attribute value.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<apps>\n\t<app id=\"1<2\" type=\"appl\">X</app>\n</apps>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "duplicate-attribute",
+      "parser": "apps",
+      "summary": "The same attribute twice on one element.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<apps>\n\t<app id=\"12\" id=\"13\" type=\"appl\">X</app>\n</apps>\n",
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "deep-nesting",
+      "parser": "deviceInfo",
+      "summary": "Elements nested 100 deep (limit is 64).",
+      "generate": [
+        {"text": "<device-info>", "count": 1},
+        {"text": "<a>", "count": 100},
+        {"text": "</a>", "count": 100},
+        {"text": "</device-info>", "count": 1}
+      ],
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "oversized-body",
+      "parser": "apps",
+      "summary": "Body larger than 1 MiB: refused before parsing.",
+      "generate": [
+        {"text": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<apps>\n", "count": 1},
+        {"text": "\t<app id=\"1\" type=\"appl\" version=\"1.0.0\">Filler channel</app>\n", "count": 20000},
+        {"text": "</apps>\n", "count": 1}
+      ],
+      "expect": {"result": "reject"}
+    },
+    {
+      "id": "apps-empty",
+      "parser": "apps",
+      "summary": "No apps.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<apps/>\n",
+      "expect": {"result": "accept", "apps": []}
+    },
+    {
+      "id": "apps-odd-entries",
+      "parser": "apps",
+      "summary": "App without an id dropped, repeated id keeps the first entry, entities and odd ids preserved.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<apps>\n\t<app type=\"appl\" version=\"1.0\">No id</app>\n\t<app id=\"12\" type=\"appl\" version=\"5.2.6100\">Netflix</app>\n\t<app id=\"12\" type=\"appl\" version=\"9.9.9\">Duplicate</app>\n\t<app id=\"dev\" type=\"appl\" version=\"1.0.0\">Sideloaded &amp; testing</app>\n\t<app id=\"a/b c\" type=\"appl\" version=\"1.0.0\">Odd id</app>\n\t<app id=\"tvinput.hdmi1\" type=\"tvin\" version=\"1.0.0\">PlayStation</app>\n</apps>\n",
+      "expect": {
+        "result": "accept",
+        "apps": [
+          {"id": "12", "name": "Netflix", "type": "appl"},
+          {"id": "dev", "name": "Sideloaded & testing", "type": "appl"},
+          {"id": "a/b c", "name": "Odd id", "type": "appl"},
+          {"id": "tvinput.hdmi1", "name": "PlayStation", "type": "tvin"}
+        ]
+      }
+    },
+    {
+      "id": "active-app-no-app-element",
+      "parser": "activeApp",
+      "summary": "Empty active-app element: treated as home.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<active-app/>\n",
+      "expect": {
+        "result": "accept",
+        "activeApp": {"appId": null, "name": null, "type": null, "isHome": true, "screensaverActive": false}
+      }
+    },
+    {
+      "id": "media-player-unknown-state",
+      "parser": "mediaPlayer",
+      "summary": "Unknown state value and error=\"true\".",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<player error=\"true\" state=\"dancing\">\n\t<plugin bandwidth=\"0 bps\" id=\"12\" name=\"Netflix\"/>\n</player>\n",
+      "expect": {
+        "result": "accept",
+        "mediaPlayer": {
+          "state": "unknown",
+          "error": true,
+          "appId": "12",
+          "positionMs": null,
+          "durationMs": null,
+          "isLive": false
+        }
+      }
+    },
+    {
+      "id": "media-player-bad-numbers",
+      "parser": "mediaPlayer",
+      "summary": "Non-numeric position, negative duration.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<player error=\"false\" state=\"play\">\n\t<position>abc ms</position>\n\t<duration>-5 ms</duration>\n\t<is_live>maybe</is_live>\n</player>\n",
+      "expect": {
+        "result": "accept",
+        "mediaPlayer": {
+          "state": "play",
+          "error": false,
+          "appId": null,
+          "positionMs": null,
+          "durationMs": null,
+          "isLive": false
+        }
+      }
+    },
+    {
+      "id": "media-player-live",
+      "parser": "mediaPlayer",
+      "summary": "Live stream (shape of a published capture), position without unit is accepted.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<player error=\"false\" state=\"buffer\">\n\t<plugin bandwidth=\"10000000 bps\" id=\"74519\" name=\"Pluto TV - It's Free TV\"/>\n\t<position>73313</position>\n\t<duration>95000 ms</duration>\n\t<is_live>true</is_live>\n</player>\n",
+      "expect": {
+        "result": "accept",
+        "mediaPlayer": {
+          "state": "buffer",
+          "error": false,
+          "appId": "74519",
+          "positionMs": 73313,
+          "durationMs": 95000,
+          "isLive": true
+        }
+      }
+    },
+    {
+      "id": "tv-channels-empty-elements",
+      "parser": "tvChannels",
+      "summary": "Channel entries with empty elements are dropped.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<tv-channels>\n\t<channel>\n\t\t<number/>\n\t\t<name/>\n\t\t<type/>\n\t\t<user-hidden/>\n\t</channel>\n</tv-channels>\n",
+      "expect": {"result": "accept", "tvChannels": []}
+    },
+    {
+      "id": "tv-active-channel-empty",
+      "parser": "tvActiveChannel",
+      "summary": "No active channel.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<tv-channel/>\n",
+      "expect": {"result": "accept", "tvActiveChannel": null}
+    },
+    {
+      "id": "audio-device-out-of-range",
+      "parser": "audioDevice",
+      "summary": "Volume outside 0...100 is ignored; extra elements are ignored.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<audio-device>\n\t<global>\n\t\t<muted>true</muted>\n\t\t<volume>250</volume>\n\t</global>\n\t<destination-list>\n\t\t<destination id=\"hdmi-arc\"/>\n\t</destination-list>\n</audio-device>\n",
+      "expect": {"result": "accept", "audioDevice": {"volume": null, "muted": true}}
+    },
+    {
+      "id": "root-description-other-device",
+      "parser": "rootDescription",
+      "summary": "A UPnP device that is not a Roku.",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<root xmlns=\"urn:schemas-upnp-org:device-1-0\">\n\t<device>\n\t\t<deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType>\n\t\t<friendlyName>Speaker</friendlyName>\n\t\t<manufacturer>Example</manufacturer>\n\t</device>\n</root>\n",
+      "expect": {
+        "result": "accept",
+        "rootDescription": {
+          "isRokuECP": false,
+          "friendlyName": "Speaker",
+          "manufacturer": "Example",
+          "modelName": null,
+          "serialNumber": null,
+          "udn": null
+        }
+      }
+    }
+  ],
+  "encoding": [
+    {
+      "id": "encode-key-home",
+      "kind": "key",
+      "action": "keypress",
+      "key": "Home",
+      "expect": {"targets": ["/keypress/Home"]}
+    },
+    {
+      "id": "encode-key-input-hdmi1",
+      "kind": "key",
+      "action": "keypress",
+      "key": "InputHDMI1",
+      "expect": {"targets": ["/keypress/InputHDMI1"]}
+    },
+    {
+      "id": "encode-key-down-right",
+      "kind": "key",
+      "action": "keydown",
+      "key": "Right",
+      "expect": {"targets": ["/keydown/Right"]}
+    },
+    {
+      "id": "encode-key-up-right",
+      "kind": "key",
+      "action": "keyup",
+      "key": "Right",
+      "expect": {"targets": ["/keyup/Right"]}
+    },
+    {
+      "id": "encode-text-turkish-euro",
+      "kind": "text",
+      "summary": "One request per character, sent in order.",
+      "text": "Merhaba dünya €",
+      "expect": {
+        "targets": [
+          "/keypress/Lit_M",
+          "/keypress/Lit_e",
+          "/keypress/Lit_r",
+          "/keypress/Lit_h",
+          "/keypress/Lit_a",
+          "/keypress/Lit_b",
+          "/keypress/Lit_a",
+          "/keypress/Lit_%20",
+          "/keypress/Lit_d",
+          "/keypress/Lit_%C3%BC",
+          "/keypress/Lit_n",
+          "/keypress/Lit_y",
+          "/keypress/Lit_a",
+          "/keypress/Lit_%20",
+          "/keypress/Lit_%E2%82%AC"
+        ]
+      }
+    },
+    {
+      "id": "encode-text-reserved-ascii",
+      "kind": "text",
+      "summary": "Everything but ASCII letters, digits and -._~ is percent-encoded; space is %20.",
+      "text": "a b#?&/%+~",
+      "expect": {
+        "targets": [
+          "/keypress/Lit_a",
+          "/keypress/Lit_%20",
+          "/keypress/Lit_b",
+          "/keypress/Lit_%23",
+          "/keypress/Lit_%3F",
+          "/keypress/Lit_%26",
+          "/keypress/Lit_%2F",
+          "/keypress/Lit_%25",
+          "/keypress/Lit_%2B",
+          "/keypress/Lit_~"
+        ]
+      }
+    },
+    {
+      "id": "encode-text-nfd-input",
+      "kind": "text",
+      "summary": "Decomposed input is NFC-normalised first (e + U+0301 -> é).",
+      "text": "Café",
+      "expect": {"targets": ["/keypress/Lit_C", "/keypress/Lit_a", "/keypress/Lit_f", "/keypress/Lit_%C3%A9"]}
+    },
+    {
+      "id": "encode-text-dotted-i",
+      "kind": "text",
+      "summary": "Turkish dotted and dotless i stay distinct.",
+      "text": "İı",
+      "expect": {"targets": ["/keypress/Lit_%C4%B0", "/keypress/Lit_%C4%B1"]}
+    },
+    {
+      "id": "encode-text-arabic",
+      "kind": "text",
+      "summary": "Arabic letters, logical order.",
+      "text": "عربي",
+      "expect": {
+        "targets": [
+          "/keypress/Lit_%D8%B9",
+          "/keypress/Lit_%D8%B1",
+          "/keypress/Lit_%D8%A8",
+          "/keypress/Lit_%D9%8A"
+        ]
+      }
+    },
+    {
+      "id": "encode-text-emoji",
+      "kind": "text",
+      "summary": "Characters outside the BMP are one request each (the TV keyboard may ignore them).",
+      "text": "ok😀",
+      "expect": {"targets": ["/keypress/Lit_o", "/keypress/Lit_k", "/keypress/Lit_%F0%9F%98%80"]}
+    },
+    {
+      "id": "encode-text-control-characters",
+      "kind": "text",
+      "summary": "Control characters (tab, newline) are not sent.",
+      "text": "a\tb\nc",
+      "expect": {"targets": ["/keypress/Lit_a", "/keypress/Lit_b", "/keypress/Lit_c"]}
+    },
+    {
+      "id": "encode-launch-plain",
+      "kind": "launch",
+      "appId": "837",
+      "params": [],
+      "expect": {"targets": ["/launch/837"]}
+    },
+    {
+      "id": "encode-launch-deep-link",
+      "kind": "launch",
+      "appId": "151908",
+      "params": [["contentId", "a1b2c3d4e5f60718"], ["mediaType", "episode"]],
+      "expect": {"targets": ["/launch/151908?contentId=a1b2c3d4e5f60718&mediaType=episode"]}
+    },
+    {
+      "id": "encode-launch-deep-link-reserved",
+      "kind": "launch",
+      "summary": "Parameter values with reserved characters.",
+      "appId": "12",
+      "params": [["contentId", "s1:e2 & more/x?y=z"], ["mediaType", "series"]],
+      "expect": {"targets": ["/launch/12?contentId=s1%3Ae2%20%26%20more%2Fx%3Fy%3Dz&mediaType=series"]}
+    },
+    {
+      "id": "encode-launch-channel",
+      "kind": "launch",
+      "appId": "tvinput.dtv",
+      "params": [["ch", "7.1"]],
+      "expect": {"targets": ["/launch/tvinput.dtv?ch=7.1"]}
+    },
+    {
+      "id": "encode-launch-odd-id",
+      "kind": "launch",
+      "summary": "App id with characters that need encoding.",
+      "appId": "a/b c",
+      "params": [],
+      "expect": {"targets": ["/launch/a%2Fb%20c"]}
+    },
+    {"id": "encode-icon-plain", "kind": "icon", "appId": "12", "expect": {"targets": ["/query/icon/12"]}},
+    {
+      "id": "encode-icon-odd-id",
+      "kind": "icon",
+      "appId": "a/b c",
+      "expect": {"targets": ["/query/icon/a%2Fb%20c"]}
+    },
+    {
+      "id": "encode-magic-packet",
+      "kind": "magicPacket",
+      "summary": "Wake-on-LAN: 6 x 0xFF then the MAC 16 times.",
+      "mac": "02:1a:2b:3c:4d:5e",
+      "expect": {
+        "packetBase64": "////////AhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1e"
+      }
+    },
+    {
+      "id": "encode-magic-packet-dashes",
+      "kind": "magicPacket",
+      "summary": "Same packet from the dashed, uppercase form found in SSDP WAKEUP headers.",
+      "mac": "02-1A-2B-3C-4D-5E",
+      "expect": {
+        "packetBase64": "////////AhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1eAhorPE1e"
+      }
+    }
+  ]
+}

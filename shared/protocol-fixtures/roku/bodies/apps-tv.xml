@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<apps>
+	<app id="tvinput.dtv" type="tvin" version="1.0.0">Live TV</app>
+	<app id="tvinput.hdmi1" type="tvin" version="1.0.0">Game console</app>
+	<app id="tvinput.hdmi2" type="tvin" version="1.0.0">HDMI 2</app>
+	<app id="tvinput.hdmi3" type="tvin" version="1.0.0">HDMI 3</app>
+	<app id="tvinput.cvbs" type="tvin" version="1.0.0">AV</app>
+	<app id="12" subtype="ndka" type="appl" version="5.2.6100">Netflix</app>
+	<app id="837" subtype="ndka" type="appl" version="2.25.110">YouTube</app>
+	<app id="13" subtype="rsga" type="appl" version="14.6.2026">Prime Video</app>
+	<app id="151908" subtype="rsga" type="appl" version="9.6.1">The Roku Channel</app>
+	<app id="41468" subtype="rsga" type="appl" version="7.31.0">Tubi - Free Movies &amp; TV</app>
+	<app id="74519" subtype="rsga" type="appl" version="5.2.0">Pluto TV - It's Free TV</app>
+	<app id="600001" subtype="rsga" type="appl" version="1.0.3">Müzik Dünyası</app>
+</apps>

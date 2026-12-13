@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+	<specVersion>
+		<major>1</major>
+		<minor>0</minor>
+	</specVersion>
+	<device>
+		<deviceType>urn:roku-com:device:player:1-0</deviceType>
+		<friendlyName>Living Room &amp; Den</friendlyName>
+		<manufacturer>Roku</manufacturer>
+		<manufacturerURL>https://www.roku.com/</manufacturerURL>
+		<modelDescription>Roku Streaming Player Network Media</modelDescription>
+		<modelName>Roku TV</modelName>
+		<modelNumber>A090X</modelNumber>
+		<modelURL>https://www.roku.com/</modelURL>
+		<serialNumber>X01900ABC123</serialNumber>
+		<UDN>uuid:28000000-0000-1000-8008-021a2b3c4d5e</UDN>
+		<serviceList>
+			<service>
+				<serviceType>urn:roku-com:service:ecp:1</serviceType>
+				<serviceId>urn:roku-com:serviceId:ecp1-0</serviceId>
+				<controlURL/>
+				<eventSubURL/>
+				<SCPDURL>ecp_SCPD.xml</SCPDURL>
+			</service>
+			<service>
+				<serviceType>urn:dial-multiscreen-org:service:dial:1</serviceType>
+				<serviceId>urn:dial-multiscreen-org:serviceId:dial1-0</serviceId>
+				<controlURL/>
+				<eventSubURL/>
+				<SCPDURL>dial_SCPD.xml</SCPDURL>
+			</service>
+		</serviceList>
+	</device>
+</root>

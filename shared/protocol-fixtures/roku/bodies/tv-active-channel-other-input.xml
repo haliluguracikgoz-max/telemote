@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<tv-channel>
+	<channel>
+		<number>2.1</number>
+		<name>WTLM-HD</name>
+		<type>air-digital</type>
+		<user-hidden>false</user-hidden>
+		<active-input>false</active-input>
+	</channel>
+</tv-channel>
