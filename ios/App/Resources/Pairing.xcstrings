@@ -1345,42 +1345,6 @@
         }
       }
     },
-    "pairing.failure.limited_mode.auto_retest" : {
-      "comment" : "Pairing screen note under the steps that change a TV setting: the screen tests the connection again by itself when the user returns to the app.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "عند عودتك، سيُختبر الاتصال مرة أخرى تلقائيًا."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When you come back, the connection is tested again automatically."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando vuelvas, la conexión se volverá a probar automáticamente."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À votre retour, la connexion sera testée à nouveau automatiquement."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geri döndüğünüzde bağlantı otomatik olarak yeniden test edilir."
-          }
-        }
-      }
-    },
     "pairing.failure.limited_mode.body" : {
       "comment" : "Pairing failure text before the numbered steps that change the TV's \"Control by mobile apps\" setting. Ends with a colon because the steps follow.",
       "extractionState" : "manual",

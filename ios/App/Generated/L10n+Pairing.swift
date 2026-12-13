@@ -189,11 +189,6 @@ extension L10n {
             }
 
             nonisolated enum LimitedMode {
-                /// When you come back, the connection is tested again automatically.
-                static var autoRetest: LocalizedStringResource {
-                    LocalizedStringResource("pairing.failure.limited_mode.auto_retest", defaultValue: "When you come back, the connection is tested again automatically.", table: "Pairing")
-                }
-
                 /// Your TV only allows limited control from phone apps. Change one setting on the TV:
                 static var body: LocalizedStringResource {
                     LocalizedStringResource("pairing.failure.limited_mode.body", defaultValue: "Your TV only allows limited control from phone apps. Change one setting on the TV:", table: "Pairing")

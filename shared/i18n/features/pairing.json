@@ -520,16 +520,6 @@
         "ar": "لا يسمح التلفاز إلا بتحكم محدود من تطبيقات الهاتف. غيّر إعدادًا واحدًا على التلفاز:"
       }
     },
-    "pairing.failure.limited_mode.auto_retest": {
-      "comment": "Pairing screen note under the steps that change a TV setting: the screen tests the connection again by itself when the user returns to the app.",
-      "values": {
-        "en": "When you come back, the connection is tested again automatically.",
-        "fr": "À votre retour, la connexion sera testée à nouveau automatiquement.",
-        "es": "Cuando vuelvas, la conexión se volverá a probar automáticamente.",
-        "tr": "Geri döndüğünüzde bağlantı otomatik olarak yeniden test edilir.",
-        "ar": "عند عودتك، سيُختبر الاتصال مرة أخرى تلقائيًا."
-      }
-    },
     "pairing.failure.certificate_changed.title": {
       "comment": "Pairing failure headline: the TV's security certificate differs from the one saved when it was paired (firmware update, or another device).",
       "values": {
