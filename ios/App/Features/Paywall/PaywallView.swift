@@ -552,34 +552,3 @@ extension PaywallLinks {
         )
     }
 }
-
-/// One line of what the subscription includes: a symbol, a title and a short description.
-private struct ValuePointRow: View {
-    let symbol: String
-    let title: LocalizedStringResource
-    let detail: LocalizedStringResource
-
-    @ScaledMetric(relativeTo: .headline) private var symbolWidth: CGFloat = 28
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.md) {
-            Image(systemName: symbol)
-                .font(Tokens.Typography.headline.font)
-                .foregroundStyle(Tokens.Color.accent.color)
-                .frame(width: symbolWidth)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                Text(title)
-                    .font(Tokens.Typography.headline.font)
-                    .foregroundStyle(Tokens.Color.textPrimary.color)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(detail)
-                    .font(Tokens.Typography.subheadline.font)
-                    .foregroundStyle(Tokens.Color.textSecondary.color)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
