@@ -43,7 +43,7 @@ private struct Harness {
         let dependencies = AdapterDependencies(
             webSockets: FakeWebSocketConnector { _ in throw TransportError.unsupportedOnThisPlatform },
             http: FakeHTTPClient { _ in throw TransportError.unsupportedOnThisPlatform },
-            streams: FakeStreamConnector { request in try tv.connect(request) },
+            streams: FakeStreamConnector { request in try await tv.connect(request) },
             datagrams: FakeDatagramSender(),
             clientIdentities: FakeClientIdentityProvider { label, _ in
                 identityRequests.record(label)
@@ -212,26 +212,45 @@ struct ControllerPairingTests {
         #expect(await harness.connection == .failed(.pairingRequired))
         #expect(harness.tv.requests.isEmpty)
     }
+}
 
-    @Test func aTVThatForgotTheRemoteIsPairedAgain() async throws {
-        let harness = try Harness(credentials: Harness.paired)
-        await #expect(throws: TVError.pairingRequired) {
-            try await harness.controller.connect(pairing: nil)
-        }
-        #expect(harness.tv.ports == [6_466])
-        try await harness.controller.connect(pairing: ScriptedPairing(codes: ["FCA1B2"]))
-        #expect(await harness.connection == .connected)
-        #expect(harness.tv.ports == [6_466, 6_466, 6_467, 6_466])
+/// A TV that no longer knows this remote (reset, update, or the user removed it in the TV's settings)
+/// must end in one clear state: "pairing required", then the re-pair flow, never a retry loop (§9).
+@Suite("Android TV that forgot this remote", .timeLimit(.minutes(1)))
+struct ControllerForgottenRemoteTests {
+    /// Another TV's certificate, for a control port that does not show the pairing port's.
+    private static func otherCertificate() throws -> PeerCertificate {
+        let der = try AndroidTVFixtures.vector("tronikos_profile_client__dnqualifier_tv").serverCertificate
+        return PeerCertificate(der: der, sha256: Data(repeating: 0xC3, count: 32))
     }
 
-    @Test func twoSilentClosesMeanThePairingIsLost() async throws {
-        var script = FakeAndroidTV.Script(knowsClient: true)
-        script.silentControlCloses = 2
-        let harness = try Harness(script, credentials: Harness.paired)
+    /// Control connections before the controller gives up: an alert ends it at once, and a silent
+    /// end is tried once more, since the TV's service may have been restarting.
+    private static func refusedPorts(_ refusal: FakeAndroidTV.Refusal) -> [UInt16] {
+        switch refusal {
+        case .alertInHandshake, .alertAfterHandshake: [6_466]
+        case .resetInHandshake, .closeAfterHandshake, .resetAfterHandshake: [6_466, 6_466]
+        }
+    }
+
+    @Test(arguments: FakeAndroidTV.Refusal.allCases)
+    func everyRefusalEndsInPairingRequired(_ refusal: FakeAndroidTV.Refusal) async throws {
+        let harness = try Harness(FakeAndroidTV.Script(refusal: refusal), credentials: Harness.paired)
         await #expect(throws: TVError.pairingRequired) {
             try await harness.controller.connect(pairing: nil)
         }
-        #expect(harness.tv.ports == [6_466, 6_466])
+        let refused = Self.refusedPorts(refusal)
+        #expect(await harness.connection == .failed(.pairingRequired))
+        #expect(harness.tv.ports == refused)
+        // Nothing is left that could try again: no timer and no open connection.
+        #expect(harness.clock.sleeperCount == 0)
+        #expect(harness.tv.controlConnections.allSatisfy(\.closed))
+        // The re-pair flow: refused again, then a new code, and the pin is taken anew.
+        try await harness.controller.connect(pairing: ScriptedPairing(codes: ["FCA1B2"]))
+        #expect(await harness.connection == .connected)
+        #expect(harness.tv.ports == refused + refused + [6_467, 6_466])
+        #expect(harness.tv.requests.last?.tls == .trustOnFirstUse(pinnedSHA256: nil))
+        #expect(try await harness.storedCredentials()?.pinnedCertificateSHA256 == harness.tv.certificate.sha256)
     }
 
     @Test func oneSilentCloseIsRetried() async throws {
@@ -241,6 +260,75 @@ struct ControllerPairingTests {
         try await harness.controller.connect(pairing: nil)
         #expect(await harness.connection == .connected)
         #expect(harness.tv.ports == [6_466, 6_466])
+    }
+
+    @Test func disconnectingDuringTheHandshakeCancels() async throws {
+        var script = FakeAndroidTV.Script(knowsClient: true)
+        script.holdsControlConnect = true
+        let harness = try Harness(script, credentials: Harness.paired)
+        let connecting = Task {
+            try await harness.controller.connect(pairing: nil)
+        }
+        await eventually { harness.tv.requests.count == 1 }
+        await harness.controller.disconnect()
+        // Not taken for a dropped connection: no second try, and no pairing lost.
+        await #expect(throws: TVError.cancelled) {
+            try await connecting.value
+        }
+        #expect(await harness.connection == .disconnected)
+        #expect(harness.tv.ports == [6_466])
+    }
+
+    @Test func aRemoteForgottenWhileConnectedNeedsPairing() async throws {
+        let harness = try Harness(FakeAndroidTV.Script(knowsClient: true), credentials: Harness.paired)
+        try await harness.controller.connect(pairing: nil)
+        harness.tv.forgetClient()
+        try harness.control().fail(TransportError.tlsHandshakeFailed)
+        await eventually { await harness.connection == .disconnected }
+        // The session manager reconnects; the TV refuses, so the user is asked to pair again.
+        await #expect(throws: TVError.pairingRequired) {
+            try await harness.controller.connect(pairing: nil)
+        }
+        #expect(await harness.connection == .failed(.pairingRequired))
+        #expect(harness.tv.ports == [6_466, 6_466])
+    }
+
+    @Test(arguments: [false, true])
+    func theControlPortsOwnCertificateIsPinned(differentFromPairing: Bool) async throws {
+        var script = FakeAndroidTV.Script()
+        if differentFromPairing {
+            script.controlCertificate = try Self.otherCertificate()
+        }
+        let harness = try Harness(script)
+        try await harness.controller.connect(pairing: ScriptedPairing(codes: ["FCA1B2"]))
+        let pin = (script.controlCertificate ?? harness.tv.certificate).sha256
+        #expect(try await harness.storedCredentials()?.pinnedCertificateSHA256 == pin)
+        // The next connection requires that pin.
+        await harness.controller.disconnect()
+        try await harness.controller.connect(pairing: nil)
+        #expect(await harness.connection == .connected)
+        #expect(harness.tv.requests.last?.tls == .trustOnFirstUse(pinnedSHA256: pin))
+    }
+
+    @Test func aNewCertificateNeedsTheUserBeforePairingAgain() async throws {
+        // A factory reset: a new certificate, and the TV no longer knows this remote.
+        var script = FakeAndroidTV.Script()
+        script.controlCertificate = try Self.otherCertificate()
+        let harness = try Harness(script, credentials: Harness.paired)
+        let pairing = ScriptedPairing(codes: ["FCA1B2"])
+        await #expect(throws: TVError.certificateChanged) {
+            try await harness.controller.connect(pairing: pairing)
+        }
+        #expect(await harness.connection == .failed(.certificateChanged))
+        // Never a silent re-pair past a changed certificate: the old pin stays until the user decides.
+        #expect(harness.tv.ports == [6_466])
+        #expect(pairing.prompts.isEmpty)
+        #expect(try await harness.storedCredentials() == Harness.paired)
+        // The user chose to pair again, so the app forgot the TV's credentials.
+        try await harness.store.setCredentials(nil, for: harness.device.id)
+        try await harness.controller.connect(pairing: pairing)
+        #expect(await harness.connection == .connected)
+        #expect(try await harness.storedCredentials()?.pinnedCertificateSHA256 == script.controlCertificate?.sha256)
     }
 }
 
@@ -314,6 +402,34 @@ struct ControllerControlTests {
         try await harness.controller.perform(.text("stranger"))
         let edit = try AndroidTVFixtures.controlMessage("c2tv_ime_batch_edit").frameHex
         #expect(try harness.control().sent.last.map { Hex.string($0) } == edit)
+    }
+
+    @Test func voiceIsNeitherOfferedNorAnswered() async throws {
+        let harness = try await Self.connected()
+        let control = try harness.control()
+        var decoder = FrameDecoder()
+        let handshake = try control.sent.flatMap { try decoder.append($0) }.map { try RemoteMessage(serialized: $0) }
+        // The TV announces VOICE (639). Telemote never offers it: voice search is speech-to-text on
+        // the phone, typed into the TV (spec §6.4, §8).
+        let configure = try #require(handshake.compactMap(\.configure).first)
+        let setActive = try #require(handshake.compactMap(\.setActive).first)
+        #expect(!RemoteFeatures(rawValue: configure.code1).contains(.voice))
+        #expect(!RemoteFeatures(rawValue: setActive.active).contains(.voice))
+        // Voice messages from the TV decode and change nothing; only the ping after them is answered.
+        let voice = try ["tv2c_voice_begin", "tv2c_voice_payload_end_of_speech"].map {
+            try AndroidTVFixtures.controlMessage($0).payload
+        }
+        let decoded = try voice.map { try RemoteMessage(serialized: $0) }
+        #expect(decoded.first?.voiceBegin != nil)
+        #expect(decoded.last?.voicePayload != nil)
+        let before = control.sent.count
+        control.receive(Framing.frames(voice + [RemoteMessage(pingRequest: RemotePingRequest(val1: 7)).serialized]))
+        let pong = Hex.string(Framing.frame(RemoteMessage(pingResponse: RemotePingResponse(val1: 7)).serialized))
+        await eventually { control.sent.last.map { Hex.string($0) } == pong }
+        #expect(control.sent.count == before + 1)
+        let state = await harness.controller.state
+        #expect(state.connection == .connected)
+        #expect(!state.capabilities.contains(.voiceSearch))
     }
 
     @Test func undecodableMessagesAreSkipped() async throws {

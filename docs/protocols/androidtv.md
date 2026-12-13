@@ -53,11 +53,13 @@ in §1.
    | APP_LINK | app launcher |
    | VOLUME | volume level display |
    | POWER | power state |
-   | VOICE | native voice |
+   | VOICE | not used in v1: Telemote never offers it (§8) |
 
    (§7.2)
-7. **Reconnecting.** Retry quickly with backoff. If the connection fails at the TLS stage, or closes
-   before the TV sends anything (twice in a row), the TV may have forgotten us: offer to pair again. (§9)
+7. **Reconnecting.** Retry quickly with backoff. A TLS alert, or a connection the TV drops before it
+   sends anything (twice in a row), means the TV has probably forgotten us: report "pairing required"
+   and let the user pair again, never retry in a loop. A changed certificate is not that: the user
+   decides first. (§9, §16)
 
 ## 1. Sources
 
@@ -563,12 +565,17 @@ code points), is *unverified*. Test with emoji (fixture `c2tv_ime_batch_edit_uni
   SHIELD refused smaller chunks ([L44-L47][t-voice-consts]).
 - But 8 KiB chunks give empty results on Sharp and Sony, while 20480-byte chunks work
   ([#49][t-i49], [#51][t-i51]).
-- Telemote always sends 20480-byte chunks, which is 1.28 s of audio each, padding the last one with
-  silence, at real-time pace.
+- A later version that streams audio should send 20480-byte chunks, which is 1.28 s of audio each,
+  padding the last one with silence, at real-time pace.
 
-**Fallback (product decision for the CEO).** Use native voice when VOICE is negotiated and
-`remote_voice_begin` arrives within 2 s. Otherwise use speech-to-text on the phone, then IME text
-input, or a deep link for YouTube search.
+**Telemote v1 (CEO decision, 2026-12-13; spec §6.4).**
+- Voice search ships for every brand as speech-to-text on the phone, typed into the TV (IME text
+  input, §7.5; PLAN "Voice search"). Native voice streaming is not in v1.
+- The controller never offers VOICE: its `remote_configure` and `remote_set_active` carry at most 615,
+  so the TV starts no voice session.
+- Voice messages a TV sends anyway are decoded and ignored, with no reply. No capability comes from
+  VOICE: an Android TV never reports `voiceSearch` (test `voiceIsNeitherOfferedNorAnswered`).
+- The notes in this section stay for a later version that streams audio.
 
 **Privacy.** Audio goes only to the TV on the local network, and is never logged.
 
@@ -581,8 +588,8 @@ input, or a deep link for YouTube search.
 - With TLS 1.3, a server that rejects the client certificate does so after the client already thinks
   the handshake is done. The rejection then shows up as a reset right after connecting. We saw this with
   our mock; it is *unverified* on TVs.
-- So Telemote treats "closed before the first `remote_start`, twice in a row" as a possible pairing
-  loss and offers to pair again.
+- So Telemote treats a connection that ends before the TV's first message, twice in a row, as pairing
+  lost (the controller table below).
 
 **Ready.** The session is ready at the first `remote_start`, not when TLS connects ([L276-L292][t-connect]).
 
@@ -628,9 +635,28 @@ If a device asks to pair again and again, clear the Remote Service storage on th
   closes the connection (checked every 2 s).
 - The controller never reconnects on its own. On a drop it publishes `.disconnected` (after a framing
   error, `.failed(.protocolViolation)`), and the session manager reconnects.
-- Pairing lost: a failed TLS handshake on port 6466, or two connections in a row that close before
-  the TV sends anything. Without a pairing screen this is `.pairingRequired`; with one, the
-  controller pairs again.
+- How each way of refusing this remote ends:
+
+  | The TV | Control connections | Result |
+  | --- | --- | --- |
+  | sends a TLS alert during the handshake | 1 | `.pairingRequired` |
+  | sends a TLS alert after the handshake (TLS 1.3) | 1 | `.pairingRequired` |
+  | drops the connection during the handshake | 2 | `.pairingRequired` |
+  | closes or resets the connection before any message | 2 | `.pairingRequired` |
+  | closes once, then answers (its service was restarting) | 2 | connected |
+  | forgets the remote while connected | 1 more | `.disconnected`, then `.pairingRequired` on the reconnect |
+  | shows another certificate on 6466 than on 6467 | 1 | connected: the 6466 certificate is the pin |
+  | shows a certificate that differs from the pin | 1 | `.certificateChanged`, and no pairing until the user decides |
+
+  Tests: suite "Android TV that forgot this remote" in `ControllerTests.swift` (on `FakeAndroidTV`,
+  one case per `FakeAndroidTV.Refusal`), and `MockTVIntegrationTests.anUnknownClientNeedsPairing`
+  against the mock TV with Network.framework TLS.
+- With a pairing screen (`connect(pairing:)`), a `.pairingRequired` case pairs again in the same call.
+  After `.certificateChanged` the app must clear the TV's credentials before pairing again.
+- `SessionManager` treats `.pairingRequired` and `.certificateChanged` as permanent
+  (`TVError.isTransient` is false): it parks the session in `.failed` and never retries, so the user
+  sees the re-pair flow, not a retry loop. A cancelled connect ends in `.cancelled`, whatever the
+  transport reports while it closes.
 
 ## 10. Device and firmware differences
 
@@ -780,6 +806,33 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 10. Is there any way to reach the game pad device (other GamepadKeys) over Remote v2?
 11. Does a factory reset give the TV a new key, so that the SPKI pin changes?
 12. How many paired clients does a TV keep, and does pairing Telemote ever push out Google's app?
+
+## 16. Real-TV checks
+
+Only a real TV can answer these. The adapter already handles every outcome below (§9), so a surprise
+means a fix, not a crash. The owner's device test pass records the answer for each TV model here and in
+§10. Write down only the outcome, never a certificate, its subject or its fingerprint: the subject can
+hold the TV's MAC address, and this repository is public.
+
+1. **Do ports 6466 and 6467 show the same certificate?**
+   - How: from a computer on the same network, run
+     `openssl s_client -connect <TV address>:6466 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256`,
+     then the same with port 6467, and compare the two fingerprints. The control port may refuse the
+     handshake, but it shows its certificate first.
+   - Expected: the same certificate (*unverified*).
+   - The adapter works either way: the pairing port is never pinned, and the pin is the control port's
+     certificate, taken on the first control connection after pairing (test
+     `theControlPortsOwnCertificateIsPinned`, both cases).
+2. **How does the control connection end when the TV has forgotten this remote?**
+   - How: pair Telemote and connect. Then make the TV forget it: clear the storage of the Android TV
+     Remote Service app in the TV's settings (some TVs also list paired remotes). Bring Telemote back to
+     the foreground.
+   - Expected: Telemote shows the pairing flow within a few seconds, without "TV unreachable" and
+     without a spinner that keeps retrying.
+   - Note which of the §9 rows the TV matched, if the app shows it. Anything else is a finding: for
+     example, a TV that answers `remote_configure` and then closes would be retried as `.unreachable`.
+   - Also try a factory reset: if the TV gets a new key, Telemote shows `.certificateChanged` (§15,
+     item 11).
 
 <!-- References -->
 [tronikos]: https://github.com/tronikos/androidtvremote2

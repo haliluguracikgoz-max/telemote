@@ -15,12 +15,32 @@ import TransportTesting
 @Suite(
     "Android TV against the mock TV",
     .enabled(if: ProcessInfo.processInfo.environment["TELEMOTE_INTEGRATION"] == "1"),
+    .serialized,
     .timeLimit(.minutes(1))
 )
 struct MockTVIntegrationTests {
     /// The mock's pairing nonce (`--nonce a1b2`).
     static let nonce: [UInt8] = [0xA1, 0xB2]
     static let serverCertificate = "tools/mock-tvs/androidtv/certs/server-a.cert.pem"
+    static let device = TVDevice(tvProtocol: .androidTVRemote, name: "Mock TV", host: "127.0.0.1", port: 6_466)
+
+    /// Network.framework streams and Keychain identities under `labelPrefix`; the other transports
+    /// are not used.
+    static func dependencies(labelPrefix: String, store: InMemoryCredentialStore) -> AdapterDependencies {
+        AdapterDependencies(
+            webSockets: FakeWebSocketConnector { _ in throw TransportError.unsupportedOnThisPlatform },
+            http: FakeHTTPClient { _ in throw TransportError.unsupportedOnThisPlatform },
+            streams: NWStreamConnector(),
+            datagrams: FakeDatagramSender(),
+            clientIdentities: KeychainClientIdentityProvider(
+                accessGroup: nil,
+                labelPrefix: labelPrefix,
+                usesDataProtectionKeychain: false
+            ),
+            credentials: store,
+            clientName: "Telemote"
+        )
+    }
 
     /// Types the code the mock shows: the check byte from both certificates, then the fixed nonce.
     final class MockTVPairing: PairingInteraction {
@@ -50,22 +70,10 @@ struct MockTVIntegrationTests {
     }
 
     @Test func pairsControlsAndReconnects() async throws {
-        let identities = KeychainClientIdentityProvider(
-            accessGroup: nil,
-            labelPrefix: "app.telemote.integration.",
-            usesDataProtectionKeychain: false
-        )
         let store = InMemoryCredentialStore()
-        let dependencies = AdapterDependencies(
-            webSockets: FakeWebSocketConnector { _ in throw TransportError.unsupportedOnThisPlatform },
-            http: FakeHTTPClient { _ in throw TransportError.unsupportedOnThisPlatform },
-            streams: NWStreamConnector(),
-            datagrams: FakeDatagramSender(),
-            clientIdentities: identities,
-            credentials: store,
-            clientName: "Telemote"
-        )
-        let device = TVDevice(tvProtocol: .androidTVRemote, name: "Mock TV", host: "127.0.0.1", port: 6_466)
+        let dependencies = Self.dependencies(labelPrefix: "app.telemote.integration.", store: store)
+        let identities = dependencies.clientIdentities
+        let device = Self.device
         let controller = AndroidTVRemoteAdapter.makeController(for: device, dependencies: dependencies)
 
         try await controller.connect(pairing: MockTVPairing(identities: identities))
@@ -94,6 +102,24 @@ struct MockTVIntegrationTests {
         #expect(await again.state.connection == .connected)
         await again.disconnect()
         try? await identities.deleteIdentity(label: AndroidTVRemoteAdapter.clientIdentityLabel)
+    }
+
+    /// Like a TV that forgot this remote: a certificate the mock never paired with, and credentials
+    /// that say it did. The mock's TLS layer refuses the certificate (§9, §16).
+    @Test func anUnknownClientNeedsPairing() async throws {
+        let pin = PeerCertificate(der: try Fixtures.pemCertificate(Self.serverCertificate)).sha256
+        let paired = DeviceCredentials(
+            pinnedCertificateSHA256: pin,
+            extras: [CredentialKey.pairing: CredentialKey.pairingVersion]
+        )
+        let store = InMemoryCredentialStore([Self.device.id: paired])
+        let dependencies = Self.dependencies(labelPrefix: "app.telemote.integration-unknown.", store: store)
+        let controller = AndroidTVRemoteAdapter.makeController(for: Self.device, dependencies: dependencies)
+        await #expect(throws: TVError.pairingRequired) {
+            try await controller.connect(pairing: nil)
+        }
+        #expect(await controller.state.connection == .failed(.pairingRequired))
+        try? await dependencies.clientIdentities.deleteIdentity(label: AndroidTVRemoteAdapter.clientIdentityLabel)
     }
 }
 #endif

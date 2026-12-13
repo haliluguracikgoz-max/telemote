@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# Parts of this file are adapted from tronikos/androidtvremote2, src/androidtvremote2/pairing.py at
+# commit 387de891bd7d0cacf44ede7841470db153c53009:
+# https://github.com/tronikos/androidtvremote2/blob/387de891bd7d0cacf44ede7841470db153c53009/src/androidtvremote2/pairing.py
+# Copyright tronikos/androidtvremote2. Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0
+# Adapted: _int_to_bytes (L37-L39, here int_to_bytes) and the secret and check-byte computation
+# (L120-L130, here secret_for_code). Changed for Telemote: the RSA numbers come from this file's own
+# DER reader instead of the cryptography package, errors are CodeError with the fixtures' error names
+# instead of InvalidAuth, and names are shorter. The rest of the file is Telemote's own.
 """Independent cross-check of the Android TV pairing-secret test vectors.
 
 Reads shared/protocol-fixtures/androidtv/pairing-secret-vectors.json, extracts the RSA modulus and

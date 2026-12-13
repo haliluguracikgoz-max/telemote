@@ -16,15 +16,46 @@ final class FakeAndroidTV: Sendable {
         case badSecret
     }
 
+    /// How the control port turns away a client it does not know. Which one real TVs use is a
+    /// real-TV check (`docs/protocols/androidtv.md` §16).
+    enum Refusal: Sendable, CaseIterable, CustomTestStringConvertible {
+        /// A TLS alert during the handshake: opening the connection fails.
+        case alertInHandshake
+        /// The TV drops the connection during the handshake, without an alert.
+        case resetInHandshake
+        /// TLS 1.3 sends the alert after the handshake: the first read fails.
+        case alertAfterHandshake
+        /// The connection opens, then the TV closes it before any message.
+        case closeAfterHandshake
+        /// The connection opens, then breaks (a reset) before any message.
+        case resetAfterHandshake
+
+        var testDescription: String {
+            switch self {
+            case .alertInHandshake: "TLS alert in the handshake"
+            case .resetInHandshake: "reset in the handshake"
+            case .alertAfterHandshake: "TLS alert after the handshake"
+            case .closeAfterHandshake: "close before any message"
+            case .resetAfterHandshake: "reset before any message"
+            }
+        }
+    }
+
     struct Script: Sendable {
         /// Whether the control port accepts this client's certificate (it does once paired).
         var knowsClient = false
+        /// How the control port turns this client away while it does not know it.
+        var refusal = Refusal.alertInHandshake
         var pairingRequestStatus = PoloStatus.ok
         /// How each pairing connection answers a correct secret; missing entries accept.
         var secretReplies: [SecretReply] = []
         /// Control connections that fail before the TV says anything.
         var silentControlCloses = 0
         var features: Int32 = 639
+        /// The control port's certificate, when it is not the pairing port's.
+        var controlCertificate: PeerCertificate?
+        /// Control connections wait, like a TLS handshake that never ends, until they are cancelled.
+        var holdsControlConnect = false
     }
 
     private struct State {
@@ -49,7 +80,7 @@ final class FakeAndroidTV: Sendable {
     var pairingConnections: [FakeStreamConnection] { state.withLock { $0.pairing } }
     var controlConnections: [FakeStreamConnection] { state.withLock { $0.control } }
 
-    func connect(_ request: StreamRequest) throws -> any StreamConnection {
+    func connect(_ request: StreamRequest) async throws -> any StreamConnection {
         let script = state.withLock { state -> Script in
             state.requests.append(request)
             return state.script
@@ -58,11 +89,24 @@ final class FakeAndroidTV: Sendable {
         case 6_467:
             return pairingConnection()
         case 6_466:
-            guard script.knowsClient else { throw TransportError.tlsHandshakeFailed }
-            return controlConnection()
+            if script.holdsControlConnect {
+                try await Self.waitUntilCancelled()
+            }
+            let presented = script.controlCertificate ?? certificate
+            // Like Transport: the pin is checked before the TV looks at the client certificate.
+            if case .trustOnFirstUse(pinnedSHA256: let pin?)? = request.tls, pin != presented.sha256 {
+                throw TransportError.tls(.certificateChanged)
+            }
+            guard script.knowsClient else { return try await refuse(script.refusal, with: presented) }
+            return controlConnection(presenting: presented)
         default:
             throw TransportError.connectionRefused
         }
+    }
+
+    /// The TV forgets this client, as when the user removes the remote in the TV's settings.
+    func forgetClient() {
+        state.withLock { $0.script.knowsClient = false }
     }
 
     /// Sends frames from the TV on the latest control connection.
@@ -109,7 +153,29 @@ final class FakeAndroidTV: Sendable {
         return replies.map { Framing.frame($0.serialized) }
     }
 
-    private func controlConnection() -> FakeStreamConnection {
+    /// A control connection from a client the TV does not know.
+    private func refuse(_ refusal: Refusal, with certificate: PeerCertificate) async throws -> FakeStreamConnection {
+        let connection = FakeStreamConnection(peerCertificate: certificate)
+        switch refusal {
+        case .alertInHandshake:
+            throw TransportError.tlsHandshakeFailed
+        case .resetInHandshake:
+            // Transport reports a reset while opening as `.closed` (ECONNRESET).
+            throw TransportError.closed
+        case .alertAfterHandshake:
+            connection.fail(TransportError.tlsHandshakeFailed)
+        case .closeAfterHandshake:
+            // The incoming stream ends without an error, as after the TV's FIN.
+            await connection.close()
+        case .resetAfterHandshake:
+            // Transport reports a reset as `.closed` (ECONNRESET).
+            connection.fail(TransportError.closed)
+        }
+        state.withLock { $0.control.append(connection) }
+        return connection
+    }
+
+    private func controlConnection(presenting certificate: PeerCertificate) -> FakeStreamConnection {
         let (features, isSilent) = state.withLock { state -> (Int32, Bool) in
             guard state.script.silentControlCloses > 0 else { return (state.script.features, false) }
             state.script.silentControlCloses -= 1
@@ -127,6 +193,15 @@ final class FakeAndroidTV: Sendable {
             connection.receive(Framing.frame(configure.serialized))
         }
         return connection
+    }
+
+    /// Cancelling the wait fails it with `.closed`, as Transport does when a connect is cancelled.
+    private static func waitUntilCancelled() async throws {
+        do {
+            try await Task.sleep(for: .seconds(600))
+        } catch {
+            throw TransportError.closed
+        }
     }
 
     /// The TV's side of the handshake: set active after configure, then ready after set active.

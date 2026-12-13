@@ -143,12 +143,21 @@ extension AndroidTVRemoteController {
         do {
             try await connectOrPair(pairing: pairing)
         } catch {
-            let failure = error is PairingLost ? TVError.pairingRequired : TVError(mapping: error)
+            let failure = Self.failure(for: error)
             await closeControlConnection()
             phase = failure == .cancelled ? .disconnected : .failed(failure)
             publish()
             throw failure
         }
+    }
+
+    /// What a failed connect reports. A cancelled connect is `.cancelled`, whatever the transport
+    /// said while its connection was torn down.
+    private static func failure(for error: any Error) -> TVError {
+        if Task.isCancelled {
+            return .cancelled
+        }
+        return error is PairingLost ? .pairingRequired : TVError(mapping: error)
     }
 
     private func connectOrPair(pairing: (any PairingInteraction)?) async throws {
@@ -227,8 +236,9 @@ extension AndroidTVRemoteController {
         publish()
     }
 
-    /// Opens the control connection. A connection the TV closes before saying anything is tried once
-    /// more; a second one, or a refused handshake, means the TV forgot this remote.
+    /// Opens the control connection. A connection the TV drops before saying anything (during or after
+    /// the TLS handshake) is tried once more; a second one, or a TLS alert, means the TV forgot this
+    /// remote. A changed certificate is `.certificateChanged`, never pairing lost (§9).
     private func openControl(port: UInt16, identity: any ClientIdentity, pin: Data?) async throws {
         if try await startControlSession(port: port, identity: identity, pin: pin) {
             return
@@ -253,6 +263,9 @@ extension AndroidTVRemoteController {
             opened = try await dependencies.streams.connect(request)
         } catch TransportError.tlsHandshakeFailed {
             throw PairingLost()
+        } catch TransportError.closed where !Task.isCancelled {
+            // The TV took the connection, then dropped it during the TLS handshake.
+            return false
         }
         generation += 1
         let current = generation
