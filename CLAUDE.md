@@ -117,7 +117,8 @@ only if your brief says so. Never rewrite history on `main`.
 
 ## Privacy and security (spec §12, amended)
 - The account is an email address only. No tracking, no ads, no IDFA/ATT. Analytics and diagnostics
-  go to our backend only with consent and never contain IPs, MACs, device names, SSIDs or TV ids.
+  go to our backend only with consent (asked in every storefront, off until the user agrees;
+  ADR 0004) and never contain IPs, MACs, device names, SSIDs or TV ids.
 - Never log tokens, codes or email addresses; redact them in diagnostics and crash data.
 - Secrets: Keychain on iOS; Railway variables on the server. Never commit secrets, and never type an
   API key or token anywhere yourself: the user sets them.
@@ -133,7 +134,8 @@ only if your brief says so. Never rewrite history on `main`.
   `swift-format-patch` artifact: `git apply swift-format.patch`).
 - App (CI only): `.github/workflows/ios.yml` runs `xcodebuild test -scheme Telemote` on a simulator
   only for a manual run or when the newest pushed commit message contains `[ios]` (`[ios-build]`:
-  compile only). Only the CEO and the app session put these tags in commit messages.
+  compile only; `[snapshots]`: the tests plus the snapshot comparison, #26). Only the CEO and the
+  app session put these tags in commit messages.
 - Apple package tests (CI only): `.github/workflows/macos-packages.yml` builds and tests Transport,
   Protocols and Discovery on macOS with `TELEMOTE_INTEGRATION=1` (Network.framework code, mock TV
   integration tests) on every push that touches them, RemoteCore, `tools/mock-tvs` or

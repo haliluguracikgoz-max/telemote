@@ -144,7 +144,8 @@
 - [ ] Free-window banner with time left; Settings: plan status, subscribe early, Manage subscription
 - [ ] RevenueCat webhook -> backend entitlement mirror (optional)
 - [ ] Per-brand kill switches and minimum version enforced in the app
-- [ ] Consent screen (EEA/UK) + consented analytics -> `POST /v1/events`; MetricKit diagnostics -> `POST /v1/diagnostics`
+- [ ] Consent (every storefront, opt-in, ADR 0004) + consented analytics -> `POST /v1/events`; MetricKit diagnostics
+  -> `POST /v1/diagnostics` (#25)
 - [x] Apple Ads measurement (#23): AdServices token -> RevenueCat (`enableAdServicesAttributionTokenCollection`), no
   IDFA/ATT; EEA/UK/CH storefronts only after consent (onboarding step), elsewhere on with a Settings toggle; privacy policy
 - [x] In-app rating (#23): `requestReview` at a natural pause after real use (policy unit-tested; never after an error or
@@ -152,7 +153,8 @@
   (verified on iOS: run 49101703567 at 71a2141, MeasurementUITests in 5 languages; in TestFlight build 0.1.0 (3))
 - [ ] Design system final: Liquid Glass on iOS 26+, fallback 18-25, components, haptics
 - [ ] All strings native-level in fr, es, tr, ar; RTL QA
-- [ ] Snapshot tests: key screens x 5 languages x light/dark x Dynamic Type sizes
+- [ ] Snapshot tests: key screens x 5 languages x light/dark x Dynamic Type sizes (XCUITest references and our own
+  image diff, no dependency; `[snapshots]` tag or the ios.yml dispatch input, #26)
 - [ ] Guideline 3.1.2 subscription disclosures verified on the paywall
 
 ## Phase 3: Premium input features
