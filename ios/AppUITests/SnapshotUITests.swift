@@ -40,9 +40,7 @@ final class SnapshotUITests: XCTestCase {
     /// Every key screen in `language`, in each of its four looks.
     @MainActor
     private func verifyKeyScreens(in language: TestLanguage) {
-        defer { XCUIDevice.shared.appearance = .light }
         for variant in SnapshotVariant.all(in: language) {
-            XCUIDevice.shared.appearance = variant.appearance
             verifyFirstRun(variant)
             verifyConsentAndDiscovery(variant)
             verifyRemote(variant)
@@ -113,11 +111,12 @@ final class SnapshotUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         verifySnapshot(named: "remote-\(variant.name)", of: app)
 
-        guard tap("remote.numberPadToggle", in: app) else { return }
-        guard waitFor("remote.key.digit1", in: app).exists else { return }
-        verifySnapshot(named: "numberpad-\(variant.name)", of: app)
+        if tapWithinReach("remote.numberPadToggle", in: app), waitFor("remote.key.digit1", in: app).exists {
+            verifySnapshot(named: "numberpad-\(variant.name)", of: app)
+        }
 
-        guard tap("remote.numberPadToggle", in: app), tap("remote.settings", in: app) else { return }
+        // Settings is in the navigation bar, over the number pad too.
+        guard tap("remote.settings", in: app) else { return }
         guard waitFor("settings.toolbar.done", in: app).exists else { return }
         // Subscribe shows once the plan is known, after a moment of "checking".
         waitFor("settings.plan.subscribe", in: app)
@@ -157,31 +156,60 @@ final class SnapshotUITests: XCTestCase {
         target.tap()
         return true
     }
+
+    /// Taps a remote key that can be out of reach: at accessibility text sizes the remote scrolls,
+    /// and the keys below the D-pad start under the free-window banner, where a tap reaches the
+    /// banner. Drags the remote up by its leading margin, where there is no key, slowly and without
+    /// a flick, so every run ends at the same place.
+    @MainActor
+    private func tapWithinReach(_ identifier: String, in app: XCUIApplication) -> Bool {
+        let key = waitFor(identifier, in: app)
+        let banner = element("paywall.banner", in: app)
+        let isInReach = { key.isHittable && (!banner.exists || key.frame.maxY <= banner.frame.minY) }
+        var drags = 0
+        while key.exists, !isInReach(), drags < 3 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.7))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+            drags += 1
+        }
+        guard isInReach() else {
+            XCTFail("\(identifier) is out of reach")
+            return false
+        }
+        key.tap()
+        return true
+    }
 }
 
 /// One look of the app: a language, light or dark, and a text size.
 struct SnapshotVariant {
     let language: TestLanguage
-    let appearance: XCUIDevice.Appearance
+    /// Dark mode in place of light.
+    let isDark: Bool
     /// AX3 (accessibility extra large) in place of the default Large.
     let usesLargeText: Bool
 
     /// The four looks of `language`.
     static func all(in language: TestLanguage) -> [SnapshotVariant] {
-        [XCUIDevice.Appearance.light, .dark].flatMap { appearance in
-            [false, true].map { SnapshotVariant(language: language, appearance: appearance, usesLargeText: $0) }
+        [false, true].flatMap { isDark in
+            [false, true].map { SnapshotVariant(language: language, isDark: isDark, usesLargeText: $0) }
         }
     }
 
     /// Part of the reference names: "en-light-large", "ar-dark-ax3".
     var name: String {
-        let look = appearance == .dark ? "dark" : "light"
-        return "\(language.rawValue)-\(look)-\(usesLargeText ? "ax3" : "large")"
+        "\(language.rawValue)-\(look)-\(usesLargeText ? "ax3" : "large")"
     }
 
-    /// The text size, passed to the app at launch.
+    /// The look and the text size, passed to the app at launch. The app sets the look itself:
+    /// `XCUIDevice.appearance` does not switch the CI simulator.
     var launchArguments: [String] {
         let size = usesLargeText ? "UICTContentSizeCategoryAccessibilityXL" : "UICTContentSizeCategoryL"
-        return ["-UIPreferredContentSizeCategoryName", size]
+        return ["-UIPreferredContentSizeCategoryName", size, LaunchArgument.appearancePrefix + look]
+    }
+
+    private var look: String {
+        isDark ? "dark" : "light"
     }
 }

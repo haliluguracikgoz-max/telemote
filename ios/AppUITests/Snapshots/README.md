@@ -8,7 +8,7 @@ text size (Large) and at AX3.
 ## Layout
 
 `<device>-<iOS version>/<screen>-<language>-<light|dark>-<large|ax3>.png`, for example
-`iPhone_17_Pro-27.2/remote-ar-dark-ax3.png`. One pixel per point (a third of the simulator's @3x
+`iPhone_18_Pro-27.2/remote-ar-dark-ax3.png`. One pixel per point (a third of the simulator's @3x
 screenshot), 8-bit RGBA in sRGB. Keep only the folder of the simulator that CI uses: when the iOS
 runtime or the device changes, remove the old folder in the commit that adds the new one.
 
@@ -23,6 +23,8 @@ runtime or the device changes, remove the old folder in the commit that adds the
 - A screen is shot once two screenshots in a row are equal. A screen that differs in at most 5% of
   its pixels (still settling) gets up to three more tries, a second apart, before it fails.
 - ios.yml fixes the status bar (9:41, Wi-Fi, full battery) in every test run.
+- The app sets light or dark itself (`--ui-appearance=`, DEBUG builds only): `XCUIDevice.appearance`
+  does not switch the CI simulator.
 
 ## When the tests run
 

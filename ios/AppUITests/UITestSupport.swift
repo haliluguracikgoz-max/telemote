@@ -42,6 +42,9 @@ enum LaunchArgument {
     /// Followed by a version: the stub configuration's `minimumAppVersion`. A version newer than the
     /// app's brings up the update screen after the first configuration check.
     static let stubMinimumVersionPrefix = "--stub-minimum-version="
+    /// Followed by `light` or `dark`: the app's look whatever the simulator's
+    /// (`XCUIDevice.appearance` does not switch the CI simulator).
+    static let appearancePrefix = "--ui-appearance="
 
     /// A fresh install talking to the stub backend: what most flows start from.
     static let freshInstall = [uiTesting, stubBackend, resetState]
