@@ -8,6 +8,9 @@
 #   progress, newer pushes collapse into a single pending run (GitHub drops the older pending one).
 # - The suite runs once, on Postgres 18 (PGlite stays the local default). The Docker image is
 #   built by Railway at every deploy, which keeps the running version when that build fails.
+# - Postgres starts in the background right after checkout, so its image pull and start-up overlap
+#   the setup steps. A service container holds the job start for about 16 s, which pushed the job
+#   just past one billed minute.
 # - Sessions wait for the run that covers their commit with
 #   `python tools/ci/ci_wait.py --workflow backend.yml`.
 name: Backend
@@ -42,18 +45,16 @@ jobs:
     name: typecheck · migrations · test · build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      # Disposable database for the test suite (wiped on every run).
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: telemote_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
+
+      # Disposable database for the test suite. Started in the background (output to a file, so
+      # the step ends at once); "Test" waits until it accepts TCP connections.
+      - name: Start Postgres 18
+        run: |
+          docker run --detach --name postgres --publish 5432:5432 \
+            --env POSTGRES_PASSWORD=postgres --env POSTGRES_DB=telemote_test \
+            postgres:18 > "$RUNNER_TEMP/postgres.log" 2>&1 &
 
       - uses: pnpm/action-setup@v6 # version comes from backend/package.json "packageManager"
         with:
@@ -85,7 +86,17 @@ jobs:
 
       - name: Test (Postgres 18)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm test
+        run: |
+          for attempt in $(seq 60); do
+            docker exec postgres pg_isready --host localhost --username postgres --quiet 2> /dev/null && break
+            if [ "$attempt" -eq 60 ]; then
+              cat "$RUNNER_TEMP/postgres.log"; docker logs postgres 2>&1 | tail -20 || true
+              echo "::error::Postgres did not accept connections within 60 s"
+              exit 1
+            fi
+            sleep 1
+          done
+          pnpm test
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/telemote_test
 
