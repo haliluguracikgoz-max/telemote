@@ -16,6 +16,9 @@ import SwiftUI
 ///     .task { await remoteModel.follow(session.stateUpdates()) }
 /// ```
 ///
+/// Give the model the app's `ReviewPrompter` (`reviewPrompter:`): the screen then asks for an App
+/// Store rating with Apple's prompt when the prompter says so (#23).
+///
 /// Pass a companion (the Demo TV screen) to show it above the remote in portrait and beside it in
 /// landscape. The layout fits whatever space it gets: the app's navigation bar (TV menu,
 /// settings) and a banner above it (`safeAreaInset(edge: .top)`) only make the keys smaller.
@@ -67,12 +70,16 @@ struct RemoteScreen<Companion: View>: View {
             if phase != .active {
                 model.releaseAll()
             }
+            if phase == .background {
+                model.didEnterBackground()
+            }
         }
         .onChange(of: isVoiceOverRunning, initial: true) { _, isRunning in
             model.setKeepsToastsVisible(isRunning)
         }
         .onChange(of: model.failureCount) { HapticEngine.shared.play(.error) }
         .onChange(of: model.longPressCount) { HapticEngine.shared.play(.firmPress) }
+        .modifier(RemoteReviewRequest(model: model))
     }
 
     // MARK: - Layout
