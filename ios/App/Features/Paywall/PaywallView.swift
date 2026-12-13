@@ -34,7 +34,8 @@ struct PaywallView: View {
 
     /// - Parameters:
     ///   - purchases: The app's purchase provider.
-    ///   - access: Receives the status of every purchase and restore, so access follows at once.
+    ///   - access: Links the store to the signed-in account before a purchase or restore, and receives
+    ///     the status of every purchase and restore, so access follows at once.
     init(
         purchases: any PurchaseProviding,
         access: AccessService,
@@ -44,7 +45,11 @@ struct PaywallView: View {
         self.presentation = presentation
         self.links = links
         _model = State(
-            initialValue: PaywallModel(purchases: purchases, onEntitlementChange: { access.apply($0) })
+            initialValue: PaywallModel(
+                purchases: purchases,
+                onEntitlementChange: { access.apply($0) },
+                linkPurchases: access.linkPurchases
+            )
         )
     }
 

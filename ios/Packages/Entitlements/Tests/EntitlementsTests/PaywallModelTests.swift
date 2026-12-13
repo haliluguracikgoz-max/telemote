@@ -16,7 +16,11 @@ struct PaywallModelTests {
 
     private func makeModel() -> PaywallModel {
         let recorder = recorder
-        return PaywallModel(purchases: purchases) { recorder.statuses.append($0) }
+        return PaywallModel(
+            purchases: purchases,
+            onEntitlementChange: { recorder.statuses.append($0) },
+            linkPurchases: {}
+        )
     }
 
     private func loadedModel() async -> PaywallModel {
@@ -184,6 +188,27 @@ struct PaywallModelTests {
         let model = await loadedModel()
         await model.restore()
         #expect(model.phase == .success(.restored))
+    }
+
+    // MARK: - Store account
+
+    @Test func purchaseWaitsUntilTheStoreIsOnTheAccount() async {
+        let recorder = recorder
+        let model = PaywallModel(
+            purchases: purchases,
+            onEntitlementChange: { recorder.statuses.append($0) },
+            linkPurchases: { () async throws(PurchaseError) in throw .network }
+        )
+        await model.load()
+
+        await model.subscribe()
+        #expect(model.phase == .failed(.purchase(.network)))
+        await model.restore()
+        #expect(model.phase == .failed(.restore(.network)))
+
+        #expect(purchases.calls == ["currentOffer"])
+        #expect(recorder.statuses.isEmpty)
+        #expect(model.canSubscribe)
     }
 
     @Test func nothingRunsAfterSuccess() async {

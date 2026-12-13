@@ -6,7 +6,9 @@ import Observation
 /// `loading` -> `offer` -> `purchasing` or `restoring` -> `success`, `pending` or `failed`. A cancelled
 /// purchase returns to `offer` without an error. After a failure the offer (if it loaded) stays on
 /// screen and both actions work again. Statuses from purchases and restores go to
-/// `onEntitlementChange` (the app passes `AccessService.apply`), so access follows at once.
+/// `onEntitlementChange` (the app passes `AccessService.apply`), so access follows at once. Before
+/// either action, `linkPurchases` links the store to the signed-in account (the app passes
+/// `AccessService.linkPurchases`): neither ever runs on the account of an earlier sign-in.
 @MainActor
 @Observable
 public final class PaywallModel {
@@ -47,14 +49,17 @@ public final class PaywallModel {
 
     @ObservationIgnored private let purchases: any PurchaseProviding
     @ObservationIgnored private let onEntitlementChange: @MainActor (PremiumStatus) -> Void
+    @ObservationIgnored private let linkPurchases: @MainActor () async throws(PurchaseError) -> Void
     @ObservationIgnored private var isFetchingOffer = false
 
     public init(
         purchases: any PurchaseProviding,
-        onEntitlementChange: @escaping @MainActor (PremiumStatus) -> Void
+        onEntitlementChange: @escaping @MainActor (PremiumStatus) -> Void,
+        linkPurchases: @escaping @MainActor () async throws(PurchaseError) -> Void
     ) {
         self.purchases = purchases
         self.onEntitlementChange = onEntitlementChange
+        self.linkPurchases = linkPurchases
     }
 
     /// True while a purchase or restore runs.
@@ -107,6 +112,7 @@ public final class PaywallModel {
         guard let offer, canSubscribe else { return }
         phase = .purchasing
         do throws(PurchaseError) {
+            try await linkPurchases()
             switch try await purchases.purchase(offer) {
             case .purchased(let status):
                 onEntitlementChange(status)
@@ -126,6 +132,7 @@ public final class PaywallModel {
         guard canRestore else { return }
         phase = .restoring
         do throws(PurchaseError) {
+            try await linkPurchases()
             let status = try await purchases.restore()
             onEntitlementChange(status)
             phase = status.isActive ? .success(.restored) : .failed(.nothingToRestore)

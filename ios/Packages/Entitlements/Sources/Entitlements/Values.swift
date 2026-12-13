@@ -106,9 +106,10 @@ public enum LockReason: Hashable, Sendable {
 
 /// The subscription the paywall offers: one package of the current RevenueCat offering.
 public struct SubscriptionOffer: Hashable, Sendable, Identifiable {
-    /// Identifies the offer to `PurchaseProviding.purchase(_:)` (the RevenueCat package identifier).
+    /// Identifies the offer: the RevenueCat package identifier, or the product id when the price was
+    /// read from the App Store directly while nobody was signed in (`StorePurchaseProvider`).
     public var id: String
-    /// The store product, `app.telemote.premium.annual`.
+    /// The store product, `app.telemote.premium.annual`: `PurchaseProviding.purchase(_:)` buys it.
     public var productID: String
     /// The subscription's name as the App Store shows it (its localized display name in App Store
     /// Connect); nil when the store gives none. Guideline 3.1.2 asks for the subscription's title on the

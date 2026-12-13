@@ -33,12 +33,18 @@ public final class AccessService {
     @ObservationIgnored private var updates: Task<Void, Never>?
     /// Purchases still have to be linked to `userID` (the last `logIn` did not succeed yet).
     @ObservationIgnored private var needsLogIn = false
-    /// The account a `logIn` is running for; statuses from the update stream wait until it finished.
-    @ObservationIgnored private var linkingUserID: String?
+    /// The account the store is on: the account signed in at launch (the store is configured with it),
+    /// then the account of the last successful `logIn`. A sign-out that keeps the store linked leaves it
+    /// on that account until the next sign-in's `logIn` switches it.
+    @ObservationIgnored private var storeUserID: String?
+    /// The `logIn` running and its account. Statuses from the update stream wait until it finished, and
+    /// a second link of the same account waits for it instead of starting another.
+    @ObservationIgnored private var linking: (userID: String, done: Task<PurchaseError?, Never>)?
     @ObservationIgnored private var savedSnapshot: AccessSnapshot?
 
     /// Restores the cached state of `signedInUserID` (the account in the Keychain at launch, nil when
-    /// signed out) without waiting for anything. Call `start()` next.
+    /// signed out) without waiting for anything. Call `start()` next. The purchase provider must have
+    /// been made for the same account (`PurchaseServices.make` configures the store with it).
     public init(
         purchases: any PurchaseProviding,
         cache: any AccessCacheStoring,
@@ -52,6 +58,7 @@ public final class AccessService {
         self.policy = policy
         guard let signedInUserID else { return }
         userID = signedInUserID
+        storeUserID = signedInUserID
         needsLogIn = true
         if let snapshot = try? cache.load(), snapshot.userID == signedInUserID {
             freeWindow = snapshot.freeWindow
@@ -124,18 +131,34 @@ public final class AccessService {
         evaluate()
     }
 
-    /// After sign-out or account deletion: forgets the account's state and unlinks purchases.
-    public func signOut() async {
+    /// After sign-out, an ended session or account deletion: forgets the account's state.
+    ///
+    /// `keepsStoreLinked` (after the user signed out) leaves the store on the account until the next
+    /// sign-in's `logIn` switches it, and pauses it (`PurchaseProviding.pause()`): nothing reaches the
+    /// store meanwhile. Unlinking would put the store on an anonymous account in between (RevenueCat makes
+    /// one on `logOut`), which a new account signing in next would keep as its original id (decision 4:
+    /// the store's user id is the backend user id). Nothing of the old account reaches the next one
+    /// either: its statuses are ignored and `linkPurchases()` links first.
+    ///
+    /// Otherwise (after account deletion or an ended session, whose account may be gone, and by default)
+    /// purchases are unlinked: left on a deleted account, the store would bring it back with its next
+    /// refresh.
+    public func signOut(keepsStoreLinked: Bool = false) async {
         userID = nil
         freeWindow = nil
         premium = nil
         serverClock = ServerClock()
         needsLogIn = false
-        linkingUserID = nil
+        linking = nil
         savedSnapshot = nil
         try? cache.clear()
         evaluate()
-        try? await purchases.logOut()
+        if keepsStoreLinked {
+            await purchases.pause()
+        } else {
+            storeUserID = nil
+            try? await purchases.logOut()
+        }
     }
 
     /// When the app returns to the foreground: links purchases if that failed before, re-reads the
@@ -152,9 +175,10 @@ public final class AccessService {
     }
 
     /// Applies a `premium` status, for example the one the paywall received after a purchase or
-    /// restore. A status older than the current one is ignored.
+    /// restore. A status older than the current one is ignored, and so is every status while the store
+    /// is not on the signed-in account (it would be another account's).
     public func apply(_ status: PremiumStatus) {
-        guard userID != nil else { return }
+        guard let userID, storeUserID == userID else { return }
         if let checkedAt = status.checkedAt, let current = premium?.checkedAt, checkedAt < current {
             return
         }
@@ -162,8 +186,24 @@ public final class AccessService {
         evaluate()
     }
 
-    /// Opens Apple's subscription management (Settings, "Manage subscription").
+    /// Links the store to the signed-in account before a purchase or a restore, so that neither runs on
+    /// the account of an earlier sign-in (see `signOut(keepsStoreLinked:)`). Returns at once when the
+    /// store is on the account; otherwise links it (or waits for the link running) and throws the
+    /// link's failure, for example `.network` offline. Throws `.unavailable` when signed out.
+    public func linkPurchases() async throws(PurchaseError) {
+        guard let userID else { throw .unavailable }
+        guard storeUserID != userID else { return }
+        needsLogIn = true
+        if let failure = await linkAccountIfNeeded() {
+            throw failure
+        }
+        guard self.userID == userID, storeUserID == userID else { throw .unavailable }
+    }
+
+    /// Opens Apple's subscription management (Settings, "Manage subscription"), once the store is on the
+    /// signed-in account (`linkPurchases()`).
     public func showManageSubscriptions() async throws(PurchaseError) {
+        try await linkPurchases()
         try await purchases.showManageSubscriptions()
     }
 
@@ -174,26 +214,53 @@ public final class AccessService {
 
     // MARK: - Private
 
-    private func receive(_ status: PremiumStatus) {
-        guard userID != nil, linkingUserID == nil else { return }
+    /// A status from the update stream: the store's account's. It counts only while the store is on the
+    /// signed-in account and no link is running (during a sign-in it is the previous account's).
+    /// Internal, not private, for the tests.
+    func receive(_ status: PremiumStatus) {
+        guard linking == nil else { return }
         apply(status)
     }
 
-    private func linkAccountIfNeeded() async {
-        guard needsLogIn, let userID, linkingUserID != userID else { return }
-        linkingUserID = userID
-        do throws(PurchaseError) {
-            let status = try await purchases.logIn(appUserID: userID)
-            guard self.userID == userID else { return }
-            linkingUserID = nil
-            needsLogIn = false
-            apply(status)
-        } catch {
-            // Offline or purchases unavailable: keep the cached status; `refresh()` tries again.
-            if linkingUserID == userID {
-                linkingUserID = nil
+    /// Links purchases to the signed-in account unless they are: runs `logIn`, or waits for the one
+    /// running. Returns its failure (offline, purchases unavailable), nil otherwise.
+    @discardableResult
+    private func linkAccountIfNeeded() async -> PurchaseError? {
+        guard needsLogIn, let userID else { return nil }
+        let done: Task<PurchaseError?, Never>
+        if let linking, linking.userID == userID {
+            done = linking.done
+        } else {
+            done = Task { [purchases] () async -> PurchaseError? in
+                do throws(PurchaseError) {
+                    let status = try await purchases.logIn(appUserID: userID)
+                    self.didLink(userID, status: status)
+                    return nil
+                } catch {
+                    // Offline or purchases unavailable: keep the cached status; `refresh()` tries again.
+                    return error
+                }
             }
+            linking = (userID: userID, done: done)
         }
+        let failure = await done.value
+        // Whoever resumes first ends it, so that statuses count again as soon as the link finished.
+        if linking?.done == done {
+            linking = nil
+        }
+        return failure
+    }
+
+    /// A `logIn` for `linkedUserID` succeeded: the store is on that account now, even if it signed out
+    /// meanwhile. Another account signed in since then has to be linked again.
+    private func didLink(_ linkedUserID: String, status: PremiumStatus) {
+        storeUserID = linkedUserID
+        guard userID == linkedUserID else {
+            needsLogIn = userID != nil
+            return
+        }
+        needsLogIn = false
+        apply(status)
     }
 
     private func evaluate() {

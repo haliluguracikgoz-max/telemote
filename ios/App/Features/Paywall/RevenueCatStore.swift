@@ -1,34 +1,25 @@
 import Entitlements
 import Foundation
 @preconcurrency import RevenueCat
+import StoreKit
 
-/// `PurchaseProviding` on RevenueCat (ADR 0002): StoreKit 2, the entitlement `premium` and the
-/// annual package of the current offering (`default`). The RevenueCat app user id is the backend
-/// user id. Prices always come from the App Store through RevenueCat, never from this code.
+/// The RevenueCat SDK as the app's `StoreSDK` (ADR 0002): StoreKit 2, the entitlement `premium` and the
+/// annual package of the current offering (`default`). Prices always come from the App Store, never
+/// from this code.
 ///
-/// Get it from `configure(apiKey:appUserID:)` (through `PurchaseServices.make`) once at launch:
-/// every method talks to the configured SDK.
-struct RevenueCatPurchaseService: PurchaseProviding {
+/// Each call goes straight to RevenueCat; `StorePurchaseProvider` (through `PurchaseServices.make`)
+/// decides when. RevenueCat is configured only with a backend user id (decision 4), and nothing reaches
+/// it while no account is signed in: the price then comes from `appStoreOffer()`.
+struct RevenueCatStore: StoreSDK {
     /// The entitlement the subscription unlocks.
     static let entitlementID = "premium"
     /// The offering to use when RevenueCat reports no current offering.
     static let offeringID = "default"
+    /// The one subscription sold (ADR 0002). Its price comes from StoreKit while nobody is signed in.
+    static let productID = "app.telemote.premium.annual"
 
-    /// Configures RevenueCat (once per process) and returns the service. `appUserID` is the signed-in
-    /// backend user id, or nil when signed out (RevenueCat then uses an anonymous id until `logIn`).
-    @MainActor
-    static func configure(apiKey: String, appUserID: String?) -> RevenueCatPurchaseService {
-        if !Purchases.isConfigured {
-            Purchases.logLevel = .warn
-            Purchases.configure(
-                with: RevenueCat.Configuration.Builder(withAPIKey: apiKey)
-                    .with(appUserID: appUserID)
-                    .with(storeKitVersion: .storeKit2)
-                    .build()
-            )
-        }
-        return RevenueCatPurchaseService()
-    }
+    /// A usable RevenueCat key (`usableAPIKey(_:)`).
+    let apiKey: String
 
     /// The key RevenueCat may be configured with, or nil. App Store keys start with `appl_`.
     /// RevenueCat Test Store keys (`test_`) are accepted in DEBUG builds only: the SDK stops a
@@ -46,28 +37,23 @@ struct RevenueCatPurchaseService: PurchaseProviding {
         return nil
     }
 
-    // MARK: - Apple Ads measurement
+    // MARK: - StoreSDK
 
-    /// Has RevenueCat collect the Apple Ads attribution token (AdServices) while `consent` allows it
-    /// (#23): right away if it does, and again each time it starts to. RevenueCat sends the token at
-    /// most once per installation, for the current RevenueCat user (the backend user id once signed
-    /// in). No advertising identifier is read and no tracking prompt is shown.
-    ///
-    /// RevenueCat has no call to stop collecting. Once started, it stays on for the rest of the run,
-    /// so a later "off" takes effect at the next launch. The token normally goes out as soon as
-    /// collection starts, and a token already sent cannot be recalled.
     @MainActor
-    static func collectAttribution(following consent: MeasurementConsent) {
-        Task { @MainActor in
-            for await mayCollect in consent.mayCollectUpdates() where mayCollect && Purchases.isConfigured {
-                Purchases.shared.attribution.enableAdServicesAttributionTokenCollection()
-            }
-        }
+    func configure(appUserID: String) {
+        // Once per process: the app's one provider configures once, with a backend user id.
+        guard !Purchases.isConfigured else { return }
+        Purchases.logLevel = .warn
+        Purchases.configure(
+            with: RevenueCat.Configuration.Builder(withAPIKey: apiKey)
+                .with(appUserID: appUserID)
+                .with(storeKitVersion: .storeKit2)
+                .build()
+        )
     }
 
-    // MARK: - PurchaseProviding
-
     func logIn(appUserID: String) async throws(PurchaseError) -> PremiumStatus {
+        try Self.requireConfigured()
         do {
             let result = try await Purchases.shared.logIn(appUserID)
             return Self.status(from: result.customerInfo)
@@ -77,10 +63,11 @@ struct RevenueCatPurchaseService: PurchaseProviding {
     }
 
     func logOut() async throws(PurchaseError) {
+        try Self.requireConfigured()
         do {
             _ = try await Purchases.shared.logOut()
         } catch {
-            // Already anonymous (never linked, or unlinked before): nothing to undo.
+            // Already anonymous (unlinked before): nothing to undo.
             if (error as? RevenueCat.ErrorCode) == .logOutAnonymousUserError {
                 return
             }
@@ -95,7 +82,8 @@ struct RevenueCatPurchaseService: PurchaseProviding {
 
     func purchase(_ offer: SubscriptionOffer) async throws(PurchaseError) -> PurchaseOutcome {
         let package = try await annualPackage()
-        guard package.identifier == offer.id else { throw .offerUnavailable }
+        // Matched by product: an offer read from the App Store while nobody was signed in has no package.
+        guard package.storeProduct.productIdentifier == offer.productID else { throw .offerUnavailable }
         do {
             let result = try await Purchases.shared.purchase(package: package)
             if result.userCancelled {
@@ -115,6 +103,7 @@ struct RevenueCatPurchaseService: PurchaseProviding {
     }
 
     func restore() async throws(PurchaseError) -> PremiumStatus {
+        try Self.requireConfigured()
         do {
             let info = try await Purchases.shared.restorePurchases()
             return Self.status(from: info)
@@ -124,6 +113,7 @@ struct RevenueCatPurchaseService: PurchaseProviding {
     }
 
     func premiumStatus() async throws(PurchaseError) -> PremiumStatus {
+        try Self.requireConfigured()
         do {
             let info = try await Purchases.shared.customerInfo()
             return Self.status(from: info)
@@ -134,6 +124,10 @@ struct RevenueCatPurchaseService: PurchaseProviding {
 
     func premiumStatusUpdates() -> AsyncStream<PremiumStatus> {
         AsyncStream { continuation in
+            guard Purchases.isConfigured else {
+                continuation.finish()
+                return
+            }
             let task = Task {
                 // RevenueCat's stream starts with the cached customer info, then every change
                 // (purchases, renewals, expiry, refunds, approved Ask to Buy purchases).
@@ -149,6 +143,7 @@ struct RevenueCatPurchaseService: PurchaseProviding {
     }
 
     func showManageSubscriptions() async throws(PurchaseError) {
+        try Self.requireConfigured()
         do {
             try await Purchases.shared.showManageSubscriptions()
         } catch {
@@ -156,10 +151,70 @@ struct RevenueCatPurchaseService: PurchaseProviding {
         }
     }
 
-    // MARK: - Mapping
+    @MainActor
+    func enableAttribution() {
+        guard Purchases.isConfigured else { return }
+        Purchases.shared.attribution.enableAdServicesAttributionTokenCollection()
+    }
 
+    /// `Purchases.shared` stops the app while RevenueCat is not configured, so the calls fail instead.
+    /// `StorePurchaseProvider` configures before every other call: this only guards against a crash.
+    private static func requireConfigured() throws(PurchaseError) {
+        guard Purchases.isConfigured else {
+            throw .unavailable
+        }
+    }
+}
+
+// MARK: - The price while nobody is signed in
+
+extension RevenueCatStore {
+    /// The annual offer straight from StoreKit, for its price while no account is signed in (the sign-in
+    /// screen's notice), when RevenueCat is not called. As with RevenueCat's offer, only a one-year
+    /// subscription is shown.
+    static func appStoreOffer() async throws(PurchaseError) -> SubscriptionOffer {
+        let products: [StoreKit.Product]
+        do {
+            products = try await StoreKit.Product.products(for: [productID])
+        } catch {
+            throw storeKitError(from: error)
+        }
+        guard let product = products.first(where: { $0.id == productID }) else {
+            throw .offerUnavailable
+        }
+        guard let period = product.subscription?.subscriptionPeriod, period.unit == .year, period.value == 1 else {
+            throw .offerUnavailable
+        }
+        let title = product.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return SubscriptionOffer(
+            id: product.id,
+            productID: product.id,
+            title: title.isEmpty ? nil : title,
+            localizedPrice: product.displayPrice,
+            price: product.price,
+            currencyCode: product.priceFormatStyle.currencyCode
+        )
+    }
+
+    /// The error for a failure of StoreKit's own product request.
+    private static func storeKitError(from error: any Error) -> PurchaseError {
+        switch error as? StoreKit.StoreKitError {
+        case .networkError?:
+            return .network
+        case .notAvailableInStorefront?:
+            return .offerUnavailable
+        default:
+            return error is URLError ? .network : .storeProblem
+        }
+    }
+}
+
+// MARK: - Mapping
+
+extension RevenueCatStore {
     /// The annual package of the current offering (or of `default`).
     private func annualPackage() async throws(PurchaseError) -> Package {
+        try Self.requireConfigured()
         let offerings: Offerings
         do {
             offerings = try await Purchases.shared.offerings()

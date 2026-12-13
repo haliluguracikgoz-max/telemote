@@ -19,6 +19,12 @@ enum TestTime {
 extension FreeWindow {
     /// The 24-hour window of an account that signed in for the first time at `TestTime.signIn`.
     static let standard = FreeWindow(startsAt: TestTime.signIn, endsAt: TestTime.after(TestTime.day))
+
+    /// The window of an account whose free day was used up before `TestTime.signIn` (ADR 0003).
+    static let ended = FreeWindow(
+        startsAt: TestTime.after(-2 * TestTime.day),
+        endsAt: TestTime.after(-TestTime.day)
+    )
 }
 
 extension SubscriptionOffer {
@@ -207,6 +213,10 @@ final class FakePurchaseProvider: PurchaseProviding {
         }
     }
 
+    func pause() async {
+        state.withLock { $0.calls.append("pause") }
+    }
+
     func currentOffer() async throws(PurchaseError) -> SubscriptionOffer {
         try record("currentOffer") { $0.offer }.get()
     }
@@ -278,6 +288,7 @@ final class SpyAccessCache: AccessCacheStoring {
     private struct State {
         var snapshot: AccessSnapshot?
         var saves = 0
+        var history: [AccessSnapshot] = []
         var failsToLoad = false
     }
 
@@ -295,6 +306,12 @@ final class SpyAccessCache: AccessCacheStoring {
         state.withLock { $0.saves }
     }
 
+    /// Every snapshot saved, in order. The service saves after each evaluation that changed its
+    /// values, so this holds every free window and `premium` status access was ever decided on.
+    var history: [AccessSnapshot] {
+        state.withLock { $0.history }
+    }
+
     func load() throws -> AccessSnapshot? {
         let (snapshot, fails) = state.withLock { ($0.snapshot, $0.failsToLoad) }
         if fails {
@@ -307,6 +324,7 @@ final class SpyAccessCache: AccessCacheStoring {
         state.withLock {
             $0.snapshot = snapshot
             $0.saves += 1
+            $0.history.append(snapshot)
         }
     }
 

@@ -7,11 +7,15 @@ enum PurchaseServices {
     /// The purchase provider for this launch:
     /// - DEBUG builds with `usesStub` (`--stub-purchases`, always on with the stub backend): the
     ///   in-process `StubPurchaseProvider`, so made-up accounts never reach RevenueCat.
-    /// - A usable RevenueCat key: RevenueCat, configured here with the signed-in backend user id.
+    /// - A usable RevenueCat key: `StorePurchaseProvider` over RevenueCat (`RevenueCatStore`).
+    ///   RevenueCat is configured here with the signed-in backend user id, or at the first sign-in when
+    ///   nobody is signed in, never with an anonymous id (decision 4); while nobody is signed in, nothing
+    ///   reaches it and the price comes from StoreKit.
     /// - No usable key: `UnavailablePurchases`, so the paywall explains it instead of crashing.
     ///
     /// `measurement` is the app's Apple Ads measurement consent (#23): RevenueCat collects the
-    /// attribution token while it allows it. The stub and a build without a key never collect.
+    /// attribution token for a signed-in account while it allows it. The stub and a build without a key
+    /// never collect.
     ///
     /// Call it once, on the main actor, before anything else touches purchases.
     @MainActor
@@ -26,14 +30,20 @@ enum PurchaseServices {
             return StubPurchaseProvider()
         }
         #endif
-        guard let key = RevenueCatPurchaseService.usableAPIKey(apiKey) else {
+        guard let key = RevenueCatStore.usableAPIKey(apiKey) else {
             return UnavailablePurchases()
         }
-        let service = RevenueCatPurchaseService.configure(apiKey: key, appUserID: appUserID)
+        let provider = StorePurchaseProvider(
+            sdk: RevenueCatStore(apiKey: key),
+            signedInUserID: appUserID,
+            appStoreOffer: { () async throws(PurchaseError) -> SubscriptionOffer in
+                try await RevenueCatStore.appStoreOffer()
+            }
+        )
         if let measurement {
-            RevenueCatPurchaseService.collectAttribution(following: measurement)
+            provider.collectAttribution(following: measurement)
         }
-        return service
+        return provider
     }
 
     /// The app's access service: the cache lives in `directory` (`access-cache.json`, no personal

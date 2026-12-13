@@ -27,6 +27,12 @@ final class StubPurchaseProvider: PurchaseProviding {
         update(.inactive(checkedAt: Date()))
     }
 
+    /// The stub keeps no accounts: a sign-out forgets what this process bought, whether it unlinks
+    /// (`logOut()`) or keeps the link, so the next sign-in starts without a subscription either way.
+    func pause() async {
+        update(.inactive(checkedAt: Date()))
+    }
+
     func currentOffer() async throws(PurchaseError) -> SubscriptionOffer {
         SubscriptionOffer(
             id: "$rc_annual",
