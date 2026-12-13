@@ -429,4 +429,25 @@ struct EndpointURLTests {
         #expect(EndpointURL.make(scheme: "ws", host: "10.0.0.1", path: "no-slash") == nil)
         #expect(EndpointURL.make(scheme: "ws", host: "tv.local")?.absoluteString == "ws://tv.local")
     }
+
+    /// A saved host may be damaged: whatever URL comes out of a random host keeps the scheme, port
+    /// and path it was given, with no user info, query or fragment slipped in through the host.
+    @Test func randomHostsStayInsideTheAuthority() {
+        var generator = SplitMix64(seed: 0xE4D_0001)
+        let alphabet = Array("abcXYZ019-.:%[]/@?#&= é")
+        var built = 0
+        for _ in 0..<4_000 {
+            let length = Int.random(in: 0...24, using: &generator)
+            let host = String((0..<length).map { _ in alphabet[Int.random(in: alphabet.indices, using: &generator)] })
+            let port = Bool.random(using: &generator) ? nil : Int.random(in: -1...70_000, using: &generator)
+            guard let url = EndpointURL.make(scheme: "http", host: host, port: port, path: "/x") else { continue }
+            built += 1
+            let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            #expect(url.scheme == "http", "\(host)")
+            #expect(components?.user == nil && components?.password == nil, "\(host)")
+            #expect(components?.path == "/x" && components?.query == nil && components?.fragment == nil, "\(host)")
+            #expect(components?.port == port, "\(host)")
+        }
+        #expect(built > 50)
+    }
 }

@@ -96,6 +96,32 @@ struct DecoderFuzzTests {
         #expect(elapsed < .seconds(1))
     }
 
+    /// Valid records just over their limit are refused, and the same records just under it decode.
+    @Test func oversizedRecordsAreRefusedBeforeDecoding() throws {
+        var device = DeviceStoreTests.fullDevice
+        device.room = String(repeating: "r", count: DeviceListCoding.maximumBytes)
+        #expect(DeviceListCoding.decode(try DeviceListCoding.encode(SavedDevices(devices: [device]))) == nil)
+        device.room = String(repeating: "r", count: DeviceListCoding.maximumBytes - 4_096)
+        let fittingList = try DeviceListCoding.encode(SavedDevices(devices: [device]))
+        #expect(DeviceListCoding.decode(fittingList)?.devices == [device])
+
+        let blob = String(repeating: "b", count: CredentialCoding.maximumBytes)
+        #expect(CredentialCoding.decode(Data(#"{"extras":{"blob":"\#(blob)"}}"#.utf8)) == nil)
+        let fitting = DeviceCredentials(extras: ["blob": String(blob.dropFirst(64))])
+        #expect(CredentialCoding.decode(try CredentialCoding.encode(fitting)) == fitting)
+    }
+
+    @Test func truncatedRecordsNeverDecode() throws {
+        let list = try DeviceListCoding.encode(Self.sampleList)
+        for length in 0..<list.count {
+            #expect(DeviceListCoding.decode(list.prefix(length)) == nil)
+        }
+        let credentials = try CredentialCoding.encode(Self.sampleCredentials)
+        for length in 0..<credentials.count {
+            #expect(CredentialCoding.decode(credentials.prefix(length)) == nil)
+        }
+    }
+
     @Test func theShapeCheckCountsOnlyStructure() {
         func fits(_ text: String, bytes: Int = 100, depth: Int = 1) -> Bool {
             JSONShape.fits(Data(text.utf8), maximumBytes: bytes, maximumDepth: depth)
