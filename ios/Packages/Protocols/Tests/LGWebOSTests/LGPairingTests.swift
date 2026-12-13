@@ -96,6 +96,39 @@ struct LGPairingTests {
         #expect(await tv.credentials?.clientKey == FakeLGTV.issuedKey)
     }
 
+    @Test func cancellingTheTaskStopsPairing() async throws {
+        var options = try FakeLGTV.Options.webOS26()
+        options.promptAnswer = .later
+        let tv = try FakeLGTV(options)
+        let controller = tv.controller()
+        let pairing = RecordingPairing()
+        let connecting = Task { try await controller.connect(pairing: pairing) }
+        _ = await waitForState(controller) { $0.connection == .pairing(.acceptOnTV) }
+        connecting.cancel()
+        let result = await connecting.result
+        #expect(throws: TVError.cancelled) { try result.get() }
+        #expect(pairing.events == ["show", "finish"])
+        #expect(await controller.state.connection == .disconnected)
+        #expect(tv.core.latestMain?.closed == true)
+        #expect(await tv.credentials?.clientKey == nil)
+    }
+
+    @Test func disconnectingStopsPairing() async throws {
+        var options = try FakeLGTV.Options.webOS26()
+        options.promptAnswer = .later
+        let tv = try FakeLGTV(options)
+        let controller = tv.controller()
+        let pairing = RecordingPairing()
+        let connecting = Task { try await controller.connect(pairing: pairing) }
+        _ = await waitForState(controller) { $0.connection == .pairing(.acceptOnTV) }
+        await controller.disconnect()
+        let result = await connecting.result
+        #expect(throws: TVError.cancelled) { try result.get() }
+        #expect(pairing.events == ["show", "finish"])
+        #expect(await controller.state.connection == .disconnected)
+        #expect(tv.core.latestMain?.closed == true)
+    }
+
     @Test func needsAPairingScreenWithoutAKey() async throws {
         let tv = try FakeLGTV()
         let controller = tv.controller()
