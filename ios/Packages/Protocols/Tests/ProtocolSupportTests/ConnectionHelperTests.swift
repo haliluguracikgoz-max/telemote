@@ -72,6 +72,49 @@ struct KeepAliveSupervisorTests {
         #expect(timeouts.value == 0)
     }
 
+    @Test func aLateCheckWaitsOneMoreIntervalForQueuedMessages() async {
+        let clock = ManualClock()
+        let timeouts = AsyncCounter()
+        let supervisor = KeepAliveSupervisor(
+            interval: .seconds(2),
+            timeout: .seconds(16),
+            clock: clock,
+            onTimeout: { timeouts.increment() }
+        )
+        supervisor.start()
+        await clock.waitForSleepers(1)
+        // This process ran late (busy, or suspended in the background): the check comes 20 s on.
+        clock.advance(by: .seconds(20))
+        await clock.waitForSleepers(1)
+        #expect(timeouts.value == 0)
+        // The TV's messages queued meanwhile arrive before the next check.
+        supervisor.noteActivity()
+        clock.advance(by: .seconds(2))
+        await clock.waitForSleepers(1)
+        supervisor.stop()
+        #expect(timeouts.value == 0)
+    }
+
+    @Test func aLateCheckStillFindsADeadConnection() async {
+        let clock = ManualClock()
+        let timeouts = AsyncCounter()
+        let supervisor = KeepAliveSupervisor(
+            interval: .seconds(2),
+            timeout: .seconds(16),
+            clock: clock,
+            onTimeout: { timeouts.increment() }
+        )
+        supervisor.start()
+        await clock.waitForSleepers(1)
+        clock.advance(by: .seconds(20))
+        await clock.waitForSleepers(1)
+        #expect(timeouts.value == 0)
+        // Nothing arrives: the next check, on time, judges the silence.
+        clock.advance(by: .seconds(2))
+        await timeouts.wait(for: 1)
+        #expect(clock.sleeperCount == 0)
+    }
+
     @Test func aFailingPingTriggersTheTimeout() async {
         let clock = ManualClock()
         let timeouts = AsyncCounter()
