@@ -1,4 +1,5 @@
 import Foundation
+import RemoteCoreTesting
 import Testing
 
 @testable import RemoteCore
@@ -11,14 +12,14 @@ struct CommandEngineTests {
     private func makeEngine(
         _ keyRepeat: KeyRepeatTiming = KeyRepeatTiming()
     ) async throws -> (CommandEngine, FakeTVController) {
-        let fake = FakeTVController()
+        let fake = FakeTVController(device: .sample())
         try await fake.connect(pairing: nil)
         return (CommandEngine(controller: fake, clock: clock, keyRepeat: keyRepeat), fake)
     }
 
     /// An engine whose commands wait at `gate` for up to two seconds.
     private func makeEngine(gate: ConnectionGate) async throws -> (CommandEngine, FakeTVController) {
-        let fake = FakeTVController()
+        let fake = FakeTVController(device: .sample())
         try await fake.connect(pairing: nil)
         let engine = CommandEngine(
             controller: fake,

@@ -1,4 +1,5 @@
 import Foundation
+import RemoteCoreTesting
 import Testing
 
 @testable import RemoteCore
