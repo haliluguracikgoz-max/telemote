@@ -21,16 +21,27 @@ Each session edits only its own paths; anything else is requested through the CE
 
 | Owner | Paths |
 | --- | --- |
-| CEO (main session) | root files, `CLAUDE.md`, `docs/PLAN.md`, `docs/adr/**`, `docs/ARCHITECTURE.md`, `docs/PROTOCOLS.md` (index), `docs/REVIEW_NOTES.md`, `.github/workflows/{ci,ios,ios-release}.yml`, `ios/Telemote.xcodeproj/**`, `ios/Config/**`, every `ios/Packages/*/Package.swift`, `THIRD_PARTY_NOTICES.md` |
+| CEO (main session) | root files, `CLAUDE.md`, `docs/{PLAN,ARCHITECTURE,PROTOCOLS,REVIEW_NOTES}.md`, `docs/adr/**`, `.github/workflows/{ci,ios,ios-release}.yml`, `tools/ci/**`, `tools/{i18n-gen,tokens-gen}/**`, `shared/i18n/strings.json`, `ios/Telemote.xcodeproj/**`, `ios/Config/**`, `ios/scripts/**`, `ios/.swiftlint.yml`, `ios/.swift-format`, every `ios/Packages/*/Package.swift`, the contracts (below), `THIRD_PARTY_NOTICES.md` |
 | backend | `backend/**`, `docs/API.md`, `.github/workflows/backend.yml`, the Railway project `telemote` |
-| i18n + tokens | `tools/i18n-gen/**`, `tools/tokens-gen/**`, `shared/i18n/strings.json`, `shared/design-tokens/**` |
-| brand `<b>` (samsung, lg, roku, androidtv, ...) | `docs/protocols/<b>.md`, `shared/protocol-fixtures/<b>/**`, `tools/mock-tvs/<b>/**`, `ios/Packages/Protocols/Sources/<Target>/**`, `ios/Packages/Protocols/Tests/<Target>Tests/**` |
+| brand `<b>` (samsung, lg, roku, androidtv, ...) | `docs/protocols/<b>.md`, `shared/protocol-fixtures/<b>/**`, `tools/mock-tvs/<b>/**`, `ios/Packages/Protocols/{Sources,Tests}/<Target>{,Tests}/**` |
+| core | `ios/Packages/RemoteCore/**` and `ios/Packages/Protocols/{Sources,Tests}/ProtocolSupport{,Tests}/**`, except contracts and manifests |
+| transport | `ios/Packages/Transport/**` (including `TransportTesting`), except contracts and the manifest |
+| discovery | `ios/Packages/Discovery/**` except the manifest |
+| auth | `ios/Packages/BackendClient/**`, Features targets `AuthFeature` + `SettingsFeature`, `ios/App/Features/{Auth,Settings}/**`, `shared/i18n/features/{auth,settings}.json` |
+| onboarding | Features target `OnboardingFeature`, `ios/App/Features/{Onboarding,Discovery}/**`, `shared/i18n/features/{onboarding,discovery}.json` |
+| pairing | Features target `PairingFeature`, `ios/App/Features/{Pairing,Troubleshooting}/**`, `shared/i18n/features/{pairing,troubleshooting}.json` |
+| remote | Features target `RemoteFeature`, Protocols target `DemoTV`, `ios/Packages/DesignSystem/**` (not `Generated/`), `shared/design-tokens/**`, `ios/App/Features/{Remote,DemoTV}/**`, `shared/i18n/features/{remote,demo}.json` |
+| app (integration) | `ios/App/TelemoteApp.swift`, `ios/App/{AppRoot,Platform}/**`, `ios/App/Features/Hello/**`, `ios/AppTests/**`, `ios/AppUITests/**`, `shared/i18n/features/app.json` |
 | design | `design/**`, `ios/App/Resources/Assets.xcassets/AppIcon.appiconset/**` |
-| feature `<f>` | `shared/i18n/features/<f>.json` plus the code paths named in its brief |
+
+"Features target `X`" means `ios/Packages/Features/{Sources,Tests}/X{,Tests}/**`. Contracts (CEO-owned, change
+them through the CEO): RemoteCore `Identity`, `TVDevice`, `RemoteKey`, `Command`, `Credentials`, `TVController`,
+`Timing`; Transport `Connections`, `HostAddress`, `Timing`; ProtocolSupport `AdapterDependencies`.
 
 Generated files (`ios/App/Generated/**`, `ios/App/Resources/*.xcstrings`,
 `ios/Packages/DesignSystem/Sources/DesignSystem/Generated/**`) are never edited by hand: change the
-JSON source and rerun the generator (anyone may rerun it; output is deterministic).
+JSON source and rerun the generator (output is deterministic). Each feature JSON produces its own
+`<Feature>.xcstrings` and `L10n+<Feature>.swift`; commit only the generated files of your own sources.
 Git: stage explicit paths only (`git add <paths>`), never `git add -A` / `git add .`. Commit or push
 only if your brief says so. Never rewrite history on `main`.
 
@@ -54,9 +65,11 @@ only if your brief says so. Never rewrite history on `main`.
   `TelemoteUITests` (XCUITest, `ios/AppUITests/`). Shared scheme `Telemote`.
 - Local packages in `ios/Packages/`: `RemoteCore` (domain, capabilities, command engine, no UI),
   `Transport` (WebSocket/TLS/HTTP/UDP, TOFU pinning), `Discovery` (Bonjour, SSDP, unicast probe,
-  manual IP), `Protocols` (one target per brand), `Casting`, `Entitlements` (RevenueCat wrapper,
-  paywall logic), `BackendClient` (Railway API: auth, config, analytics), `DesignSystem` (tokens,
-  components, haptics), `AIAssistant`.
+  manual IP), `Protocols` (one target per brand + `DemoTV`), `Casting`, `Entitlements` (RevenueCat
+  wrapper, paywall logic), `BackendClient` (Railway API: auth, config, analytics), `DesignSystem`
+  (tokens, components, haptics), `AIAssistant`, `Features` (one target per feature: view models and
+  state machines, Foundation + Observation only, tested on Linux; SwiftUI views stay in the app).
+  Details: `docs/ARCHITECTURE.md`.
 - Layers: Domain -> Transport -> protocol adapters (`TVController`) -> session manager -> credential
   store (Keychain, shared access group) -> features (MVVM / unidirectional state, `@Observable`).
 - Keep pure logic platform-independent (Foundation only) so packages build and test on Linux CI.
@@ -96,13 +109,18 @@ only if your brief says so. Never rewrite history on `main`.
 ## Commands
 - Strings: `python tools/i18n-gen/i18n_gen.py` (CI runs `--check`). Tokens: `python tools/tokens-gen/tokens_gen.py`.
 - Tool tests: `python -m unittest discover -s tools -p "test_*.py"`.
-- Swift packages (CI only): `swift test --package-path ios/Packages/<Name>`.
-- App (CI only): `.github/workflows/ios.yml` runs `xcodebuild test -scheme Telemote` on a simulator.
+- Swift packages (CI only): `swift test --package-path ios/Packages/<Name>`; `ci.yml` also runs
+  SwiftLint (`ios/.swiftlint.yml`) and swift-format (`ios/.swift-format`; on a diff it uploads the
+  `swift-format-patch` artifact: `git apply swift-format.patch`).
+- App (CI only): `.github/workflows/ios.yml` runs `xcodebuild test -scheme Telemote` on a simulator
+  only for a manual run or when the newest pushed commit message contains `[ios]` (`[ios-build]`:
+  compile only). Only the CEO and the app session put these tags in commit messages.
+- CI helper: `tools/ci/changes.py` picks the jobs and packages each push needs (`ci.yml`).
 - Backend: `cd backend && pnpm install && pnpm test` (details in `backend/README.md`).
 - Mock TVs: `node tools/mock-tvs/<brand>/server.mjs` (details in each README).
 
 ## Working from Windows
 This machine has no Xcode and no Swift toolchain: Swift is compiled only in GitHub Actions
-(`ci.yml` on Linux is cheap; `ios.yml` runs on the `xcode-27` macOS image at 10x minutes, so batch
-pushes). Read failures with `gh run view <id> --log-failed`. Write Swift carefully and keep
+(`ci.yml` on Linux is cheap; `ios.yml` runs on the `xcode-27` macOS image at 10x minutes: get Linux
+CI green first, then batch app changes into one `[ios]` push). Read failures with `gh run view <id> --log-failed`. Write Swift carefully and keep
 Linux-buildable code free of Apple-only imports. Repo: `haliluguracikgoz-max/telemote` (private).

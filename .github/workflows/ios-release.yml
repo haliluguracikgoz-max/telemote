@@ -1,0 +1,273 @@
+# iOS archive for TestFlight / App Store Connect on a GitHub macOS runner (no Mac needed).
+#
+# - Manual run (mode=release): unsigned archive (ad hoc signed), then export with method
+#   app-store-connect + destination upload, signed by Apple's cloud-managed distribution
+#   certificate through an App Store Connect API key -> the build lands in TestFlight (App Store
+#   Connect processes it for ~5-30 minutes). No device and no development profile are needed.
+# - Dry run (pull requests that touch this file or ios/scripts/**, or mode=dry-run): no secrets;
+#   an unsigned Release simulator build plus the built-app checks.
+# macOS minutes cost 10x on a private repo: one job, no matrix.
+#
+# Needs (human action items in docs/PLAN.md): secrets APP_STORE_CONNECT_KEY_ID,
+# APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_P8; variables APPLE_TEAM_ID and
+# REVENUECAT_IOS_KEY (the public appl_... SDK key); the App Store Connect app record for app.telemote.
+name: iOS release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'release = signed archive uploaded to TestFlight; dry-run = unsigned simulator build (no secrets)'
+        required: false
+        type: choice
+        options: [release, dry-run]
+        default: release
+      build_number:
+        description: 'CFBundleVersion (empty = this run number). Must be higher than every build of this version already in App Store Connect.'
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - .github/workflows/ios-release.yml
+      - ios/scripts/**
+
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ios:
+    name: ${{ (github.event_name == 'pull_request' || inputs.mode == 'dry-run') && 'iOS dry run (unsigned simulator build)' || 'iOS archive + TestFlight upload' }}
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      DRY_RUN: ${{ (github.event_name == 'pull_request' || inputs.mode == 'dry-run') && '1' || '0' }}
+      XCODE_APP: /Applications/Xcode_27.2.app
+      # App Store Connect requires the iOS 26 SDK until April 2027, then the iOS 27 SDK.
+      MIN_IOS_SDK_MAJOR: '27'
+      IOS_BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+      # Public App Store SDK key (appl_...): a repository variable, never set for dry runs.
+      REVENUECAT_IOS_KEY: ${{ github.event_name == 'workflow_dispatch' && vars.REVENUECAT_IOS_KEY || '' }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      BUNDLE_ID: app.telemote
+    steps:
+      - name: Check signing secrets and variables (release only)
+        if: env.DRY_RUN == '0'
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          fail=0
+          err() { echo "::error::$1"; fail=1; }
+          [ -n "$KEY_ID" ] || err "secret APP_STORE_CONNECT_KEY_ID is empty (App Store Connect > Users and Access > Integrations > Team Keys: Key ID)"
+          [ -n "$ISSUER_ID" ] || err "secret APP_STORE_CONNECT_ISSUER_ID is empty (the Issuer ID above the team keys list)"
+          [ -n "$KEY_P8" ] || err "secret APP_STORE_CONNECT_KEY_P8 is empty (the raw text of AuthKey_<KEY_ID>.p8)"
+          [ -n "$APPLE_TEAM_ID" ] || err "repository variable APPLE_TEAM_ID is empty (developer.apple.com > Membership: Team ID)"
+          # Format checks only; nothing is printed.
+          [ -z "$KEY_ID" ] || [[ "$KEY_ID" =~ ^[A-Z0-9]{8,12}$ ]] || err "APP_STORE_CONNECT_KEY_ID does not look like a key id"
+          [ -z "$ISSUER_ID" ] || [[ "$ISSUER_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || err "APP_STORE_CONNECT_ISSUER_ID is not a UUID"
+          [ -z "$KEY_P8" ] || { grep -q -- '-----BEGIN PRIVATE KEY-----' <<< "$KEY_P8" && grep -q -- '-----END PRIVATE KEY-----' <<< "$KEY_P8"; } || err "APP_STORE_CONNECT_KEY_P8 is not the PEM text of a .p8 key"
+          [ -z "$APPLE_TEAM_ID" ] || [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || err "APPLE_TEAM_ID must be the 10-character Team ID"
+          case "$REVENUECAT_IOS_KEY" in
+            appl_*) echo "RevenueCat public SDK key: set" ;;
+            "") echo "::warning::repository variable REVENUECAT_IOS_KEY is empty: purchases are hidden in this build" ;;
+            *) err "REVENUECAT_IOS_KEY must be the public App Store SDK key (appl_...), never a secret key" ;;
+          esac
+          exit $fail
+
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          simsdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          echo "iOS SDK $sdk, iOS Simulator SDK $simsdk"
+          for v in "$sdk" "$simsdk"; do
+            [ "${v%%.*}" -ge "$MIN_IOS_SDK_MAJOR" ] || { echo "::error::SDK $v < $MIN_IOS_SDK_MAJOR"; exit 1; }
+          done
+          echo "IOS_SDK=$sdk" >> "$GITHUB_ENV"
+          echo "XCODE_VERSION=$(xcodebuild -version | head -1 | awk '{print $2}')" >> "$GITHUB_ENV"
+
+      - name: Generated files are current
+        run: |
+          python3 tools/i18n-gen/i18n_gen.py --check
+          python3 tools/tokens-gen/tokens_gen.py --check
+
+      # ---- dry run: unsigned Release build for the simulator ------------------------------------
+      - name: Build for the simulator (unsigned)
+        if: env.DRY_RUN == '1'
+        timeout-minutes: 50
+        run: |
+          fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --quiet'
+          xcodebuild build \
+            -project ios/Telemote.xcodeproj -scheme Telemote -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" COMPILER_INDEX_STORE_ENABLE=NO \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
+          app=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/Telemote.app)
+          echo "APP_PATH=$app" >> "$GITHUB_ENV"
+
+      # ---- release: signed archive -> App Store Connect (TestFlight) ----------------------------
+      - name: Write App Store Connect API key
+        if: env.DRY_RUN == '0'
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/asc"
+          key="$RUNNER_TEMP/asc/AuthKey_${KEY_ID}.p8"
+          printf '%s\n' "$KEY_P8" > "$key"
+          chmod 600 "$key"
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      - name: Create a temporary keychain
+        if: env.DRY_RUN == '0'
+        run: |
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          pw=$(openssl rand -hex 24)
+          echo "::add-mask::$pw"
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 7200 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          security default-keychain -d user -s "$kc"
+          echo "SIGNING_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+
+      - name: Archive (Release, unsigned)
+        if: env.DRY_RUN == '0'
+        timeout-minutes: 50
+        run: |
+          fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --quiet'
+          archive="$RUNNER_TEMP/Telemote.xcarchive"
+          xcodebuild archive \
+            -project ios/Telemote.xcodeproj -scheme Telemote -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$archive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" REVENUECAT_IOS_KEY="$REVENUECAT_IOS_KEY" \
+            CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
+          echo "ARCHIVE_PATH=$archive" >> "$GITHUB_ENV"
+          echo "APP_PATH=$archive/Products/Applications/Telemote.app" >> "$GITHUB_ENV"
+
+      - name: Ad hoc sign the archive (entitlements for the export)
+        if: env.DRY_RUN == '0'
+        run: |
+          ent=$(ls ios/App/*.entitlements 2>/dev/null | head -1 || true)
+          bash ios/scripts/adhoc-sign.sh "$APP_PATH" "$APPLE_TEAM_ID" "$BUNDLE_ID" "$ent"
+
+      - name: Check the built app (bundle id, versions, SDK, device family)
+        if: ${{ !cancelled() && env.APP_PATH != '' }}
+        run: |
+          plist="$APP_PATH/Info.plist"
+          get() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null || true; }
+          id=$(get CFBundleIdentifier); ver=$(get CFBundleShortVersionString); bn=$(get CFBundleVersion)
+          sdk=$(get DTSDKName); minos=$(get MinimumOSVersion); enc=$(get ITSAppUsesNonExemptEncryption)
+          echo "bundle id $id, version $ver ($bn), SDK $sdk, min iOS $minos, encryption $enc"
+          fail=0
+          [ "$id" = "$BUNDLE_ID" ] || { echo "::error::bundle id $id != $BUNDLE_ID"; fail=1; }
+          [ "$bn" = "$IOS_BUILD_NUMBER" ] || { echo "::error::CFBundleVersion $bn != $IOS_BUILD_NUMBER"; fail=1; }
+          [ "$minos" = "18.0" ] || { echo "::error::MinimumOSVersion $minos != 18.0"; fail=1; }
+          major=$(sed -nE 's/^iphone(os|simulator)([0-9]+)[.].*/\2/p' <<< "$sdk")
+          [ -n "$major" ] && [ "$major" -ge "$MIN_IOS_SDK_MAJOR" ] || { echo "::error::built with SDK $sdk, need iOS SDK >= $MIN_IOS_SDK_MAJOR"; fail=1; }
+          [ "$enc" = "false" ] || { echo "::error::ITSAppUsesNonExemptEncryption must be false"; fail=1; }
+          for lang in en fr es tr ar; do
+            [ -d "$APP_PATH/$lang.lproj" ] || { echo "::error::$lang.lproj missing from the app"; fail=1; }
+          done
+          {
+            echo "APP_ID=$id"; echo "APP_VERSION=$ver"; echo "APP_BUILD=$bn"
+            echo "APP_SDK=$sdk"; echo "APP_MIN_IOS=$minos"
+          } >> "$GITHUB_ENV"
+          exit $fail
+
+      - name: Export and upload to App Store Connect (TestFlight)
+        if: env.DRY_RUN == '0'
+        timeout-minutes: 30
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          opts="$RUNNER_TEMP/ExportOptions.plist"
+          cat > "$opts" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>testFlightInternalTestingOnly</key><false/>
+          </dict>
+          </plist>
+          EOF
+          plutil -lint "$opts"
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" -exportOptionsPlist "$opts" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/export.log"
+          grep -qiE 'Upload succeeded|EXPORT SUCCEEDED' "$RUNNER_TEMP/export.log" || { echo "::error::upload not confirmed in the export log"; exit 1; }
+          echo "UPLOADED=yes" >> "$GITHUB_ENV"
+
+      - name: Remove API key and keychain
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/asc"
+          [ -z "${SIGNING_KEYCHAIN:-}" ] || security delete-keychain "$SIGNING_KEYCHAIN" || true
+
+      - name: Summary
+        if: ${{ !cancelled() && env.APP_PATH != '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          {
+            if [ "$DRY_RUN" = "1" ]; then echo "## Telemote iOS dry run (unsigned simulator build)"; else echo "## Telemote iOS build"; fi
+            echo ""
+            echo "| | |"; echo "|---|---|"
+            echo "| bundle id | \`$APP_ID\` |"
+            echo "| version | $APP_VERSION ($APP_BUILD) |"
+            echo "| Xcode / SDK | $XCODE_VERSION / $APP_SDK (iOS SDK $IOS_SDK) |"
+            echo "| minimum iOS | $APP_MIN_IOS |"
+            echo "| RevenueCat key | $([ -n "$REVENUECAT_IOS_KEY" ] && echo set || echo 'not set') |"
+            if [ "$DRY_RUN" = "0" ]; then echo "| uploaded to App Store Connect | ${UPLOADED:-no} |"; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$DRY_RUN" = "0" ] && [ -d "$ARCHIVE_PATH/dSYMs" ]; then
+            (cd "$ARCHIVE_PATH" && zip -qry "$RUNNER_TEMP/out/dSYMs.zip" dSYMs)
+          fi
+
+      - name: Upload report
+        if: ${{ !cancelled() && env.APP_PATH != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: telemote-ios-${{ env.DRY_RUN == '1' && 'dry-run' || 'release' }}-${{ env.IOS_BUILD_NUMBER }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          retention-days: ${{ env.DRY_RUN == '1' && 14 || 90 }}
+
+      - name: Upload build logs (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-release-logs-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/xcodebuild.log
+            ${{ runner.temp }}/export.log
+          if-no-files-found: ignore
+          retention-days: 14

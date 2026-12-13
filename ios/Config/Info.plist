@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>fr</string>
+		<string>es</string>
+		<string>tr</string>
+		<string>ar</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Used to find and control TVs on your Wi‑Fi network.</string>
+	<key>TMAPIBaseURL</key>
+	<string>$(API_BASE_URL)</string>
+	<key>TMAppGroupID</key>
+	<string>$(APP_GROUP_ID)</string>
+	<key>TMKeychainGroup</key>
+	<string>$(KEYCHAIN_GROUP)</string>
+	<key>TMPrivacyURL</key>
+	<string>$(PRIVACY_URL)</string>
+	<key>TMRevenueCatAPIKey</key>
+	<string>$(REVENUECAT_IOS_KEY)</string>
+	<key>TMSupportEmail</key>
+	<string>$(SUPPORT_EMAIL)</string>
+	<key>TMTermsURL</key>
+	<string>$(TERMS_URL)</string>
+</dict>
+</plist>

@@ -1,0 +1,141 @@
+{
+  "strings": {
+    "common.arrow_left": {
+      "comment": "Accessibility label (read by VoiceOver) of an arrow button that points left, for example on the D-pad. One word.",
+      "values": {
+        "en": "Left",
+        "fr": "Gauche",
+        "es": "Izquierda",
+        "tr": "Sol",
+        "ar": "يسار"
+      }
+    },
+    "common.arrow_right": {
+      "comment": "Accessibility label (read by VoiceOver) of an arrow button that points right, for example on the D-pad. One word.",
+      "values": {
+        "en": "Right",
+        "fr": "Droite",
+        "es": "Derecha",
+        "tr": "Sağ",
+        "ar": "يمين"
+      }
+    },
+    "hello.arrows_caption": {
+      "comment": "Hello screen: caption under a row with a left and a right arrow button. Explains that these buttons are not mirrored in right-to-left languages, because they point in a physical direction on the TV screen.",
+      "values": {
+        "en": "Arrow keys keep their physical direction.",
+        "fr": "Les touches fléchées conservent leur sens physique.",
+        "es": "Las teclas de flecha conservan su dirección física.",
+        "tr": "Ok tuşları fiziksel yönlerini korur.",
+        "ar": "تحتفظ مفاتيح الأسهم باتجاهها الفعلي."
+      }
+    },
+    "hello.direction_label": {
+      "comment": "Hello screen: label of the row that shows the writing direction of the current app language.",
+      "values": {
+        "en": "Text direction",
+        "fr": "Sens du texte",
+        "es": "Dirección del texto",
+        "tr": "Metin yönü",
+        "ar": "اتجاه النص"
+      }
+    },
+    "hello.direction_value": {
+      "comment": "Hello screen: value of the 'Text direction' row, the writing direction of THIS language (Arabic: right to left; English, French, Spanish, Turkish: left to right).",
+      "values": {
+        "en": "Left to right",
+        "fr": "De gauche à droite",
+        "es": "De izquierda a derecha",
+        "tr": "Soldan sağa",
+        "ar": "من اليمين إلى اليسار"
+      }
+    },
+    "hello.language_label": {
+      "comment": "Hello screen: label of the row that shows the current app language.",
+      "values": {
+        "en": "Language",
+        "fr": "Langue",
+        "es": "Idioma",
+        "tr": "Dil",
+        "ar": "اللغة"
+      }
+    },
+    "hello.language_name": {
+      "comment": "Hello screen: value of the 'Language' row, the name of THIS language written in the language itself (for example 'Français' in French).",
+      "values": {
+        "en": "English",
+        "fr": "Français",
+        "es": "Español",
+        "tr": "Türkçe",
+        "ar": "العربية"
+      }
+    },
+    "hello.subtitle": {
+      "comment": "Hello screen: one-line tagline under the greeting: the app turns the phone into a TV remote control. Do not add the app name.",
+      "values": {
+        "en": "Your phone is your TV remote.",
+        "fr": "Votre téléphone devient votre télécommande TV.",
+        "es": "Tu teléfono es el control remoto de tu TV.",
+        "tr": "Telefonunuz artık TV kumandanız.",
+        "ar": "هاتفك هو جهاز التحكم عن بُعد لتلفازك."
+      }
+    },
+    "hello.title": {
+      "comment": "Hello screen: large greeting at the top of the screen.",
+      "values": {
+        "en": "Hello!",
+        "fr": "Bonjour\u202f!",
+        "es": "¡Hola!",
+        "tr": "Merhaba!",
+        "ar": "مرحبًا!"
+      }
+    },
+    "hello.tv_count": {
+      "comment": "Hello screen: how many TVs were found on the network. {count} is the number of TVs.",
+      "args": {
+        "count": "int"
+      },
+      "plural": "count",
+      "values": {
+        "en": {
+          "one": "{count} TV",
+          "other": "{count} TVs"
+        },
+        "fr": {
+          "one": "{count} téléviseur",
+          "many": "{count} de téléviseurs",
+          "other": "{count} téléviseurs"
+        },
+        "es": {
+          "one": "{count} televisor",
+          "many": "{count} de televisores",
+          "other": "{count} televisores"
+        },
+        "tr": {
+          "one": "{count} televizyon",
+          "other": "{count} televizyon"
+        },
+        "ar": {
+          "zero": "لا توجد أجهزة تلفاز",
+          "one": "جهاز تلفاز واحد",
+          "two": "جهازا تلفاز",
+          "few": "{count} أجهزة تلفاز",
+          "many": "{count} جهاز تلفاز",
+          "other": "{count} جهاز تلفاز"
+        }
+      }
+    }
+  },
+  "infoPlist": {
+    "NSLocalNetworkUsageDescription": {
+      "comment": "iOS permission prompt: explains why the app needs local network access. iOS shows it under a system title that already names the app, so do not add the app name.",
+      "values": {
+        "en": "Used to find and control TVs on your Wi\u2011Fi network.",
+        "fr": "Permet de trouver et de contrôler les téléviseurs de votre réseau Wi\u2011Fi.",
+        "es": "Se usa para encontrar y controlar los televisores de tu red Wi\u2011Fi.",
+        "tr": "Wi\u2011Fi ağınızdaki televizyonları bulmak ve kontrol etmek için kullanılır.",
+        "ar": "يُستخدم للعثور على أجهزة التلفاز في شبكة Wi\u2011Fi لديك والتحكم فيها."
+      }
+    }
+  }
+}

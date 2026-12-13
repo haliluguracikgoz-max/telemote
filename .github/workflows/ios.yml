@@ -1,0 +1,164 @@
+# Builds the app and runs the unit and UI tests on an iOS simulator. UI-test screenshots (every
+# language, light and dark later) are uploaded as the ios-screenshots artifact.
+#
+# macOS minutes cost 10x on a private repo, so this job runs only when asked: a manual run
+# (workflow_dispatch, mode test or build), or a push to main whose newest commit message contains
+# "[ios]" (full simulator test run) or "[ios-build]" (compile app + tests only, no simulator).
+# Batch work into one tagged push. One job, no matrix, superseded runs are cancelled.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ios/**
+      - shared/i18n/**
+      - shared/design-tokens/**
+      - tools/i18n-gen/**
+      - tools/tokens-gen/**
+      - .github/workflows/ios.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'test = build and run unit + UI tests on a simulator; build = compile only'
+        type: choice
+        options: [test, build]
+        default: test
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: iOS app (simulator)
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || contains(github.event.head_commit.message, '[ios]')
+      || contains(github.event.head_commit.message, '[ios-build]')
+    # GitHub's Xcode 27 image (macOS 27; there is no macos-27 label). Xcode pinned below.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      # Xcode 27.2 (27B52): the newest stable Xcode on the image (its default is 27.1).
+      XCODE_APP: /Applications/Xcode_27.2.app
+      MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode) || (contains(github.event.head_commit.message, '[ios]') && 'test') || 'build' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+
+      - name: Generated files are current
+        run: |
+          python3 tools/i18n-gen/i18n_gen.py --check
+          python3 tools/tokens-gen/tokens_gen.py --check
+
+      - name: Compile app and tests (no simulator)
+        if: env.MODE == 'build'
+        run: |
+          fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
+          xcodebuild build-for-testing \
+            -project ios/Telemote.xcodeproj -scheme Telemote -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
+
+      - name: Pick and boot a simulator
+        if: env.MODE == 'test'
+        run: |
+          udid=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          best = None
+          for runtime, items in devices.items():
+              if ".SimRuntime.iOS-" not in runtime:
+                  continue
+              version = tuple(int(p) for p in runtime.rsplit("iOS-", 1)[1].split("-") if p.isdigit())
+              for d in items:
+                  if d.get("isAvailable") and d["name"].startswith("iPhone"):
+                      # Newest runtime first; prefer a regular-size Pro phone for screenshots.
+                      score = (version, "Pro" in d["name"] and "Max" not in d["name"])
+                      if best is None or score > best[0]:
+                          best = (score, d["udid"], d["name"], runtime)
+          if best is None:
+              sys.exit("no available iPhone simulator")
+          print(best[1])
+          print(f"{best[2]} on {best[3]}", file=sys.stderr)
+          ')
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$udid" -b
+
+      - name: Build and test
+        if: env.MODE == 'test'
+        run: |
+          fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
+          xcodebuild test \
+            -project ios/Telemote.xcodeproj -scheme Telemote -configuration Debug \
+            -destination "id=$SIM_UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -resultBundlePath "$RUNNER_TEMP/Telemote.xcresult" \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
+
+      - name: Export UI-test screenshots
+        if: ${{ !cancelled() && env.MODE == 'test' }}
+        run: |
+          out="$RUNNER_TEMP/screenshots"
+          raw="$RUNNER_TEMP/attachments"
+          mkdir -p "$out" "$raw"
+          [ -d "$RUNNER_TEMP/Telemote.xcresult" ] || { echo "no result bundle"; exit 0; }
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Telemote.xcresult" --output-path "$raw" || exit 0
+          python3 - "$raw" "$out" <<'PY'
+          import json, pathlib, re, shutil, sys
+          raw, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          manifest = raw / "manifest.json"
+          if not manifest.exists():
+              sys.exit(0)
+          for test in json.loads(manifest.read_text()):
+              for item in test.get("attachments", []):
+                  source = raw / item["exportedFileName"]
+                  name = item.get("suggestedHumanReadableName") or item["exportedFileName"]
+                  # "hello-ar_0_<UUID>.png" -> "hello-ar.png"
+                  name = re.sub(r"_\d+_[0-9A-F-]{36}(?=\.\w+$)", "", name)
+                  if source.exists():
+                      shutil.copy(source, out / name)
+                      print(out / name)
+          PY
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() && env.MODE == 'test' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-screenshots
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload logs and result bundle (on failure)
+        if: failure()
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -d Telemote.xcresult ] && zip -qry Telemote.xcresult.zip Telemote.xcresult || true
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-test-failure
+          path: |
+            ${{ runner.temp }}/xcodebuild.log
+            ${{ runner.temp }}/Telemote.xcresult.zip
+          if-no-files-found: ignore
+          retention-days: 7

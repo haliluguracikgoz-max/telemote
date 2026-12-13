@@ -1,0 +1,33 @@
+// Telemote iOS configuration: the ONE place for app identity and environment placeholders.
+// Working values until the human action items in docs/PLAN.md are done. Never put secrets here.
+
+// App identity ({{APP_NAME}}, {{IOS_BUNDLE_ID}}, {{APP_GROUP_ID}}, {{KEYCHAIN_GROUP}}).
+// App Store name (set in App Store Connect, not here): "Telemote: Universal TV Remote".
+APP_NAME = Telemote
+IOS_BUNDLE_ID = app.telemote
+APP_GROUP_ID = group.app.telemote
+KEYCHAIN_GROUP = app.telemote.shared
+
+// Contact and legal ({{SUPPORT_EMAIL}}, {{PRIVACY_URL}}, {{TERMS_URL}}).
+// "https:/$()/" keeps the "//" from starting an xcconfig comment.
+SUPPORT_EMAIL = support@telemote.app
+PRIVACY_URL = https:/$()/telemote.app/privacy
+TERMS_URL = https:/$()/telemote.app/terms
+
+// Backend on Railway (docs/API.md). Updated once the production domain exists.
+API_BASE_URL = https:/$()/api.telemote.app
+
+// Versions. CI overrides CURRENT_PROJECT_VERSION with its run number for TestFlight builds.
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// Signing: empty for local and simulator builds; CI passes DEVELOPMENT_TEAM from the
+// APPLE_TEAM_ID repository variable.
+DEVELOPMENT_TEAM =
+
+// RevenueCat public SDK key ({{REVENUECAT_IOS_KEY}}, appl_...): comes from the untracked
+// Secrets.xcconfig (copy Secrets.example.xcconfig) or from the REVENUECAT_IOS_KEY repository
+// variable in CI. It is a public key, but it is still kept out of git.
+REVENUECAT_IOS_KEY =
+
+#include? "Secrets.xcconfig"

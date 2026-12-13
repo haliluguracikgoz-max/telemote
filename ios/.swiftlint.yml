@@ -1,0 +1,100 @@
+# SwiftLint: correctness and project rules. Layout (indentation, wrapping, trailing commas) belongs
+# to swift-format (ios/.swift-format); the overlapping SwiftLint rules are disabled below.
+# CI runs `swiftlint lint --strict` from ios/ (warnings fail the build).
+
+included:
+  - App
+  - AppTests
+  - AppUITests
+  - Packages
+
+excluded:
+  - App/Generated
+  - Packages/DesignSystem/Sources/DesignSystem/Generated
+  - Packages/*/.build
+  - Packages/*/.swiftpm
+
+disabled_rules:
+  # Formatting owned by swift-format.
+  - trailing_comma
+  - opening_brace
+  - line_length
+  - vertical_parameter_alignment
+  # Swift Testing and SwiftUI read better without these.
+  - multiple_closures_with_trailing_closure
+  - todo
+
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - discouraged_optional_boolean
+  - empty_count
+  - empty_string
+  - fatal_error_message
+  - first_where
+  - contains_over_first_not_nil
+  - last_where
+  - legacy_multiple
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - toggle_bool
+  - unowned_variable_capture
+  - yoda_condition
+  - weak_delegate
+  - private_swiftui_state
+  - accessibility_label_for_image
+  - accessibility_trait_for_button
+
+force_unwrapping: error
+force_try: error
+force_cast: error
+implicitly_unwrapped_optional: error
+
+identifier_name:
+  min_length: 1
+  max_length:
+    warning: 50
+    error: 70
+  allowed_symbols: ["_"]
+
+type_name:
+  min_length: 3
+  max_length: 50
+
+nesting:
+  type_level: 2
+
+file_length:
+  warning: 600
+  error: 1000
+
+custom_rules:
+  # Every user-facing string comes from the i18n generator (L10n.<Group>.<name>).
+  # Text(verbatim:) is allowed for non-language data only (IP addresses, codes, TV-provided names).
+  no_hardcoded_ui_strings:
+    name: "Hard-coded UI string"
+    regex: '\b(Text|Button|Label|Toggle|TextField|SecureField|Link|Picker|Menu|Section|NavigationLink|LabeledContent|Stepper|DatePicker|ShareLink|ContentUnavailableView|ProgressView)\(\s*"'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    message: "Use L10n.<Group>.<name> from the generator; Text(verbatim:) only for non-language data."
+    severity: error
+  no_hardcoded_ui_string_modifiers:
+    name: "Hard-coded UI string in a modifier"
+    regex: '\.(navigationTitle|accessibilityLabel|accessibilityHint|accessibilityValue|help|alert|confirmationDialog|badge)\(\s*"'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    message: "Use L10n.<Group>.<name> from the generator."
+    severity: error
+  no_print:
+    name: "print() in production code"
+    regex: '(?<![.\w])(print|debugPrint|dump)\('
+    excluded: '.*(Tests|UITests)/.*'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    message: "Use os.Logger with privacy annotations (never log tokens, codes or email addresses)."
+    severity: error
+
+reporter: "xcode"

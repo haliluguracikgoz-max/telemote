@@ -1,0 +1,42 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "iOS permission prompt: explains why the app needs local network access. iOS shows it under a system title that already names the app, so do not add the app name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُستخدم للعثور على أجهزة التلفاز في شبكة Wi‑Fi لديك والتحكم فيها."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to find and control TVs on your Wi‑Fi network."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se usa para encontrar y controlar los televisores de tu red Wi‑Fi."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet de trouver et de contrôler les téléviseurs de votre réseau Wi‑Fi."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi‑Fi ağınızdaki televizyonları bulmak ve kontrol etmek için kullanılır."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
