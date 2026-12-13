@@ -1,5 +1,15 @@
-# Backend (backend/): typecheck, tests on PGlite and on a real Postgres, migrations in sync with
-# the schema, bundle, and the Docker image Railway deploys. Owner: backend session.
+# Backend (backend/): typecheck, migrations in sync with the schema, the test suite on a real
+# Postgres, and the bundle. Owner: backend session.
+#
+# Actions minutes are limited (private repo; GitHub bills every job rounded up to the minute):
+# - One job, so a run pays the rounding once. Each check still runs when an earlier one fails, so
+#   one run reports every problem.
+# - Pushes to main share one concurrency group and are never cancelled: while a run is in
+#   progress, newer pushes collapse into a single pending run (GitHub drops the older pending one).
+# - The suite runs once, on Postgres 18 (PGlite stays the local default). The Docker image is
+#   built by Railway at every deploy, which keeps the running version when that build fails.
+# - Sessions wait for the run that covers their commit with
+#   `python tools/ci/ci_wait.py --workflow backend.yml`.
 name: Backend
 
 on:
@@ -15,8 +25,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: backend-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull requests: newest run wins. Main: one running plus at most one pending run.
+  group: backend-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -27,12 +38,12 @@ defaults:
     working-directory: backend
 
 jobs:
-  test:
-    name: typecheck · test · build
+  backend:
+    name: typecheck · migrations · test · build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     services:
-      # Disposable database for the second test run (wiped on every run).
+      # Disposable database for the test suite (wiped on every run).
       postgres:
         image: postgres:18
         env:
@@ -55,12 +66,15 @@ jobs:
           cache-dependency-path: backend/pnpm-lock.yaml
 
       - name: Install
+        id: install
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm typecheck
 
       - name: Migrations match the schema
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           pnpm exec drizzle-kit generate
           if [ -n "$(git status --porcelain -- drizzle)" ]; then
@@ -69,23 +83,12 @@ jobs:
             exit 1
           fi
 
-      - name: Test (PGlite)
-        run: pnpm test
-
       - name: Test (Postgres 18)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm test
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/telemote_test
 
       - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm build
-
-  docker:
-    name: Docker image
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Build the image Railway deploys
-        run: docker build --pull --tag telemote-api:ci .

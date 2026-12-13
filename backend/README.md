@@ -59,7 +59,7 @@ Without `RESEND_API_KEY` email sign-in answers `503 email_unavailable`; set `REV
 
 ### Tests against a real Postgres
 
-The suite uses PGlite by default. To run it against Postgres (as CI could), point
+The suite uses PGlite by default. To run it against Postgres (as CI does), point
 `TEST_DATABASE_URL` at a disposable database whose name contains `test`; the suite drops and
 recreates its schema on every run:
 
