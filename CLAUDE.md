@@ -6,7 +6,7 @@ Telemote (working name; trademark search pending) is a premium native smart-TV r
 - Task checklist: `docs/PLAN.md`. Tick a box only when the work is done and verified.
 - Talk to the user in Turkish. Code, comments, docs and commit messages are in English.
 
-## Product owner decisions (2026-12-13), overriding the spec
+## Product owner decisions (2026-12-13), overriding the spec (ADR 0001, ADR 0002)
 1. **iOS first** (Track A, phases 0-10), then Android (Track B). No Android code before Track B.
 2. **Login is required at first launch:** email -> 6-digit code sent with **Resend** -> signed in.
    App Review uses a demo email + fixed code (server config). In-app account deletion is mandatory.
@@ -15,6 +15,11 @@ Telemote (working name; trademark search pending) is a premium native smart-TV r
 4. **RevenueCat** for purchases (entitlement `premium`); RevenueCat app user id = backend user id.
 5. Name **Telemote**; App Store name "Telemote: Universal TV Remote"; the icon is a TV remote.
 6. After each phase: a short report to the user, then continue. Stop only for what needs the human.
+7. **Pricing (ADR 0002):** one auto-renewable annual subscription, 3.99 USD, renews every year. The
+   first 24 hours after the first login are free (server-enforced); after that, purchase is required
+   (hard paywall; sign out, account deletion and legal links stay reachable). No free tier.
+8. **All work is recorded on GitHub** (`haliluguracikgoz-max/telemote`): one issue per work stream,
+   commits reference it (`Refs #N`, final `Closes #N`), milestones per phase.
 
 ## Ownership map
 Each session edits only its own paths; anything else is requested through the CEO (main) session.
@@ -27,6 +32,7 @@ Each session edits only its own paths; anything else is requested through the CE
 | core | `ios/Packages/RemoteCore/**` and `ios/Packages/Protocols/{Sources,Tests}/ProtocolSupport{,Tests}/**`, except contracts and manifests |
 | transport | `ios/Packages/Transport/**` (including `TransportTesting`), except contracts and the manifest |
 | discovery | `ios/Packages/Discovery/**` except the manifest |
+| paywall | `ios/Packages/Entitlements/**` (not the manifest), `ios/App/Features/Paywall/**`, `shared/i18n/features/paywall.json` |
 | auth | `ios/Packages/BackendClient/**`, Features targets `AuthFeature` + `SettingsFeature`, `ios/App/Features/{Auth,Settings}/**`, `shared/i18n/features/{auth,settings}.json` |
 | onboarding | Features target `OnboardingFeature`, `ios/App/Features/{Onboarding,Discovery}/**`, `shared/i18n/features/{onboarding,discovery}.json` |
 | pairing | Features target `PairingFeature`, `ios/App/Features/{Pairing,Troubleshooting}/**`, `shared/i18n/features/{pairing,troubleshooting}.json` |

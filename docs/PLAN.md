@@ -10,7 +10,9 @@
 - [ ] Register App IDs `app.telemote` (+ `.widgets`, `.broadcast`, `.watchkitapp` later), App Group `group.app.telemote`, Keychain group `app.telemote.shared`
 - [ ] Create the App Store Connect app "Telemote: Universal TV Remote" (bundle id `app.telemote`)
 - [ ] App Store Connect API key -> GitHub secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8`; GitHub variable `APPLE_TEAM_ID`
-- [ ] RevenueCat project, products (weekly + 3-day trial, annual + trial, lifetime), entitlement `premium`, offering; public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY`
+- [ ] App Store Connect: auto-renewable subscription `app.telemote.premium.annual`, 1 year, 3.99 USD, no introductory offer (ADR 0002)
+- [ ] RevenueCat project with that product, entitlement `premium`, offering `default`; public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY`
+- [ ] GitHub: an Actions spending budget (macOS minutes count 10x on a private repo)
 - [ ] Resend: verify a sending domain, then set `RESEND_API_KEY` and `RESEND_FROM` in Railway (`telemote` project, `api` service)
 - [ ] Domain for support, privacy policy and terms (or keep the Railway URL)
 - [ ] Trademark search for "Telemote"
@@ -22,14 +24,15 @@
 - [x] `CLAUDE.md`, `docs/PLAN.md`, ADR 0001, `docs/API.md` contract, `docs/REVIEW_NOTES.md` (multicast text)
 - [x] i18n generator: `shared/i18n/strings.json` + `features/*.json` -> `Localizable.xcstrings`, `InfoPlist.xcstrings`, `L10n.swift`; validation (languages, CLDR plurals, placeholders, French spacing); `--check`; unit tests
 - [x] Design-token generator: `shared/design-tokens/tokens.json` -> `DesignSystem/Generated/Tokens.swift`; `--check`; unit tests
-- [ ] Xcode project: app, unit-test and UI-test targets, shared scheme, `Telemote.xcconfig` (all placeholders), Info.plist
+- [x] Xcode project: app, unit-test and UI-test targets, shared scheme, `Telemote.xcconfig` (all placeholders), Info.plist
 - [x] Local packages: RemoteCore, Transport, Discovery, Protocols (brand targets), Casting, Entitlements, BackendClient, DesignSystem, AIAssistant, Features (Linux CI builds and tests all of them)
 - [x] App icon: TV remote (light, dark, tinted)
-- [ ] Localized Hello screen (5 languages, RTL Arabic, LTR physical-direction row) + UI test with screenshots
+- [x] Localized Hello screen (5 languages, RTL Arabic, LTR physical-direction row) + UI test with screenshots
 - [x] Lint: SwiftLint (hard-coded UI string rule) + swift-format
-- [ ] CI: `ci.yml` (Linux: generators `--check`, tool tests, lint, Swift packages), `ios.yml` (macOS `xcode-27`: build, unit + UI tests, screenshots), `ios-release.yml` (TestFlight, manual)
-- [ ] Backend skeleton on Railway: project `telemote`, Postgres, `/health`, `backend.yml` CI
-- [ ] Done when: CI is green on Linux and macOS and the Hello screen is correct in en, fr, es, tr, ar (RTL) on screenshots
+- [x] CI: `ci.yml` (Linux: generators `--check`, tool tests, lint, Swift packages; change-aware), `ios.yml` (macOS `xcode-27`: build, unit + UI tests, screenshots)
+- [ ] `ios-release.yml` (TestFlight, manual): written; the first verified run needs the App Store Connect secrets (#16)
+- [x] Backend skeleton on Railway: project `telemote`, Postgres, `/health`, `backend.yml` CI
+- [x] Done when: CI is green on Linux and macOS and the Hello screen is correct in en, fr, es, tr, ar (RTL) on screenshots (iOS run 49067015074)
 
 ## Phase 1: Core engine, login, free remote
 
@@ -38,7 +41,7 @@
 - [ ] Localized code emails via Resend (en, fr, es, tr, ar RTL); plain text + HTML
 - [ ] Rate limits, hashed codes, attempt limits, refresh rotation with reuse detection
 - [ ] App Review demo account (`REVIEW_DEMO_EMAIL`, `REVIEW_DEMO_CODE`)
-- [ ] `GET /v1/config` (free-tier limits, paywall placement, kill switches, minimum version)
+- [ ] `GET /v1/config` (kill switches, minimum version, free-window length)
 - [ ] Deployed on Railway with health checks; tests green in CI
 
 ### iOS core
@@ -69,21 +72,22 @@
 - [ ] Settings: account (email, sign out, delete account), language (system per-app page), about
 - [ ] Done when: adapters pass mock integration tests, latency budget met against mocks, demo mode fully usable, login works against Railway
 
-## Phase 2: Monetization, design polish, full localization
+## Phase 2: Subscription, paywall, design polish, full localization (ADR 0002, issue #15)
 
-- [ ] `EntitlementService` (entitlement `premium`) on RevenueCat; app user id = backend user id
-- [ ] Products: weekly with 3-day trial, annual with trial (highlighted), lifetime; prices only from the store
-- [ ] Intro eligibility, grace period, billing retry, refunds/revocation, upgrades/downgrades, family sharing (configurable), win-back offers, offer codes
-- [ ] Paywall: after the first successful session + contextual; features, price per period, trial terms, restore, terms/privacy links, visible close; no dark patterns (§8.5)
-- [ ] Paywall variants and placement from `/v1/config`; free-tier limits remote-configurable
-- [ ] Attribution: AdServices token -> RevenueCat
-- [ ] RevenueCat webhook -> backend entitlement mirror
+- [ ] Backend: `firstLoginAt` + `trialEndsAt` (24 h after the first login) and `serverTime` on sign-in and `GET /v1/me`; review demo account gets a fresh window at each sign-in
+- [ ] `Entitlements` package: access policy (free window or active `premium` -> allowed; else paywall), server-time offset, offline cache; unit tests on Linux
+- [ ] RevenueCat `purchases-ios` in the app target: configure with the backend user id, offerings, purchase, restore, customer info updates
+- [ ] One product: auto-renewable annual subscription 3.99 USD (`app.telemote.premium.annual`), entitlement `premium`, offering `default`; price only from the store
+- [ ] Grace period, billing retry, refunds/revocation and expiry handled (access follows the entitlement)
+- [ ] Hard paywall after the free window: price per year, auto-renewal and cancellation text, restore, terms and privacy links; sign out and account deletion reachable; no dark patterns
+- [ ] Free-window banner with time left; Settings: plan status, subscribe early, Manage subscription
+- [ ] RevenueCat webhook -> backend entitlement mirror (optional)
 - [ ] Per-brand kill switches and minimum version enforced in the app
 - [ ] Consent screen (EEA/UK) + consented analytics -> `POST /v1/events`; MetricKit diagnostics -> `POST /v1/diagnostics`
 - [ ] Design system final: Liquid Glass on iOS 26+, fallback 18-25, components, haptics
 - [ ] All strings native-level in fr, es, tr, ar; RTL QA
 - [ ] Snapshot tests: key screens x 5 languages x light/dark x Dynamic Type sizes
-- [ ] Guideline 3.1.2 subscription disclosures
+- [ ] Guideline 3.1.2 subscription disclosures verified on the paywall
 
 ## Phase 3: Premium input features
 
