@@ -26,10 +26,14 @@ volume / mute on the TV remote, `c+` `c-` channel, `f` / `b` focus or blur a tex
 
 Notes for app testing:
 
-- The iOS simulator reaches the mock at `127.0.0.1`. Telemote's TOFU rule allows self-signed
-  certificates only for RFC 1918 / link-local / ULA addresses, and loopback is none of these: a test
-  run against `127.0.0.1` needs a test-only allowance, or run the mock with `--host 0.0.0.0` and
-  connect to the machine's private LAN address.
+- The iOS simulator reaches the mock at `127.0.0.1`. Telemote's TOFU rule (self-signed certificates
+  only for private IP literals) counts loopback as private, so the app and the Swift tests pin the
+  mock's TEST-ONLY certificate on `127.0.0.1` as they would a real TV's. A phone on the same
+  network needs `--host 0.0.0.0` and the machine's private LAN address.
+- The Swift integration tests (`LGMockTVIntegrationTests`, macOS only, `TELEMOTE_INTEGRATION=1`) use
+  ports 13001 / 13000, away from the 3000 that development servers like, and start the mock
+  themselves when nothing answers there. The same mock by hand:
+  `node tools/mock-tvs/lg/server.mjs --wss-port 13001 --ws-port 13000 --wol-port off`.
 - Discovery (SSDP / mDNS) is not simulated: connect by IP. The SSDP messages are parser fixtures
   (`ssdp.json`).
 - Where UDP port 9 needs privileges (Linux), the mock starts without WOL and says so; pass
