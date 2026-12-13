@@ -50,14 +50,16 @@ enum Mutator {
 }
 
 /// Parsers of what devices on the network send must survive any input and keep their guarantees.
+/// Every iteration yields, so timing tests running beside these get a cooperative thread.
 @Suite("Fuzzing")
 struct FuzzTests {
-    @Test func xmlParsersSurviveMutatedAnswers() throws {
+    @Test func xmlParsersSurviveMutatedAnswers() async throws {
         var generator = SeededGenerator(seed: 0x5EED_0001)
         let seeds = try ["bodies/device-info-tv.xml", "bodies/root-description-tv.xml"].map {
             try Fixtures.data(FixtureFiles.rokuBody($0))
         }
         for iteration in 0..<1_500 {
+            await Task.yield()
             let input = Mutator.mutate(seeds[iteration % seeds.count], using: &generator)
             _ = try? XMLTree.parse(input)
             _ = DeviceDescription(xml: input)
@@ -67,16 +69,18 @@ struct FuzzTests {
             }
         }
         for _ in 0..<500 {
+            await Task.yield()
             _ = try? XMLTree.parse(Mutator.randomBytes(maximumCount: 512, using: &generator))
         }
     }
 
-    @Test func ssdpAnswersKeepPointingAtTheirSender() throws {
+    @Test func ssdpAnswersKeepPointingAtTheirSender() async throws {
         var generator = SeededGenerator(seed: 0x5EED_0002)
         let responses = try #require(try Fixtures.json(FixtureFiles.roku)["ssdp"]?["responses"]?.arrayValue)
         let seeds = try responses.prefix(12).map { try $0.bytes(text: "datagram", base64: "datagramBase64") }
         var accepted = 0
         for iteration in 0..<3_000 {
+            await Task.yield()
             let input = Mutator.mutate(seeds[iteration % seeds.count], using: &generator)
             guard let advertisement = SSDPParser.advertisement(input, from: "192.168.1.134") else { continue }
             accepted += 1
@@ -88,9 +92,10 @@ struct FuzzTests {
         #expect(accepted > 0)
     }
 
-    @Test func txtRecordsSurviveRandomBytes() {
+    @Test func txtRecordsSurviveRandomBytes() async {
         var generator = SeededGenerator(seed: 0x5EED_0003)
         for _ in 0..<3_000 {
+            await Task.yield()
             let bytes = Mutator.randomBytes(maximumCount: 300, using: &generator)
             guard let record = TXTRecord(wireFormat: bytes) else { continue }
             #expect(record.entries.count <= bytes.count)
@@ -98,11 +103,12 @@ struct FuzzTests {
         }
     }
 
-    @Test func jsonParsersSurviveMutatedAnswers() throws {
+    @Test func jsonParsersSurviveMutatedAnswers() async throws {
         var generator = SeededGenerator(seed: 0x5EED_0004)
         let samsung = try BrandAnswers.samsungJSON()
         let hello = Data(try BrandAnswers.lgMessage("hello.webos26").utf8)
         for iteration in 0..<2_000 {
+            await Task.yield()
             let input = Mutator.mutate(iteration.isMultiple(of: 2) ? samsung : hello, using: &generator)
             if let info = SamsungDeviceInfo(json: input) {
                 #expect((info.name?.count ?? 0) <= 100)
@@ -117,7 +123,7 @@ struct FuzzTests {
     }
 
     /// Typed addresses with typos: whatever is accepted reads back as itself.
-    @Test func manualAddressesNormalizeConsistently() {
+    @Test func manualAddressesNormalizeConsistently() async {
         var generator = SeededGenerator(seed: 0x5EED_0005)
         let seeds = [
             "192.168.1.20", "10.0.0.5", "172.16.0.1", "169.254.3.4", "fe80::1%en0", "[fd12:3456::1]",
@@ -126,6 +132,7 @@ struct FuzzTests {
         let alphabet = Array("0123456789abcdefABCDEF:.%[] ,\u{066B}\u{0661}enx-")
         var accepted = 0
         for iteration in 0..<5_000 {
+            await Task.yield()
             var characters = Array(seeds[iteration % seeds.count])
             for _ in 0..<Int.random(in: 0...3, using: &generator) {
                 let position = Int.random(in: 0...characters.count, using: &generator)
@@ -148,7 +155,7 @@ struct FuzzTests {
         #expect(accepted > 500)
     }
 
-    @Test func displayTextIsAlwaysSafe() {
+    @Test func displayTextIsAlwaysSafe() async {
         var generator = SeededGenerator(seed: 0x5EED_0006)
         let pool: [Unicode.Scalar] = [
             "a", "Z", " ", "\u{0}", "\u{7}", "\u{1B}", "\u{7F}", "\u{85}", "\u{202E}", "\u{2066}", "\u{0130}",
@@ -157,6 +164,7 @@ struct FuzzTests {
             (0x202A...0x202E).contains(scalar.value) || (0x2066...0x2069).contains(scalar.value)
         }
         for _ in 0..<2_000 {
+            await Task.yield()
             var scalars = String.UnicodeScalarView()
             for _ in 0..<Int.random(in: 0...300, using: &generator) {
                 scalars.append(pool[Int.random(in: 0..<pool.count, using: &generator)])

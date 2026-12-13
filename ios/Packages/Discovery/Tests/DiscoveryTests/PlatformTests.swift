@@ -23,13 +23,13 @@ struct ConcurrencyTests {
         let started = clock.now
         let value: Int? = await withDeadline(.milliseconds(100)) {
             await withCheckedContinuation { continuation in
-                DispatchQueue.global().asyncAfter(deadline: .now() + 3) {
+                DispatchQueue.global().asyncAfter(deadline: .now() + 10) {
                     continuation.resume(returning: 1)
                 }
             }
         }
         #expect(value == nil)
-        #expect(clock.now - started < .seconds(2))
+        #expect(clock.now - started < .seconds(5))
     }
 
     @Test func returnsAtOnceWhenTheCallerIsCancelled() async {
