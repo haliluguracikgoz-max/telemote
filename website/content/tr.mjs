@@ -395,7 +395,7 @@ export default {
             {
               q: 'Ücretsiz sürem bitince ne olur?',
               a:
-                'Ücretsiz süreniz, hesabınızla ilk kez giriş yaptığınız andan itibaren {hours} saat sürer. Süre dolduğunda Telemote, kumandayı kullanmaya devam etmek için abone olmanızı ister; otomatik olarak hiçbir ücret alınmaz. Bu durumda da çıkış yapabilir, hesabınızı silebilir ve yasal sayfaları okuyabilirsiniz.',
+                'Ücretsiz süreniz, ilk kez giriş yaptığınız andan itibaren {hours} saat sürer ve her e-posta adresi için yalnızca bir kez verilir. Süre dolduğunda Telemote, kumandayı kullanmaya devam etmek için abone olmanızı ister; otomatik olarak hiçbir ücret alınmaz. Bu durumda da çıkış yapabilir, hesabınızı silebilir ve yasal sayfaları okuyabilirsiniz.',
             },
             {
               q: 'Nasıl abone olurum?',
@@ -485,6 +485,9 @@ export default {
             { h3: 'Hesabınız' },
             'Giriş yaptığınızda bize e-posta adresinizi verirsiniz, biz de size e-postayla 6 haneli bir kod göndeririz. E-posta adresinizi, hesabınızın oluşturulma zamanını, ilk ve son giriş zamanlarınızı, ücretsiz sürenizin bitiş zamanını ve giriş e-postalarınızın dilini saklarız.',
             '**Amaç:** hesabınızı oluşturmak, giriş yapmanızı sağlamak, hesabınızı güvende tutmak ve size ücretsiz süre tanımak. **Hukuki dayanak:** Genel Veri Koruma Tüzüğü (GDPR) madde 6(1)(b) uyarınca sizinle yaptığımız sözleşmenin ifası.',
+            { h3: 'Hesabınızı sildikten sonra' },
+            'Hesabınızı sildiğinizde 12 ay boyunca tek bir kayıt saklarız: e-posta adresinizin anahtarlı, tek yönlü bir özet (hash) değeri ve ücretsiz sürenizin bitiş zamanı. Bu kayıt e-posta adresi, hesap kimliği, IP adresi ya da cihazlarınız veya TV’leriniz hakkında veri içermez; e-posta adresinize geri çevrilemez ve başka hiçbir veriyle ilişkilendirilmez. Aynı adresle yeniden kaydolursanız ücretsiz süreniz yeniden başlamaz; yeni hesap eski bitiş zamanını korur.',
+            '**Amaç:** hesabınızı silip aynı e-posta adresiyle yeniden kaydolmanın yeni bir ücretsiz süre sağlamasını önlemek. **Hukuki dayanak:** ücretsiz sürenin kötüye kullanılmasını önleme konusundaki meşru menfaatimiz (GDPR madde 6(1)(f)). **Saklama süresi:** silme işleminden sonra 12 ay; ardından kayıt otomatik olarak silinir. Bu konuda sorunuz mu var? {email} adresine yazın.',
             { h3: 'Giriş kodları ve oturumlar' },
             'Giriş kodları hiçbir zaman okunabilir biçimde saklanmaz; yalnızca anahtarlı bir özet (hash) değeri olarak tutulur. Bir kod 10 dakika geçerlidir ve kod kayıtları 24 saat sonra silinir. Bu kayıtlar ayrıca e-posta adresinizin ve kodu talep eden IP adresinin anahtarlı özet değerlerini içerir; bunları kötüye kullanımı sınırlamak için kullanırız. Web sitemizde hesap silme işlemini onaylayan kodlar da aynı şekilde işlenir.',
             'Oturumunuz açık olduğu sürece uygulama, iOS Anahtar Zinciri’nde bir oturum belirteci (token) saklar. Sunucumuz bu belirtecin özet değerini, giriş yapan uygulamanın platformunu, sürümünü ve derleme numarasını, ayrıca oturumun ne zaman başladığını ve en son ne zaman kullanıldığını saklar.',
@@ -555,6 +558,7 @@ export default {
             {
               list: [
                 '**Hesap verileri:** hesabınızı silene kadar.',
+                '**Hesap silindikten sonra saklanan kayıt:** silme işleminden sonra 12 ay; ardından otomatik olarak silinir.',
                 '**Giriş ve silme kodları:** 10 dakika geçerlidir; kayıtlar 24 saat sonra silinir.',
                 '**Oturumlar:** Bir oturum 90 gün kullanılmazsa sona erer; süresi dolan belirteçler silinir, sona eren oturumların kayıtları ise 30 gün sonra silinir.',
                 '**Abonelik durumu:** hesabınızı silene kadar. İşlenen abonelik olaylarının kayıtları 180 gün saklanır ve hesabınızı sildiğinizde sizinle bağlantıları kesilir.',
@@ -648,7 +652,7 @@ export default {
           blocks: [
             {
               list: [
-                '**Ücretsiz süre:** Hesabınızla ilk kez giriş yaptıktan sonraki {hours} saat boyunca tüm özellikler ücretsizdir. Bu bir App Store ücretsiz deneme süresi değildir ve sona erdiğinde herhangi bir ücret alınmaz.',
+                '**Ücretsiz süre:** İlk kez giriş yaptıktan sonraki {hours} saat boyunca tüm özellikler ücretsizdir. Bu süre her e-posta adresi için yalnızca bir kez verilir; hesabınızı silip aynı adresle yeniden kaydolursanız ücretsiz süre yeniden başlamaz. Bu bir App Store ücretsiz deneme süresi değildir ve sona erdiğinde herhangi bir ücret alınmaz.',
                 '**Abonelik:** Ücretsiz süreden sonra Telemote, App Store üzerinden satın alınan ve otomatik olarak yenilenen bir abonelik gerektirir. Abonelik bir yıl sürer ve Amerika Birleşik Devletleri’nde yıllık {price} tutarındadır; ülkenizdeki fiyat, varsa vergiler dahil olarak, satın almadan önce uygulamada gösterilir.',
                 '**Ödeme ve yenileme:** Ödeme, satın alma işlemini onayladığınızda Apple Hesabınızdan tahsil edilir. Abonelik, geçerli dönemin bitiminden en az 24 saat önce iptal etmediğiniz sürece her yıl otomatik olarak yenilenir; yenileme ücreti dönemin bitiminden önceki 24 saat içinde tahsil edilir.',
                 '**İptal:** Apple Hesabınızın abonelik ayarlarından (iPhone’da: Ayarlar > adınız > Abonelikler) veya uygulamadaki Aboneliği yönet bölümünden iptal edin. Ödemesini yaptığınız dönemin sonuna kadar erişiminiz devam eder.',
@@ -758,6 +762,7 @@ export default {
                 'Uygulamadan sildiğinizde o iPhone’a kaydedilen TV’ler, eşleştirme anahtarlarıyla birlikte silinir. Bu sayfadan sildiyseniz bunları kaldırmak için uygulamayı da silin.',
               ],
             },
+            'Hesap silmenin yeni bir ücretsiz süre sağlamaması için e-posta adresinizin anahtarlı, tek yönlü bir özet (hash) değerini ve ücretsiz sürenizin bitiş zamanını başka hiçbir veriyle ilişkilendirmeden 12 ay boyunca saklar, ardından otomatik olarak sileriz.',
             'İşlenen abonelik olaylarının kayıtları, sizinle herhangi bir bağlantısı olmaksızın en fazla 180 gün saklanır; silinen veriler ise veritabanı yedeklerimizin süresi dolana kadar (en geç üç ay sonra) bu yedeklerde kalabilir. Apple kendi satın alma kayıtlarını saklar.',
           ],
         },

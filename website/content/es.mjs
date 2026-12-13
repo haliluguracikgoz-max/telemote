@@ -395,7 +395,7 @@ export default {
             {
               q: '¿Qué pasa cuando terminan mis horas gratis?',
               a:
-                'Tu tiempo gratis dura {hours} horas desde el primer inicio de sesión de tu cuenta. Cuando termina, Telemote te pide que te suscribas para seguir usando el control remoto, y no se cobra nada automáticamente. Aun así, puedes cerrar sesión, eliminar tu cuenta y leer las páginas legales.',
+                'Tu tiempo gratis dura {hours} horas desde tu primer inicio de sesión y se concede una sola vez por dirección de correo electrónico. Cuando termina, Telemote te pide que te suscribas para seguir usando el control remoto, y no se cobra nada automáticamente. Aun así, puedes cerrar sesión, eliminar tu cuenta y leer las páginas legales.',
             },
             {
               q: '¿Cómo me suscribo?',
@@ -485,6 +485,9 @@ export default {
             { h3: 'Tu cuenta' },
             'Cuando inicias sesión, nos facilitas tu dirección de correo electrónico y te enviamos por correo un código de 6 dígitos. Almacenamos tu dirección de correo electrónico, cuándo se creó tu cuenta, cuándo iniciaste sesión por primera y por última vez, cuándo terminan tus horas gratis y el idioma de tus correos de inicio de sesión.',
             '**Finalidad:** crear tu cuenta, permitirte iniciar sesión, mantenerla segura y concederte tus horas gratis. **Base jurídica:** la ejecución del contrato que tenemos contigo (artículo 6, apartado 1, letra b), del RGPD).',
+            { h3: 'Después de eliminar tu cuenta' },
+            'Cuando eliminas tu cuenta, conservamos un único registro durante 12 meses: un hash con clave e irreversible de tu dirección de correo electrónico y la fecha de fin de tus horas gratis. Este registro no contiene ninguna dirección de correo electrónico, identificador de cuenta, dirección IP ni datos sobre tus dispositivos o televisores; no permite recuperar tu dirección de correo electrónico y no está vinculado a ningún otro dato. Si vuelves a registrarte con la misma dirección, tus horas gratis no empiezan de nuevo: la nueva cuenta conserva la fecha de fin anterior.',
+            '**Finalidad:** evitar que eliminar la cuenta y volver a registrarse con la misma dirección de correo electrónico dé derecho a nuevas horas gratis. **Base jurídica:** nuestro interés legítimo en prevenir el uso abusivo de las horas gratis (artículo 6, apartado 1, letra f), del RGPD). **Plazo de conservación:** 12 meses desde la eliminación; después, el registro se elimina automáticamente. ¿Tienes alguna pregunta al respecto? Escribe a {email}.',
             { h3: 'Códigos de inicio de sesión y sesiones' },
             'Los códigos de inicio de sesión nunca se almacenan de forma legible, sino únicamente como un hash con clave. Cada código es válido durante 10 minutos, y los registros de códigos se eliminan pasadas 24 horas. Estos registros también contienen hashes con clave de tu dirección de correo electrónico y de la dirección IP desde la que se solicitó el código, que utilizamos para limitar los abusos. Los códigos que confirman la eliminación de una cuenta en nuestro sitio web se tratan de la misma manera.',
             'Mientras tienes la sesión iniciada, la app guarda un token de sesión en el llavero de iOS. Nuestro servidor almacena un hash de ese token, la plataforma, la versión y la compilación de la app con la que se inició la sesión, y cuándo comenzó la sesión y cuándo se usó por última vez.',
@@ -555,6 +558,7 @@ export default {
             {
               list: [
                 '**Datos de la cuenta:** hasta que elimines tu cuenta.',
+                '**Registro conservado tras eliminar una cuenta:** 12 meses desde la eliminación; después se elimina automáticamente.',
                 '**Códigos de inicio de sesión y de eliminación:** válidos durante 10 minutos; los registros se eliminan pasadas 24 horas.',
                 '**Sesiones:** una sesión caduca tras 90 días sin uso; los tokens caducados se eliminan, y los registros de las sesiones finalizadas, pasados 30 días.',
                 '**Estado de la suscripción:** hasta que elimines tu cuenta. Los registros de los eventos de suscripción procesados se conservan durante 180 días y dejan de estar vinculados a ti cuando eliminas tu cuenta.',
@@ -648,7 +652,7 @@ export default {
           blocks: [
             {
               list: [
-                '**Horas gratis:** las primeras {hours} horas después del primer inicio de sesión de tu cuenta son gratis, con todas las funciones. Este periodo no es una prueba gratuita del App Store, y no se cobra nada cuando termina.',
+                '**Horas gratis:** las primeras {hours} horas después de tu primer inicio de sesión son gratis, con todas las funciones, una sola vez por dirección de correo electrónico: si eliminas tu cuenta y vuelves a registrarte con la misma dirección, las horas gratis no empiezan de nuevo. Este periodo no es una prueba gratuita del App Store, y no se cobra nada cuando termina.',
                 '**Suscripción:** después de las horas gratis, Telemote requiere una suscripción de renovación automática adquirida a través del App Store. Dura un año y cuesta {price} al año en Estados Unidos; el precio en tu país, incluidos los impuestos que correspondan, se muestra en la app antes de la compra.',
                 '**Pago y renovación:** el pago se carga en tu cuenta de Apple cuando confirmas la compra. La suscripción se renueva automáticamente cada año, salvo que la canceles al menos 24 horas antes del final del periodo en curso, y la renovación se cobra dentro de las 24 horas anteriores al final del periodo.',
                 '**Cancelación:** cancela la suscripción en los ajustes de suscripciones de tu cuenta de Apple (en el iPhone: Ajustes > tu nombre > Suscripciones) o desde Gestionar suscripción en la app. Conservas el acceso hasta el final del periodo que hayas pagado.',
@@ -758,6 +762,7 @@ export default {
                 'Si la eliminas desde la app: los televisores guardados en ese iPhone, con sus claves de vinculación. Si la eliminas en esta página, elimina también la app para borrarlos.',
               ],
             },
+            'Para que eliminar tu cuenta no dé derecho a nuevas horas gratis, conservamos durante 12 meses, sin vínculo con ningún otro dato, un hash con clave e irreversible de tu dirección de correo electrónico y la fecha de fin de tus horas gratis, y después los eliminamos automáticamente.',
             'Los registros de los eventos de suscripción procesados se conservan hasta 180 días sin ningún vínculo contigo, y los datos eliminados pueden permanecer en las copias de seguridad de nuestra base de datos hasta que estas caduquen, como máximo tres meses después. Apple conserva sus propios registros de compra.',
           ],
         },

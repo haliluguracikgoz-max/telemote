@@ -395,7 +395,7 @@ export default {
             {
               q: 'Que se passe-t-il à la fin de mes heures gratuites ?',
               a:
-                'Votre période gratuite dure {hours} heures à compter de la première connexion à votre compte. À son terme, Telemote vous demande de vous abonner pour continuer à utiliser la télécommande, et rien n’est facturé automatiquement. Vous pouvez toujours vous déconnecter, supprimer votre compte et consulter les informations légales.',
+                'Votre période gratuite dure {hours} heures à compter de votre première connexion et n’est accordée qu’une fois par adresse e-mail. À son terme, Telemote vous demande de vous abonner pour continuer à utiliser la télécommande, et rien n’est facturé automatiquement. Vous pouvez toujours vous déconnecter, supprimer votre compte et consulter les informations légales.',
             },
             {
               q: 'Comment m’abonner ?',
@@ -485,6 +485,9 @@ export default {
             { h3: 'Votre compte' },
             'Lorsque vous vous connectez, vous nous communiquez votre adresse e-mail et nous vous envoyons par e-mail un code à 6 chiffres. Nous conservons votre adresse e-mail, la date de création de votre compte, les dates de votre première et de votre dernière connexion, la date de fin de vos heures gratuites et la langue de vos e-mails de connexion.',
             '**Finalités :** créer votre compte, vous connecter, en assurer la sécurité et vous accorder vos heures gratuites. **Base légale :** l’exécution de notre contrat avec vous (article 6, paragraphe 1, point b), du RGPD).',
+            { h3: 'Après la suppression de votre compte' },
+            'Lorsque vous supprimez votre compte, nous conservons un seul enregistrement pendant 12 mois : un hachage à clé, non réversible, de votre adresse e-mail et la date de fin de vos heures gratuites. Cet enregistrement ne contient ni adresse e-mail, ni identifiant de compte, ni adresse IP, ni données sur vos appareils ou vos téléviseurs ; il ne permet pas de retrouver votre adresse e-mail et n’est lié à aucune autre donnée. Si vous créez un nouveau compte avec la même adresse, vos heures gratuites ne repartent pas de zéro : le nouveau compte conserve l’ancienne date de fin.',
+            '**Finalités :** éviter que la suppression du compte suivie d’une nouvelle inscription avec la même adresse e-mail ne donne droit à de nouvelles heures gratuites. **Base légale :** notre intérêt légitime à prévenir l’utilisation abusive des heures gratuites (article 6, paragraphe 1, point f), du RGPD). **Durée de conservation :** 12 mois après la suppression, puis l’enregistrement est supprimé automatiquement. Une question à ce sujet ? Écrivez à {email}.',
             { h3: 'Codes de connexion et sessions' },
             'Les codes de connexion ne sont jamais stockés en clair, mais uniquement sous forme de hachage à clé. Un code est valable 10 minutes, et les enregistrements de codes sont supprimés au bout de 24 heures. Ces enregistrements contiennent également des hachages à clé de votre adresse e-mail et de l’adresse IP qui a demandé le code, que nous utilisons pour limiter les abus. Les codes qui confirment la suppression d’un compte sur notre site web sont traités de la même manière.',
             'Après votre connexion, l’application conserve un jeton de session dans le trousseau iOS. Notre serveur en stocke un hachage, ainsi que la plateforme, la version et le numéro de build de l’application qui s’est connectée, et les dates de début et de dernière utilisation de la session.',
@@ -555,6 +558,7 @@ export default {
             {
               list: [
                 '**Données de compte :** jusqu’à la suppression de votre compte.',
+                '**Enregistrement conservé après la suppression d’un compte :** 12 mois après la suppression, puis il est supprimé automatiquement.',
                 '**Codes de connexion et de suppression :** valables 10 minutes ; les enregistrements sont supprimés au bout de 24 heures.',
                 '**Sessions :** une session expire après 90 jours sans utilisation ; les jetons expirés sont supprimés, et les enregistrements des sessions terminées le sont au bout de 30 jours.',
                 '**Statut de l’abonnement :** jusqu’à la suppression de votre compte. Les enregistrements des événements d’abonnement traités sont conservés 180 jours et perdent tout lien avec vous lorsque vous supprimez votre compte.',
@@ -648,7 +652,7 @@ export default {
           blocks: [
             {
               list: [
-                '**Heures gratuites :** les {hours} premières heures suivant la première connexion à votre compte sont gratuites, avec toutes les fonctionnalités. Il ne s’agit pas d’un essai gratuit de l’App Store, et rien n’est facturé à la fin de cette période.',
+                '**Heures gratuites :** les {hours} premières heures suivant votre première connexion sont gratuites, avec toutes les fonctionnalités, une seule fois par adresse e-mail : si vous supprimez votre compte et en créez un nouveau avec la même adresse, les heures gratuites ne repartent pas de zéro. Il ne s’agit pas d’un essai gratuit de l’App Store, et rien n’est facturé à la fin de cette période.',
                 '**Abonnement :** à l’issue des heures gratuites, Telemote nécessite un abonnement à renouvellement automatique souscrit via l’App Store. Il dure un an et coûte {price} par an aux États-Unis ; le prix applicable dans votre pays, taxes éventuelles comprises, est affiché dans l’application avant l’achat.',
                 '**Paiement et renouvellement :** le paiement est débité de votre compte Apple lors de la confirmation de l’achat. L’abonnement se renouvelle automatiquement chaque année, sauf si vous le résiliez au moins 24 heures avant la fin de la période en cours, et le renouvellement est facturé dans les 24 heures précédant la fin de la période.',
                 '**Résiliation :** résiliez l’abonnement dans les réglages d’abonnement de votre compte Apple (sur iPhone : Réglages > votre nom > Abonnements) ou via Gérer l’abonnement dans l’application. Vous conservez l’accès jusqu’à la fin de la période payée.',
@@ -758,6 +762,7 @@ export default {
                 'Si vous supprimez le compte dans l’application : les téléviseurs enregistrés sur cet iPhone, avec leurs clés d’association. Après une suppression sur cette page, supprimez l’application pour les effacer.',
               ],
             },
+            'Pour que la suppression de votre compte ne donne pas droit à de nouvelles heures gratuites, nous conservons pendant 12 mois, sans lien avec aucune autre donnée, un hachage à clé non réversible de votre adresse e-mail et la date de fin de vos heures gratuites, puis nous les supprimons automatiquement.',
             'Les enregistrements des événements d’abonnement traités sont conservés jusqu’à 180 jours sans aucun lien avec vous, et les données supprimées peuvent subsister dans les sauvegardes de notre base de données jusqu’à leur expiration, soit au plus tard trois mois après. Apple conserve ses propres données d’achat.',
           ],
         },

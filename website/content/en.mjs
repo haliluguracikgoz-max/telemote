@@ -398,7 +398,7 @@ export default {
             {
               q: 'What happens when my free hours end?',
               a:
-                'Your free time lasts {hours} hours from your account’s first sign-in. When it ends, Telemote asks you to subscribe to keep using the remote, and nothing is charged automatically. You can still sign out, delete your account and read the legal pages.',
+                'Your free time lasts {hours} hours from your first sign-in and is given once per email address. When it ends, Telemote asks you to subscribe to keep using the remote, and nothing is charged automatically. You can still sign out, delete your account and read the legal pages.',
             },
             {
               q: 'How do I subscribe?',
@@ -488,6 +488,9 @@ export default {
             { h3: 'Your account' },
             'When you sign in, you give us your email address and we email you a 6-digit code. We store your email address, when your account was created, when you first and last signed in, when your free hours end, and the language of your sign-in emails.',
             '**Why:** to create your account, sign you in, keep it secure and give you your free hours. **Legal basis:** performance of our contract with you (Article 6(1)(b) GDPR).',
+            { h3: 'After you delete your account' },
+            'When you delete your account, we keep one record for 12 months: a keyed, one-way hash of your email address and the time your free hours end or ended. It holds no email address, account ID, IP address or data about your devices or TVs, can’t be turned back into your email address and isn’t linked to any other data. If you sign up again with the same address, your free hours don’t start over: the new account keeps the old end time.',
+            '**Why:** so that deleting your account and signing up again with the same email address doesn’t give new free hours. **Legal basis:** our legitimate interest in preventing abuse of the free hours (Article 6(1)(f) GDPR). **How long:** 12 months after the deletion; then the record is deleted automatically. Questions about it? Write to {email}.',
             { h3: 'Sign-in codes and sessions' },
             'Sign-in codes are never stored in readable form, only as a keyed hash. A code is valid for 10 minutes, and code records are deleted after 24 hours. They also hold keyed hashes of your email address and of the IP address that asked for the code, which we use to limit abuse. Codes that confirm an account deletion on our website are handled the same way.',
             'When you are signed in, the app keeps a session token in the iOS Keychain. Our server stores a hash of it, the platform, version and build of the app that signed in, and when the session started and was last used.',
@@ -558,6 +561,7 @@ export default {
             {
               list: [
                 '**Account data:** until you delete your account.',
+                '**Record kept after an account deletion:** 12 months after the deletion, then deleted automatically.',
                 '**Sign-in and deletion codes:** valid for 10 minutes; records are deleted after 24 hours.',
                 '**Sessions:** a session expires after 90 days without use; expired tokens are deleted, and records of ended sessions after 30 days.',
                 '**Subscription status:** until you delete your account. Records of processed subscription events are kept for 180 days and lose their link to you when you delete your account.',
@@ -651,7 +655,7 @@ export default {
           blocks: [
             {
               list: [
-                '**Free hours:** the first {hours} hours after your account’s first sign-in are free, with every feature. This is not an App Store free trial, and nothing is charged when it ends.',
+                '**Free hours:** the first {hours} hours after your first sign-in are free, with every feature, once per email address: if you delete your account and sign up again with the same address, the free hours don’t start over. This is not an App Store free trial, and nothing is charged when it ends.',
                 '**Subscription:** after the free hours, Telemote requires an auto-renewable subscription bought through the App Store. It lasts one year and costs {price} per year in the United States; the price in your country, including any taxes, is shown in the app before you buy.',
                 '**Payment and renewal:** payment is charged to your Apple Account when you confirm the purchase. The subscription renews automatically every year unless you cancel it at least 24 hours before the end of the current period, and the renewal is charged within the 24 hours before the period ends.',
                 '**Cancellation:** cancel in your Apple Account’s subscription settings (on iPhone: Settings > your name > Subscriptions) or from Manage Subscription in the app. You keep access until the end of the period you paid for.',
@@ -761,6 +765,7 @@ export default {
                 'When you delete in the app: the TVs saved on that iPhone, with their pairing keys. After deleting on this page, delete the app to remove them.',
               ],
             },
+            'So that deleting your account doesn’t give new free hours, we keep a keyed, one-way hash of your email address and the end of your free hours for 12 months, linked to nothing else, and then delete both automatically.',
             'Records of processed subscription events stay for up to 180 days without any link to you, and deleted data can remain in our database backups until they expire, at most three months later. Apple keeps its own purchase records.',
           ],
         },
