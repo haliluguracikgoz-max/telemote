@@ -100,8 +100,9 @@ public actor SessionManager {
     /// previous TV's session is closed first. A controller that lost its connection meanwhile is
     /// connected again, without pairing. Returns once connected; otherwise throws like
     /// `connect(to:)`. When the protocol is switched off remotely, the controller is disconnected
-    /// and this throws `.disabledRemotely`. The state shows `controller.device`; pass the saved
-    /// copy (custom name, room) to `update(_:)`.
+    /// and this throws `.disabledRemotely`. The state shows the TV as saved in `devices` (custom
+    /// name, room) when it is saved there; otherwise `controller.device`, and then pass the saved
+    /// copy to `update(_:)`.
     public func adopt(_ controller: any TVController) async throws(TVError) {
         generation += 1
         let request = generation
@@ -117,7 +118,7 @@ public actor SessionManager {
                 await controller.disconnect()
                 throw .cancelled
             }
-            id = makeSession(with: controller, device: controller.device)
+            id = makeSession(with: controller, device: savedCopy(of: controller.device))
         }
         guard let run = await startRun(.adopt, session: id) else { throw .cancelled }
         try await value(of: run)
@@ -255,6 +256,15 @@ public actor SessionManager {
             // No adapter knows this TV.
             throw .unsupported
         }
+    }
+
+    /// `device` as saved in `devices` (the user's name and room) when it is saved at the same
+    /// address, with what `device` knows filling the gaps; otherwise `device`.
+    private func savedCopy(of device: TVDevice) -> TVDevice {
+        guard let saved = devices?.saved.device(device.id), saved.hasSameEndpoint(as: device) else {
+            return device
+        }
+        return DeviceMatching.filling(saved, from: device)
     }
 
     private func makeSession(with controller: any TVController, device: TVDevice) -> Int {

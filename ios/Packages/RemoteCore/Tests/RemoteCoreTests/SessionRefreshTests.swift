@@ -89,17 +89,35 @@ struct SessionRefreshTests {
         #expect(harness.waker.woken.first?.macAddress == mac)
     }
 
-    @Test func adoptionSavesWhatTheConnectedTVReported() async throws {
+    @Test func adoptionShowsTheSavedTVAndSavesTheReport() async throws {
         let device = TVDevice.sample()
-        let repository = DeviceRepository.inMemory(store: InMemoryDeviceStore(SavedDevices(devices: [device])))
+        var entry = device
+        entry.customName = "Den"
+        entry.room = "Basement"
+        let repository = DeviceRepository.inMemory(store: InMemoryDeviceStore(SavedDevices(devices: [entry])))
+        try await repository.load()
         let fake = FakeTVController(device: device)
         await fake.setRefreshedDevice(report(of: device))
         try await fake.connect(pairing: FakePairing())
         let manager = harness.makeManager(devices: repository)
         try await manager.adopt(fake)
-        #expect(manager.state.device?.macAddress == mac)
+
+        let shown = try #require(manager.state.device)
+        #expect(shown.displayName == "Den")
+        #expect(shown.room == "Basement")
+        #expect(shown.macAddress == mac)
         let stored = await saved(device.id, in: repository) { $0.macAddress == mac }
         #expect(stored?.model == "4850X")
+        #expect(stored?.displayName == "Den")
+    }
+
+    @Test func anAdoptedTVThatIsNotSavedShowsTheControllersDevice() async throws {
+        let device = TVDevice.sample()
+        let fake = FakeTVController(device: device)
+        try await fake.connect(pairing: FakePairing())
+        let manager = harness.makeManager(devices: DeviceRepository.inMemory())
+        try await manager.adopt(fake)
+        #expect(manager.state.device == device)
     }
 
     @Test func anEditKeepsTheMACAddressTheTVReported() async throws {
