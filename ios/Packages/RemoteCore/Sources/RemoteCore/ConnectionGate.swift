@@ -15,10 +15,11 @@ extension TVError {
         }
     }
 
-    /// The TV may answer if we try again later.
+    /// The TV may answer if we try again later. An unanswered prompt on the TV counts: the next
+    /// attempt shows it again.
     var isTransient: Bool {
         switch self {
-        case .unreachable, .connectionRefused, .timedOut, .protocolViolation:
+        case .unreachable, .connectionRefused, .timedOut, .protocolViolation, .pairingTimedOut:
             true
         default:
             false

@@ -25,6 +25,14 @@ public struct SessionState: Hashable, Sendable {
 
     public var isConnected: Bool { controller.connection == .connected }
 
+    /// The TV refused the stored pairing, or there is none: only pairing again helps, so this is
+    /// the one state that offers "Pair again". Every other failure is retried by the session, and
+    /// the session never deletes stored secrets.
+    public var needsPairing: Bool {
+        guard case .failed(let error) = controller.connection else { return false }
+        return error == .unauthorized || error == .pairingRequired || error == .pairingRejected
+    }
+
     /// No TV selected.
     public static let idle = SessionState()
 }

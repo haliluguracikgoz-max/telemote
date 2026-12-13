@@ -56,9 +56,12 @@ struct SessionHarness {
 }
 
 extension SessionManager.Configuration {
-    /// Backoff without jitter (1 s, 2 s, 4 s...), so tests know every delay.
+    /// Backoff without jitter (1 s, 2 s, 4 s...), so tests know every delay. Unlike the app, it
+    /// does not keep trying a TV that does not answer unless `keepsTrying` (see
+    /// `SessionPersistenceTests`).
     static func testing(
         attempts: Int = 6,
+        keepsTrying: Bool = false,
         initialBackoff: Duration = .seconds(1),
         wakeRetryWindow: Duration = .seconds(25),
         wakesOnConnect: Bool = false
@@ -66,6 +69,7 @@ extension SessionManager.Configuration {
         Self(
             backoff: ExponentialBackoff(initial: initialBackoff, maximum: .seconds(8), multiplier: 2, jitter: 0),
             maximumReconnectAttempts: attempts,
+            keepsTrying: keepsTrying,
             wakeRetryWindow: wakeRetryWindow,
             wakesOnConnect: wakesOnConnect
         )

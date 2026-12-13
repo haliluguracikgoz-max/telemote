@@ -19,6 +19,11 @@ extension SessionManager {
         /// `adopt(_:)`: the controller arrives connected (a pairing flow connected it); when it is
         /// not connected any more, it is connected again without pairing and without a wake.
         case adopt
+        /// A run gave up on a TV that does not answer (asleep, or failed for a reason that may
+        /// pass): keeps trying while the app is in the foreground, the delay growing to the
+        /// backoff's maximum, and leaves the phase as it is until the TV answers. Nobody waits for
+        /// it, and it never wakes the TV.
+        case probe
     }
 
     /// Starts a connection run for the session, after stopping the run in progress, and returns
@@ -30,7 +35,10 @@ extension SessionManager {
         let previous = current.run
         current.runID += 1
         let runID = current.runID
-        current.phase = kind.initialPhase
+        current.runKind = kind
+        if let phase = kind.initialPhase {
+            current.phase = phase
+        }
         session = current
         publish()
         if let previous {
@@ -83,6 +91,17 @@ extension SessionManager {
         await tearDown(id)
     }
 
+    /// Stops a `.probe` run: no attempts in the background, where iOS may suspend sockets. The
+    /// phase stays, so the foreground tries again at once.
+    func stopKeepingTrying() {
+        guard let current = session, current.run != nil, case .probe? = current.runKind else { return }
+        // The cancelled run stays recorded, so the next run waits until it has finished.
+        current.run?.cancel()
+        session?.runID += 1
+        // A prompt the TV showed for the stopped attempt is over.
+        publish()
+    }
+
     /// Releases held keys and closes the controller of a parked session. The next run waits for
     /// it, so a late close never cuts the new connection.
     private func tearDown(_ id: Int) async {
@@ -126,6 +145,10 @@ extension SessionManager {
         try ensureCurrent(id, runID)
         if case .wake = kind {
             try await wakeAndRetry(id, runID)
+            return
+        }
+        if case .probe = kind {
+            try await keepTrying(id, runID)
             return
         }
         if case .adopt = kind, try await takeOverConnection(id, runID) {
@@ -193,11 +216,33 @@ extension SessionManager {
         throw .unreachable
     }
 
+    /// Keeps trying a TV that does not answer, after the run that gave up: the delay grows from
+    /// where that run stopped to the backoff's maximum. The phase (asleep, or a failure that may
+    /// pass) stays until the TV answers; a refusal of the stored pairing ends the run.
+    private func keepTrying(_ id: Int, _ runID: Int) async throws(TVError) {
+        var attempt = max(1, configuration.maximumReconnectAttempts)
+        while true {
+            attempt += 1
+            try await pause(configuration.backoff.delay(forAttempt: attempt), id, runID)
+            do {
+                try await attemptConnect(id, runID, pairing: nil)
+                return
+            } catch {
+                let failure = TVError(error)
+                try stopUnlessTransient(failure, id, runID)
+                try setPhase(failure.suggestsAsleep ? .asleep : .failed(failure), id, runID)
+            }
+        }
+    }
+
     private func attemptConnect(_ id: Int, _ runID: Int, pairing: (any PairingInteraction)?) async throws(TVError) {
         let controller = try current(id, runID).controller
+        session?.attemptingRun = runID
+        session?.attemptPrompt = nil
         do {
             try await controller.connect(pairing: pairing)
         } catch {
+            attemptEnded(id, runID)
             throw TVError(error)
         }
         guard isSameRun(id, runID) else {
@@ -205,7 +250,18 @@ extension SessionManager {
             await controller.disconnect()
             throw .cancelled
         }
-        guard try await takeOverConnection(id, runID) else { throw .unreachable }
+        // Still attempting until connected, so the UI goes from the TV's prompt to connected.
+        let isConnected = try await takeOverConnection(id, runID)
+        attemptEnded(id, runID)
+        guard isConnected else { throw .unreachable }
+    }
+
+    /// The connect attempt is over: a prompt the TV showed for it is not what the UI sees any more.
+    private func attemptEnded(_ id: Int, _ runID: Int) {
+        guard isSameRun(id, runID) else { return }
+        session?.attemptingRun = nil
+        session?.attemptPrompt = nil
+        publish()
     }
 
     /// Marks the session connected when its controller is connected, and returns whether it is.
@@ -253,9 +309,22 @@ extension SessionManager {
             current.phase = .suspended
         }
         session = current
-        guard isUnsettled else { return }
-        publish()
-        await tearDown(id)
+        if isUnsettled {
+            publish()
+            await tearDown(id)
+        } else if current.runKind?.pairing == nil {
+            // A run with a pairing screen ends with it: the TV may not be paired at all.
+            await keepTryingIfUnanswered(id)
+        }
+    }
+
+    /// Starts the `.probe` run for a TV that does not answer (asleep, or failed for a reason that
+    /// may pass), in the foreground and when the configuration keeps trying.
+    private func keepTryingIfUnanswered(_ id: Int) async {
+        guard configuration.keepsTrying, !isInBackground, let current = session, current.id == id,
+            current.phase.isWorthRetrying
+        else { return }
+        _ = await startRun(.probe, session: id)
     }
 }
 
@@ -266,6 +335,9 @@ extension SessionManager {
         guard var current = session, current.id == id else { return }
         guard current.phase == .connected else {
             current.latest = state
+            if current.attemptingRun == current.runID, case .pairing(let prompt) = state.connection {
+                current.attemptPrompt = prompt
+            }
             session = current
             publish()
             return
@@ -335,6 +407,8 @@ extension SessionManager {
             await stopConnection(of: id, phase: .failed(error))
         } else if current.wasPoweredOffRecently {
             await stopConnection(of: id, phase: .asleep)
+            // Switched off from the app; it may come back on with its own remote.
+            await keepTryingIfUnanswered(id)
         } else if isInBackground {
             await stopConnection(of: id, phase: .suspended)
         } else {
@@ -352,8 +426,9 @@ extension SessionManager {
         switch kind {
         case .initial, .resume:
             return true
-        case .reconnect, .wake, .adopt:
-            // An adopted controller was connected moments ago: the TV is awake.
+        case .reconnect, .wake, .adopt, .probe:
+            // An adopted controller was connected moments ago: the TV is awake. A probe never
+            // switches a TV on by surprise.
             return false
         }
     }
@@ -406,12 +481,16 @@ extension SessionManager.Run {
         return nil
     }
 
-    var initialPhase: SessionManager.Phase {
+    /// The phase a run starts in; nil keeps the current one.
+    var initialPhase: SessionManager.Phase? {
         switch self {
         case .initial, .adopt:
             .connecting
         case .resume, .reconnect, .wake:
             .reconnecting(attempt: 1)
+        case .probe:
+            // What the screen shows stays until the TV answers.
+            nil
         }
     }
 
@@ -425,7 +504,7 @@ extension SessionManager.Run {
     /// The pause before `attempt`: none before the first attempt of a run someone is waiting for.
     func delay(beforeAttempt attempt: Int, backoff: ExponentialBackoff) -> Duration? {
         switch self {
-        case .reconnect:
+        case .reconnect, .probe:
             return backoff.delay(forAttempt: attempt)
         case .initial, .resume, .wake, .adopt:
             return attempt == 1 ? nil : backoff.delay(forAttempt: attempt - 1)
@@ -439,6 +518,19 @@ extension SessionManager.Phase {
         case .connecting, .reconnecting:
             true
         case .connected, .asleep, .suspended, .failed:
+            false
+        }
+    }
+
+    /// A TV that does not answer, or failed for a reason that may pass: the session keeps trying
+    /// it by itself, and it never needs pairing again.
+    var isWorthRetrying: Bool {
+        switch self {
+        case .asleep:
+            true
+        case .failed(let error):
+            error.isTransient
+        case .connecting, .connected, .reconnecting, .suspended:
             false
         }
     }
@@ -507,14 +599,21 @@ extension SessionManager.Session {
             state.connection = .connected
             return state
         case .reconnecting(let attempt):
-            return keeping(.reconnecting(attempt: attempt))
+            return keeping(promptOr(.reconnecting(attempt: attempt)))
         case .asleep:
-            return keeping(.asleep)
+            return keeping(promptOr(.asleep))
         case .suspended:
             return keeping(.disconnected)
         case .failed(let error):
-            return keeping(.failed(error))
+            return keeping(promptOr(.failed(error)))
         }
+    }
+
+    /// The prompt the TV shows while an attempt waits for the user's answer there (Allow during
+    /// an automatic reconnect), so the UI can ask for it; otherwise `connection`.
+    private func promptOr(_ connection: ConnectionState) -> ConnectionState {
+        guard isWaitingForAnswerOnTV, let attemptPrompt else { return connection }
+        return .pairing(attemptPrompt)
     }
 
     private func keeping(_ connection: ConnectionState) -> ControllerState {

@@ -5,8 +5,14 @@ import Foundation
 /// - Connects through the `TVControllerFactory`, after checking the `KillSwitchProvider`.
 /// - Reconnects with `ExponentialBackoff` when the connection drops (not right after the user
 ///   switched the TV off), and shows the TV as asleep when it stops answering.
-/// - Closes the connection after `backgroundTimeout` in the background and reconnects at once on
-///   foreground: stored credentials, no backoff before the first attempt.
+/// - A paired TV stays paired (#21): in the foreground the session keeps trying a TV that does
+///   not answer, the delay growing to the backoff's maximum, until it answers. Only a refusal of
+///   the stored pairing stops it (`SessionState.needsPairing`). It never deletes stored secrets.
+/// - A prompt the TV shows during an automatic reconnect (Allow) is published as
+///   `.pairing(prompt)`, and the session waits for the answer.
+/// - Closes the connection after `backgroundTimeout` in the background, tries nothing there, and
+///   reconnects at once on foreground or after `networkDidChange()`: stored credentials, no
+///   backoff before the first attempt.
 /// - Wakes a sleeping TV through the `TVWaker` (`wake()`, or power on while asleep), then retries
 ///   for a bounded time.
 /// - Sends commands in order through a `CommandEngine`; a command sent while a reconnect is in
@@ -14,7 +20,8 @@ import Foundation
 /// - After each connect, saves what the TV reported about itself (`refreshedDevice()`: MAC
 ///   address, model...) into the session's device, so Wake TV can use it, and into `devices`.
 ///
-/// The app calls `enterBackground()` and `enterForeground()` from its scene phase.
+/// The app calls `enterBackground()` and `enterForeground()` from its scene phase, and
+/// `networkDidChange()` from its network path monitor.
 public actor SessionManager {
     let factory: any TVControllerFactory
     let killSwitches: any KillSwitchProvider
@@ -141,10 +148,12 @@ public actor SessionManager {
 
     // MARK: - App lifecycle
 
-    /// The app moved to the background. The connection stays open for `backgroundTimeout`.
+    /// The app moved to the background. The connection stays open for `backgroundTimeout`; a TV
+    /// that does not answer is not tried until the foreground.
     public func enterBackground() {
         guard !isInBackground else { return }
         isInBackground = true
+        stopKeepingTrying()
         let clock = self.clock
         backgroundSince = Stopwatch(clock: clock)
         backgroundTimer?.cancel()
@@ -160,7 +169,8 @@ public actor SessionManager {
     }
 
     /// The app is in the foreground again: reconnects at once when the connection was closed or
-    /// lost, and re-checks a TV that looked asleep. Returns once the reconnect has started.
+    /// lost, re-checks a TV that looked asleep, and cuts the backoff of a reconnect short, but
+    /// never takes away a prompt the TV shows (Allow). Returns once the reconnect has started.
     public func enterForeground() async {
         let timeAway = backgroundSince?.elapsed
         isInBackground = false
@@ -174,7 +184,21 @@ public actor SessionManager {
             // likely dead by now: start over.
             await stopConnection(of: current.id, phase: .suspended)
         }
-        guard !isInBackground, let current = session, current.phase.resumesOnForeground else { return }
+        guard !isInBackground, let current = session, !current.isWaitingForAnswerOnTV,
+            current.phase.resumesOnForeground || current.isReconnectingAfterDrop
+        else { return }
+        _ = await startRun(.resume, session: current.id)
+    }
+
+    /// The device's network changed (a Wi-Fi network joined or switched, a path back after a
+    /// loss): a TV that does not answer, or that is reconnecting after a drop, is tried again at
+    /// once. A connected TV is left alone (its adapter notices a dead connection), and so is a
+    /// prompt the TV shows; nothing happens in the background. Returns once the reconnect has
+    /// started.
+    public func networkDidChange() async {
+        guard !isInBackground, let current = session, !current.isWaitingForAnswerOnTV,
+            current.phase.isWorthRetrying || current.isReconnectingAfterDrop
+        else { return }
         _ = await startRun(.resume, session: current.id)
     }
 
