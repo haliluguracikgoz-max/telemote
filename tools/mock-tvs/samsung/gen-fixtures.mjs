@@ -447,7 +447,7 @@ ws('ws-error-encrypted-tv', {
 ws('ws-ping', {
   summary: 'The TV pings the client and expects a pong with the same payload; it does not answer the client\'s own pings.',
   status: 'verified-single', anchor: 'liveness', sources: ['smart-ws-ping', 'hb-ws'],
-  notes: ['Ping interval and payload are unknown [U]; the mock pings every pingIntervalMs with a 4-byte counter.', 'Use a 10-12 s silence watchdog instead of client pings.'],
+  notes: ['Ping interval and payload are unknown [U]; the mock pings every pingIntervalMs with a 4-byte counter.', 'Do not depend on client pings, and run no silence watchdog either: a TV may send nothing for a long time (docs §4.3, #21).'],
   mockCfg: mock('2020', { paired: PAIRED, pingIntervalMs: 1000 }), conn: connection('wss', TOKEN),
   frames: [
     connectFrame({ echoToken: TOKEN }),

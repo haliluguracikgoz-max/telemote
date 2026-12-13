@@ -11,7 +11,7 @@
   ],
   "notes": [
     "Ping interval and payload are unknown [U]; the mock pings every pingIntervalMs with a 4-byte counter.",
-    "Use a 10-12 s silence watchdog instead of client pings."
+    "Do not depend on client pings, and run no silence watchdog either: a TV may send nothing for a long time (docs §4.3, #21)."
   ],
   "mock": {
     "profile": "2020",
