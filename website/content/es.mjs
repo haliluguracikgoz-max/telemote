@@ -440,7 +440,7 @@ export default {
             {
               q: '¿Cómo elimino mi cuenta?',
               a:
-                'En Telemote, abre Ajustes y toca Eliminar cuenta. La página [Eliminación de la cuenta](page:deleteAccount) explica qué se elimina y cómo solicitarlo por correo electrónico.',
+                'En Telemote, abre Ajustes y toca Eliminar cuenta. ¿Ya no tienes la app? Elimina tu cuenta en la página [Eliminación de la cuenta](page:deleteAccount) con un código que te enviamos por correo electrónico.',
             },
           ],
         },
@@ -473,7 +473,7 @@ export default {
                 'Sin anuncios, sin rastreo, sin identificadores publicitarios y sin venta de datos.',
                 'Los nombres, las direcciones y las claves de vinculación de tus televisores se quedan en tu iPhone.',
                 'Los comandos van directamente de tu iPhone a tu televisor por tu red doméstica y nunca pasan por nuestros servidores.',
-                'Puedes eliminar tu cuenta desde la app en cualquier momento.',
+                'Puedes eliminar tu cuenta en cualquier momento, desde la app o en nuestro sitio web.',
               ],
             },
           ],
@@ -486,7 +486,7 @@ export default {
             'Cuando inicias sesión, nos facilitas tu dirección de correo electrónico y te enviamos por correo un código de 6 dígitos. Almacenamos tu dirección de correo electrónico, cuándo se creó tu cuenta, cuándo iniciaste sesión por primera y por última vez, cuándo terminan tus horas gratis y el idioma de tus correos de inicio de sesión.',
             '**Finalidad:** crear tu cuenta, permitirte iniciar sesión, mantenerla segura y concederte tus horas gratis. **Base jurídica:** la ejecución del contrato que tenemos contigo (artículo 6, apartado 1, letra b), del RGPD).',
             { h3: 'Códigos de inicio de sesión y sesiones' },
-            'Los códigos de inicio de sesión nunca se almacenan de forma legible, sino únicamente como un hash con clave. Cada código es válido durante 10 minutos, y los registros de códigos se eliminan pasadas 24 horas. Estos registros también contienen hashes con clave de tu dirección de correo electrónico y de la dirección IP desde la que se solicitó el código, que utilizamos para limitar los abusos.',
+            'Los códigos de inicio de sesión nunca se almacenan de forma legible, sino únicamente como un hash con clave. Cada código es válido durante 10 minutos, y los registros de códigos se eliminan pasadas 24 horas. Estos registros también contienen hashes con clave de tu dirección de correo electrónico y de la dirección IP desde la que se solicitó el código, que utilizamos para limitar los abusos. Los códigos que confirman la eliminación de una cuenta en nuestro sitio web se tratan de la misma manera.',
             'Mientras tienes la sesión iniciada, la app guarda un token de sesión en el llavero de iOS. Nuestro servidor almacena un hash de ese token, la plataforma, la versión y la compilación de la app con la que se inició la sesión, y cuándo comenzó la sesión y cuándo se usó por última vez.',
             '**Finalidad:** mantener tu sesión iniciada de forma segura y evitar usos indebidos. **Base jurídica:** el contrato que tenemos contigo y nuestro interés legítimo en proteger el servicio (artículo 6, apartado 1, letra f), del RGPD).',
             { h3: 'Tu suscripción' },
@@ -533,7 +533,7 @@ export default {
                 head: ['Proveedor', 'Función', 'Datos', 'Ubicación'],
                 rows: [
                   ['Railway', 'Aloja nuestro servidor, nuestra base de datos y este sitio web', 'Datos de cuenta, de sesión y de suscripción; registros de solicitudes', 'Estados Unidos (región US West)'],
-                  ['Resend', 'Envía los correos de inicio de sesión y recibe los correos enviados a soporte', 'Dirección de correo electrónico, correos de inicio de sesión, correos enviados a soporte y registros de entrega', 'Unión Europea (Irlanda)'],
+                  ['Resend', 'Envía los correos con tus códigos de inicio de sesión y de eliminación, y recibe los correos enviados a soporte', 'Dirección de correo electrónico, correos con tus códigos, correos enviados a soporte y registros de entrega', 'Unión Europea (Irlanda)'],
                   ['RevenueCat', 'Gestiona el estado de las suscripciones', 'Identificador de cuenta aleatorio, registros de compra, información básica de la app y del dispositivo', 'Estados Unidos'],
                 ],
               },
@@ -555,13 +555,13 @@ export default {
             {
               list: [
                 '**Datos de la cuenta:** hasta que elimines tu cuenta.',
-                '**Códigos de inicio de sesión:** válidos durante 10 minutos; los registros se eliminan pasadas 24 horas.',
+                '**Códigos de inicio de sesión y de eliminación:** válidos durante 10 minutos; los registros se eliminan pasadas 24 horas.',
                 '**Sesiones:** una sesión caduca tras 90 días sin uso; los tokens caducados se eliminan, y los registros de las sesiones finalizadas, pasados 30 días.',
                 '**Estado de la suscripción:** hasta que elimines tu cuenta. Los registros de los eventos de suscripción procesados se conservan durante 180 días y dejan de estar vinculados a ti cuando eliminas tu cuenta.',
                 '**Copias de seguridad:** realizamos copias de seguridad automáticas de nuestra base de datos. Los datos eliminados pueden permanecer en ellas hasta que caduquen, como máximo tres meses después.',
               ],
             },
-            'RevenueCat conserva los registros de compra asociados a tu identificador de cuenta aleatorio, que deja de estar vinculado a ti una vez eliminada tu cuenta. Si lo solicitas, pedimos a RevenueCat que los elimine.',
+            'RevenueCat conserva los registros de compra asociados a tu identificador de cuenta aleatorio. Cuando eliminas tu cuenta, hacemos que RevenueCat también los elimine.',
           ],
         },
         {
@@ -569,7 +569,7 @@ export default {
           title: 'Tus derechos',
           blocks: [
             'De acuerdo con el RGPD, puedes solicitarnos el acceso a tus datos, su rectificación, su supresión, la limitación de su tratamiento y una copia en un formato portátil, y puedes oponerte al tratamiento basado en nuestros intereses legítimos. Cuando el tratamiento se base en tu consentimiento, puedes retirarlo en cualquier momento.',
-            'Elimina tu cuenta desde la app en cualquier momento o escribe a {email} desde la dirección de correo electrónico de tu cuenta. Respondemos en el plazo de un mes y podemos pedirte que confirmes que la dirección es tuya.',
+            'Puedes eliminar tu cuenta directamente en cualquier momento, desde la app o en nuestra [página de eliminación de la cuenta](page:deleteAccount). Para ejercer tus demás derechos, escribe a {email} desde la dirección de correo electrónico de tu cuenta. Respondemos en el plazo de un mes y podemos pedirte que confirmes que la dirección es tuya.',
             'También puedes presentar una reclamación ante la Comisión de Protección de Datos de Irlanda (Data Protection Commission, [dataprotection.ie](https://www.dataprotection.ie)) o ante la autoridad de protección de datos de tu lugar de residencia.',
           ],
         },
@@ -591,7 +591,7 @@ export default {
           id: 'website',
           title: 'Este sitio web',
           blocks: [
-            'www.telemote.help no utiliza cookies, analítica ni rastreo, y no carga nada de otros sitios web. Nuestro proveedor de alojamiento trata tu dirección IP y los detalles de las solicitudes para servir las páginas y proteger el sitio, y puede conservar registros estándar del servidor durante un tiempo limitado.',
+            'www.telemote.help no utiliza cookies, analítica ni rastreo, y no carga nada de otros sitios web. Nuestro proveedor de alojamiento trata tu dirección IP y los detalles de las solicitudes para servir las páginas y proteger el sitio, y puede conservar registros estándar del servidor durante un tiempo limitado. La página de eliminación de la cuenta envía a nuestro servidor la dirección de correo electrónico y el código que introduces, solo para eliminar tu cuenta.',
           ],
         },
         {
@@ -639,7 +639,7 @@ export default {
           title: 'Tu cuenta',
           blocks: [
             'Inicias sesión con una dirección de correo electrónico que controlas y un código de un solo uso. Protege el acceso a tu correo: cualquier persona que pueda leer tus códigos puede iniciar sesión en tu cuenta. Debes tener edad suficiente para aceptar estos términos en tu lugar de residencia o contar con el permiso de tu padre, madre o tutor legal.',
-            'Puedes eliminar tu cuenta en cualquier momento desde la app, en Ajustes > Eliminar cuenta.',
+            'Puedes eliminar tu cuenta en cualquier momento desde la app, en Ajustes > Eliminar cuenta, o en nuestra [página de eliminación de la cuenta](page:deleteAccount).',
           ],
         },
         {
@@ -720,9 +720,9 @@ export default {
     deleteAccount: {
       title: 'Eliminar tu cuenta · Telemote',
       description:
-        'Elimina tu cuenta de Telemote desde la app en unos segundos o pídenoslo por correo. Qué se elimina, qué no y cómo cancelar tu suscripción.',
+        'Elimina tu cuenta de Telemote desde la app, o en esta página con un código que te enviamos por correo. Qué se elimina, qué no y cómo cancelar tu suscripción.',
       h1: 'Eliminar tu cuenta',
-      intro: 'Puedes eliminar tu cuenta de Telemote en cualquier momento, directamente desde la app. Solo te llevará unos segundos.',
+      intro: 'Puedes eliminar tu cuenta de Telemote en cualquier momento: desde la app, o en esta página con un código que te enviamos por correo electrónico.',
       sections: [
         {
           id: 'in-the-app',
@@ -739,17 +739,26 @@ export default {
           ],
         },
         {
+          id: 'on-this-page',
+          title: 'Elimínala en esta página',
+          blocks: [
+            '¿Ya no tienes la app? Introduce la dirección de correo electrónico de tu cuenta. Si existe una cuenta con esa dirección, te enviaremos por correo un código de 6 dígitos que confirma la eliminación.',
+            { form: 'deletion' },
+          ],
+        },
+        {
           id: 'what-is-deleted',
           title: 'Qué se elimina',
           blocks: [
             {
               list: [
-                'Tu cuenta, tu dirección de correo electrónico, tus sesiones y el estado de tu suscripción en nuestros servidores, de inmediato.',
-                'Los códigos de inicio de sesión pendientes asociados a tu dirección.',
-                'Los televisores guardados en este iPhone, con sus claves de vinculación.',
+                'Tu cuenta, tu dirección de correo electrónico, tus sesiones y el estado de tu suscripción en nuestros servidores, de inmediato. Si la app sigue con la sesión iniciada, la cerrará la próxima vez que se conecte.',
+                'Los códigos de inicio de sesión y de eliminación pendientes asociados a tu dirección.',
+                'Tus registros de compra en RevenueCat, que gestiona las compras por nosotros.',
+                'Si la eliminas desde la app: los televisores guardados en ese iPhone, con sus claves de vinculación. Si la eliminas en esta página, elimina también la app para borrarlos.',
               ],
             },
-            'Los registros de los eventos de suscripción procesados se conservan hasta 180 días sin ningún vínculo contigo, y los datos eliminados pueden permanecer en las copias de seguridad de nuestra base de datos hasta que estas caduquen, como máximo tres meses después. Apple conserva sus propios registros de compra, y RevenueCat conserva registros de compra asociados a un identificador de cuenta aleatorio que ya no está vinculado a ti. Pídenoslo escribiendo a {email} y haremos que RevenueCat los elimine.',
+            'Los registros de los eventos de suscripción procesados se conservan hasta 180 días sin ningún vínculo contigo, y los datos eliminados pueden permanecer en las copias de seguridad de nuestra base de datos hasta que estas caduquen, como máximo tres meses después. Apple conserva sus propios registros de compra.',
           ],
         },
         {
@@ -759,14 +768,39 @@ export default {
             'Eliminar tu cuenta **no** cancela tu suscripción, porque la factura Apple. Para que no se renueve, abre Ajustes en tu iPhone, toca tu nombre y luego Suscripciones, elige Telemote y cancélala al menos 24 horas antes de la fecha de renovación.',
           ],
         },
-        {
-          id: 'by-email',
-          title: 'Solicítalo por correo electrónico',
-          blocks: [
-            '¿Ya no tienes la app? Escribe a {email} desde la dirección de correo de tu cuenta, con el asunto «Eliminar mi cuenta». Podemos pedirte que confirmes que la dirección es tuya, y eliminamos la cuenta en el plazo máximo de un mes.',
-          ],
-        },
       ],
+      form: {
+        noScript:
+          'Este formulario necesita JavaScript. Sin él, puedes eliminar tu cuenta desde la app: abre Ajustes y toca **Eliminar cuenta**.',
+        emailLabel: 'Dirección de correo electrónico de tu cuenta',
+        send: 'Enviarme un código',
+        sent:
+          'Si existe una cuenta con {address}, acabamos de enviarle un código de 6 dígitos por correo electrónico. Introdúcelo abajo en los próximos 10 minutos.',
+        codeLabel: 'Código de 6 dígitos',
+        warning:
+          'Tu cuenta y sus datos se eliminarán de forma permanente. Esta acción no se puede deshacer. Si tienes una suscripción facturada por Apple, no se cancela automáticamente: cancélala en los ajustes de tu cuenta de Apple.',
+        confirm: 'Eliminar mi cuenta',
+        hint: '¿No encuentras el correo? Revisa la carpeta de spam o envía un código nuevo.',
+        resend: 'Enviar un código nuevo',
+        changeEmail: 'Usar otra dirección de correo electrónico',
+        done: 'Tu cuenta se ha eliminado',
+        doneDetail:
+          'Si Telemote sigue en tu iPhone, la app cerrará la sesión la próxima vez que se conecte. Si tienes una suscripción, recuerda [cancelarla](#subscription): eliminar la cuenta no la cancela.',
+        messages: {
+          resent: 'Si existe una cuenta con esta dirección, le hemos enviado un código nuevo. Solo funciona el código más reciente.',
+          resendWait: 'Podrás pedir un código nuevo {when}.',
+          invalidEmail: 'Introduce una dirección de correo electrónico válida.',
+          noCode: 'Introduce el código de 6 dígitos del correo.',
+          invalidCode: 'El código no es correcto. Comprueba el código del último correo que te enviamos y vuelve a intentarlo.',
+          lastAttempt: 'El código no es correcto. Te queda un intento; después necesitarás un código nuevo.',
+          codeExpired: 'Este código ya no es válido. Envía un código nuevo e introduce el más reciente.',
+          tooManyAttempts: 'Demasiados códigos incorrectos, así que este código ya no es válido. Envía un código nuevo.',
+          rateLimited: 'Demasiados intentos. Vuelve a intentarlo {when}.',
+          emailUnavailable: 'Ahora mismo no podemos enviar correos. Vuelve a intentarlo más tarde o elimina tu cuenta desde la app.',
+          network: 'No pudimos conectar con nuestro servidor. Comprueba tu conexión a internet y vuelve a intentarlo.',
+          generic: 'Algo ha fallado por nuestra parte. Vuelve a intentarlo en unos minutos.',
+        },
+      },
     },
 
     notFound: {

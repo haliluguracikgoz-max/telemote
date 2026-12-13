@@ -137,6 +137,7 @@ describe('_headers', async () => {
     assert.equal(csp['object-src'], "'none'");
     assert.equal(csp['base-uri'], "'none'");
     assert.equal(csp['form-action'], "'none'");
+    assert.equal(csp['connect-src'], site.apiOrigin, 'only the deletion form connects, to our API');
     assert.ok(!/unsafe-eval/.test(rules['/*']['Content-Security-Policy']));
     assert.ok('upgrade-insecure-requests' in csp);
   });

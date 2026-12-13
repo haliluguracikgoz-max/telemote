@@ -245,7 +245,9 @@ ${blocks(section.blocks, ctx, { label: plain(section.title, ctx) })}
     publisherNode(),
     webPageNode({ url, name: title, description, inLanguage: ctx.lang, breadcrumb: breadcrumbs(ctx, pageId), dates: iso }),
   ];
-  return page({ ctx, env, pageId, title, description, body, graph });
+  const hasDeletionForm = p.sections.some((section) => section.blocks.some((item) => item?.form === 'deletion'));
+  const scripts = hasDeletionForm ? [env.deletionScript] : [];
+  return page({ ctx, env, pageId, title, description, body, graph, scripts });
 }
 
 /**

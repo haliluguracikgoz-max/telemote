@@ -2,12 +2,15 @@
 // the parts every page must carry (footer notices, language switcher).
 
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { after, describe, test } from 'node:test';
 
 import { context, loadContent, plain, withValues } from '../build/lib/i18n.mjs';
+import { DELETION_MESSAGES } from '../build/templates/deletion.mjs';
 import { site } from '../site.config.mjs';
 import {
   ORIGIN,
+  ROOT,
   allPages,
   buildSite,
   fileOf,
@@ -46,6 +49,42 @@ function keysDeep(value, out = new Set()) {
   }
   return out;
 }
+
+/** Classes that make an element a flex or grid container in site.css (one-class rules only). */
+const LAYOUT_CLASSES = new Set(
+  [...(await readText(path.join(ROOT, 'src', 'site.css'))).matchAll(/^\.([a-z][a-z0-9-]*)\s*\{[^}]*display:\s*(?:inline-)?(?:flex|grid)/gm)].map((m) => m[1]),
+);
+
+/** Tag and classes of the element around each `<span class="nobr">` of a page. */
+function nobrParents(doc) {
+  const VOID = new Set(['area', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'path', 'circle', 'rect']);
+  const stack = [];
+  const parents = [];
+  const body = doc.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  for (const [, close, name, attrs, selfClosing] of body.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^>]*?)(\/?)>/g)) {
+    const tag = name.toLowerCase();
+    if (close) {
+      while (stack.length && stack.pop().tag !== tag);
+      continue;
+    }
+    const classes = (attrs.match(/class="([^"]*)"/)?.[1] ?? '').split(/\s+/).filter(Boolean);
+    if (tag === 'span' && classes.includes('nobr')) parents.push(stack.at(-1));
+    if (!VOID.has(tag) && !selfClosing) stack.push({ tag, classes });
+  }
+  return parents;
+}
+
+test('keeps no-break words inside text, never directly in a flex or grid box (its spaces would collapse)', () => {
+  assert.ok(['button', 'link-button', 'text-link'].every((c) => LAYOUT_CLASSES.has(c)), 'reads the flex classes of site.css');
+  const problems = [];
+  for (const [urlPath, doc] of docs) {
+    for (const parent of nobrParents(doc)) {
+      const flex = parent.classes.filter((c) => LAYOUT_CLASSES.has(c));
+      if (parent.tag === 'button' || flex.length) problems.push(`${urlPath}: <${parent.tag} class="${parent.classes.join(' ')}">`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});
 
 /** Whitespace as `plainText` leaves it (non-breaking spaces become plain spaces). */
 const norm = (text) => text.replace(/\s+/g, ' ').trim();
@@ -246,13 +285,62 @@ for (const entry of entries) {
         assert.ok(s.attrs.src?.startsWith('/assets/js/'), `script ${s.attrs.src}`);
         assert.ok('defer' in s.attrs, 'deferred');
       }
-      assert.equal(scripts.filter((s) => s.attrs.src).length, 1);
+      assert.equal(scripts.filter((s) => s.attrs.src).length, page.id === 'deleteAccount' ? 2 : 1);
       for (const t of tags(doc)) {
         for (const name of Object.keys(t.attrs)) assert.ok(!name.startsWith('on'), `<${t.name} ${name}>`);
         for (const value of Object.values(t.attrs)) assert.ok(!/^\s*javascript:/i.test(value), `<${t.name}> javascript: URL`);
       }
-      for (const name of ['iframe', 'form', 'object', 'embed', 'base']) assert.equal(tags(doc, name).length, 0, `no <${name}>`);
+      for (const name of ['iframe', 'object', 'embed', 'base']) assert.equal(tags(doc, name).length, 0, `no <${name}>`);
+      if (page.id !== 'deleteAccount') assert.equal(tags(doc, 'form').length, 0, 'no <form>');
     });
+
+    if (page.id === 'deleteAccount') {
+      test('holds the deletion form, hidden until its script shows it and never submitted by the browser', () => {
+        const [root] = tags(doc, 'div').filter((t) => 'data-deletion' in t.attrs);
+        assert.ok(root, 'the form block');
+        assert.equal(root.attrs['data-api'], site.apiOrigin);
+        assert.match(site.apiOrigin, /^https:\/\/[a-z0-9.-]+$/);
+        assert.equal(root.attrs['data-locale'], lang);
+        assert.equal(root.attrs['data-date-locale'], content[lang].meta.dateLocale);
+        const scripts = tags(doc, 'script').filter((s) => s.attrs.src);
+        assert.ok(scripts.some((s) => /^\/assets\/js\/delete-account\.[0-9a-f]+\.js$/.test(s.attrs.src)), 'loads its script');
+
+        const [fallback] = tags(doc, 'p').filter((t) => 'data-fallback' in t.attrs);
+        assert.ok(fallback && !('hidden' in fallback.attrs), 'the no-script text shows by default');
+        const forms = tags(doc, 'form');
+        assert.deepEqual(forms.map((f) => f.attrs['data-step']), ['email', 'code']);
+        for (const form of forms) {
+          assert.ok('hidden' in form.attrs && 'novalidate' in form.attrs, `form ${form.attrs['data-step']} hidden, novalidate`);
+          // Never a GET that would put the address in a URL; the CSP (form-action 'none') blocks it anyway.
+          assert.equal(form.attrs.method, 'post');
+          assert.equal(form.attrs.action, undefined);
+        }
+        const [done] = tags(doc, 'div').filter((t) => t.attrs['data-step'] === 'done');
+        assert.ok(done && 'hidden' in done.attrs);
+
+        const labels = new Set(tags(doc, 'label').map((l) => l.attrs.for));
+        const inputs = tags(doc, 'input');
+        assert.deepEqual(inputs.map((i) => i.attrs.name), ['email', 'code']);
+        for (const input of inputs) {
+          assert.ok(labels.has(input.attrs.id), `a label for #${input.attrs.id}`);
+          assert.equal(input.attrs.dir, 'ltr', 'addresses and codes read left to right');
+          for (const id of input.attrs['aria-describedby'].split(' ')) assert.ok(ids(doc).includes(id), `#${id} exists`);
+        }
+        assert.equal(inputs[0].attrs.type, 'email');
+        assert.equal(inputs[0].attrs.autocomplete, 'email');
+        assert.equal(inputs[1].attrs.autocomplete, 'one-time-code');
+        assert.equal(inputs[1].attrs.inputmode, 'numeric');
+      });
+
+      test('has a message for every case the script handles, and no other', async () => {
+        const script = await readText(path.join(ROOT, 'src', 'delete-account.js'));
+        const used = new Set([...script.matchAll(/say\(\w+, '([a-zA-Z]+)'/g)].map((m) => m[1]));
+        for (const m of script.matchAll(/'([a-zA-Z]+)' : '([a-zA-Z]+)'/g)) used.add(m[1]).add(m[2]);
+        const shown = tags(doc, 'p').filter((t) => t.attrs['data-message']).map((t) => t.attrs['data-message']);
+        assert.deepEqual([...shown].sort(), [...used].sort());
+        assert.deepEqual(Object.keys(DELETION_MESSAGES).sort(), [...used].sort());
+      });
+    }
 
     if (page.id === 'home') {
       test('keeps the drawing of the TV and phone left-to-right', () => {

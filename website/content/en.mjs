@@ -443,7 +443,7 @@ export default {
             {
               q: 'How do I delete my account?',
               a:
-                'In Telemote, open Settings and tap Delete Account. [Account deletion](page:deleteAccount) explains what is deleted and how to ask by email.',
+                'In Telemote, open Settings and tap Delete Account. No longer have the app? Delete it on the [account deletion page](page:deleteAccount) with a code that we email you.',
             },
           ],
         },
@@ -476,7 +476,7 @@ export default {
                 'No ads, no tracking, no advertising identifiers, no selling of data.',
                 'Your TV names, addresses and pairing keys stay on your iPhone.',
                 'Commands go directly from your iPhone to your TV over your home network, never through our servers.',
-                'You can delete your account in the app at any time.',
+                'You can delete your account at any time, in the app or on our website.',
               ],
             },
           ],
@@ -489,7 +489,7 @@ export default {
             'When you sign in, you give us your email address and we email you a 6-digit code. We store your email address, when your account was created, when you first and last signed in, when your free hours end, and the language of your sign-in emails.',
             '**Why:** to create your account, sign you in, keep it secure and give you your free hours. **Legal basis:** performance of our contract with you (Article 6(1)(b) GDPR).',
             { h3: 'Sign-in codes and sessions' },
-            'Sign-in codes are never stored in readable form, only as a keyed hash. A code is valid for 10 minutes, and code records are deleted after 24 hours. They also hold keyed hashes of your email address and of the IP address that asked for the code, which we use to limit abuse.',
+            'Sign-in codes are never stored in readable form, only as a keyed hash. A code is valid for 10 minutes, and code records are deleted after 24 hours. They also hold keyed hashes of your email address and of the IP address that asked for the code, which we use to limit abuse. Codes that confirm an account deletion on our website are handled the same way.',
             'When you are signed in, the app keeps a session token in the iOS Keychain. Our server stores a hash of it, the platform, version and build of the app that signed in, and when the session started and was last used.',
             '**Why:** to keep you signed in securely and to stop misuse. **Legal basis:** our contract with you, and our legitimate interest in protecting the service (Article 6(1)(f) GDPR).',
             { h3: 'Your subscription' },
@@ -536,7 +536,7 @@ export default {
                 head: ['Provider', 'What it does', 'Data', 'Where'],
                 rows: [
                   ['Railway', 'Hosts our server, database and this website', 'Account, session and subscription data; request logs', 'United States (US West)'],
-                  ['Resend', 'Sends sign-in emails and receives emails to support', 'Email address, sign-in emails, emails to support and delivery records', 'European Union (Ireland)'],
+                  ['Resend', 'Sends the emails with your sign-in and deletion codes, and receives emails to support', 'Email address, the emails with your codes, emails to support and delivery records', 'European Union (Ireland)'],
                   ['RevenueCat', 'Manages subscription status', 'Random account ID, purchase records, basic app and device information', 'United States'],
                 ],
               },
@@ -558,13 +558,13 @@ export default {
             {
               list: [
                 '**Account data:** until you delete your account.',
-                '**Sign-in codes:** valid for 10 minutes; records are deleted after 24 hours.',
+                '**Sign-in and deletion codes:** valid for 10 minutes; records are deleted after 24 hours.',
                 '**Sessions:** a session expires after 90 days without use; expired tokens are deleted, and records of ended sessions after 30 days.',
                 '**Subscription status:** until you delete your account. Records of processed subscription events are kept for 180 days and lose their link to you when you delete your account.',
                 '**Backups:** our database is backed up automatically. Deleted data can remain in backups until they expire, at most three months later.',
               ],
             },
-            'RevenueCat keeps purchase records under your random account ID, which is no longer linked to you once your account is deleted. On request, we ask RevenueCat to delete them.',
+            'RevenueCat keeps purchase records under your random account ID. When you delete your account, we have RevenueCat delete them too.',
           ],
         },
         {
@@ -572,7 +572,7 @@ export default {
           title: 'Your rights',
           blocks: [
             'Under the GDPR you can ask us for access to your data, correction, deletion, restriction of processing and a copy in a portable format, and you can object to processing based on our legitimate interests. Where we rely on your consent, you can withdraw it at any time.',
-            'Delete your account in the app at any time, or write to {email} from the email address of your account. We answer within one month and may ask you to confirm that the address is yours.',
+            'You can delete your account yourself at any time, in the app or on our [account deletion page](page:deleteAccount). For your other rights, write to {email} from the email address of your account. We answer within one month and may ask you to confirm that the address is yours.',
             'You can also complain to the Data Protection Commission in Ireland ([dataprotection.ie](https://www.dataprotection.ie)) or to the data protection authority where you live.',
           ],
         },
@@ -594,7 +594,7 @@ export default {
           id: 'website',
           title: 'This website',
           blocks: [
-            'www.telemote.help uses no cookies, no analytics and no tracking, and loads nothing from other websites. Our hosting provider processes your IP address and request details to deliver the pages and protect the site, and may keep standard server logs for a limited time.',
+            'www.telemote.help uses no cookies, no analytics and no tracking, and loads nothing from other websites. Our hosting provider processes your IP address and request details to deliver the pages and protect the site, and may keep standard server logs for a limited time. The account deletion page sends the email address and code that you enter to our server, only to delete your account.',
           ],
         },
         {
@@ -642,7 +642,7 @@ export default {
           title: 'Your account',
           blocks: [
             'You sign in with an email address that you control and a one-time code. Keep access to your email secure: anyone who can read your codes can sign in to your account. You must be old enough to accept these terms where you live, or have the permission of a parent or guardian.',
-            'You can delete your account at any time in the app, under Settings > Delete Account.',
+            'You can delete your account at any time in the app, under Settings > Delete Account, or on our [account deletion page](page:deleteAccount).',
           ],
         },
         {
@@ -723,9 +723,9 @@ export default {
     deleteAccount: {
       title: 'Delete Your Account · Telemote',
       description:
-        'Delete your Telemote account in the app in a few seconds, or ask us by email. What is deleted, what is not, and how to cancel your subscription.',
+        'Delete your Telemote account in the app, or on this page with a code that we email you. What is deleted, what is not, and how to cancel your subscription.',
       h1: 'Delete your account',
-      intro: 'You can delete your Telemote account at any time, right in the app. It takes a few seconds.',
+      intro: 'You can delete your Telemote account at any time: in the app, or on this page with a code that we email you.',
       sections: [
         {
           id: 'in-the-app',
@@ -742,17 +742,26 @@ export default {
           ],
         },
         {
+          id: 'on-this-page',
+          title: 'Delete it on this page',
+          blocks: [
+            'No longer have the app? Enter the email address of your account. If an account exists for it, we email you a 6-digit code that confirms the deletion.',
+            { form: 'deletion' },
+          ],
+        },
+        {
           id: 'what-is-deleted',
           title: 'What is deleted',
           blocks: [
             {
               list: [
-                'Your account, your email address, your sessions and your subscription status on our servers, immediately.',
-                'Pending sign-in codes for your address.',
-                'The TVs saved on this iPhone, with their pairing keys.',
+                'Your account, your email address, your sessions and your subscription status on our servers, immediately. An app that is still signed in signs out the next time it connects.',
+                'Pending sign-in and deletion codes for your address.',
+                'Your purchase records at RevenueCat, which handles purchases for us.',
+                'When you delete in the app: the TVs saved on that iPhone, with their pairing keys. After deleting on this page, delete the app to remove them.',
               ],
             },
-            'Records of processed subscription events stay for up to 180 days without any link to you, and deleted data can remain in our database backups until they expire, at most three months later. Apple keeps its own purchase records, and RevenueCat keeps purchase records under a random account ID that is no longer linked to you. Ask us at {email} and we will have RevenueCat delete them.',
+            'Records of processed subscription events stay for up to 180 days without any link to you, and deleted data can remain in our database backups until they expire, at most three months later. Apple keeps its own purchase records.',
           ],
         },
         {
@@ -762,14 +771,38 @@ export default {
             'Deleting your account does **not** cancel your subscription, because Apple bills it. To stop it renewing, open Settings on your iPhone, tap your name, then Subscriptions, choose Telemote and cancel, at least 24 hours before the renewal date.',
           ],
         },
-        {
-          id: 'by-email',
-          title: 'Ask us by email',
-          blocks: [
-            'No longer have the app? Email {email} from the address of your account, with the subject “Delete my account”. We may ask you to confirm that the address is yours, and we delete the account within one month at the latest.',
-          ],
-        },
       ],
+      form: {
+        noScript:
+          'This form needs JavaScript. Without it, you can still delete your account in the app: open Settings and tap **Delete Account**.',
+        emailLabel: 'Email address of your account',
+        send: 'Email me a code',
+        sent: 'If an account exists for {address}, we just emailed it a 6-digit code. Enter it below within 10 minutes.',
+        codeLabel: '6-digit code',
+        warning:
+          'Your account and its data will be deleted permanently. This can’t be undone. A subscription billed by Apple isn’t canceled automatically: cancel it in your Apple Account settings.',
+        confirm: 'Delete my account',
+        hint: 'Can’t find the email? Check your spam folder, or send a new code.',
+        resend: 'Send a new code',
+        changeEmail: 'Use a different email address',
+        done: 'Your account has been deleted',
+        doneDetail:
+          'If Telemote is still on your iPhone, it signs out the next time it connects. If you have a subscription, remember to [cancel it](#subscription): deleting your account doesn’t cancel it.',
+        messages: {
+          resent: 'If an account exists for this address, we emailed it a new code. Only the newest code works.',
+          resendWait: 'You can ask for a new code {when}.',
+          invalidEmail: 'Enter a valid email address.',
+          noCode: 'Enter the 6-digit code from the email.',
+          invalidCode: 'That code isn’t right. Check the code in the newest email from us and try again.',
+          lastAttempt: 'That code isn’t right. You have one more try; after that, you need a new code.',
+          codeExpired: 'This code no longer works. Send a new code and enter the newest one.',
+          tooManyAttempts: 'Too many wrong codes, so this code no longer works. Send a new code.',
+          rateLimited: 'Too many tries. Try again {when}.',
+          emailUnavailable: 'We can’t send emails right now. Try again later, or delete your account in the app.',
+          network: 'We couldn’t reach our server. Check your internet connection and try again.',
+          generic: 'Something went wrong on our side. Try again in a few minutes.',
+        },
+      },
     },
 
     notFound: {

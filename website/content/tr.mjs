@@ -440,7 +440,7 @@ export default {
             {
               q: 'Hesabımı nasıl silerim?',
               a:
-                'Telemote’ta Ayarlar’ı açın ve Hesabı sil düğmesine dokunun. Nelerin silindiğini ve silme talebini e-postayla nasıl iletebileceğinizi [Hesap silme](page:deleteAccount) sayfasında bulabilirsiniz.',
+                'Telemote’ta Ayarlar’ı açın ve Hesabı sil düğmesine dokunun. Uygulama artık cihazınızda yok mu? Hesabınızı, e-postayla gönderdiğimiz bir kodla [Hesap silme](page:deleteAccount) sayfasından silebilirsiniz.',
             },
           ],
         },
@@ -473,7 +473,7 @@ export default {
                 'Reklam yok, takip yok, reklam kimliği yok, veri satışı yok.',
                 'TV’lerinizin adları, adresleri ve eşleştirme anahtarları iPhone’unuzda kalır.',
                 'Komutlar ev ağınız üzerinden doğrudan iPhone’unuzdan TV’nize gider; asla sunucularımızdan geçmez.',
-                'Hesabınızı istediğiniz zaman uygulamadan silebilirsiniz.',
+                'Hesabınızı istediğiniz zaman uygulamadan veya web sitemizden silebilirsiniz.',
               ],
             },
           ],
@@ -486,7 +486,7 @@ export default {
             'Giriş yaptığınızda bize e-posta adresinizi verirsiniz, biz de size e-postayla 6 haneli bir kod göndeririz. E-posta adresinizi, hesabınızın oluşturulma zamanını, ilk ve son giriş zamanlarınızı, ücretsiz sürenizin bitiş zamanını ve giriş e-postalarınızın dilini saklarız.',
             '**Amaç:** hesabınızı oluşturmak, giriş yapmanızı sağlamak, hesabınızı güvende tutmak ve size ücretsiz süre tanımak. **Hukuki dayanak:** Genel Veri Koruma Tüzüğü (GDPR) madde 6(1)(b) uyarınca sizinle yaptığımız sözleşmenin ifası.',
             { h3: 'Giriş kodları ve oturumlar' },
-            'Giriş kodları hiçbir zaman okunabilir biçimde saklanmaz; yalnızca anahtarlı bir özet (hash) değeri olarak tutulur. Bir kod 10 dakika geçerlidir ve kod kayıtları 24 saat sonra silinir. Bu kayıtlar ayrıca e-posta adresinizin ve kodu talep eden IP adresinin anahtarlı özet değerlerini içerir; bunları kötüye kullanımı sınırlamak için kullanırız.',
+            'Giriş kodları hiçbir zaman okunabilir biçimde saklanmaz; yalnızca anahtarlı bir özet (hash) değeri olarak tutulur. Bir kod 10 dakika geçerlidir ve kod kayıtları 24 saat sonra silinir. Bu kayıtlar ayrıca e-posta adresinizin ve kodu talep eden IP adresinin anahtarlı özet değerlerini içerir; bunları kötüye kullanımı sınırlamak için kullanırız. Web sitemizde hesap silme işlemini onaylayan kodlar da aynı şekilde işlenir.',
             'Oturumunuz açık olduğu sürece uygulama, iOS Anahtar Zinciri’nde bir oturum belirteci (token) saklar. Sunucumuz bu belirtecin özet değerini, giriş yapan uygulamanın platformunu, sürümünü ve derleme numarasını, ayrıca oturumun ne zaman başladığını ve en son ne zaman kullanıldığını saklar.',
             '**Amaç:** oturumunuzu güvenli biçimde açık tutmak ve kötüye kullanımı önlemek. **Hukuki dayanak:** sizinle yaptığımız sözleşme ve hizmeti koruma konusundaki meşru menfaatimiz (GDPR madde 6(1)(f)).',
             { h3: 'Aboneliğiniz' },
@@ -533,7 +533,7 @@ export default {
                 head: ['Sağlayıcı', 'Hizmet', 'Veriler', 'Konum'],
                 rows: [
                   ['Railway', 'Sunucumuzu, veritabanımızı ve bu web sitesini barındırır', 'Hesap, oturum ve abonelik verileri; istek log kayıtları', 'Amerika Birleşik Devletleri (ABD Batı bölgesi)'],
-                  ['Resend', 'Giriş e-postalarını gönderir ve desteğe gönderilen e-postaları alır', 'E-posta adresi, giriş e-postaları, desteğe gönderilen e-postalar ve teslim kayıtları', 'Avrupa Birliği (İrlanda)'],
+                  ['Resend', 'Giriş ve hesap silme kodlarınızı içeren e-postaları gönderir ve desteğe gönderilen e-postaları alır', 'E-posta adresi, kodlarınızı içeren e-postalar, desteğe gönderilen e-postalar ve teslim kayıtları', 'Avrupa Birliği (İrlanda)'],
                   ['RevenueCat', 'Abonelik durumunu yönetir', 'Rastgele hesap kimliği, satın alma kayıtları, temel uygulama ve cihaz bilgileri', 'Amerika Birleşik Devletleri'],
                 ],
               },
@@ -555,13 +555,13 @@ export default {
             {
               list: [
                 '**Hesap verileri:** hesabınızı silene kadar.',
-                '**Giriş kodları:** 10 dakika geçerlidir; kayıtlar 24 saat sonra silinir.',
+                '**Giriş ve silme kodları:** 10 dakika geçerlidir; kayıtlar 24 saat sonra silinir.',
                 '**Oturumlar:** Bir oturum 90 gün kullanılmazsa sona erer; süresi dolan belirteçler silinir, sona eren oturumların kayıtları ise 30 gün sonra silinir.',
                 '**Abonelik durumu:** hesabınızı silene kadar. İşlenen abonelik olaylarının kayıtları 180 gün saklanır ve hesabınızı sildiğinizde sizinle bağlantıları kesilir.',
                 '**Yedekler:** Veritabanımız otomatik olarak yedeklenir. Silinen veriler, yedeklerin süresi dolana kadar (en geç üç ay sonra) yedeklerde kalabilir.',
               ],
             },
-            'RevenueCat, satın alma kayıtlarını rastgele hesap kimliğiniz altında saklar; hesabınız silindikten sonra bu kimlik artık sizinle ilişkili değildir. Talep etmeniz hâlinde RevenueCat’ten bu kayıtları silmesini isteriz.',
+            'RevenueCat, satın alma kayıtlarını rastgele hesap kimliğiniz altında saklar. Hesabınızı sildiğinizde bu kayıtları RevenueCat’e de sildiririz.',
           ],
         },
         {
@@ -569,7 +569,7 @@ export default {
           title: 'Haklarınız',
           blocks: [
             'GDPR kapsamında bizden verilerinize erişim, verilerinizin düzeltilmesi, silinmesi, işlenmesinin kısıtlanması ve taşınabilir bir biçimde bir kopyasının verilmesi talebinde bulunabilir, meşru menfaatlerimize dayanan işlemeye itiraz edebilirsiniz. Rızanıza dayandığımız durumlarda rızanızı istediğiniz zaman geri çekebilirsiniz.',
-            'Hesabınızı istediğiniz zaman uygulamadan silebilir veya hesabınıza ait e-posta adresinden {email} adresine yazabilirsiniz. Bir ay içinde yanıt veririz ve adresin size ait olduğunu doğrulamanızı isteyebiliriz.',
+            'Hesabınızı istediğiniz zaman kendiniz, uygulamadan veya [hesap silme sayfamızdan](page:deleteAccount) silebilirsiniz. Diğer haklarınız için hesabınıza ait e-posta adresinden {email} adresine yazın. Bir ay içinde yanıt veririz ve adresin size ait olduğunu doğrulamanızı isteyebiliriz.',
             'Ayrıca İrlanda Veri Koruma Komisyonu (Data Protection Commission, [dataprotection.ie](https://www.dataprotection.ie)) veya yaşadığınız yerdeki veri koruma makamı nezdinde şikâyette bulunabilirsiniz.',
           ],
         },
@@ -591,7 +591,7 @@ export default {
           id: 'website',
           title: 'Bu web sitesi',
           blocks: [
-            'www.telemote.help çerez kullanmaz, analiz veya takip yapmaz ve başka web sitelerinden hiçbir şey yüklemez. Barındırma sağlayıcımız, sayfaları sunmak ve siteyi korumak için IP adresinizi ve istek ayrıntılarınızı işler ve standart sunucu log kayıtlarını sınırlı bir süre saklayabilir.',
+            'www.telemote.help çerez kullanmaz, analiz veya takip yapmaz ve başka web sitelerinden hiçbir şey yüklemez. Barındırma sağlayıcımız, sayfaları sunmak ve siteyi korumak için IP adresinizi ve istek ayrıntılarınızı işler ve standart sunucu log kayıtlarını sınırlı bir süre saklayabilir. Hesap silme sayfası, girdiğiniz e-posta adresini ve kodu yalnızca hesabınızı silmek için sunucumuza gönderir.',
           ],
         },
         {
@@ -639,7 +639,7 @@ export default {
           title: 'Hesabınız',
           blocks: [
             'Kontrolünüzdeki bir e-posta adresi ve tek kullanımlık bir kodla giriş yaparsınız. E-postanıza erişimi güvende tutun; kodlarınızı okuyabilen herkes hesabınıza giriş yapabilir. Yaşadığınız yerde bu koşulları kabul edebilecek yaşta olmanız ya da ebeveyninizin veya vasinizin iznine sahip olmanız gerekir.',
-            'Hesabınızı istediğiniz zaman uygulamada Ayarlar > Hesabı sil bölümünden silebilirsiniz.',
+            'Hesabınızı istediğiniz zaman uygulamada Ayarlar > Hesabı sil bölümünden veya [hesap silme sayfamızdan](page:deleteAccount) silebilirsiniz.',
           ],
         },
         {
@@ -720,9 +720,9 @@ export default {
     deleteAccount: {
       title: 'Hesabınızı Silin · Telemote',
       description:
-        'Telemote hesabınızı uygulamadan birkaç saniyede silin ya da e-postayla bizden isteyin. Neler silinir, neler silinmez, aboneliğinizi nasıl iptal edersiniz?',
+        'Telemote hesabınızı uygulamadan ya da e-postayla gönderdiğimiz bir kodla bu sayfadan silin. Neler silinir, neler silinmez, aboneliğinizi nasıl iptal edersiniz?',
       h1: 'Hesabınızı silin',
-      intro: 'Telemote hesabınızı istediğiniz zaman doğrudan uygulamadan silebilirsiniz. Bu işlem yalnızca birkaç saniye sürer.',
+      intro: 'Telemote hesabınızı istediğiniz zaman uygulamadan ya da e-postayla gönderdiğimiz bir kodla bu sayfadan silebilirsiniz.',
       sections: [
         {
           id: 'in-the-app',
@@ -739,17 +739,26 @@ export default {
           ],
         },
         {
+          id: 'on-this-page',
+          title: 'Bu sayfadan silin',
+          blocks: [
+            'Uygulama artık cihazınızda yok mu? Hesabınızın e-posta adresini girin. Bu adrese ait bir hesap varsa silme işlemini onaylamanız için size e-postayla 6 haneli bir kod göndeririz.',
+            { form: 'deletion' },
+          ],
+        },
+        {
           id: 'what-is-deleted',
           title: 'Neler silinir',
           blocks: [
             {
               list: [
-                'Sunucularımızdaki hesabınız, e-posta adresiniz, oturumlarınız ve abonelik durumunuz hemen silinir.',
-                'Adresinize gönderilmiş, henüz kullanılmamış giriş kodları silinir.',
-                'Bu iPhone’a kaydedilen TV’ler, eşleştirme anahtarlarıyla birlikte silinir.',
+                'Sunucularımızdaki hesabınız, e-posta adresiniz, oturumlarınız ve abonelik durumunuz hemen silinir. Oturumu hâlâ açık olan uygulama, sunucularımıza bir sonraki bağlanışında oturumu kapatır.',
+                'Adresinize gönderilmiş, henüz kullanılmamış giriş ve silme kodları silinir.',
+                'Satın alma işlemlerini bizim adımıza yöneten RevenueCat’teki satın alma kayıtlarınız silinir.',
+                'Uygulamadan sildiğinizde o iPhone’a kaydedilen TV’ler, eşleştirme anahtarlarıyla birlikte silinir. Bu sayfadan sildiyseniz bunları kaldırmak için uygulamayı da silin.',
               ],
             },
-            'İşlenen abonelik olaylarının kayıtları, sizinle herhangi bir bağlantısı olmaksızın en fazla 180 gün saklanır; silinen veriler ise veritabanı yedeklerimizin süresi dolana kadar (en geç üç ay sonra) bu yedeklerde kalabilir. Apple kendi satın alma kayıtlarını saklar; RevenueCat de satın alma kayıtlarını artık sizinle ilişkili olmayan rastgele bir hesap kimliği altında saklar. {email} adresinden bize ulaşırsanız bu kayıtları RevenueCat’e sildiririz.',
+            'İşlenen abonelik olaylarının kayıtları, sizinle herhangi bir bağlantısı olmaksızın en fazla 180 gün saklanır; silinen veriler ise veritabanı yedeklerimizin süresi dolana kadar (en geç üç ay sonra) bu yedeklerde kalabilir. Apple kendi satın alma kayıtlarını saklar.',
           ],
         },
         {
@@ -759,14 +768,40 @@ export default {
             'Aboneliğiniz Apple tarafından faturalandırıldığı için hesabınızı silmek aboneliğinizi **iptal etmez**. Yenilenmesini durdurmak için yenileme tarihinden en az 24 saat önce iPhone’unuzda Ayarlar’ı açın, adınıza ve ardından Abonelikler’e dokunun, Telemote’u seçin ve aboneliği iptal edin.',
           ],
         },
-        {
-          id: 'by-email',
-          title: 'E-postayla talep edin',
-          blocks: [
-            'Uygulama artık cihazınızda yok mu? Hesabınıza ait adresten, konu satırına “Hesabımı sil” yazarak {email} adresine e-posta gönderin. Adresin size ait olduğunu doğrulamanızı isteyebiliriz; hesabı en geç bir ay içinde sileriz.',
-          ],
-        },
       ],
+      form: {
+        noScript:
+          'Bu form için JavaScript gerekir. JavaScript olmadan da hesabınızı uygulamadan silebilirsiniz: Ayarlar’ı açın ve **Hesabı sil** düğmesine dokunun.',
+        emailLabel: 'Hesabınızın e-posta adresi',
+        send: 'Bana kod gönder',
+        sent:
+          '{address} adresine ait bir hesap varsa bu adrese az önce 6 haneli bir kod gönderdik. Kodu 10 dakika içinde aşağıya girin.',
+        codeLabel: '6 haneli kod',
+        warning:
+          'Hesabınız ve verileri kalıcı olarak silinecek. Bu işlem geri alınamaz. Apple tarafından faturalandırılan bir abonelik otomatik olarak iptal edilmez; aboneliği Apple Hesabı ayarlarınızdan iptal edin.',
+        confirm: 'Hesabımı sil',
+        hint:
+          'E-postayı bulamıyor musunuz? İstenmeyen e-posta klasörünüze bakın veya yeni bir kod isteyin.',
+        resend: 'Yeni kod gönder',
+        changeEmail: 'Başka bir e-posta adresi kullan',
+        done: 'Hesabınız silindi',
+        doneDetail:
+          'Telemote hâlâ iPhone’unuzdaysa uygulama, sunucularımıza bir sonraki bağlanışında oturumu kapatır. Aboneliğiniz varsa [iptal etmeyi](#subscription) unutmayın; hesabı silmek aboneliği iptal etmez.',
+        messages: {
+          resent: 'Bu adrese ait bir hesap varsa yeni bir kod gönderdik. Yalnızca en son gönderilen kod geçerlidir.',
+          resendWait: '{when} yeni bir kod isteyebilirsiniz.',
+          invalidEmail: 'Geçerli bir e-posta adresi girin.',
+          noCode: 'E-postadaki 6 haneli kodu girin.',
+          invalidCode: 'Kod yanlış. Size gönderdiğimiz en son e-postadaki kodu kontrol edip tekrar deneyin.',
+          lastAttempt: 'Kod yanlış. Bir deneme hakkınız kaldı; sonrasında yeni bir kod istemeniz gerekecek.',
+          codeExpired: 'Bu kod artık geçerli değil. Yeni bir kod isteyin ve en son gelen kodu girin.',
+          tooManyAttempts: 'Çok fazla yanlış kod girildiği için bu kod artık geçerli değil. Yeni bir kod isteyin.',
+          rateLimited: 'Çok fazla deneme yapıldı. {when} tekrar deneyin.',
+          emailUnavailable: 'Şu anda e-posta gönderemiyoruz. Daha sonra tekrar deneyin veya hesabınızı uygulamadan silin.',
+          network: 'Sunucumuza ulaşamadık. İnternet bağlantınızı kontrol edip tekrar deneyin.',
+          generic: 'Bizden kaynaklanan bir sorun oluştu. Birkaç dakika sonra tekrar deneyin.',
+        },
+      },
     },
 
     notFound: {

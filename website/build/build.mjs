@@ -27,6 +27,9 @@ export const securityHeaders = {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self'",
     "manifest-src 'self'",
+    // The account deletion form posts to our API. It is allowed site-wide: a second policy for
+    // that page alone would be combined with this one, and the stricter would win.
+    `connect-src ${site.apiOrigin}`,
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'",
@@ -174,6 +177,7 @@ export async function build({ outDir = DIST, siteOverrides = {}, quiet = false }
   if (!scriptSource.includes("['__LANGUAGES__']")) throw new Error('src/site.js lost its language placeholder');
   const script = scriptSource.replace("['__LANGUAGES__']", JSON.stringify(otherCodes));
   await assets.add('js/site.js', Buffer.from(script), outDir);
+  await assets.add('js/delete-account.js', await readFile(path.join(ROOT, 'src', 'delete-account.js')), outDir);
   const css = minifyCss(themeCss() + (await readFile(path.join(ROOT, 'src', 'site.css'), 'utf8')));
 
   const badges = { apple: {}, google: {} };
@@ -189,6 +193,7 @@ export async function build({ outDir = DIST, siteOverrides = {}, quiet = false }
     badges,
     css,
     script: assets.url('js/site.js'),
+    deletionScript: assets.url('js/delete-account.js'),
     icons: {
       apple: assets.url('icons/apple-touch-icon.png'),
       small: assets.url('icons/icon-192.png'),

@@ -4,9 +4,11 @@
 //   { list: ['text', ...] }      -> bulleted list
 //   { steps: ['text', ...] }     -> numbered steps
 //   { table: { head, rows } }    -> table (scrolls sideways on narrow screens)
+//   { form: 'deletion' }         -> the account deletion form (templates/deletion.mjs)
 
 import { html } from '../lib/html.mjs';
 import { inline, plain } from '../lib/i18n.mjs';
+import { deletionForm } from './deletion.mjs';
 
 const asList = (value) => (Array.isArray(value) ? value : [value]);
 
@@ -26,6 +28,7 @@ function block(item, ctx, { label }) {
     )}</tbody>
 </table></div>`;
   }
+  if (item.form === 'deletion') return deletionForm(ctx);
   throw new Error(`Unknown block ${JSON.stringify(item)}`);
 }
 

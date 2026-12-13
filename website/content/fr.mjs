@@ -440,7 +440,7 @@ export default {
             {
               q: 'Comment supprimer mon compte ?',
               a:
-                'Dans Telemote, ouvrez Réglages et touchez Supprimer le compte. La page [Suppression du compte](page:deleteAccount) explique ce qui est supprimé et comment en faire la demande par e-mail.',
+                'Dans Telemote, ouvrez Réglages et touchez Supprimer le compte. Vous n’avez plus l’application ? Supprimez votre compte sur la page [Suppression du compte](page:deleteAccount), avec un code que nous vous envoyons par e-mail.',
             },
           ],
         },
@@ -473,7 +473,7 @@ export default {
                 'Ni publicité, ni pistage, ni identifiant publicitaire, ni vente de données.',
                 'Les noms, adresses et clés d’association de vos téléviseurs restent sur votre iPhone.',
                 'Les commandes passent directement de votre iPhone à votre téléviseur via votre réseau domestique, jamais par nos serveurs.',
-                'Vous pouvez supprimer votre compte dans l’application à tout moment.',
+                'Vous pouvez supprimer votre compte à tout moment, dans l’application ou sur notre site web.',
               ],
             },
           ],
@@ -486,7 +486,7 @@ export default {
             'Lorsque vous vous connectez, vous nous communiquez votre adresse e-mail et nous vous envoyons par e-mail un code à 6 chiffres. Nous conservons votre adresse e-mail, la date de création de votre compte, les dates de votre première et de votre dernière connexion, la date de fin de vos heures gratuites et la langue de vos e-mails de connexion.',
             '**Finalités :** créer votre compte, vous connecter, en assurer la sécurité et vous accorder vos heures gratuites. **Base légale :** l’exécution de notre contrat avec vous (article 6, paragraphe 1, point b), du RGPD).',
             { h3: 'Codes de connexion et sessions' },
-            'Les codes de connexion ne sont jamais stockés en clair, mais uniquement sous forme de hachage à clé. Un code est valable 10 minutes, et les enregistrements de codes sont supprimés au bout de 24 heures. Ces enregistrements contiennent également des hachages à clé de votre adresse e-mail et de l’adresse IP qui a demandé le code, que nous utilisons pour limiter les abus.',
+            'Les codes de connexion ne sont jamais stockés en clair, mais uniquement sous forme de hachage à clé. Un code est valable 10 minutes, et les enregistrements de codes sont supprimés au bout de 24 heures. Ces enregistrements contiennent également des hachages à clé de votre adresse e-mail et de l’adresse IP qui a demandé le code, que nous utilisons pour limiter les abus. Les codes qui confirment la suppression d’un compte sur notre site web sont traités de la même manière.',
             'Après votre connexion, l’application conserve un jeton de session dans le trousseau iOS. Notre serveur en stocke un hachage, ainsi que la plateforme, la version et le numéro de build de l’application qui s’est connectée, et les dates de début et de dernière utilisation de la session.',
             '**Finalités :** maintenir votre connexion en toute sécurité et empêcher les utilisations abusives. **Base légale :** notre contrat avec vous et notre intérêt légitime à protéger le service (article 6, paragraphe 1, point f), du RGPD).',
             { h3: 'Votre abonnement' },
@@ -533,7 +533,7 @@ export default {
                 head: ['Prestataire', 'Rôle', 'Données', 'Localisation'],
                 rows: [
                   ['Railway', 'Héberge notre serveur, notre base de données et ce site web', 'Données de compte, de session et d’abonnement ; journaux de requêtes', 'États-Unis (US West)'],
-                  ['Resend', 'Envoie les e-mails de connexion et reçoit les e-mails adressés à l’assistance', 'Adresse e-mail, e-mails de connexion, e-mails adressés à l’assistance et journaux de distribution', 'Union européenne (Irlande)'],
+                  ['Resend', 'Envoie les e-mails contenant vos codes de connexion et de suppression, et reçoit les e-mails adressés à l’assistance', 'Adresse e-mail, e-mails contenant vos codes, e-mails adressés à l’assistance et journaux de distribution', 'Union européenne (Irlande)'],
                   ['RevenueCat', 'Gère le statut des abonnements', 'Identifiant de compte aléatoire, données d’achat, informations de base sur l’application et l’appareil', 'États-Unis'],
                 ],
               },
@@ -555,13 +555,13 @@ export default {
             {
               list: [
                 '**Données de compte :** jusqu’à la suppression de votre compte.',
-                '**Codes de connexion :** valables 10 minutes ; les enregistrements sont supprimés au bout de 24 heures.',
+                '**Codes de connexion et de suppression :** valables 10 minutes ; les enregistrements sont supprimés au bout de 24 heures.',
                 '**Sessions :** une session expire après 90 jours sans utilisation ; les jetons expirés sont supprimés, et les enregistrements des sessions terminées le sont au bout de 30 jours.',
                 '**Statut de l’abonnement :** jusqu’à la suppression de votre compte. Les enregistrements des événements d’abonnement traités sont conservés 180 jours et perdent tout lien avec vous lorsque vous supprimez votre compte.',
                 '**Sauvegardes :** notre base de données est sauvegardée automatiquement. Les données supprimées peuvent subsister dans les sauvegardes jusqu’à leur expiration, soit au plus tard trois mois après.',
               ],
             },
-            'RevenueCat conserve les données d’achat sous votre identifiant de compte aléatoire, qui n’est plus lié à vous une fois votre compte supprimé. À votre demande, nous sollicitons leur suppression auprès de RevenueCat.',
+            'RevenueCat conserve les données d’achat sous votre identifiant de compte aléatoire. Lorsque vous supprimez votre compte, nous les faisons également supprimer par RevenueCat.',
           ],
         },
         {
@@ -569,7 +569,7 @@ export default {
           title: 'Vos droits',
           blocks: [
             'En vertu du RGPD, vous pouvez nous demander l’accès à vos données, leur rectification, leur effacement, la limitation de leur traitement et une copie dans un format portable, et vous pouvez vous opposer aux traitements fondés sur nos intérêts légitimes. Lorsque nous nous fondons sur votre consentement, vous pouvez le retirer à tout moment.',
-            'Supprimez votre compte dans l’application à tout moment, ou écrivez à {email} depuis l’adresse e-mail de votre compte. Nous répondons dans un délai d’un mois et pouvons vous demander de confirmer que cette adresse vous appartient.',
+            'Vous pouvez supprimer vous-même votre compte à tout moment, dans l’application ou sur notre [page de suppression du compte](page:deleteAccount). Pour exercer vos autres droits, écrivez à {email} depuis l’adresse e-mail de votre compte. Nous répondons dans un délai d’un mois et pouvons vous demander de confirmer que cette adresse vous appartient.',
             'Vous pouvez également introduire une réclamation auprès de la Commission de protection des données (Data Protection Commission) en Irlande ([dataprotection.ie](https://www.dataprotection.ie)) ou auprès de l’autorité de protection des données de votre lieu de résidence.',
           ],
         },
@@ -591,7 +591,7 @@ export default {
           id: 'website',
           title: 'Ce site web',
           blocks: [
-            'Le site www.telemote.help n’utilise ni cookies, ni outils d’analyse, ni pistage, et ne charge aucun contenu provenant d’autres sites web. Notre hébergeur traite votre adresse IP et les détails de vos requêtes pour fournir les pages et protéger le site, et peut conserver des journaux de serveur standard pendant une durée limitée.',
+            'Le site www.telemote.help n’utilise ni cookies, ni outils d’analyse, ni pistage, et ne charge aucun contenu provenant d’autres sites web. Notre hébergeur traite votre adresse IP et les détails de vos requêtes pour fournir les pages et protéger le site, et peut conserver des journaux de serveur standard pendant une durée limitée. La page de suppression du compte envoie l’adresse e-mail et le code que vous saisissez à notre serveur, uniquement pour supprimer votre compte.',
           ],
         },
         {
@@ -639,7 +639,7 @@ export default {
           title: 'Votre compte',
           blocks: [
             'Vous vous connectez avec une adresse e-mail dont vous avez le contrôle et un code à usage unique. Protégez l’accès à votre messagerie : toute personne en mesure de lire vos codes peut se connecter à votre compte. Vous devez avoir l’âge requis pour accepter les présentes conditions là où vous résidez, ou disposer de l’autorisation d’un parent ou d’un tuteur.',
-            'Vous pouvez supprimer votre compte à tout moment dans l’application, via Réglages > Supprimer le compte.',
+            'Vous pouvez supprimer votre compte à tout moment dans l’application, via Réglages > Supprimer le compte, ou sur notre [page de suppression du compte](page:deleteAccount).',
           ],
         },
         {
@@ -720,9 +720,9 @@ export default {
     deleteAccount: {
       title: 'Supprimer votre compte · Telemote',
       description:
-        'Supprimez votre compte Telemote dans l’app en quelques secondes ou par e-mail : ce qui est supprimé ou non, et comment résilier votre abonnement.',
+        'Supprimez votre compte Telemote dans l’app, ou sur cette page avec un code reçu par e-mail. Ce qui est supprimé ou non, et comment résilier votre abonnement.',
       h1: 'Supprimer votre compte',
-      intro: 'Vous pouvez supprimer votre compte Telemote à tout moment, directement dans l’application. Cela ne prend que quelques secondes.',
+      intro: 'Vous pouvez supprimer votre compte Telemote à tout moment : dans l’application, ou sur cette page avec un code que nous vous envoyons par e-mail.',
       sections: [
         {
           id: 'in-the-app',
@@ -739,17 +739,26 @@ export default {
           ],
         },
         {
+          id: 'on-this-page',
+          title: 'Suppression sur cette page',
+          blocks: [
+            'Vous n’avez plus l’application ? Saisissez l’adresse e-mail de votre compte. Si un compte existe pour cette adresse, nous vous envoyons par e-mail un code à 6 chiffres qui confirme la suppression.',
+            { form: 'deletion' },
+          ],
+        },
+        {
           id: 'what-is-deleted',
           title: 'Ce qui est supprimé',
           blocks: [
             {
               list: [
-                'Votre compte, votre adresse e-mail, vos sessions et le statut de votre abonnement sur nos serveurs, immédiatement.',
-                'Les codes de connexion en attente pour votre adresse.',
-                'Les téléviseurs enregistrés sur cet iPhone, avec leurs clés d’association.',
+                'Votre compte, votre adresse e-mail, vos sessions et le statut de votre abonnement sur nos serveurs, immédiatement. Une application encore connectée est déconnectée lors de son prochain échange avec nos serveurs.',
+                'Les codes de connexion et de suppression en attente pour votre adresse.',
+                'Vos données d’achat chez RevenueCat, qui gère les achats pour notre compte.',
+                'Si vous supprimez le compte dans l’application : les téléviseurs enregistrés sur cet iPhone, avec leurs clés d’association. Après une suppression sur cette page, supprimez l’application pour les effacer.',
               ],
             },
-            'Les enregistrements des événements d’abonnement traités sont conservés jusqu’à 180 jours sans aucun lien avec vous, et les données supprimées peuvent subsister dans les sauvegardes de notre base de données jusqu’à leur expiration, soit au plus tard trois mois après. Apple conserve ses propres données d’achat, et RevenueCat conserve des données d’achat sous un identifiant de compte aléatoire qui n’est plus lié à vous. Écrivez-nous à {email} et nous les ferons supprimer par RevenueCat.',
+            'Les enregistrements des événements d’abonnement traités sont conservés jusqu’à 180 jours sans aucun lien avec vous, et les données supprimées peuvent subsister dans les sauvegardes de notre base de données jusqu’à leur expiration, soit au plus tard trois mois après. Apple conserve ses propres données d’achat.',
           ],
         },
         {
@@ -759,14 +768,40 @@ export default {
             'La suppression de votre compte ne résilie **pas** votre abonnement, car celui-ci est facturé par Apple. Pour en arrêter le renouvellement, ouvrez Réglages sur votre iPhone, touchez votre nom, puis Abonnements, choisissez Telemote et résiliez, au moins 24 heures avant la date de renouvellement.',
           ],
         },
-        {
-          id: 'by-email',
-          title: 'Faire la demande par e-mail',
-          blocks: [
-            'Vous n’avez plus l’application ? Écrivez à {email} depuis l’adresse de votre compte, avec pour objet « Supprimer mon compte ». Nous pouvons vous demander de confirmer que cette adresse vous appartient, et nous supprimons le compte au plus tard dans un délai d’un mois.',
-          ],
-        },
       ],
+      form: {
+        noScript:
+          'Ce formulaire nécessite JavaScript. Sans JavaScript, vous pouvez toujours supprimer votre compte dans l’application : ouvrez Réglages et touchez **Supprimer le compte**.',
+        emailLabel: 'Adresse e-mail de votre compte',
+        send: 'Recevoir un code par e-mail',
+        sent:
+          'Si un compte existe pour {address}, nous venons de lui envoyer un code à 6 chiffres par e-mail. Saisissez-le ci-dessous dans les 10 minutes.',
+        codeLabel: 'Code à 6 chiffres',
+        warning:
+          'Votre compte et ses données seront définitivement supprimés. Cette action est irréversible. Un abonnement facturé par Apple n’est pas résilié automatiquement : résiliez-le dans les réglages de votre compte Apple.',
+        confirm: 'Supprimer mon compte',
+        hint:
+          'Vous ne trouvez pas l’e-mail ? Vérifiez votre dossier de courrier indésirable, ou envoyez un nouveau code.',
+        resend: 'Envoyer un nouveau code',
+        changeEmail: 'Utiliser une autre adresse e-mail',
+        done: 'Votre compte a été supprimé',
+        doneDetail:
+          'Si Telemote est encore sur votre iPhone, l’app vous déconnectera la prochaine fois qu’elle contactera nos serveurs. Si vous avez un abonnement, pensez à le [résilier](#subscription) : la suppression du compte ne le résilie pas.',
+        messages: {
+          resent: 'Si un compte existe pour cette adresse, nous lui avons envoyé un nouveau code. Seul le code le plus récent est valable.',
+          resendWait: 'Vous pourrez demander un nouveau code {when}.',
+          invalidEmail: 'Saisissez une adresse e-mail valide.',
+          noCode: 'Saisissez le code à 6 chiffres reçu par e-mail.',
+          invalidCode: 'Ce code est incorrect. Vérifiez le code du dernier e-mail que nous vous avons envoyé, puis réessayez.',
+          lastAttempt: 'Ce code est incorrect. Il vous reste un essai ; ensuite, il vous faudra un nouveau code.',
+          codeExpired: 'Ce code n’est plus valable. Envoyez un nouveau code et saisissez le plus récent.',
+          tooManyAttempts: 'Trop de codes erronés : ce code n’est plus valable. Envoyez un nouveau code.',
+          rateLimited: 'Trop de tentatives. Réessayez {when}.',
+          emailUnavailable: 'Nous ne pouvons pas envoyer d’e-mails pour le moment. Réessayez plus tard, ou supprimez votre compte dans l’application.',
+          network: 'Impossible de joindre notre serveur. Vérifiez votre connexion Internet, puis réessayez.',
+          generic: 'Un problème est survenu de notre côté. Réessayez dans quelques minutes.',
+        },
+      },
     },
 
     notFound: {

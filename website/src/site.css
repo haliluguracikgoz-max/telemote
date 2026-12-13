@@ -821,6 +821,68 @@ thead th { background: var(--surface); font-weight: 650; }
 tbody th { font-weight: 650; }
 tbody tr:last-child > * { border-bottom: 0; }
 
+/* ---------- Account deletion form ---------- */
+
+.deletion {
+  margin: 20px 0 22px;
+  padding: clamp(18px, 4vw, 28px);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+}
+.deletion p, .deletion h3 { margin: 0; }
+.deletion-step > * + * { margin-top: 14px; }
+.deletion-step > .field-label + .field { margin-top: 6px; }
+.deletion-step > .deletion-message:empty { margin-top: 0; }
+.deletion-step > .button { margin-top: 18px; }
+.field-label { display: block; font-weight: 650; }
+.field {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--text-secondary) 75%, var(--elevated));
+  border-radius: var(--radius-s);
+  background: var(--elevated);
+  color: var(--text);
+  font: inherit;
+  /* At least 16px, or iOS zooms into the field. */
+  font-size: max(1rem, 16px);
+}
+.field:focus-visible { border-color: var(--accent); border-radius: var(--radius-s); outline-offset: 2px; }
+.field[aria-invalid="true"] { border-color: var(--danger); }
+.field-code { max-width: 14rem; font-variant-numeric: tabular-nums; letter-spacing: 0.2em; }
+.deletion-message [data-tone="error"] { color: var(--danger); font-weight: 600; }
+.deletion-message [data-tone="info"] { font-weight: 600; }
+.deletion-warning { padding-inline-start: 12px; border-inline-start: 3px solid var(--danger); }
+.deletion-hint { color: var(--text-secondary); font-size: 0.95rem; }
+.deletion-step > .deletion-actions { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 4px; }
+.button-danger { background: var(--danger); box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--danger) 70%, transparent); }
+.button-danger:hover { box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--danger) 80%, transparent); }
+.deletion [aria-disabled="true"] { opacity: 0.6; cursor: progress; transform: none; }
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.link-button:hover { text-decoration-thickness: 2px; }
+.deletion-done-title { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+/* The script moves the focus here so screen readers announce the result; it is not a control. */
+.deletion-done-title:focus { outline: none; }
+.deletion-done-title .icon { color: var(--success); }
+
 /* ---------- Footer ---------- */
 
 .site-footer {

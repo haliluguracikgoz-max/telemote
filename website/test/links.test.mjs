@@ -102,6 +102,20 @@ test('the stylesheet and the script load nothing and store nothing', async () =>
   }
 });
 
+test('the deletion script talks only to the two deletion endpoints, sends no cookies and writes no HTML', async () => {
+  const js = await readFile(path.join(ROOT, 'src', 'delete-account.js'), 'utf8');
+  for (const pattern of [/XMLHttpRequest/, /sendBeacon/, /WebSocket/, /EventSource/, /document\.cookie/, /localStorage/, /sessionStorage/, /indexedDB/, /caches\./, /innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /eval\s*\(/, /new Function/, /https?:\/\//, /console\./]) {
+    assert.ok(!pattern.test(js), `delete-account.js must not use ${pattern}`);
+  }
+  assert.equal(js.match(/fetch\(/g)?.length, 1, 'one fetch call');
+  assert.match(js, /fetch\(api \+ path, options\)/, 'only to the API origin of the page');
+  assert.match(js, /credentials: 'omit'/);
+  assert.deepEqual(
+    [...js.matchAll(/'(\/v1\/[^']*)'/g)].map((m) => m[1]).sort(),
+    ['/v1/account/deletion/confirm', '/v1/account/deletion/start'],
+  );
+});
+
 test('pages name their outside links in an allowlist that the content really uses', () => {
   const used = new Set();
   for (const doc of docs.values()) {

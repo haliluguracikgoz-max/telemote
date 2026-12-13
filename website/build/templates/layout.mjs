@@ -23,10 +23,10 @@ export function baseHead(env) {
 }
 
 /**
- * A full page. `graph` is the JSON-LD graph; `ogImage` the site-relative URL of the page's
- * Open Graph image.
+ * A full page. `graph` is the JSON-LD graph; `scripts` lists the URLs of scripts that only this
+ * page needs.
  */
-export function page({ ctx, env, pageId, title, description, body, graph }) {
+export function page({ ctx, env, pageId, title, description, body, graph, scripts = [] }) {
   const { language, lang } = ctx;
   const url = absoluteUrl(pagePath(pageId, lang));
   const ogImage = absoluteUrl(env.og[lang]);
@@ -42,7 +42,7 @@ ${html`<html lang="${lang}" dir="${language.dir}">
 ${languages.map((l) => html`<link rel="alternate" hreflang="${l.code}" href="${absoluteUrl(pagePath(pageId, l.code))}">\n`)}<link rel="alternate" hreflang="x-default" href="${absoluteUrl(pagePath(pageId, 'en'))}">
 <meta name="robots" content="index, follow, max-image-preview:large">
 ${baseHead(env)}
-<meta property="og:type" content="website">
+${scripts.map((src) => html`<script src="${src}" defer></script>\n`)}<meta property="og:type" content="website">
 <meta property="og:site_name" content="${site.name}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">

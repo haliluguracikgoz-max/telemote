@@ -29,6 +29,8 @@ export const palette = {
   green700: '#12784F',
   amber300: '#FFB547',
   amber700: '#9A5B00',
+  red400: '#FF6B6B',
+  red600: '#C42B36',
 };
 
 /** Semantic colors for light and dark mode (names follow the app tokens where one exists). */
@@ -43,6 +45,8 @@ export const theme = {
     onAccent: palette.white,
     separator: palette.slate150,
     success: palette.green700,
+    // Errors and destructive actions (the account deletion form).
+    danger: palette.red600,
     // The hero "stage" (a TV glowing in a dark room) is dark in both modes.
     stage: palette.indigo950,
     stageText: palette.slate50,
@@ -59,6 +63,7 @@ export const theme = {
     onAccent: palette.indigo950,
     separator: palette.slate700,
     success: palette.green400,
+    danger: palette.red400,
     stage: palette.indigo950,
     stageText: palette.slate50,
     stageTextSecondary: palette.slate300,
@@ -79,6 +84,9 @@ export const contrastPairs = [
   ['accent', 'elevated', 4.5],
   ['onAccent', 'accent', 4.5],
   ['success', 'surface', 3],
+  ['danger', 'bg', 4.5],
+  ['danger', 'surface', 4.5],
+  ['onAccent', 'danger', 4.5],
   ['stageText', 'stage', 4.5],
   ['stageTextSecondary', 'stage', 4.5],
   ['stageAccent', 'stage', 4.5],

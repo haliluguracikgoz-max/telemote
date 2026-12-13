@@ -13,6 +13,11 @@ export const site = {
   /** App Store Connect Apple ID of the app (public once the listing is live). */
   appStoreId: '6846630111',
   supportEmail: 'support@telemote.help',
+  /**
+   * Origin of our API (backend/, docs/API.md). Only the account deletion form talks to it, and the
+   * API accepts its requests from ORIGIN only (CORS).
+   */
+  apiOrigin: 'https://api.telemote.help',
   /** Publisher and data controller (approved by the product owner). */
   publisher: {
     name: 'Halil Ugur Acikgoz',
