@@ -295,17 +295,25 @@ jobs:
               for item in test.get("attachments", []):
                   source = raw / item["exportedFileName"]
                   name = item.get("suggestedHumanReadableName") or item["exportedFileName"]
-                  # "hello-ar_0_<UUID>.png" -> "hello-ar.png"
-                  name = re.sub(r"_\d+_[0-9A-F-]{36}(?=\.\w+$)", "", name)
+                  # "hello-ar_0_<UUID>.png" -> "hello-ar.png"; snapshot attachments have no extension.
+                  name = re.sub(r"_\d+_[0-9A-F-]{36}(?=(\.\w+)?$)", "", name)
                   # upload-artifact refuses " : < > | * ? CR LF in file names (XCTest's "Debug
                   # description for ..." attachments have quotes, run 49140843656); a slash makes a folder.
                   name = re.sub(r'[":<>|*?\r\n/\\]', "_", name).strip() or item["exportedFileName"]
-                  # Images only: the texts XCTest attaches stay in the result bundle (uploaded on failure).
-                  if not name.lower().endswith(".png"):
-                      continue
-                  if source.exists():
+                  # Images only, told by their content: the texts XCTest attaches stay in the result
+                  # bundle (uploaded on failure). Snapshot shots (`snapshot--<folder>--<name>`, and
+                  # `snapshot-diff--...`) have no extension, so they get one. A file that can't be
+                  # read is skipped: this export must never fail the run.
+                  try:
+                      with source.open("rb") as image:
+                          if image.read(8) != b"\x89PNG\r\n\x1a\n":
+                              continue
+                      if not name.lower().endswith(".png"):
+                          name += ".png"
                       shutil.copy(source, out / name)
                       print(out / name)
+                  except OSError as error:
+                      print("skipped " + name + ": " + str(error))
           PY
 
       - name: Upload screenshots
