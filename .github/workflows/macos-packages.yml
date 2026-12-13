@@ -1,5 +1,6 @@
 # Runs the package tests that need Apple frameworks, on macOS: the Network.framework transports
-# (Transport) and the protocol adapters (Protocols), including the integration tests against the
+# (Transport), the protocol adapters (Protocols) and discovery (Discovery: Bonjour, the Darwin UDP
+# socket and interface code), including the integration tests against the
 # Node mock TVs in tools/mock-tvs (TELEMOTE_INTEGRATION=1). Linux CI (ci.yml) never compiles the
 # Apple-only code, and the iOS workflow compiles it only inside the app and runs none of these tests.
 #
@@ -16,6 +17,7 @@ on:
       - ios/Packages/RemoteCore/**
       - ios/Packages/Transport/**
       - ios/Packages/Protocols/**
+      - ios/Packages/Discovery/**
       - tools/mock-tvs/**
       - shared/protocol-fixtures/**
       - .nvmrc
@@ -35,7 +37,7 @@ defaults:
 
 jobs:
   test:
-    name: Transport and Protocols (macOS)
+    name: Transport, Protocols and Discovery (macOS)
     # GitHub's Xcode 27 image, as in ios.yml.
     runs-on: xcode-27
     timeout-minutes: 45
@@ -103,6 +105,15 @@ jobs:
       - name: Protocols tests
         if: ${{ !cancelled() && steps.protocols-build.outcome == 'success' }}
         run: swift test --skip-build --package-path ios/Packages/Protocols
+
+      - name: Discovery build
+        id: discovery-build
+        if: ${{ !cancelled() }}
+        run: swift build --build-tests --package-path ios/Packages/Discovery
+
+      - name: Discovery tests
+        if: ${{ !cancelled() && steps.discovery-build.outcome == 'success' }}
+        run: swift test --skip-build --package-path ios/Packages/Discovery
 
       - name: Mock TV logs
         if: ${{ failure() }}

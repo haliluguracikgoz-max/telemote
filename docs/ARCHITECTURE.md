@@ -78,7 +78,8 @@ comment that explains why it is safe.
 Everything in RemoteCore, Transport contracts, encoders/decoders, Discovery parsing and
 BackendClient logic is Foundation-only and builds on Linux (CI `packages` job). Network.framework,
 Security, CryptoKit, os.Logger, SwiftUI and UIKit code sits behind `#if canImport(...)`. It is
-compiled and tested by `macos-packages.yml` (Transport, Protocols) and compiled in the app by `ios.yml`.
+compiled and tested by `macos-packages.yml` (Transport, Protocols, Discovery) and compiled in the app
+by `ios.yml`.
 
 ## Tests
 

@@ -126,9 +126,10 @@ only if your brief says so. Never rewrite history on `main`.
 - App (CI only): `.github/workflows/ios.yml` runs `xcodebuild test -scheme Telemote` on a simulator
   only for a manual run or when the newest pushed commit message contains `[ios]` (`[ios-build]`:
   compile only). Only the CEO and the app session put these tags in commit messages.
-- Apple package tests (CI only): `.github/workflows/macos-packages.yml` builds and tests Transport and
-  Protocols on macOS with `TELEMOTE_INTEGRATION=1` (Network.framework code, mock TV integration tests)
-  on every push that touches them, RemoteCore, `tools/mock-tvs` or `shared/protocol-fixtures`.
+- Apple package tests (CI only): `.github/workflows/macos-packages.yml` builds and tests Transport,
+  Protocols and Discovery on macOS with `TELEMOTE_INTEGRATION=1` (Network.framework code, mock TV
+  integration tests) on every push that touches them, RemoteCore, `tools/mock-tvs` or
+  `shared/protocol-fixtures`.
 - CI helpers: `tools/ci/changes.py` picks the checks and packages (changes since the last green run);
   after a push, `python tools/ci/ci_wait.py` waits for the run that checks HEAD and prints its errors
   (`--workflow macos-packages.yml` for the Apple package tests).
