@@ -702,13 +702,13 @@
       }
     },
     "remote.source.hint_key": {
-      "comment": "VoiceOver hint of the Source key on a TV that shows its own source menu; the user then moves through that menu with the remote's arrow buttons.",
+      "comment": "VoiceOver hint of the Source key on a TV whose sources the app cannot list: it presses the TV's own Source button. What the TV shows then depends on the TV (a list, its devices, or the next source), so promise no particular result.",
       "values": {
-        "en": "Opens the source menu on your TV. Choose a source with the arrows.",
-        "fr": "Ouvre le menu des sources sur votre téléviseur. Choisissez une source avec les flèches.",
-        "es": "Abre el menú de entradas en tu televisor. Elige una entrada con las flechas.",
-        "tr": "TV’nizde kaynak menüsünü açar. Kaynağı ok tuşlarıyla seçin.",
-        "ar": "يفتح قائمة المصادر على التلفاز. اختر مصدرًا باستخدام الأسهم."
+        "en": "Works like the Source button on your TV’s remote.",
+        "fr": "Fonctionne comme la touche Source de la télécommande de votre téléviseur.",
+        "es": "Funciona como el botón de entrada del control remoto de tu televisor.",
+        "tr": "TV’nizin kumandasındaki Kaynak tuşu gibi çalışır.",
+        "ar": "يعمل مثل زر المصدر في جهاز التحكم الخاص بالتلفاز."
       }
     },
     "remote.source.title": {
@@ -761,14 +761,14 @@
         "ar": "إعادة المحاولة"
       }
     },
-    "remote.source.tv_menu": {
-      "comment": "Button in the source list that sends the TV's own Source key, so the TV shows its source menu on its screen.",
+    "remote.source.tv_key": {
+      "comment": "Button in the source list that presses the TV's own Source button instead of choosing a source in the list. What the TV shows then depends on the TV, so promise no particular result.",
       "values": {
-        "en": "Show Sources on the TV",
-        "fr": "Afficher les sources sur le téléviseur",
-        "es": "Mostrar las entradas en el televisor",
-        "tr": "Kaynakları TV’de Göster",
-        "ar": "عرض المصادر على التلفاز"
+        "en": "Use the TV’s Source Button",
+        "fr": "Utiliser la touche Source du téléviseur",
+        "es": "Usar el botón de entrada del televisor",
+        "tr": "TV’nin Kaynak Tuşunu Kullan",
+        "ar": "استخدام زر المصدر في التلفاز"
       }
     },
     "remote.source.input_hint": {

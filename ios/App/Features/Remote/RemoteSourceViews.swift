@@ -5,8 +5,8 @@ import SwiftUI
 import UIKit
 
 /// The Source key (#27), beside the power key as on a TV remote. It sends the TV's own Source key
-/// (the TV shows its source menu), or opens the list of the TV's inputs. It follows the reading
-/// direction: a source has no physical direction.
+/// and the remote stays as it is (what the TV shows then is up to the TV), or it opens the list of
+/// the TV's inputs. It follows the reading direction: a source has no physical direction.
 struct RemoteSourceKey: View {
     let model: RemoteScreenModel
     let source: SourceButton
@@ -73,7 +73,7 @@ private struct PresentedPicker: Identifiable {
 
 /// The TV's inputs, by the names the TV gives them: choosing one switches the TV to it. While the
 /// list loads, cannot be loaded or is empty, it says so. A TV with its own Source key also offers
-/// to show its source menu on the TV.
+/// to press that key instead.
 struct InputPickerSheet: View {
     let model: RemoteScreenModel
     /// The list as last presented: shown while the sheet slides away after a choice.
@@ -86,9 +86,9 @@ struct InputPickerSheet: View {
         NavigationStack {
             List {
                 content(picker.content)
-                if picker.offersTVMenu {
+                if picker.offersSourceKey {
                     Section {
-                        tvMenuButton
+                        sourceKeyButton
                     }
                 }
             }
@@ -167,13 +167,14 @@ struct InputPickerSheet: View {
         .accessibilityIdentifier("remote.source.input.\(input.id)")
     }
 
-    private var tvMenuButton: some View {
+    /// Presses the TV's own Source key; what the TV shows then is up to the TV.
+    private var sourceKeyButton: some View {
         Button {
             HapticEngine.shared.play(.keyPress)
-            model.openTVSourceMenu()
+            model.useTVSourceKey()
         } label: {
             Label {
-                Text(L10n.Remote.Source.tvMenu)
+                Text(L10n.Remote.Source.tvKey)
                     .foregroundStyle(Tokens.Color.textPrimary.color)
             } icon: {
                 Image(systemName: "tv")

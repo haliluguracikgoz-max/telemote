@@ -31,7 +31,7 @@ private let lgLike = SourceCase(
     name: "LG-like TV",
     keys: keysWithSource,
     capabilities: [.dpad, .numberPad, .mediaTransport, .channel, .pointer, .appList, .inputList, .inputSwitch],
-    expected: .list(hasMenuKey: true)
+    expected: .list(hasSourceKey: true)
 )
 
 /// A Roku TV lists its inputs (tvinput.* apps) but has no Source key.
@@ -39,7 +39,7 @@ private let rokuTVLike = SourceCase(
     name: "Roku-TV-like TV",
     keys: Fixtures.typicalKeys,
     capabilities: [.dpad, .volume, .mute, .power, .appList, .appLaunch, .inputList, .inputSwitch],
-    expected: .list(hasMenuKey: false)
+    expected: .list(hasSourceKey: false)
 )
 
 private let sourceCases: [SourceCase] = [
@@ -64,7 +64,7 @@ private let sourceCases: [SourceCase] = [
         name: "Demo TV",
         keys: keysWithSource,
         capabilities: [.dpad, .volume, .mute, .channel, .numberPad, .appList, .inputList, .inputSwitch],
-        expected: .list(hasMenuKey: true)
+        expected: .list(hasSourceKey: true)
     ),
     SourceCase(
         name: "TV that lists its inputs but cannot switch",
@@ -115,7 +115,7 @@ struct RemoteSourceKeyTests {
             sink: sink,
             scheduler: scheduler
         )
-        #expect(model.sourceButton == .list(hasMenuKey: false))
+        #expect(model.sourceButton == .list(hasSourceKey: false))
 
         // After a TV update, the TV no longer lists its inputs.
         model.apply(
@@ -133,12 +133,19 @@ struct RemoteSourceKeyTests {
         #expect(model.inputPicker == nil)
     }
 
-    @Test func aTVWithoutASourceListSendsItsSourceKey() async {
+    @Test func aTVWithoutASourceListGetsItsSourceKeyAndTheRemoteStays() async {
         let model = makeModel(samsungLike)
+        let routes = RouteRecorder()
+        model.onRoute = { routes.record($0) }
+        model.toggleNumberPad()
         model.activateSourceButton()
+        // No sheet and no navigation: the user answers whatever the TV shows with the D-pad and OK,
+        // so the D-pad takes the number pad's place.
         #expect(model.inputPicker == nil)
+        #expect(!model.isNumberPadShown)
         await model.waitUntilIdle()
         #expect(await sink.calls == [.tap(.input)])
+        #expect(routes.routes.isEmpty)
     }
 
     @Test func aFailedSourceKeyGivesTheErrorHapticAndAToast() async {
@@ -198,9 +205,9 @@ struct RemoteSourceListTests {
     @Test func theListShowsTheTVsInputsInItsOrder() async {
         let model = await makeModel()
         model.activateSourceButton()
-        #expect(model.inputPicker == InputPicker(content: .loading, offersTVMenu: true))
+        #expect(model.inputPicker == InputPicker(content: .loading, offersSourceKey: true))
         await model.waitUntilIdle()
-        #expect(model.inputPicker == InputPicker(content: .inputs(inputs), offersTVMenu: true))
+        #expect(model.inputPicker == InputPicker(content: .inputs(inputs), offersSourceKey: true))
         #expect(await sink.calls == [.inputs])
         #expect(model.failureCount == 0)
     }
@@ -244,20 +251,22 @@ struct RemoteSourceListTests {
         #expect(model.toast?.issue == .unreachable)
     }
 
-    @Test func theTVMenuRowClosesTheListAndSendsTheSourceKey() async {
+    @Test func theSourceKeyRowClosesTheListAndPressesTheTVsKey() async {
         let model = await makeModel()
+        model.toggleNumberPad()
         await openList(model)
-        model.openTVSourceMenu()
+        model.useTVSourceKey()
         #expect(model.inputPicker == nil)
+        #expect(!model.isNumberPadShown)
         await model.waitUntilIdle()
         #expect(await sink.calls == [.inputs, .tap(.input)])
     }
 
-    @Test func aTVWithoutASourceKeyHasNoTVMenuRow() async {
+    @Test func aTVWithoutASourceKeyHasNoSourceKeyRow() async {
         let model = await makeModel(rokuTVLike)
         await openList(model)
-        #expect(model.inputPicker?.offersTVMenu == false)
-        model.openTVSourceMenu()
+        #expect(model.inputPicker?.offersSourceKey == false)
+        model.useTVSourceKey()
         await model.waitUntilIdle()
         #expect(model.inputPicker != nil)
         #expect(await sink.calls == [.inputs])
@@ -308,7 +317,7 @@ struct RemoteSourceListTests {
         #expect(model.inputPicker == nil)
 
         model.chooseInput(inputs[1])
-        model.openTVSourceMenu()
+        model.useTVSourceKey()
         await model.waitUntilIdle()
         let calls = await sink.calls
         #expect(!calls.contains(.switchInput("hdmi1")))

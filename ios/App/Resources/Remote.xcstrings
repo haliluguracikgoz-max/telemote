@@ -2198,37 +2198,37 @@
       }
     },
     "remote.source.hint_key" : {
-      "comment" : "VoiceOver hint of the Source key on a TV that shows its own source menu; the user then moves through that menu with the remote's arrow buttons.",
+      "comment" : "VoiceOver hint of the Source key on a TV whose sources the app cannot list: it presses the TV's own Source button. What the TV shows then depends on the TV (a list, its devices, or the next source), so promise no particular result.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يفتح قائمة المصادر على التلفاز. اختر مصدرًا باستخدام الأسهم."
+            "value" : "يعمل مثل زر المصدر في جهاز التحكم الخاص بالتلفاز."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens the source menu on your TV. Choose a source with the arrows."
+            "value" : "Works like the Source button on your TV’s remote."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre el menú de entradas en tu televisor. Elige una entrada con las flechas."
+            "value" : "Funciona como el botón de entrada del control remoto de tu televisor."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvre le menu des sources sur votre téléviseur. Choisissez une source avec les flèches."
+            "value" : "Fonctionne comme la touche Source de la télécommande de votre téléviseur."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TV’nizde kaynak menüsünü açar. Kaynağı ok tuşlarıyla seçin."
+            "value" : "TV’nizin kumandasındaki Kaynak tuşu gibi çalışır."
           }
         }
       }
@@ -2413,38 +2413,38 @@
         }
       }
     },
-    "remote.source.tv_menu" : {
-      "comment" : "Button in the source list that sends the TV's own Source key, so the TV shows its source menu on its screen.",
+    "remote.source.tv_key" : {
+      "comment" : "Button in the source list that presses the TV's own Source button instead of choosing a source in the list. What the TV shows then depends on the TV, so promise no particular result.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عرض المصادر على التلفاز"
+            "value" : "استخدام زر المصدر في التلفاز"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show Sources on the TV"
+            "value" : "Use the TV’s Source Button"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar las entradas en el televisor"
+            "value" : "Usar el botón de entrada del televisor"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher les sources sur le téléviseur"
+            "value" : "Utiliser la touche Source du téléviseur"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kaynakları TV’de Göster"
+            "value" : "TV’nin Kaynak Tuşunu Kullan"
           }
         }
       }

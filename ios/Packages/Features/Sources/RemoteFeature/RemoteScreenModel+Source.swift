@@ -10,16 +10,15 @@ extension RemoteScreenModel {
         return controls.source
     }
 
-    /// The Source key was pressed. It sends the TV's Source key, and the TV shows its own source
-    /// menu, which the user moves through with the D-pad; or it shows the TV's inputs
-    /// (`inputPicker`).
+    /// The Source key was pressed. It sends the TV's own Source key and stays on the remote
+    /// (`pressSourceKey()`), or it shows the TV's inputs (`inputPicker`).
     public func activateSourceButton() {
         switch sourceButton {
         case .key:
-            activate(.input)
-        case .list(let hasMenuKey):
+            pressSourceKey()
+        case .list(let hasSourceKey):
             restartReviewPause()
-            inputPicker = InputPicker(content: .loading, offersTVMenu: hasMenuKey)
+            inputPicker = InputPicker(content: .loading, offersSourceKey: hasSourceKey)
             loadInputs()
         case nil:
             break
@@ -49,11 +48,11 @@ extension RemoteScreenModel {
         enqueue(.switchInput(id: input.id))
     }
 
-    /// Closes the list and sends the TV's Source key, so the TV shows its own source menu.
-    public func openTVSourceMenu() {
-        guard inputPicker?.offersTVMenu == true else { return }
+    /// Closes the list and presses the TV's own Source key instead.
+    public func useTVSourceKey() {
+        guard inputPicker?.offersSourceKey == true else { return }
         closeSourceList()
-        activate(.input)
+        pressSourceKey()
     }
 
     /// Closes the list: the user dismissed it, or the TV can no longer be reached.
@@ -61,6 +60,17 @@ extension RemoteScreenModel {
         inputsTask?.cancel()
         inputsTask = nil
         inputPicker = nil
+    }
+
+    /// Sends the TV's Source key like any key (press haptic, failure toast) and changes nothing
+    /// else on the remote, except that the D-pad replaces the number pad: whatever the TV shows
+    /// (its source list, its connected devices, the next input), the user answers it on the TV with
+    /// the D-pad and OK.
+    private func pressSourceKey() {
+        if isNumberPadShown {
+            toggleNumberPad()
+        }
+        activate(.input)
     }
 
     private func loadInputs() {

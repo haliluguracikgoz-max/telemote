@@ -320,9 +320,9 @@ extension L10n {
                 LocalizedStringResource("remote.source.failed", defaultValue: "Couldn’t Get the Sources", table: "Remote")
             }
 
-            /// Opens the source menu on your TV. Choose a source with the arrows.
+            /// Works like the Source button on your TV’s remote.
             static var hintKey: LocalizedStringResource {
-                LocalizedStringResource("remote.source.hint_key", defaultValue: "Opens the source menu on your TV. Choose a source with the arrows.", table: "Remote")
+                LocalizedStringResource("remote.source.hint_key", defaultValue: "Works like the Source button on your TV’s remote.", table: "Remote")
             }
 
             /// Shows your TV’s sources to choose from.
@@ -350,9 +350,9 @@ extension L10n {
                 LocalizedStringResource("remote.source.title", defaultValue: "Choose a Source", table: "Remote")
             }
 
-            /// Show Sources on the TV
-            static var tvMenu: LocalizedStringResource {
-                LocalizedStringResource("remote.source.tv_menu", defaultValue: "Show Sources on the TV", table: "Remote")
+            /// Use the TV’s Source Button
+            static var tvKey: LocalizedStringResource {
+                LocalizedStringResource("remote.source.tv_key", defaultValue: "Use the TV’s Source Button", table: "Remote")
             }
         }
 
