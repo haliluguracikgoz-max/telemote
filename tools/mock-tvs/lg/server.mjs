@@ -170,6 +170,8 @@ async function main() {
   const stop = async () => {
     if (stopping) return;
     stopping = true;
+    // A connection that never closes must not keep the mock alive after a stop request.
+    setTimeout(() => process.exit(0), 1000);
     await mock.stop();
     process.exit(0);
   };

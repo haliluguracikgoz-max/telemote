@@ -819,4 +819,8 @@ not on version numbers, wherever possible.
     suite runs serialized and yields now and then, and fixture files are parsed once per run, so
     the timing tests keep their threads on a small runner.
   - `LGMockTVIntegrationTests` (macOS, `TELEMOTE_INTEGRATION=1`): they start the mock themselves on
-    127.0.0.1:13001/13000 when nothing answers there.
+    127.0.0.1:13001/13000 when nothing answers there. A time limit cannot end a blocking wait, so
+    every wait on the mock ends by itself:
+    - the start-up banner is read on the pipe's readability handler, 15 s at most;
+    - a control request gets 5 s;
+    - stopping sends SIGTERM, then SIGKILL after 3 s.

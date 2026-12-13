@@ -2,6 +2,7 @@
 import Foundation
 import ProtocolSupport
 import RemoteCore
+import Synchronization
 import Testing
 import Transport
 import TransportTesting
@@ -20,7 +21,8 @@ import TransportTesting
 /// (`node tools/mock-tvs/lg/server.mjs --wss-port 13001 --ws-port 13000 --wol-port off`) is reset
 /// and used; otherwise each test starts its own (`node` must be on the PATH) and stops it at the
 /// end. The tests run one at a time and never switch the TV off: the mock would stay dark until a
-/// Wake-on-LAN packet arrives.
+/// Wake-on-LAN packet arrives. Every wait on the mock ends by itself: the suite's time limit cannot
+/// end a blocking wait, so without that a mock that hangs would stop the whole run, not one test.
 @Suite(
     "LG webOS against the mock TV",
     .serialized,
@@ -157,7 +159,8 @@ struct MockLGTV {
     enum Failure: Error {
         case refused(String)
         case closed
-        case notStarted
+        case notStarted(String)
+        case timedOut(String)
     }
 
     static let host = "127.0.0.1"
@@ -279,7 +282,8 @@ struct MockLGTV {
         return current
     }
 
-    /// One control request on a connection of its own. Returns the response payload.
+    /// One control request on a connection of its own, answered within five seconds. Returns the
+    /// response payload.
     @discardableResult
     func control(_ command: String, _ payload: [String: JSONValue] = [:]) async throws -> [String: JSONValue] {
         guard let url = URL(string: "wss://\(Self.host):\(Self.securePort)/") else { throw Failure.closed }
@@ -290,7 +294,7 @@ struct MockLGTV {
         )
         let connection = try await webSockets.connect(request)
         do {
-            let answer = try await Self.exchange(command, payload, on: connection)
+            let answer = try await Self.exchange(command, payload, on: connection, within: .seconds(5))
             await connection.close()
             return answer
         } catch {
@@ -299,7 +303,29 @@ struct MockLGTV {
         }
     }
 
+    /// Sends the request and returns its answer; throws `timedOut` when none comes within `limit`.
     private static func exchange(
+        _ command: String,
+        _ payload: [String: JSONValue],
+        on connection: any WebSocketConnection,
+        within limit: Duration
+    ) async throws -> [String: JSONValue] {
+        try await withThrowingTaskGroup(of: [String: JSONValue].self) { group in
+            group.addTask { try await MockLGTV.request(command, payload, on: connection) }
+            group.addTask {
+                try await Task.sleep(for: limit)
+                // Closing also ends a send that is still pending: cancelling the request does not.
+                await connection.close()
+                throw Failure.timedOut("The mock TV did not answer \(command)")
+            }
+            // Cancelling the request ends its wait for messages: the stream ends on cancellation.
+            defer { group.cancelAll() }
+            guard let answer = try await group.next() else { throw Failure.closed }
+            return answer
+        }
+    }
+
+    private static func request(
         _ command: String,
         _ payload: [String: JSONValue],
         on connection: any WebSocketConnection
@@ -323,14 +349,18 @@ struct MockLGTV {
 }
 
 /// A mock LG TV process for one test (`node tools/mock-tvs/lg/server.mjs` on the test ports, with
-/// Wake-on-LAN off), stopped with SIGTERM.
+/// Wake-on-LAN off), stopped with SIGTERM, or SIGKILL when that does not end it. Every wait here has
+/// a limit and no test thread blocks on a read (a time limit cannot end either), so a mock that
+/// hangs fails its test, not the run.
 final class MockLGProcess: @unchecked Sendable {
     // @unchecked: the process is only touched from the test task that owns this object.
     private let process = Process()
-    /// Kept open for the life of the process, so the mock never writes to a closed pipe.
+    /// The mock's stdout and stderr, drained by its readability handler for the life of the
+    /// process, so the mock never writes to a full or closed pipe.
     private let output = Pipe()
+    private let printed = PrintedText()
 
-    /// Starts the mock and returns once it listens on both ports.
+    /// Starts the mock and returns once it listens on both ports, within 15 seconds.
     static func start() async throws -> MockLGProcess {
         let mock = MockLGProcess()
         do {
@@ -342,11 +372,16 @@ final class MockLGProcess: @unchecked Sendable {
         return mock
     }
 
+    /// Ends the mock: SIGTERM, then SIGKILL when it still runs three seconds later.
     func stop() {
         if process.isRunning {
             process.terminate()
-            process.waitUntilExit()
+            if !waitForExit(within: .seconds(3)) {
+                kill(process.processIdentifier, SIGKILL)
+                _ = waitForExit(within: .seconds(2))
+            }
         }
+        output.fileHandleForReading.readabilityHandler = nil
     }
 
     private func run() async throws {
@@ -359,13 +394,55 @@ final class MockLGProcess: @unchecked Sendable {
         ]
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
+        process.standardError = output
+        // Read on a dispatch queue: a blocking read would hold a thread of the test pool.
+        output.fileHandleForReading.readabilityHandler = { [printed] handle in
+            let data = handle.availableData
+            if data.isEmpty {
+                handle.readabilityHandler = nil  // the end of the output
+            }
+            printed.append(data)
+        }
         try process.run()
         // The start-up banner ends with the console commands, printed once both ports listen.
-        for try await line in output.fileHandleForReading.bytes.lines where line.contains("Type a command") {
-            return
+        let deadline = ContinuousClock.now + .seconds(15)
+        while !printed.contains("Type a command") {
+            guard process.isRunning else {
+                throw MockLGTV.Failure.notStarted("The mock TV ended: \(printed.tail)")
+            }
+            guard ContinuousClock.now < deadline else {
+                throw MockLGTV.Failure.timedOut("The mock TV did not start: \(printed.tail)")
+            }
+            try await Task.sleep(for: .milliseconds(20))
         }
-        throw MockLGTV.Failure.notStarted
+    }
+
+    /// Polls for the end of the process; false when it still runs at the limit.
+    private func waitForExit(within limit: Duration) -> Bool {
+        let deadline = ContinuousClock.now + limit
+        while process.isRunning {
+            guard ContinuousClock.now < deadline else { return false }
+            usleep(10_000)
+        }
+        return true
+    }
+}
+
+/// What the mock printed so far, appended by the pipe's readability handler.
+private final class PrintedText: Sendable {
+    private let bytes = Mutex(Data())
+
+    func append(_ data: Data) {
+        bytes.withLock { $0.append(data) }
+    }
+
+    func contains(_ text: String) -> Bool {
+        bytes.withLock { $0.range(of: Data(text.utf8)) != nil }
+    }
+
+    /// The end of the output, for a failure message.
+    var tail: String {
+        String(decoding: bytes.withLock { $0.suffix(500) }, as: UTF8.self)
     }
 }
 #endif

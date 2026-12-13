@@ -23,6 +23,7 @@ Startup prints the URLs, the TEST-ONLY certificate fingerprint and the Wake-on-L
 runs, stdin accepts: `a` / `d` accept or decline the pairing prompt, `p` show the PIN, `v+` `v-` `m`
 volume / mute on the TV remote, `c+` `c-` channel, `f` / `b` focus or blur a text field,
 `u <appId>` uninstall an app, `off` power off, `on` wake, `s` state, `e` recent events, `q` quit.
+After `q`, Ctrl+C or SIGTERM the mock exits within a second, even with connections still open.
 
 Notes for app testing:
 
