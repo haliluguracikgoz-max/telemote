@@ -16,7 +16,7 @@ public actor DeviceRepository {
     private let store: any DeviceStore
     private let credentials: any CredentialStore
     private let onRemove: RemovalHook
-    private let broadcaster = StateBroadcaster(SavedDevices())
+    private let broadcaster: StateBroadcaster<SavedDevices>
     private var contents: SavedDevices?
     private var isBusy = false
     private var queue: [CheckedContinuation<Void, Never>] = []
@@ -29,9 +29,25 @@ public actor DeviceRepository {
         self.store = store
         self.credentials = credentials
         self.onRemove = onRemove
+        broadcaster = StateBroadcaster(SavedDevices())
     }
 
-    /// The saved TVs as last loaded or changed; empty before the first load.
+    /// A repository over `devices.json` in `directory` (see `JSONFileDeviceStore`) that reads the
+    /// saved TVs right away, so `saved` and its last used TV are ready at launch without waiting.
+    /// When the file cannot be read, the first call reads it again. Removals that failed earlier
+    /// are finished by `load()` or the next change.
+    public init(directory: URL, credentials: any CredentialStore, onRemove: @escaping RemovalHook = { _ in }) {
+        let store = JSONFileDeviceStore(directory: directory)
+        let preloaded = try? store.read()
+        self.store = store
+        self.credentials = credentials
+        self.onRemove = onRemove
+        contents = preloaded
+        broadcaster = StateBroadcaster(preloaded ?? SavedDevices())
+    }
+
+    /// The saved TVs as last loaded or changed; empty before the first load (the directory
+    /// initializer loads at once).
     public nonisolated var saved: SavedDevices {
         broadcaster.value
     }

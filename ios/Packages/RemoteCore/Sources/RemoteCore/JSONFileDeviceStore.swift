@@ -19,6 +19,11 @@ public struct JSONFileDeviceStore: DeviceStore {
     }
 
     public func load() async throws -> SavedDevices {
+        try read()
+    }
+
+    /// `load()` without suspending, for the launch path.
+    public func read() throws -> SavedDevices {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return SavedDevices() }
         let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }

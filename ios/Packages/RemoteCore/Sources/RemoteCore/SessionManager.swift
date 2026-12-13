@@ -79,6 +79,44 @@ public actor SessionManager {
         try await value(of: run)
     }
 
+    /// A new controller for a pairing flow, not connected yet. Hand it to the pairing screen, and
+    /// to `adopt(_:)` once paired. Throws `.disabledRemotely` when the TV's protocol is switched
+    /// off and `.unsupported` when no adapter knows the TV.
+    public func makePairingController(for device: TVDevice) async throws(TVError) -> any TVController {
+        if await killSwitches.isDisabled(device.tvProtocol) {
+            throw .disabledRemotely
+        }
+        return try await makeController(for: device)
+    }
+
+    /// Makes the TV of `controller`, which a pairing flow connected, the active TV and keeps that
+    /// connection: the controller is not connected again, so the TV shows no second prompt. The
+    /// previous TV's session is closed first. A controller that lost its connection meanwhile is
+    /// connected again, without pairing. Returns once connected; otherwise throws like
+    /// `connect(to:)`. When the protocol is switched off remotely, the controller is disconnected
+    /// and this throws `.disabledRemotely`. The state shows `controller.device`; pass the saved
+    /// copy (custom name, room) to `update(_:)`.
+    public func adopt(_ controller: any TVController) async throws(TVError) {
+        generation += 1
+        let request = generation
+        let id: Int
+        if let current = session, current.controller === controller {
+            if current.phase == .connected {
+                return
+            }
+            id = current.id
+        } else {
+            await endSession()
+            guard generation == request else {
+                await controller.disconnect()
+                throw .cancelled
+            }
+            id = makeSession(with: controller, device: controller.device)
+        }
+        guard let run = await startRun(.adopt, session: id) else { throw .cancelled }
+        try await value(of: run)
+    }
+
     /// Ends the session: closes the connection and clears the active TV.
     public func disconnect() async {
         generation += 1
@@ -191,9 +229,17 @@ public actor SessionManager {
     }
 
     private func beginSession(with device: TVDevice, request: Int) async throws(TVError) -> Int {
-        let controller: any TVController
+        let controller = try await makeController(for: device)
+        guard generation == request else {
+            await controller.disconnect()
+            throw .cancelled
+        }
+        return makeSession(with: controller, device: device)
+    }
+
+    private func makeController(for device: TVDevice) async throws(TVError) -> any TVController {
         do {
-            controller = try await factory.makeController(for: device)
+            return try await factory.makeController(for: device)
         } catch let error as TVError {
             throw error
         } catch is CancellationError {
@@ -202,10 +248,9 @@ public actor SessionManager {
             // No adapter knows this TV.
             throw .unsupported
         }
-        guard generation == request else {
-            await controller.disconnect()
-            throw .cancelled
-        }
+    }
+
+    private func makeSession(with controller: any TVController, device: TVDevice) -> Int {
         nextSessionID += 1
         let id = nextSessionID
         let gate = ConnectionGate(.waiting)

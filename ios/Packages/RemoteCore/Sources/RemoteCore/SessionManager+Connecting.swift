@@ -16,6 +16,9 @@ extension SessionManager {
         case reconnect
         /// `wake()` or power on while asleep.
         case wake
+        /// `adopt(_:)`: the controller arrives connected (a pairing flow connected it); when it is
+        /// not connected any more, it is connected again without pairing and without a wake.
+        case adopt
     }
 
     /// Starts a connection run for the session, after stopping the run in progress, and returns
@@ -114,11 +117,18 @@ extension SessionManager {
         let device = try current(id, runID).device
         if await killSwitches.isDisabled(device.tvProtocol) {
             try setPhase(.failed(.disabledRemotely), id, runID)
+            if case .adopt = kind {
+                // The adopted controller arrived connected.
+                await tearDown(id)
+            }
             throw .disabledRemotely
         }
         try ensureCurrent(id, runID)
         if case .wake = kind {
             try await wakeAndRetry(id, runID)
+            return
+        }
+        if case .adopt = kind, try await takeOverConnection(id, runID) {
             return
         }
         do {
@@ -184,18 +194,27 @@ extension SessionManager {
     }
 
     private func attemptConnect(_ id: Int, _ runID: Int, pairing: (any PairingInteraction)?) async throws(TVError) {
-        let before = try current(id, runID)
+        let controller = try current(id, runID).controller
         do {
-            try await before.controller.connect(pairing: pairing)
+            try await controller.connect(pairing: pairing)
         } catch {
             throw TVError(error)
         }
         guard isSameRun(id, runID) else {
             // The session moved on while this attempt was connecting: undo it.
-            await before.controller.disconnect()
+            await controller.disconnect()
             throw .cancelled
         }
-        // From here on the observer checks every update that is not `.connected`; this read
+        guard try await takeOverConnection(id, runID) else { throw .unreachable }
+    }
+
+    /// Marks the session connected when its controller is connected, and returns whether it is.
+    private func takeOverConnection(_ id: Int, _ runID: Int) async throws(TVError) -> Bool {
+        let before = try current(id, runID)
+        let first = await before.controller.state
+        guard isSameRun(id, runID) else { throw .cancelled }
+        guard first.connection == .connected else { return false }
+        // From here on the observer checks every update that is not `.connected`; the second read
         // catches a drop it passed over while the session was still connecting.
         session?.phase = .connected
         let snapshot = await before.controller.state
@@ -203,7 +222,7 @@ extension SessionManager {
         guard snapshot.connection == .connected, var current = session else {
             session?.phase = before.phase
             publish()
-            throw .unreachable
+            return false
         }
         current.latest = snapshot
         current.lastConnected = snapshot
@@ -211,6 +230,7 @@ extension SessionManager {
         session = current
         current.engine.setHoldableKeys(snapshot.holdableKeys)
         publish()
+        return true
     }
 
     /// After a failed attempt: parks the session and rethrows a permanent error so the run stops;
@@ -293,7 +313,8 @@ extension SessionManager {
         switch kind {
         case .initial, .resume:
             return true
-        case .reconnect, .wake:
+        case .reconnect, .wake, .adopt:
+            // An adopted controller was connected moments ago: the TV is awake.
             return false
         }
     }
@@ -347,10 +368,12 @@ extension SessionManager.Run {
     }
 
     var initialPhase: SessionManager.Phase {
-        if case .initial = self {
-            return .connecting
+        switch self {
+        case .initial, .adopt:
+            .connecting
+        case .resume, .reconnect, .wake:
+            .reconnecting(attempt: 1)
         }
-        return .reconnecting(attempt: 1)
     }
 
     func phase(forAttempt attempt: Int) -> SessionManager.Phase {
@@ -365,7 +388,7 @@ extension SessionManager.Run {
         switch self {
         case .reconnect:
             return backoff.delay(forAttempt: attempt)
-        case .initial, .resume, .wake:
+        case .initial, .resume, .wake, .adopt:
             return attempt == 1 ? nil : backoff.delay(forAttempt: attempt - 1)
         }
     }
