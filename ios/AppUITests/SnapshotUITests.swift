@@ -1,0 +1,183 @@
+import XCTest
+
+/// Snapshot tests (#26): the key screens in 5 languages, light and dark, at the default text size
+/// and at AX3, compared with the references in `Snapshots/<device>-<iOS version>/` (rules in
+/// `SnapshotSettings`, how to record in `Snapshots/README.md`). They run only in snapshot runs,
+/// which ios.yml starts for the snapshots commit tag or its dispatch input.
+final class SnapshotUITests: XCTestCase {
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        try XCTSkipUnless(SnapshotSettings.isEnabled, "Snapshot tests run only in snapshot runs (#26).")
+        // One changed screen must not hide the others.
+        continueAfterFailure = true
+    }
+
+    @MainActor
+    func testEnglish() {
+        verifyKeyScreens(in: .english)
+    }
+
+    @MainActor
+    func testFrench() {
+        verifyKeyScreens(in: .french)
+    }
+
+    @MainActor
+    func testSpanish() {
+        verifyKeyScreens(in: .spanish)
+    }
+
+    @MainActor
+    func testTurkish() {
+        verifyKeyScreens(in: .turkish)
+    }
+
+    @MainActor
+    func testArabic() {
+        verifyKeyScreens(in: .arabic)
+    }
+
+    /// Every key screen in `language`, in each of its four looks.
+    @MainActor
+    private func verifyKeyScreens(in language: TestLanguage) {
+        defer { XCUIDevice.shared.appearance = .light }
+        for variant in SnapshotVariant.all(in: language) {
+            XCUIDevice.shared.appearance = variant.appearance
+            verifyFirstRun(variant)
+            verifyConsentAndDiscovery(variant)
+            verifyRemote(variant)
+            verifyLockedPaywall(variant)
+            verifyUpdateScreen(variant)
+        }
+    }
+
+    /// A fresh install: welcome, then sign-in and the code screen, which open with the keyboard.
+    @MainActor
+    private func verifyFirstRun(_ variant: SnapshotVariant) {
+        let app = launch(variant, LaunchArgument.freshInstall)
+        let title = waitFor("onboarding.welcome.title", in: app)
+        guard title.exists else { return }
+        // The hero's radio waves pulse, so everything above the title is left out.
+        let hero = CGRect(x: 0, y: 0, width: app.frame.width, height: max(title.frame.minY - 4, 0))
+        verifySnapshot(named: "welcome-\(variant.name)", of: app, masking: [hero])
+
+        guard tap("onboarding.welcome.continue", in: app) else { return }
+        let email = waitFor("auth.email.field", in: app)
+        waitFor("paywall.notice", in: app)
+        // The keyboard is the system's, so it is left out.
+        verifySnapshot(named: "sign-in-\(variant.name)", of: app, masking: snapshotMasks(in: app, keyboard: true))
+
+        guard email.exists else { return }
+        email.tap()
+        email.typeText(StubAccount.email + "\n")
+        guard waitFor("auth.code.field", in: app).exists else { return }
+        // The resend button counts down every second.
+        let masks = snapshotMasks(in: app, keyboard: true, identifiers: ["auth.code.resend"])
+        verifySnapshot(named: "code-\(variant.name)", of: app, masking: masks)
+    }
+
+    /// Apple Ads measurement (asked in France), the local network explainer, the TV list once the
+    /// search has given up, and troubleshooting from the list.
+    @MainActor
+    private func verifyConsentAndDiscovery(_ variant: SnapshotVariant) {
+        let app = launch(variant, LaunchArgument.firstRunInConsentRegion)
+        guard waitFor("onboarding.measurement.title", in: app).exists else { return }
+        verifySnapshot(named: "measurement-\(variant.name)", of: app)
+
+        guard tap("onboarding.measurement.decline", in: app) else { return }
+        guard waitFor("onboarding.permission.continue", in: app).exists else { return }
+        verifySnapshot(named: "local-network-\(variant.name)", of: app)
+
+        guard tap("onboarding.permission.continue", in: app) else { return }
+        // With no TV, the list stops pulsing after 15 seconds and shows its tips.
+        guard waitFor("discovery.list.tips", in: app, timeout: 30).exists else { return }
+        verifySnapshot(named: "tv-list-\(variant.name)", of: app)
+
+        guard tap("discovery.list.help", in: app) else { return }
+        guard waitFor("troubleshooting.done", in: app).exists else { return }
+        verifySnapshot(named: "troubleshooting-\(variant.name)", of: app)
+    }
+
+    /// A returning user's remote with the Demo TV and the free-window banner, the number pad, and
+    /// Settings.
+    @MainActor
+    private func verifyRemote(_ variant: SnapshotVariant) {
+        let app = launch(variant, LaunchArgument.returningDemoUser)
+        guard waitFor("demo.screen", in: app).exists else { return }
+        waitFor("paywall.banner.timeLeft", in: app)
+        // The Demo TV connects a moment after the remote appears; the status chip then settles.
+        Thread.sleep(forTimeInterval: 1)
+        verifySnapshot(named: "remote-\(variant.name)", of: app)
+
+        guard tap("remote.numberPadToggle", in: app) else { return }
+        guard waitFor("remote.key.digit1", in: app).exists else { return }
+        verifySnapshot(named: "numberpad-\(variant.name)", of: app)
+
+        guard tap("remote.numberPadToggle", in: app), tap("remote.settings", in: app) else { return }
+        guard waitFor("settings.toolbar.done", in: app).exists else { return }
+        // Subscribe shows once the plan is known, after a moment of "checking".
+        waitFor("settings.plan.subscribe", in: app)
+        verifySnapshot(named: "settings-\(variant.name)", of: app)
+    }
+
+    /// The hard paywall of an account whose free window ended.
+    @MainActor
+    private func verifyLockedPaywall(_ variant: SnapshotVariant) {
+        let app = launch(variant, LaunchArgument.lockedUser)
+        guard waitFor("paywall.screen.price", in: app).exists else { return }
+        verifySnapshot(named: "paywall-\(variant.name)", of: app)
+    }
+
+    /// The update screen of a build older than the server's minimum version.
+    @MainActor
+    private func verifyUpdateScreen(_ variant: SnapshotVariant) {
+        let tooOld = LaunchArgument.returningDemoUser + [LaunchArgument.stubMinimumVersionPrefix + "99.0"]
+        let app = launch(variant, tooOld)
+        guard waitFor("update.title", in: app).exists else { return }
+        verifySnapshot(named: "update-\(variant.name)", of: app)
+    }
+
+    @MainActor
+    private func launch(_ variant: SnapshotVariant, _ arguments: [String]) -> XCUIApplication {
+        let app = XCUIApplication.telemote(language: variant.language, arguments: arguments + variant.launchArguments)
+        app.launch()
+        return app
+    }
+
+    /// Waits for the element and taps it (XCTest scrolls it into view); false, with a failure, when
+    /// it never appears. No swipes: on the remote they would reach the touchpad.
+    @MainActor
+    private func tap(_ identifier: String, in app: XCUIApplication) -> Bool {
+        let target = waitFor(identifier, in: app)
+        guard target.exists else { return false }
+        target.tap()
+        return true
+    }
+}
+
+/// One look of the app: a language, light or dark, and a text size.
+struct SnapshotVariant {
+    let language: TestLanguage
+    let appearance: XCUIDevice.Appearance
+    /// AX3 (accessibility extra large) in place of the default Large.
+    let usesLargeText: Bool
+
+    /// The four looks of `language`.
+    static func all(in language: TestLanguage) -> [SnapshotVariant] {
+        [XCUIDevice.Appearance.light, .dark].flatMap { appearance in
+            [false, true].map { SnapshotVariant(language: language, appearance: appearance, usesLargeText: $0) }
+        }
+    }
+
+    /// Part of the reference names: "en-light-large", "ar-dark-ax3".
+    var name: String {
+        let look = appearance == .dark ? "dark" : "light"
+        return "\(language.rawValue)-\(look)-\(usesLargeText ? "ax3" : "large")"
+    }
+
+    /// The text size, passed to the app at launch.
+    var launchArguments: [String] {
+        let size = usesLargeText ? "UICTContentSizeCategoryAccessibilityXL" : "UICTContentSizeCategoryL"
+        return ["-UIPreferredContentSizeCategoryName", size]
+    }
+}

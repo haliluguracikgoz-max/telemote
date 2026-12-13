@@ -101,6 +101,16 @@ extension XCTestCase {
         app.descendants(matching: .any)[identifier].firstMatch
     }
 
+    /// Waits until the element with `identifier` no longer exists; false on timeout.
+    @MainActor
+    func waitUntilGone(_ identifier: String, in app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
+        let gone = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: element(identifier, in: app)
+        )
+        return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
+    }
+
     /// Swipes up through a list until the element with `identifier` can be tapped (at most six
     /// swipes) and returns it.
     @MainActor

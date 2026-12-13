@@ -58,14 +58,4 @@ final class FreeWindowBannerUITests: XCTestCase {
         XCTAssertTrue(waitFor("paywall.banner.timeLeft", in: app).isHittable, "The banner is gone in \(name)")
         XCTAssertTrue(element("demo.screen", in: app).exists, "The remote is gone in \(name)")
     }
-
-    /// Waits until the element with `identifier` no longer exists; false on timeout.
-    @MainActor
-    private func waitUntilGone(_ identifier: String, in app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
-        let gone = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == false"),
-            object: element(identifier, in: app)
-        )
-        return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
-    }
 }
