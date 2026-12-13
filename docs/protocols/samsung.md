@@ -6,6 +6,7 @@ real-device matrix (`docs/COMPATIBILITY.md`, human action item) must confirm it.
 
 - Fixtures: [`shared/protocol-fixtures/samsung/`](../../shared/protocol-fixtures/samsung/README.md)
 - Mock TV: [`tools/mock-tvs/samsung/`](../../tools/mock-tvs/samsung/README.md)
+- Adapter: `ios/Packages/Protocols/Sources/SamsungTizen` (how it applies this document: [§14](#14-the-telemote-adapter))
 - Spec section: §6.1 (with §5, §12, §14). Spec claims that turned out wrong or incomplete are listed
   in [§13](#13-spec-corrections).
 
@@ -236,7 +237,8 @@ After the WebSocket upgrade the TV sends events; the client waits for one of thr
   [V1, [smart-ws-ping] (LGPL source, behaviour only)]. Watchdogs in references: no ping or message
   for 8 s (homebridge, [hb-ws] L8) or 10 s (ha-samsungtv-smart, [smart-ws-ping]) means a dead socket.
   iOS: set `NWProtocolWebSocket.Options.autoReplyPing = true` and run a 10-12 s silence watchdog; do
-  not depend on client-initiated pings. The ping interval itself is **[U]**.
+  not depend on client-initiated pings (Telemote: `WebSocketRequest.idleTimeout`, §14). The ping
+  interval itself is **[U]**.
 - Sending too fast can break the pipe (Home Assistant retries once after reconnecting,
   [ha-bridge-pipe]). Key sequences in references are spaced 300 ms (openHAB, [oh-readme-delay]),
   400 ms (homebridge, [hb-ctrl] L222) or 1 s (samsungtvws default). Recommendation: single taps go
@@ -620,6 +622,41 @@ Spec §6.1, §5 and §12 compared with the sources above:
     not expect answers to its own pings (§4.3).
 11. §6.1 "References: `samsungtvws` ... Check licenses": samsungtvws is LGPL-3.0 (earlier GPL-2.0)
     and ha-samsungtv-smart's websocket module is LGPL-2.1: neither may be ported (§11).
+
+## 14. The Telemote adapter
+
+`ios/Packages/Protocols/Sources/SamsungTizen` (`SamsungTizenAdapter`, `SamsungTizenController`)
+implements this document as follows.
+
+- **Connect** (§3, §4.1, §4.2): the device info first (2 s, one retry); encrypted-pairing sets (§1)
+  and TVs in standby stop there. Then port 8002 with the stored token, the certificate pinned on first
+  use; port 8001 for sets without `TokenAuthSupport`, or when 8002 fails at the transport level (never
+  after a changed certificate or an answer from the TV). No result 1.5 s after the upgrade means the
+  Allow prompt is up (`PairingPrompt.acceptOnTV`); the attempt ends after 35 s. Token, pin and MAC go
+  to the credential store (`extras`: `paired`, `mac`). Once the device info has answered,
+  `refreshedDevice()` returns the device with the TV's name, model, MAC address and UPnP UUID
+  (`uuid:<id>`, as discovery records it), for the session manager to save.
+- **Liveness** (§4.3): the transport answers the TV's pings and fails a socket that stays silent for
+  12 s (`WebSocketRequest.idleTimeout`); the adapter never pings. While connected, sets with
+  `PowerState` are asked for the device info every 10 s: `"standby"` ends the session as asleep (a TV
+  switched off with its own remote may keep the socket open).
+- **Commands**: the [V2] keys of §4.6, all holdable (Press, then Release, at the latest after 30 s);
+  channel numbers as digits 300 ms apart, then `KEY_ENTER`; text only while a field is focused, always
+  the whole field (`SendInputString`), after `custom.remote.textReceived` once per keyboard session;
+  the pointer only between `touchEnable` and `touchDisable`; the app list from `ed.installedApp.get`
+  (capability `appList` once the TV answered one); launches with the launch type from that list,
+  `DEEP_LINK` otherwise, a missing acknowledgement counting as sent after 3 s. Volume and mute are
+  keys only: no absolute volume and no input list.
+- **Power** (§6): off is a `KEY_POWER` click (The Frame: 40 Presses 100 ms apart, then Release); the
+  drop that follows is reported as asleep, not as a lost connection. On is `KEY_POWER` over a new
+  channel while the info reports `"standby"`, else Wake-on-LAN through the shared `WakeOnLANSender`
+  (unicast to the last IP on ports 9 and 7, plus the directed broadcast when the app may send one),
+  three rounds 100 ms apart.
+- **Tests**: unit tests replay the fixtures through the `TransportTesting` fakes (Linux and macOS),
+  with a fixed-seed fuzz of the decoders. End-to-end tests against the mock run on macOS only, with
+  `TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter SamsungMockIntegrationTests`.
+  They use a mock already running on the default ports (`node tools/mock-tvs/samsung/server.mjs`);
+  without one, each test starts its own.
 
 <!-- Reference links (pinned to the commits read on 2026-12-13) -->
 
