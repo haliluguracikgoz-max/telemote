@@ -170,10 +170,11 @@ struct NWStreamIntegrationTests {
         #expect(try await readAll(payload.count, from: connection) == payload)
         await connection.close()
         server.stop()
-        let refusing = try RefusingPort.open()
-        defer { RefusingPort.close(refusing.descriptor) }
+        // Not the port the server freed: its listener closes asynchronously, and a parallel test's
+        // listener can take that port at once. Nothing listens on port 1 (tcpmux), and a listener
+        // that asks for any port gets one from the ephemeral range.
         await #expect(throws: TransportError.connectionRefused) {
-            _ = try await NWStreamConnector().connect(StreamRequest(host: "127.0.0.1", port: refusing.port))
+            _ = try await NWStreamConnector().connect(StreamRequest(host: "127.0.0.1", port: 1))
         }
     }
 

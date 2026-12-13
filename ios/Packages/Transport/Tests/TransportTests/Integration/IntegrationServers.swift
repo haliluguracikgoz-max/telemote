@@ -1,5 +1,4 @@
 #if canImport(Network) && os(macOS)
-import Darwin
 import Foundation
 import Network
 import Security
@@ -271,36 +270,6 @@ final class DatagramSink: @unchecked Sendable {
             }
             receive(on: connection)
         }
-    }
-}
-
-/// A loopback TCP port that refuses connections: a socket is bound to it but never listens, so a
-/// connection gets a reset, and no other server can take the port until `close`. (A port freed by a
-/// stopped server can go to a parallel test's listener at once.)
-enum RefusingPort {
-    static func open() throws -> (descriptor: Int32, port: UInt16) {
-        let descriptor = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
-        guard descriptor >= 0 else { throw POSIXError(.EBADF) }
-        var address = sockaddr_in()
-        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        address.sin_family = sa_family_t(AF_INET)
-        address.sin_addr = in_addr(s_addr: UInt32(0x7F00_0001).bigEndian)
-        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-        let named = withUnsafeMutablePointer(to: &address) { pointer in
-            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { socketAddress -> Bool in
-                guard bind(descriptor, socketAddress, length) == 0 else { return false }
-                return getsockname(descriptor, socketAddress, &length) == 0
-            }
-        }
-        guard named else {
-            close(descriptor)
-            throw POSIXError(.EADDRNOTAVAIL)
-        }
-        return (descriptor, UInt16(bigEndian: address.sin_port))
-    }
-
-    static func close(_ descriptor: Int32) {
-        _ = Darwin.close(descriptor)
     }
 }
 
