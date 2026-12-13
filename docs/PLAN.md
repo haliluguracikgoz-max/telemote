@@ -6,17 +6,23 @@
 
 ## Human action items (the product owner does these; Claude lists the open ones in every report)
 
-- [ ] Request the iOS Multicast Networking entitlement (text: `docs/REVIEW_NOTES.md`, "Multicast entitlement request")
+- [x] Request the iOS Multicast Networking entitlement (text: `docs/REVIEW_NOTES.md`, "Multicast entitlement request";
+  sent 2026-12-13 with Apple's form, request ID JMJ93244C6)
+- [ ] Apple grants the multicast entitlement: then enable it on the App ID and add
+  `com.apple.developer.networking.multicast` to the app's entitlements
 - [x] Register App ID `app.telemote` (App Groups capability) and App Group `group.app.telemote` (team `8593F529V2`; the Keychain group needs no registration)
 - [ ] Register the extension App IDs (`.widgets`, `.broadcast`, `.watchkitapp`) when those targets exist
 - [x] Create the App Store Connect app "Telemote - Universal TV Remote" (bundle id `app.telemote`, Apple ID 6846630111, SKU `telemote-ios`; the colon variant of the name was taken)
 - [x] GitHub variable `APPLE_TEAM_ID`
-- [ ] App Store Connect API key -> GitHub secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8`
+- [x] App Store Connect API key -> GitHub secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8`
+  (team key "Telemote CI", Admin access, set by the owner 2026-12-13; `ios-release.yml` mode `verify-key` passed)
 - [x] App Store Connect: auto-renewable subscription `app.telemote.premium.annual` (group "Telemote Premium"), 1 year, 3.99 USD, 175 countries, no introductory offer, display name in en/fr/es/tr/ar (ADR 0002); its review screenshot is added at submission
 - [x] RevenueCat project "Telemote": App Store app `app.telemote` (team in-app purchase key and App Store Connect API key attached), product imported, entitlement `premium`, offering `default` (`$rc_annual`, current)
 - [x] RevenueCat public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY` (set by the owner
   2026-12-13; it matches the "Telemote (App Store)" key in RevenueCat, and `ios-release.yml` builds it in)
 - [ ] RevenueCat webhook -> `/v1/webhooks/revenuecat` with the `REVENUECAT_WEBHOOK_AUTH` value (`backend/README.md`)
+- [ ] Optional: the Resend webhook's signing secret -> Railway variable `RESEND_WEBHOOK_SECRET` on `api`, so the
+  support-mail endpoint accepts only signed calls (#18)
 - [x] GitHub: Actions budget 50 USD with stop at the limit; the repo is public while the project runs (decision 9), so Actions is free
 - [x] Domain `telemote.help` (GoDaddy, GoDaddy DNS) for email, support, privacy policy and terms (`telemote.com` and `telemote.app` belong to others)
 - [x] Resend: `telemote.help` verified (region eu-west-1, click and open tracking off), DKIM and sending records at GoDaddy (the existing GoDaddy DMARC record stays)
@@ -84,7 +90,8 @@
 - [ ] Website at https://www.telemote.help in en, fr, es, tr, ar: home, support, privacy policy, terms, account deletion (#17)
 - [ ] SEO: canonical + hreflang, sitemap, robots, Open Graph, JSON-LD; Search Console verified, sitemap submitted (#17)
 - [ ] DNS: `www` and `api` on Railway, `telemote.help` forwards to www, receiving MX, DMARC (#17, #18)
-- [ ] `support@telemote.help` receives mail and it reaches the owner's inbox (#18)
+- [x] `support@telemote.help` receives mail and it reaches the owner's inbox (#18; verified 2026-12-13: Resend
+  receiving, `email.received` webhook, backend forward with Reply-To, delivered to the inbox)
 - [ ] The app (`PRIVACY_URL`, `TERMS_URL`, `API_BASE_URL`) and App Store Connect point at the live pages and `api.telemote.help`
 
 ## Phase 2: Subscription, paywall, design polish, full localization (ADR 0002, issue #15)
