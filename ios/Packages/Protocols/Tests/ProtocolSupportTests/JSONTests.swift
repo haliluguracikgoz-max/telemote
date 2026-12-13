@@ -54,6 +54,20 @@ struct BoundedJSONTests {
             try BoundedJSON.decode(Volume.self, from: #"{"volume":"loud","muted":false}"#)
         }
     }
+
+    @Test func rejectsOverlongNumbersOutsideStrings() throws {
+        let longest = "0." + String(repeating: "1", count: JSONLimits.maximumNumberLength - 2)
+        #expect(try JSONValue.parse("[\(longest)]")[0]?.doubleValue != nil)
+        let zeros = String(repeating: "0", count: 200)
+        let overlong: [String] = ["[\(longest)1]", "\(longest)1", "[-\(longest)]", #"{"n":1e\#(zeros)}"#]
+        for text in overlong {
+            #expect(throws: TVError.protocolViolation("JSON number too long"), "\(text.prefix(8))") {
+                try BoundedJSON.validate(Data(text.utf8), limits: .message)
+            }
+        }
+        let nines = String(repeating: "9", count: 1_000)
+        #expect(try JSONValue.parse(#"{"id":"\#(nines)"}"#)["id"]?.stringValue?.count == 1_000)
+    }
 }
 
 @Suite("JSON values")
@@ -165,6 +179,67 @@ struct JSONFuzzTests {
         #expect(throws: TVError.protocolViolation("JSON nested too deeply")) {
             try JSONValue.parse(bomb, limits: limits)
         }
+    }
+
+    @Test func everyTruncatedMessageIsRejected() {
+        for seed in Self.seeds {
+            let bytes = Array(seed.utf8)
+            for length in 0..<bytes.count {
+                #expect(throws: TVError.self, "\(length) bytes of \(seed)") {
+                    try JSONValue.parse(Data(bytes.prefix(length)))
+                }
+            }
+        }
+    }
+
+    @Test func oversizedFramesAreRejectedBeforeReading() throws {
+        let tooLarge = TVError.protocolViolation("JSON too large")
+        for limits in [JSONLimits.message, .document] {
+            let fitting = Self.stringFrame(bytes: limits.maximumBytes)
+            #expect(try JSONValue.parse(fitting, limits: limits).stringValue?.utf8.count == limits.maximumBytes - 2)
+            let oversized = Self.stringFrame(bytes: limits.maximumBytes + 1)
+            let bytes = Data(oversized.utf8)
+            #expect(throws: tooLarge) { try JSONValue.parse(oversized, limits: limits) }
+            #expect(throws: tooLarge) { try JSONValue.parse(bytes, limits: limits) }
+            #expect(throws: tooLarge) { try BoundedJSON.decode(String.self, from: oversized, limits: limits) }
+            #expect(throws: tooLarge) { try BoundedJSON.decode(String.self, from: bytes, limits: limits) }
+        }
+    }
+
+    /// Frames just under the message limit that keep a reader busiest. Each one parses (or is
+    /// rejected) in a fraction of the time allowed, even in a debug build.
+    @Test func theHardestFramesUnderTheLimitParseQuickly() {
+        let size = JSONLimits.message.maximumBytes - 64
+        // JSON escapes (a backslash, `u` and four hex digits): one letter, and a surrogate pair.
+        let letter = "\\u" + "00e9"
+        let surrogates = "\\u" + "d83d" + "\\u" + "de00"
+        let keys = (0..<size / 16).map { #""k\#($0)":0"# }.joined(separator: ",")
+        let frames: [String] = [
+            "[\(String(repeating: "0,", count: size / 2))0]",
+            "[\(String(repeating: "[],", count: size / 3))[]]",
+            "\"\(String(repeating: letter, count: size / 6))\"",
+            "\"\(String(repeating: surrogates, count: size / 12))\"",
+            "\"\(String(repeating: "é", count: size / 2))\"",
+            "\(String(repeating: " ", count: size))null",
+            "{\(keys)}",
+        ]
+        let clock = ContinuousClock()
+        let started = clock.now
+        for frame in frames {
+            #expect(frame.utf8.count <= JSONLimits.message.maximumBytes)
+            #expect(throws: Never.self) { try JSONValue.parse(frame) }
+        }
+        #expect(throws: TVError.protocolViolation("JSON number too long")) {
+            try JSONValue.parse(String(repeating: "7", count: size))
+        }
+        let elapsed = clock.now - started
+        // Generous for a debug build on a shared CI runner.
+        #expect(elapsed < .seconds(5), "\(elapsed)")
+    }
+
+    /// A JSON string of exactly `bytes` bytes, quotes included.
+    private static func stringFrame(bytes: Int) -> String {
+        "\"\(String(repeating: "a", count: bytes - 2))\""
     }
 
     private func mutate(_ bytes: inout [UInt8], alphabet: [UInt8], using generator: inout SplitMix64) {

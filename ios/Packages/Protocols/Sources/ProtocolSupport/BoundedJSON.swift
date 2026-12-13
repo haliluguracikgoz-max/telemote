@@ -17,13 +17,19 @@ public struct JSONLimits: Hashable, Sendable {
     public static let message = JSONLimits(maximumBytes: 256 * 1_024, maximumDepth: 32)
     /// A bulk document: an app list with icon URLs, a channel list.
     public static let document = JSONLimits(maximumBytes: 4 * 1_024 * 1_024, maximumDepth: 48)
+    /// The longest number accepted, in bytes, under every limit. A `Double` needs about 25 at most
+    /// (17 significant digits, sign, point and exponent), and no TV sends a longer one; converting a
+    /// number of thousands of digits needs arbitrary-precision arithmetic, so such a frame is
+    /// refused before it is read.
+    public static let maximumNumberLength = 128
 }
 
 /// Defensive JSON decoding for adapters. Every failure is a `TVError.protocolViolation` with a
 /// static description (never the payload).
 public enum BoundedJSON {
     /// Checks `data` against `limits` without building anything: the size, then the nesting depth
-    /// (brackets outside strings) and bracket balance. It does not check full JSON syntax.
+    /// (brackets outside strings), bracket balance and the length of every number
+    /// (`JSONLimits.maximumNumberLength`). It does not check full JSON syntax.
     public static func validate(_ data: Data, limits: JSONLimits) throws(TVError) {
         guard data.count <= limits.maximumBytes else {
             throw .protocolViolation("JSON too large")
@@ -68,6 +74,7 @@ public enum BoundedJSON {
         var depth = 0
         var inString = false
         var escaped = false
+        var numberLength = 0
         for byte in bytes {
             if inString {
                 if escaped {
@@ -93,9 +100,26 @@ public enum BoundedJSON {
                     return "Unbalanced JSON"
                 }
             default:
-                break
+                numberLength = isNumberByte(byte) ? numberLength + 1 : 0
+                if numberLength > JSONLimits.maximumNumberLength {
+                    return "JSON number too long"
+                }
+                continue
             }
+            numberLength = 0
         }
         return depth == 0 && !inString ? nil : "Truncated JSON"
+    }
+
+    /// Digits, sign, decimal point and exponent: the bytes a JSON number is made of.
+    private static func isNumberByte(_ byte: UInt8) -> Bool {
+        switch byte {
+        case UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "+"), UInt8(ascii: "-"), UInt8(ascii: "."):
+            true
+        case UInt8(ascii: "e"), UInt8(ascii: "E"):
+            true
+        default:
+            false
+        }
     }
 }
