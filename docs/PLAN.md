@@ -133,10 +133,13 @@
   deletion text in 5 languages; disclosure live before the backend deploys (website 3a51ad7 live 09:53 UTC,
   backend 73473d1 deployed 10:00 UTC as cf636609 with migration 0004; production check: an account recreated
   after deletion kept the same `trialEndsAt`; app texts 0057642, ab6013d)
-- [ ] `Entitlements` package: access policy (free window or active `premium` -> allowed; else paywall), server-time offset, offline cache; unit tests on Linux
+- [x] `Entitlements` package: access policy (free window or active `premium` -> allowed; else paywall), server-time offset, offline cache; unit tests on Linux
+  (db36ddd, d82ddd6, ab6013d, cad573c; 91 tests in 9 suites, Linux CI 49133481720)
 - [ ] RevenueCat `purchases-ios` in the app target: configure with the backend user id, offerings, purchase, restore, customer info updates
 - [ ] One product: auto-renewable annual subscription 3.99 USD (`app.telemote.premium.annual`), entitlement `premium`, offering `default`; price only from the store
-- [ ] Grace period, billing retry, refunds/revocation and expiry handled (access follows the entitlement)
+- [x] Grace period, billing retry, refunds/revocation and expiry handled (access follows the entitlement)
+  (policy and service tests incl. billingRetryAfterTheGracePeriodLocks and recoveredRenewalUnlocksAgain, cad573c;
+  Linux CI 49133481720; App Store Connect's own grace period setting is an owner decision)
 - [ ] Hard paywall after the free window: price per year, auto-renewal and cancellation text, restore, terms and privacy links; sign out and account deletion reachable; no dark patterns
 - [ ] Free-window banner with time left; Settings: plan status, subscribe early, Manage subscription
 - [ ] RevenueCat webhook -> backend entitlement mirror (optional)
