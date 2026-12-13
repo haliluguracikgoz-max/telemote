@@ -82,6 +82,16 @@ jobs:
           echo "Changed files:"; cat changed.txt
           python3 tools/ci/changes.py ${all:-} < changed.txt | tee -a "$GITHUB_OUTPUT"
 
+      # The app's licenses screen shows ios/App/Resources/THIRD_PARTY_NOTICES.md. Pushes that change
+      # only *.md files start no run, so this check always runs and catches a stale copy on the next run.
+      - name: In-app license notices match THIRD_PARTY_NOTICES.md
+        if: ${{ !cancelled() }}
+        run: |
+          cmp -s THIRD_PARTY_NOTICES.md ios/App/Resources/THIRD_PARTY_NOTICES.md || {
+            echo "::error file=ios/App/Resources/THIRD_PARTY_NOTICES.md::not identical to THIRD_PARTY_NOTICES.md: copy the root file over it"
+            exit 1
+          }
+
       - name: Generators and tool tests
         if: ${{ !cancelled() && steps.decide.outputs.generators == 'true' }}
         run: |
