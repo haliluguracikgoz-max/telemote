@@ -6,8 +6,11 @@ its dark and tinted appearances, two alternative concepts and a preview sheet.
 Usage (from the repository root):
     python design/icon/render_icon.py            # final quality (4x supersampling)
     python design/icon/render_icon.py --ss 2     # quick draft
+    python design/icon/render_icon.py --install  # copy the checked package into the app
 
-Everything is written to design/icon/, never into ios/ (see README.md, "Status"):
+Rendering writes only to design/icon/, never into ios/. --install renders nothing: it copies
+design/icon/AppIcon.icon to ios/App/Resources/AppIcon.icon, the app's icon, once the package has
+passed the checks in README.md ("Changing the icon"). Rendering writes:
     AppIcon.icon/icon.json          groups, layers, glass settings, appearance fills
     AppIcon.icon/Assets/<layer>.svg one vector layer per part of the remote, 1024 x 1024 canvas
     telemote-icon-1024.png          flat artwork, default appearance, RGB, no alpha (website)
@@ -29,6 +32,7 @@ import argparse
 import json
 import math
 import re
+import shutil
 from functools import lru_cache
 from pathlib import Path
 
@@ -174,11 +178,19 @@ PALETTE_TINTED = dict(
 # the system draws real glass highlights, shadows and translucency for each group.
 #
 # Background: the icon's fill. Icon Composer gradients take exactly two colours; these two are a
-# least-squares fit (sRGB) of the flat artwork's three-stop OKLab gradient along the same axis.
+# least-squares fit (sRGB) of the flat artwork's three-stop OKLab gradient along its diagonal axis.
+# iOS draws the fill top to bottom whatever axis icon.json gives (FILL_AXIS), so the colours run
+# from the top to the bottom of the icon.
+#
+# FILL_AXIS: Xcode 27.2's export (ictool, and actool's icons for iOS 18 to 25 and the App Store)
+# and the iOS 27 home screen draw the fill from 10 % to 90 % of the height for every axis tried
+# (README.md, "Background gradient"). The package states that axis, so a renderer that does read
+# it draws the same icon.
+FILL_AXIS = ((0.5, 0.1), (0.5, 0.9))   # unit canvas coordinates, y down
 GLASS_FILL = {
     "colours": ("#1CDEFF", "#202DA5"),
-    "start": (0.12, 0.0),           # unit canvas coordinates, y down
-    "stop": (0.88, 1.0),
+    "start": FILL_AXIS[0],
+    "stop": FILL_AXIS[1],
     "dark": "system-dark",          # Apple's dark gradient for the dark appearance
 }
 
@@ -299,9 +311,10 @@ GLASS_PREVIEW = {
 
 # Output names.
 HERE = Path(__file__).resolve().parent
-# The package stays here until Xcode's own tools accept it (.github/workflows/app-icon.yml); only
-# then is it copied into ios/App/Resources, replacing the flat icon set (README.md, "Status").
+# Rendering writes the package here. Only --install copies it into the app, after the checks in
+# README.md ("Changing the icon"): Xcode stops the whole build on a package it cannot read.
 ICON_PACKAGE = HERE / "AppIcon.icon"
+APP_ICON_PACKAGE = HERE.parent.parent / "ios" / "App" / "Resources" / "AppIcon.icon"
 MAIN_PNG = "telemote-icon-1024.png"
 DARK_PNG = "telemote-icon-dark-1024.png"
 TINTED_PNG = "telemote-icon-tinted-1024.png"
@@ -1245,7 +1258,8 @@ def icon_document(layers):
                 "image-name": f"{name}.svg",
                 "glass": cfg["glass"],
                 "fill-specializations": [
-                    {"appearance": "dark", "value": fill_value(appearance_fill(name, paint, "dark"))},
+                    {"appearance": "dark",
+                     "value": fill_value(appearance_fill(name, paint, "dark"))},
                     {"appearance": "tinted",
                      "value": fill_value(appearance_fill(name, paint, "tinted"))},
                 ],
@@ -1297,7 +1311,8 @@ def check_icon_document(doc, assets):
             return
         if set(value) == {"solid"}:
             colours = [value["solid"]]
-        elif set(value) == {"linear-gradient", "orientation"} and len(value["linear-gradient"]) == 2:
+        elif (set(value) == {"linear-gradient", "orientation"}
+              and len(value["linear-gradient"]) == 2):
             colours = value["linear-gradient"]
         else:
             fail(f"unsupported fill {sorted(value)} in {where}")
@@ -1315,6 +1330,13 @@ def check_icon_document(doc, assets):
     if space not in ICON_JSON_VALUES["color-space-for-untagged-svg-colors"]:
         fail(f"color-space-for-untagged-svg-colors {space!r} is not a value Icon Composer writes")
     check_fills(doc["fill-specializations"], "the background")
+    for entry in doc["fill-specializations"]:
+        value = entry["value"]
+        if isinstance(value, dict) and "orientation" in value:
+            o = value["orientation"]
+            axis = ((o["start"]["x"], o["start"]["y"]), (o["stop"]["x"], o["stop"]["y"]))
+            if axis != FILL_AXIS:
+                fail(f"background axis {axis}: iOS draws it as {FILL_AXIS}, so the package says so")
     groups = doc["groups"]
     if not 1 <= len(groups) <= 4:
         fail(f"{len(groups)} groups; Icon Composer allows 1 to 4")
@@ -1346,6 +1368,24 @@ def write_icon_package(layers):
     doc = icon_document(layers)
     check_icon_document(doc, assets)
     write_json(ICON_PACKAGE / "icon.json", doc)
+
+
+def package_files(package):
+    """{relative path: bytes} of every file in an icon package."""
+    return {path.relative_to(package).as_posix(): path.read_bytes()
+            for path in sorted(package.rglob("*")) if path.is_file()}
+
+
+def install_icon_package():
+    """Replace the app's icon (ios/App/Resources/AppIcon.icon) with design/icon/AppIcon.icon."""
+    if not (ICON_PACKAGE / "icon.json").is_file():
+        raise SystemExit("design/icon/AppIcon.icon is missing: render it first")
+    check_icon_document(json.loads((ICON_PACKAGE / "icon.json").read_text(encoding="utf-8")),
+                        ICON_PACKAGE / "Assets")
+    if APP_ICON_PACKAGE.exists():
+        shutil.rmtree(APP_ICON_PACKAGE)
+    shutil.copytree(ICON_PACKAGE, APP_ICON_PACKAGE)
+    print("copied design/icon/AppIcon.icon to ios/App/Resources/AppIcon.icon")
 
 
 # Approximation of the system's glass rendering (preview.png only; iOS renders the real thing).
@@ -1725,7 +1765,12 @@ def save_png(img, name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ss", type=int, default=SUPERSAMPLE, help="supersampling factor")
+    parser.add_argument("--install", action="store_true",
+                        help="copy design/icon/AppIcon.icon into the app (after the checks)")
     args = parser.parse_args()
+    if args.install:
+        install_icon_package()
+        return
     ss = max(1, args.ss)
 
     icons = {
@@ -1758,6 +1803,9 @@ def main():
     save_png(make_preview(icons, glass), "preview.png")
     write_icon_package(glass_layers())
     print("wrote design/icon/AppIcon.icon (icon.json, Assets/*.svg)")
+    if APP_ICON_PACKAGE.exists() and package_files(APP_ICON_PACKAGE) != package_files(ICON_PACKAGE):
+        print("note: the app's icon (ios/App/Resources/AppIcon.icon) differs from the new package;"
+              " check the package, then run --install (README.md, \"Changing the icon\")")
 
 
 if __name__ == "__main__":

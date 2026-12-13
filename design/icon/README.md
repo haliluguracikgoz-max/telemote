@@ -19,8 +19,7 @@ Siri Remote silhouette, no Roku purple, no LG red/magenta).
 The Liquid Glass icon is an Icon Composer package (`AppIcon.icon` in this folder): the remote's
 parts as flat layers, to which iOS 26 adds the depth (Liquid Glass highlights, shadows and
 translucency). The flat artwork (`telemote-icon-1024.png`) paints that depth instead, with a side
-edge and soft shadows; the website uses it, and so does the app until the package replaces the
-app's icon set (see Status).
+edge and soft shadows; the website uses it.
 
 At small sizes the silhouette carries the meaning: a light tilted bar with a dark ring in its upper
 half and two dark strokes below. Details (chevrons, rocker marks, power glyph) only add polish at
@@ -28,28 +27,49 @@ larger sizes and fade out cleanly.
 
 ## Status
 
-- The app ships the flat icon set, `ios/App/Resources/Assets.xcassets/AppIcon.appiconset` (copies
-  of the three flat PNGs). `render_icon.py` writes nothing into `ios/`.
+- The app's icon is the package: `ios/App/Resources/AppIcon.icon`, a copy of `AppIcon.icon` in
+  this folder made by `render_icon.py --install`. The flat icon set (`AppIcon.appiconset`) was
+  removed in the same commit; Xcode builds the icons for iOS 18 to 25 and the App Store icon from
+  the package.
 - The first package went into the app in `eba9f23` and stopped every iOS build in Xcode 27.2's
   asset compiler (run 49093643211): "The data couldn't be read because it isn't in the correct
   format", "Icon export exited with status 255", "Failed to create a catalog from the Icon Studio
   document". The app went back to the icon set in `717055d`.
-- Likely cause: the package declared `"color-space-for-untagged-svg-colors": "srgb"`. In 198
-  `icon.json` files saved by Icon Composer in public GitHub repositories (GitHub code search,
-  December 2026), that key is `"display-p3"` (105 files) or absent (93); every other key, type
-  and value of our `icon.json` appears in them. The package now declares `display-p3`, and its
-  SVG layers hold the Display P3 coordinates of the same colours (`#1CDEFF` is written as
-  `#68DBFB`), so the icon looks the same. `render_icon.py` refuses any value those files do not
-  use.
-- Next: the manual workflow `.github/workflows/app-icon.yml` compiles the package with `actool`
-  as an Xcode build does (deployment target iOS 18) and renders every appearance with `ictool`.
-  When it passes, and an `[ios]` run with the package in `ios/App/Resources` is green, the package
-  replaces the icon set in one commit (issue #20).
+- Cause: the package declared `"color-space-for-untagged-svg-colors": "srgb"`. In 198 `icon.json`
+  files saved by Icon Composer in public GitHub repositories (GitHub code search, December 2026),
+  that key is `"display-p3"` (105 files) or absent (93); every other key, type and value of our
+  `icon.json` appears in them. `app-icon.yml` run 49100392188 confirmed it: the old package fails
+  in `actool` and `ictool` with the build's errors, the same package without the key compiles.
+  The package now declares `display-p3`, and its SVG layers hold the Display P3 coordinates of
+  the same colours (`#1CDEFF` is written as `#68DBFB`), so the icon looks the same: rendered
+  chevrons `#85EBF7` for the palette's `#86ECF8`. Without the key, Icon Composer reads plain SVG
+  colours as sRGB. `render_icon.py` refuses any value those files do not use.
+- Checks before the package went into the app: `actool` for iPhone and the simulator with no
+  warnings, `ictool` renders of all six appearances (runs 49100392188 and 49101474076), and an
+  `ios.yml` run with the package in the app (49101471219): build and tests green, no icon warning
+  in the build log, the icon on the iOS 27.2 simulator's home screen as `ictool` draws it.
+- Open: the home screen in dark appearance. The UI test's dark screenshot still showed the light
+  home screen (issue #20).
+
+## Changing the icon
+
+Xcode stops the whole build on a package it cannot read, so a changed package goes into the app
+only after Xcode's own tools have accepted it:
+
+1. Change the parameters in `render_icon.py` and re-render (below). Rendering writes only to this
+   folder; it prints a note when the app's copy differs from the new package.
+2. Push the change to a branch and run the manual workflow `.github/workflows/app-icon.yml` on it
+   (`gh workflow run app-icon.yml --ref main -f ref=<branch>`): `actool` compiles every package
+   under `design/icon` as an Xcode build does, `ictool` renders the six appearances, and the
+   `app-icon` artifact holds the results.
+3. Copy the package into the app with `python design/icon/render_icon.py --install`, push that to
+   a branch, and run `ios.yml` (mode `test`) on it: build, tests and the home-screen screenshots.
+4. When both are green, the change goes to `main` as one commit.
 
 ## Liquid Glass icon
 
 `render_icon.py` writes `design/icon/AppIcon.icon/`: `icon.json` and one SVG per layer in
-`Assets/`. Every layer covers the whole 1024 x 1024 canvas, unmasked, with flat opaque shapes and
+`Assets/`; `--install` copies it to `ios/App/Resources/AppIcon.icon`. Every layer covers the whole 1024 x 1024 canvas, unmasked, with flat opaque shapes and
 no painted shadows or highlights; iOS draws the glass. The layers use the flat artwork's geometry:
 the SVG outlines are the same circles, capsules and arcs, exact to 0.01 px. In the app, Xcode
 compiles the package because its name matches the target's App Icon setting
@@ -64,7 +84,7 @@ it; all have specular highlights on):
 | Keys | `chevrons`, `power-glyph`, `rocker-marks`, `dpad`, `power-key`, `rockers` | off for the three marks, on for the keys | chromatic (`layer-color`), 0.50 | off | individual |
 | Remote | `body` | on | neutral, 0.50 | off | combined |
 | Signal | `signal-1`, `signal-2` (layer opacity 0.62) | on | neutral, 0.25 | 0.25 | individual |
-| Background | the icon's fill: linear gradient `#1CDEFF` -> `#202DA5` from (0.12, 0) to (0.88, 1) | | | | |
+| Background | the icon's fill: linear gradient `#1CDEFF` -> `#202DA5`, top to bottom, from 10 % to 90 % of the height | | | | |
 
 - The OK button has its own group, so it sits above the D-pad ring like a raised key.
 - The chevrons, power glyph and rocker marks are small: their glass is off so they stay crisp at
@@ -77,9 +97,12 @@ What differs from the flat artwork:
 
 - No painted side edge, drop shadows, rim light, inset ring around the D-pad, power-key glow or
   OK-button shadow: Apple asks for flat layers and renders these effects itself.
-- The background is a two-colour gradient (Icon Composer gradients take exactly two colours): a
-  least-squares fit, in sRGB, of the flat artwork's three-stop OKLab gradient along the same axis
-  (RMS error 6 of 255). No glow or vignette.
+- The background is a two-colour gradient (Icon Composer gradients take exactly two colours),
+  drawn top to bottom instead of along the flat artwork's diagonal: iOS draws the icon's fill
+  that way whatever axis the package gives (see Background gradient). Its colours are a
+  least-squares fit, in sRGB, of the flat artwork's three-stop OKLab gradient along the
+  diagonal, so the top is the artwork's electric teal and the bottom its blue-indigo. No glow or
+  vignette.
 - The signal arcs are plain strokes; the outer arc has layer opacity 0.62 (the flat artwork's
   100 % and 62 %) instead of fading at the ends.
 
@@ -135,7 +158,32 @@ facts only: no code, data or artwork was copied.
 - Icon Composer 2.0 adds keys (`features`, `refractivity`, `specular-highlight-placement`, and
   others) that older versions refuse to open. We write only Icon Composer 1.x keys.
 - Not documented anywhere we found: whether the gradient `orientation` has y pointing down. We
-  assume it does (0 is the top edge); the simulator screenshots below check it.
+  assume it does (0 is the top edge). For the icon's fill it does not matter (next section).
+
+### Background gradient
+
+The icon's fill is drawn top to bottom, from 10 % to 90 % of the height, whatever `orientation`
+the package gives:
+
+- `app-icon.yml` run 49101474076 compiled six copies of the package that differ only in that axis:
+  (0.12, 0) to (0.88, 1), (0, 0) to (1, 1), left to right (0, 0.5) to (1, 0.5), and the vertical
+  (0.5, 0) to (0.5, 1), (0.5, 0.1) to (0.5, 0.9) and (0.5, 0) to (0.5, 0.7) (Icon Composer's
+  default). The `ictool` renders and the icons `actool` made for iOS 18 to 25 are byte for byte
+  the same for all six. The compiled catalog does keep each axis as written.
+- On the iOS 27.2 simulator's home screen (`ios.yml` run 49101471219) the icon with the
+  (0.12, 0) to (0.88, 1) axis has the same colour on its left and right edges at every height,
+  and its gradient runs from 10 % to 90 % of the height, like the `ictool` render.
+- Icon Composer's own files agree: in the 198 saved `icon.json` files every background axis is
+  vertical (x = 0.5; 69 of them the default (0.5, 0) to (0.5, 0.7)), while layer fills do use
+  diagonal axes.
+
+So the package states the axis iOS draws, (0.5, 0.1) to (0.5, 0.9) (`FILL_AXIS` in
+`render_icon.py`), and `preview.png` draws it the same way. A least-squares fit of the flat
+artwork for that vertical axis (`#1DB4F3` -> `#1F57BC`) would be closer on average (RMS 17
+against 25 of 255) but loses both the teal top and the indigo bottom, so the fill keeps the
+artwork's gradient ends. iOS 26 devices use an older icon renderer (`ictool --design-generation
+26` imitates it; not checked yet); with the stated axis it draws the same gradient even if it
+reads the axis.
 
 ### Apple's guidance for iOS 26 icons
 
@@ -184,10 +232,12 @@ and [Create icons with Icon Composer][wwdc361]:
     use the `.icon` file for every OS version ([5][forum-794485]).
   - Beta builds that held both failed App Store validation with missing-icon errors
     ([2][forum-792421]; ITMS-90022, ITMS-90023 and ITMS-91111 in [3][forum-794028]).
-- Plan: one source. Once validated (see Status), the package replaces
-  `Assets.xcassets/AppIcon.appiconset` in the same commit, and Xcode generates the icons for iOS 18
-  to 25 and the App Store icon from it. They show the same design (the owner wants the same icon
-  on every version), so the name-match and flag workarounds are not needed.
+- Decision: one source. The package replaced `Assets.xcassets/AppIcon.appiconset` in the same
+  commit, and Xcode generates the icons for iOS 18 to 25 and the App Store icon from it. They
+  show the same design (the owner wants the same icon on every version), so the name-match and
+  flag workarounds are not needed. The build log shows the generated `AppIcon60x60@2x.png` and
+  `AppIcon76x76@2x~ipad.png`; the compiled catalog holds the icon stack in light, dark and
+  tinted, 1024 px icons in any, dark and tinted appearance, and `CFBundleIconName = AppIcon`.
 
 ### Checking an icon without a phone (macOS)
 
@@ -225,8 +275,8 @@ and [Create icons with Icon Composer][wwdc361]:
 | File | Content |
 | --- | --- |
 | `render_icon.py` | Deterministic renderer for every file below; design parameters at the top |
-| `AppIcon.icon/` | The Liquid Glass icon: `icon.json` and `Assets/<layer>.svg` (not in the app yet, see Status) |
-| `ios/App/Resources/Assets.xcassets/AppIcon.appiconset/` | The app's icon today: copies of the three flat PNGs below and Xcode's single-size `Contents.json` (not written by `render_icon.py`: copy the PNGs again if the flat artwork changes) |
+| `AppIcon.icon/` | The Liquid Glass icon: `icon.json` and `Assets/<layer>.svg` |
+| `ios/App/Resources/AppIcon.icon/` | The app's icon: a copy of `AppIcon.icon`, made by `render_icon.py --install` after the checks (see Changing the icon) |
 | `telemote-icon-1024.png` | Flat artwork, default appearance, 1024 x 1024, RGB, no alpha channel; source of the website's icons and logo (`website/build/render-images.mjs`) |
 | `telemote-icon-dark-1024.png` | Flat artwork, dark appearance: the remote lit in the brand gradient, transparent background |
 | `telemote-icon-tinted-1024.png` | Flat artwork, tinted appearance: grayscale remote, transparent background |
@@ -239,7 +289,7 @@ Default appearance (gradients run top to bottom unless noted):
 
 | Role | Hex |
 | --- | --- |
-| App icon background (Liquid Glass fill), top-left to bottom-right | `#1CDEFF` -> `#202DA5` |
+| App icon background (Liquid Glass fill), top to bottom | `#1CDEFF` -> `#202DA5` |
 | Flat artwork background, top-left (electric teal) | `#25DCEB` |
 | Flat artwork background, middle (azure) | `#1E8DEB` |
 | Flat artwork background, bottom-right (deep blue-indigo) | `#1D2C8E` |
@@ -283,6 +333,7 @@ The flat dark and tinted PNGs are the colour reference for the package's dark an
 ```sh
 python design/icon/render_icon.py            # final quality (4x supersampling), about 30 s
 python design/icon/render_icon.py --ss 2     # quick draft
+python design/icon/render_icon.py --install  # copy the checked package into the app
 ```
 
 Needs Python 3.10+ and Pillow 10.1+ only (made with Python 3.12 and Pillow 12.3). Nothing is
@@ -295,8 +346,10 @@ remote proportions, signal arcs and palettes for both outputs, and `GLASS_FILL`,
 and `GLASS_GROUPS` for the package. The remote and its arcs are fitted automatically into the
 central 80 % of the canvas, and the script prints a warning if any concept leaves that safe area.
 Before writing the package it checks it (one to four groups, every layer in exactly one group,
-every image present, and every colour and enumerated value one that Icon Composer writes) and
-stops on an error. Commit the regenerated PNGs and the package together with the script change.
+every image present, every colour and enumerated value one that Icon Composer writes, and the
+background axis iOS draws) and stops on an error. Commit the regenerated PNGs and the package
+together with the script change; the package goes into the app as described in Changing the
+icon.
 
 ## Alternatives
 
