@@ -12,6 +12,8 @@ public enum BonjourServiceType {
     /// Google Cast receivers: TXT `fn` is the name and `md` the model.
     public static let googleCast = "_googlecast._tcp"
 
+    /// Every type a scan browses. The app's `NSBonjourServices` (Info.plist) must list exactly these:
+    /// iOS refuses to browse a type that is missing there.
     public static let all = [androidTVRemote, samsungMultiscreen, airPlay, googleCast]
 }
 
