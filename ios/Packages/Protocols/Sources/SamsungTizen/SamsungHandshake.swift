@@ -70,6 +70,14 @@ struct SamsungHandshake {
     static func closedBeforeResult(paired: Bool) -> TVError {
         paired ? TVError.protocolViolation("Closed before the pairing result") : TVError.pairingRejected
     }
+
+    /// No result within `SamsungTiming.pairing`. A TV that shows its prompt ends it itself with
+    /// `ms.channel.timeOut` after about 30 s (`token(from:)`), so a TV we paired with that said
+    /// nothing at all is silent, not waiting for the user: in standby with the socket still
+    /// accepted, for example. That is asleep and worth another attempt, never a stop (#21).
+    static func expired(paired: Bool) -> TVError {
+        paired ? TVError.timedOut : TVError.pairingTimedOut
+    }
 }
 
 /// What the handshake waits for, in arrival order.

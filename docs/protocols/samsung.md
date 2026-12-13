@@ -524,6 +524,7 @@ Base `http://<ip>:8001/api/v2/` (or `https://<ip>:8002/api/v2/`), no token
 | Info endpoint not JSON / missing `device` | parse failure | not a Samsung Tizen TV; try other brands |
 | Denied | `ms.channel.unauthorized` | stop retrying; show Device Connection Manager steps. With a stored token: the TV revoked the pairing (pair again) |
 | Prompt not answered | `ms.channel.timeOut` after ~30 s | offer retry |
+| No answer at all | nothing, not even `ms.channel.timeOut`, until the 35 s limit | first pairing: as "prompt not answered". With a stored token: a silent TV (for example in standby with the socket accepted), since a TV ends its own prompt; treat as unreachable and retry |
 | Prompt on a reconnect | no result a few seconds after a valid token; the TV shows Allow | "Access Notification" asks every time, or the TV forgot us (§4.2): show "Choose Allow on your TV", wait up to 35 s, keep the token; troubleshooting names the setting |
 | Instant timeout | `ms.channel.timeOut` < 2 s, no prompt | same-subnet troubleshooting (§4.2). With a stored token: no lost pairing, treat as unreachable and retry |
 | Closed after upgrade, no event | close/EOF | first pairing: "access denied?" guidance ([ha-bridge-denied]). With a stored token: retry, never "pair again" |
@@ -672,14 +673,17 @@ implements this document as follows.
   the prompt itself: a reconnect sends the stored token to 8002 and nothing token-less to 8001. The
   TV may still ask when "Access Notification" is set to ask every time, after a factory reset, or
   when this phone was deleted from Device List (§4.2). That is outside our control: the adapter shows
-  `.acceptOnTV` and waits as above. For a TV we paired with, only the TV's own answer
-  ends the pairing: `ms.channel.unauthorized` is `.unauthorized`, `ms.channel.timeOut` after the
-  prompt time is `.pairingTimedOut`. An instant `ms.channel.timeOut` is `.timedOut` (asleep or
-  another subnet) and a close without a result is `.protocolViolation("Closed before the pairing
-  result")`: both are worth another attempt. A first pairing keeps `.pairingRejected` and
-  `.pairingTimedOut`. The adapter never deletes credentials. Token, pin and MAC go to the credential
-  store (`extras`: `paired`, `mac`) before the connection counts as made; a failed write or read
-  throws `.protocolViolation("Credentials unavailable")`, never the store's error text or a token.
+  `.acceptOnTV` and waits as above. For a TV we paired with, only the TV's own answer ends the
+  pairing: `ms.channel.unauthorized` is `.unauthorized`. `ms.channel.timeOut` after the prompt time
+  is `.pairingTimedOut`, which the session does not retry, since a retry would bring the prompt back.
+  An instant `ms.channel.timeOut` is `.timedOut` (asleep or another subnet), and so is silence until
+  the 35 s limit: the TV ends a real prompt itself, so a TV that says nothing is asleep (for example
+  in standby with the socket accepted). A close without a result is `.protocolViolation("Closed
+  before the pairing result")`. These last three are worth another attempt. A first pairing keeps
+  `.pairingRejected` and `.pairingTimedOut`. The adapter never deletes credentials. Token, pin and
+  MAC go to the credential store (`extras`: `paired`, `mac`) before the connection counts as made; a
+  failed write or read throws `.protocolViolation("Credentials unavailable")`, never the store's
+  error text or a token.
 - **Device report**: once the device info has answered, `refreshedDevice()` returns the device with
   the TV's name, model, MAC address and UPnP UUID (`uuid:<id>`, as discovery records it), for the
   session manager to save.

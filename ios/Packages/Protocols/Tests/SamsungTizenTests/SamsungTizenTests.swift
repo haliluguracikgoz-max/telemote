@@ -266,6 +266,7 @@ struct SamsungPairingRuleTests {
             try SamsungHandshake.token(from: .gaveUp, paired: false, promptShown: false)
         }
         #expect(SamsungHandshake.closedBeforeResult(paired: false) == .pairingRejected)
+        #expect(SamsungHandshake.expired(paired: false) == .pairingTimedOut)
     }
 
     /// Only a refusal or an unanswered prompt ends the pairing of a TV we paired with (#21).
@@ -282,6 +283,8 @@ struct SamsungPairingRuleTests {
         }
         let closed = SamsungHandshake.closedBeforeResult(paired: true)
         #expect(closed == .protocolViolation("Closed before the pairing result"))
+        // Silence until our own limit: the TV ends a real prompt itself, so this one is asleep.
+        #expect(SamsungHandshake.expired(paired: true) == .timedOut)
     }
 
     @Test func failedConnectionsMapToStates() {

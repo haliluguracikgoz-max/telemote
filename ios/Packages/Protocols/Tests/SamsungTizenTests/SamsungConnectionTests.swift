@@ -202,7 +202,29 @@ struct SamsungReconnectTests {
         #expect(try await tv.storedCredentials()?.token == SamsungTestTV.rotatedToken)
     }
 
-    @Test func anUnansweredPromptOnReconnectTimesOut() async throws {
+    @Test func aPromptTheTVEndsOnReconnectTimesOut() async throws {
+        // "Access Notification" asks every time and nobody answered: the TV ends its own prompt.
+        // `.pairingTimedOut` is not retried, so no retry brings the prompt back (decision 10).
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        let controller = tv.controller
+        let timeout = try SamsungFixtures.tvFrame("ws-timeout-prompt", event: "ms.channel.timeOut")
+        let task = Task { try await controller.connect(pairing: nil) }
+        let socket = try await tv.socket()
+        try await tv.waitForSleepers(1)
+        tv.clock.advance(by: SamsungTiming.pairedPromptShown)
+        try await tv.waitForConnection(.pairing(.acceptOnTV))
+        socket.receive(.text(timeout))
+        await #expect(throws: TVError.pairingTimedOut) {
+            try await tv.finish(task)
+        }
+        #expect(await controller.state.connection == .failed(.pairingTimedOut))
+        #expect(socket.closed)
+        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
+    }
+
+    @Test func aSilentTVOnReconnectLooksAsleep() async throws {
+        // No answer at all until our own limit, not even the time-out that ends a real prompt: a TV in
+        // standby that took the socket, for example. Asleep, so the session keeps trying (#21).
         let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
         let controller = tv.controller
         let task = Task { try await controller.connect(pairing: nil) }
@@ -211,9 +233,10 @@ struct SamsungReconnectTests {
         try await tv.waitForConnection(.pairing(.acceptOnTV))
         try await tv.waitForSleepers(1)
         tv.clock.advance(by: SamsungTiming.pairing)
-        await #expect(throws: TVError.pairingTimedOut) {
+        await #expect(throws: TVError.timedOut) {
             try await tv.finish(task)
         }
+        #expect(await controller.state.connection == .asleep)
         #expect(try await tv.socket().closed)
         #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
     }

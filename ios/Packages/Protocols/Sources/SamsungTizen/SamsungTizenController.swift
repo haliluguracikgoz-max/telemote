@@ -275,7 +275,7 @@ extension SamsungTizenController {
                 update { $0.connection = .pairing(.acceptOnTV) }
                 await pairing?.show(.acceptOnTV)
             case .expired:
-                throw .pairingTimedOut
+                throw SamsungHandshake.expired(paired: paired)
             case .closed(let error):
                 throw error ?? SamsungHandshake.closedBeforeResult(paired: paired)
             case .finished(let outcome):
