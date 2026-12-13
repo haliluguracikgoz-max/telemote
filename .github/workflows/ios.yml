@@ -86,11 +86,20 @@ jobs:
           for runtime, items in devices.items():
               if ".SimRuntime.iOS-" not in runtime:
                   continue
-              version = tuple(int(p) for p in runtime.rsplit("iOS-", 1)[1].split("-") if p.isdigit())
+              # "iOS-27-2" -> (27, 2). Device-specific runtimes ("iOS-27-2-iPhone19-4") carry a
+              # suffix: parse only the leading numbers, and rank them below the regular runtime.
+              parts = runtime.rsplit("iOS-", 1)[1].split("-")
+              numbers = []
+              for p in parts:
+                  if not p.isdigit():
+                      break
+                  numbers.append(int(p))
+              regular = len(numbers) == len(parts)
               for d in items:
                   if d.get("isAvailable") and d["name"].startswith("iPhone"):
                       # Newest runtime first; prefer a regular-size Pro phone for screenshots.
-                      score = (version, "Pro" in d["name"] and "Max" not in d["name"])
+                      pro = "Pro" in d["name"] and "Max" not in d["name"]
+                      score = (tuple(numbers), regular, pro)
                       if best is None or score > best[0]:
                           best = (score, d["udid"], d["name"], runtime)
           if best is None:

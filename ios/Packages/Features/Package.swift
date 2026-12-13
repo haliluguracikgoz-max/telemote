@@ -8,10 +8,11 @@ import PackageDescription
 let remoteCore: Target.Dependency = .product(name: "RemoteCore", package: "RemoteCore")
 let discovery: Target.Dependency = .product(name: "Discovery", package: "Discovery")
 let backendClient: Target.Dependency = .product(name: "BackendClient", package: "BackendClient")
+let entitlements: Target.Dependency = .product(name: "Entitlements", package: "Entitlements")
 
 let features: [(name: String, dependencies: [Target.Dependency])] = [
     ("AuthFeature", [backendClient]),
-    ("SettingsFeature", ["AuthFeature", backendClient]),
+    ("SettingsFeature", ["AuthFeature", backendClient, entitlements]),
     ("OnboardingFeature", [remoteCore, discovery]),
     ("PairingFeature", [remoteCore]),
     ("RemoteFeature", [remoteCore]),
@@ -37,6 +38,7 @@ let package = Package(
         .package(path: "../RemoteCore"),
         .package(path: "../Discovery"),
         .package(path: "../BackendClient"),
+        .package(path: "../Entitlements"),
     ],
     targets: featureTargets
 )
