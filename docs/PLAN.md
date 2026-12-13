@@ -20,7 +20,7 @@
 - [x] Domain `telemote.help` (GoDaddy, GoDaddy DNS) for email, support, privacy policy and terms (`telemote.com` and `telemote.app` belong to others)
 - [x] Resend: `telemote.help` verified (region eu-west-1, click and open tracking off), DKIM and sending records at GoDaddy (the existing GoDaddy DMARC record stays)
 - [x] Railway `api`: `RESEND_FROM` = `Telemote <login@telemote.help>` (used from the next deploy)
-- [x] Railway `api`: `RESEND_API_KEY` (set by the owner). Verified 2026-12-13: `POST /v1/auth/email/start` answered 202 and Resend delivered the Turkish code email from `login@telemote.help` to its test inbox
+- [x] Railway `api`: `RESEND_API_KEY` (set by the owner). Verified 2026-12-13: `POST /v1/auth/email/start` answered 202 and Resend delivered the Turkish code email from `login@telemote.help` to its test inbox and to a real Gmail inbox (inbox, not spam)
 - [ ] `support@telemote.help` receives mail, and `https://telemote.help/privacy` and `/terms` are hosted (before the first TestFlight build)
 - [ ] Make the repository private again when the whole project (iOS and Android) is complete
 - [ ] Trademark search for "Telemote"
