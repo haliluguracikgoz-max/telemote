@@ -1,0 +1,107 @@
+import Foundation
+import RemoteCore
+
+/// How a TV was found. A TV found several ways lists each of them.
+public enum DiscoverySource: Hashable, Sendable, CaseIterable {
+    case bonjour
+    case ssdp
+    case unicastProbe
+    case manualEntry
+    /// It matched one of the known devices passed to the scan.
+    case knownDevice
+}
+
+/// Whether the app can control a TV that answered.
+public enum TVSupport: Hashable, Sendable {
+    case supported
+    /// The TV answered but cannot be controlled (for example a 2015 Samsung set).
+    case unsupported(UnsupportedReason)
+    /// The TV can be controlled after the user changes a setting on it.
+    case needsSettingChange(SettingChange)
+}
+
+public enum UnsupportedReason: Hashable, Sendable {
+    /// A 2014-2015 Samsung set (or another H or J series model) that only pairs through encrypted
+    /// PIN pairing.
+    case encryptedPairing
+}
+
+public enum SettingChange: Hashable, Sendable {
+    /// Roku: Settings > System > Advanced system settings > Control by mobile apps is Disabled.
+    case rokuMobileControl
+}
+
+/// One TV found by a scan or at a typed address.
+public struct DiscoveryResult: Identifiable, Hashable, Sendable {
+    /// The TV with a first capability guess. `name` is empty when the TV reported none; a known
+    /// device keeps its id, custom name, room and capabilities.
+    public var device: TVDevice
+    public var sources: Set<DiscoverySource>
+    public var support: TVSupport
+    /// True when `device` is one of the known devices passed to the scan, matched by MAC address,
+    /// hardware id or address.
+    public var isKnown: Bool
+
+    public var id: DeviceID { device.id }
+
+    public init(device: TVDevice, sources: Set<DiscoverySource>, support: TVSupport, isKnown: Bool) {
+        self.device = device
+        self.sources = sources
+        self.support = support
+        self.isKnown = isKnown
+    }
+}
+
+/// The state of a running scan. Each snapshot replaces the previous one.
+public struct DiscoverySnapshot: Hashable, Sendable {
+    /// What iOS answered about local network access. iOS has no API to ask: a browse it refuses
+    /// means denied, and any answer from the local network means granted.
+    public enum Access: Hashable, Sendable {
+        case undetermined
+        case granted
+        case denied
+    }
+
+    public enum NetworkStatus: Hashable, Sendable {
+        case unknown
+        /// A Wi-Fi or Ethernet interface with a private IPv4 address is up.
+        case available
+        case unavailable
+    }
+
+    /// Every TV found so far (supported or not), in the order they were first found.
+    public var results: [DiscoveryResult]
+    public var access: Access
+    public var network: NetworkStatus
+    /// True while multicast SSDP works (the multicast entitlement is present and sending succeeds).
+    public var isMulticastActive: Bool
+    /// True while searches or probes are running; scanning goes on in the background afterwards.
+    public var isSearching: Bool
+
+    public init(
+        results: [DiscoveryResult] = [],
+        access: Access = .undetermined,
+        network: NetworkStatus = .unknown,
+        isMulticastActive: Bool = false,
+        isSearching: Bool = true
+    ) {
+        self.results = results
+        self.access = access
+        self.network = network
+        self.isMulticastActive = isMulticastActive
+        self.isSearching = isSearching
+    }
+
+    /// The TVs the app can control, in the order they were first found.
+    public var devices: [TVDevice] {
+        results.filter { $0.support == .supported }.map(\.device)
+    }
+}
+
+/// What answered at an address the user typed.
+public enum IdentificationResult: Hashable, Sendable {
+    case found(DiscoveryResult)
+    /// Something answered, but it is not a TV this package recognizes.
+    case unrecognizedDevice
+    case noResponse
+}
