@@ -11,13 +11,14 @@ struct SignInFlowView: View {
 
     /// - Parameters:
     ///   - session: the app's session, signed in when a code is accepted.
-    ///   - freeWindowHours: the free window's length for the notice on the email screen
-    ///     (`RemoteConfig.freeWindowHours`, 24 when unknown); 0 hides the notice.
+    ///   - freeWindowHours: the free window's length for the notice on the email screen: the cached
+    ///     `RemoteConfig.freeWindowHours`, or 24 without a config, so a fresh install still shows
+    ///     the notice; 0 hides it.
     ///   - purchases: the store, for the yearly price in that notice; nil hides the notice.
     ///   - locale: the language of the code email; the app's language by default.
     init(
         session: SessionModel,
-        freeWindowHours: Int = 0,
+        freeWindowHours: Int = 24,
         purchases: (any PurchaseProviding)? = nil,
         locale: String? = Bundle.main.preferredLocalizations.first
     ) {

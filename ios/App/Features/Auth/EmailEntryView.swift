@@ -9,7 +9,7 @@ import SwiftUI
 struct EmailEntryView: View {
     @Bindable var model: SignInModel
     /// The free window's length in hours, for the notice; 0 hides it.
-    var freeWindowHours = 0
+    let freeWindowHours: Int
     /// The store, for the yearly price in the notice; nil hides the notice.
     var purchases: (any PurchaseProviding)?
 
