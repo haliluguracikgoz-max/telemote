@@ -1,0 +1,162 @@
+import RemoteCore
+import Testing
+
+@testable import PairingFeature
+
+@Suite("Troubleshooting center")
+@MainActor
+struct TroubleshootingModelTests {
+    // MARK: - Brand-aware topics
+
+    @Test("Roku Limited mode leads with the Roku setting, suggested and focused")
+    func limitedModeTopics() {
+        let model = TroubleshootingModel(
+            context: TroubleshootingContext(entryPoint: .remote, tvProtocol: .rokuECP, issue: .limitedMode)
+        ) { _ in .passed }
+        #expect(model.items.first?.topic == .tvSettings(.roku))
+        #expect(model.items.first?.isSuggested == true)
+        #expect(model.items.dropFirst().allSatisfy { !$0.isSuggested })
+        #expect(model.focusedTopic == .tvSettings(.roku))
+    }
+
+    @Test("Discovery without a TV starts with the permission and shows every brand")
+    func discoveryTopics() {
+        let topics = TroubleshootingTopic.topics(for: TroubleshootingContext(entryPoint: .discovery))
+        #expect(
+            topics == [
+                .localNetworkPermission, .sameNetwork, .tvPower(nil), .vpn, .clientIsolation, .tvSettings(nil),
+                .findIPAddress(nil),
+            ])
+        let model = TroubleshootingModel(context: TroubleshootingContext(entryPoint: .discovery)) { _ in .passed }
+        #expect(model.focusedTopic == nil)
+        #expect(model.items.allSatisfy { !$0.isSuggested })
+    }
+
+    @Test("Samsung Deny points to the TV's device list first")
+    func samsungRejectedTopics() {
+        let context = TroubleshootingContext(entryPoint: .pairing, tvProtocol: .samsungTizen, issue: .pairingRejected)
+        #expect(TroubleshootingTopic.topics(for: context) == [.tvSettings(.samsung), .pairAgain, .sameNetwork])
+    }
+
+    @Test("An unreachable TV checks power first, with the brand's menus")
+    func unreachableTopics() {
+        let context = TroubleshootingContext(entryPoint: .remote, tvProtocol: .lgWebOS, issue: .unreachable)
+        #expect(
+            TroubleshootingTopic.topics(for: context) == [
+                .tvPower(.lg), .sameNetwork, .localNetworkPermission, .vpn, .clientIsolation, .tvSettings(.lg),
+                .findIPAddress(.lg),
+            ])
+    }
+
+    @Test("Pair again needs a known TV and never shows on the discovery screen")
+    func pairAgainNeedsATV() {
+        let discovery = TroubleshootingContext(entryPoint: .discovery, tvProtocol: .lgWebOS, issue: .unauthorized)
+        #expect(!TroubleshootingTopic.topics(for: discovery).contains(.pairAgain))
+        let remote = TroubleshootingContext(entryPoint: .remote, tvProtocol: .lgWebOS, issue: .unauthorized)
+        #expect(TroubleshootingTopic.topics(for: remote).first == .pairAgain)
+    }
+
+    @Test("Every error opens a non-empty checklist without duplicates")
+    func everyIssueHasTopics() {
+        let issues: [TVError?] = [
+            nil, .unreachable, .connectionRefused, .timedOut, .pairingRequired, .pairingRejected, .pairingTimedOut,
+            .invalidPairingCode, .unauthorized, .unsupported, .limitedMode, .certificateChanged, .untrustedHost,
+            .protocolViolation("x"), .disabledRemotely, .cancelled,
+        ]
+        for issue in issues {
+            for entryPoint in [TroubleshootingContext.EntryPoint.discovery, .pairing, .remote] {
+                let topics = TroubleshootingTopic.topics(
+                    for: TroubleshootingContext(entryPoint: entryPoint, tvProtocol: .androidTVRemote, issue: issue))
+                #expect(!topics.isEmpty, "\(String(describing: issue))")
+                #expect(Set(topics).count == topics.count, "\(String(describing: issue))")
+            }
+        }
+    }
+
+    // MARK: - Test again
+
+    @Test("Test again runs the injected check and shows its progress and result")
+    func testAgainPasses() async {
+        let checks = Recorder<TroubleshootingTopic>()
+        let release = Gate()
+        let model = TroubleshootingModel(
+            context: TroubleshootingContext(entryPoint: .remote, tvProtocol: .samsungTizen, issue: .unreachable)
+        ) { topic in
+            await checks.append(topic)
+            try? await release.wait()
+            return .passed
+        }
+        model.testAgain(.sameNetwork)
+        #expect(model.isTesting)
+        #expect(model.item(for: .sameNetwork)?.status == .testing)
+        #expect(model.focusedTopic == .sameNetwork)
+
+        model.testAgain(.vpn)
+        #expect(model.item(for: .vpn)?.status == .notTested)
+
+        await release.open()
+        await waitUntil("the result") { !model.isTesting }
+        #expect(model.item(for: .sameNetwork)?.status == .passed)
+        #expect(model.isResolved)
+        #expect(await checks.values == [.sameNetwork])
+    }
+
+    @Test("A failed check keeps the error and leaves the problem unresolved")
+    func testAgainFails() async {
+        let model = TroubleshootingModel(
+            context: TroubleshootingContext(entryPoint: .pairing, tvProtocol: .rokuECP, issue: .limitedMode)
+        ) { _ in .failed(.limitedMode) }
+        model.testAgain(.tvSettings(.roku))
+        await waitUntil("the result") { !model.isTesting }
+        #expect(model.item(for: .tvSettings(.roku))?.status == .failed(.limitedMode))
+        #expect(!model.isResolved)
+    }
+
+    @Test("Items without a check and topics the center does not list are ignored")
+    func untestableTopics() {
+        let model = TroubleshootingModel(context: TroubleshootingContext(entryPoint: .discovery)) { _ in .passed }
+        model.testAgain(.findIPAddress(nil))
+        model.testAgain(.pairAgain)
+        #expect(!model.isTesting)
+        model.focus(.pairAgain)
+        #expect(model.focusedTopic == nil)
+    }
+
+    @Test("Back in the foreground, the focused item is tested again until it passes")
+    func foregroundRetest() async {
+        let checks = Recorder<TroubleshootingTopic>()
+        let model = TroubleshootingModel(
+            context: TroubleshootingContext(entryPoint: .remote, tvProtocol: .rokuECP, issue: .limitedMode)
+        ) { topic in
+            await checks.append(topic)
+            return await checks.values.count == 1 ? .failed(.limitedMode) : .passed
+        }
+        model.appDidBecomeActive()
+        await waitUntil("the first check") { model.item(for: .tvSettings(.roku))?.status == .failed(.limitedMode) }
+        model.appDidBecomeActive()
+        await waitUntil("the second check") { model.item(for: .tvSettings(.roku))?.status == .passed }
+        model.appDidBecomeActive()
+        #expect(!model.isTesting)
+        #expect(await checks.values == [.tvSettings(.roku), .tvSettings(.roku)])
+    }
+
+    @Test("Cancel stops a running check and ignores its late result")
+    func cancelRunningCheck() async {
+        let release = Gate()
+        let model = TroubleshootingModel(context: TroubleshootingContext(entryPoint: .discovery)) { _ in
+            try? await release.wait()
+            return .passed
+        }
+        model.focus(.localNetworkPermission)
+        model.testAgain(.localNetworkPermission)
+        #expect(model.isTesting)
+        model.cancel()
+        #expect(!model.isTesting)
+        #expect(model.item(for: .localNetworkPermission)?.status == .notTested)
+        await release.open()
+        for _ in 0..<50 {
+            await Task.yield()
+        }
+        #expect(!model.isResolved)
+    }
+}
