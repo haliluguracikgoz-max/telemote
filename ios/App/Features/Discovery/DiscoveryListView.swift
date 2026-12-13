@@ -258,11 +258,7 @@ private struct DiscoveryHeader: View {
                 OnboardingSymbol(systemName: symbol.name, tint: symbol.tint, isAnimating: isSearching)
                     .padding(.bottom, Tokens.Spacing.xs)
             }
-            Text(title)
-                .font(Tokens.Typography.title.font)
-                .foregroundStyle(Tokens.Color.textPrimary.color)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("discovery.list.title")
+            OnboardingTitle(title, identifier: "discovery.list.title")
             Text(message)
                 .font(Tokens.Typography.body.font)
                 .foregroundStyle(Tokens.Color.textSecondary.color)

@@ -30,11 +30,7 @@ struct ConsentScreen: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
                 OnboardingSymbol(systemName: systemName)
                 VStack(alignment: .leading, spacing: Tokens.Spacing.sm) {
-                    Text(title)
-                        .font(Tokens.Typography.title.font)
-                        .foregroundStyle(Tokens.Color.textPrimary.color)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier(identifier + ".title")
+                    OnboardingTitle(title, identifier: identifier + ".title")
                     Text(message)
                         .font(Tokens.Typography.body.font)
                         .foregroundStyle(Tokens.Color.textSecondary.color)

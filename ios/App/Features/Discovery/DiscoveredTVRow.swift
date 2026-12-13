@@ -63,12 +63,14 @@ extension PairingHint {
     }
 }
 
-/// A tappable card: a symbol, lines of text and a forward chevron (it mirrors in Arabic). Read by
+/// A tappable card: a symbol, lines of text and a forward chevron (it mirrors in Arabic). At
+/// accessibility text sizes the symbol sits above the text (`OnboardingLayout.symbolRow`). Read by
 /// VoiceOver as one element; wrap it in a `Button` with `DiscoveryCardButtonStyle`.
 struct DiscoveryCardLabel<Content: View>: View {
     private let systemName: String
     private let content: Content
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .title2) private var iconSize: CGFloat = 44
 
     init(systemName: String, @ViewBuilder content: () -> Content) {
@@ -78,22 +80,25 @@ struct DiscoveryCardLabel<Content: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Tokens.Radius.lg, style: .continuous)
+        let symbolAndText = OnboardingLayout.symbolRow(for: dynamicTypeSize, alignment: .center)
         HStack(spacing: Tokens.Spacing.md) {
-            Image(systemName: systemName)
-                .font(Tokens.Typography.title2.font)
-                .foregroundStyle(Tokens.Color.accent.color)
-                .frame(width: iconSize, height: iconSize)
-                .background(
-                    Tokens.Color.accent.color.opacity(0.12),
-                    in: RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
-                )
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
-                content
+            symbolAndText {
+                Image(systemName: systemName)
+                    .font(Tokens.Typography.title2.font)
+                    .foregroundStyle(Tokens.Color.accent.color)
+                    .frame(width: iconSize, height: iconSize)
+                    .background(
+                        Tokens.Color.accent.color.opacity(0.12),
+                        in: RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
+                    )
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
+                    content
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.forward")
                 .font(Tokens.Typography.footnote.font.weight(.semibold))
                 .foregroundStyle(Tokens.Color.textSecondary.color)

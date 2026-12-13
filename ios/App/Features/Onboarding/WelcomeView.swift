@@ -50,11 +50,11 @@ struct WelcomeView: View {
 
     private var header: some View {
         VStack(spacing: Tokens.Spacing.sm) {
-            Text(L10n.Onboarding.Welcome.title)
-                .font(Tokens.Typography.largeTitle.font)
-                .foregroundStyle(Tokens.Color.textPrimary.color)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("onboarding.welcome.title")
+            OnboardingTitle(
+                L10n.Onboarding.Welcome.title,
+                typography: Tokens.Typography.largeTitle,
+                identifier: "onboarding.welcome.title"
+            )
             Text(L10n.Onboarding.Welcome.subtitle)
                 .font(Tokens.Typography.body.font)
                 .foregroundStyle(Tokens.Color.textSecondary.color)

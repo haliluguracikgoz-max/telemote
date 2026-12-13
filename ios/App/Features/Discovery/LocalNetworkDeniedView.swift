@@ -14,11 +14,7 @@ struct LocalNetworkDeniedView: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
                 OnboardingSymbol(systemName: "wifi.exclamationmark", tint: Tokens.Color.warning.color)
                 VStack(alignment: .leading, spacing: Tokens.Spacing.sm) {
-                    Text(L10n.Discovery.Denied.title)
-                        .font(Tokens.Typography.title.font)
-                        .foregroundStyle(Tokens.Color.textPrimary.color)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("discovery.denied.title")
+                    OnboardingTitle(L10n.Discovery.Denied.title, identifier: "discovery.denied.title")
                     Text(L10n.Discovery.Denied.body)
                         .font(Tokens.Typography.body.font)
                         .foregroundStyle(Tokens.Color.textSecondary.color)
@@ -84,15 +80,18 @@ struct LocalNetworkDeniedView: View {
     }
 }
 
-/// One numbered instruction. The number is a localized numeral.
+/// One numbered instruction. The number is a localized numeral; at accessibility text sizes it sits
+/// above the text (`OnboardingLayout.symbolRow`).
 private struct NumberedStep: View {
     let number: Int
     let text: LocalizedStringResource
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .headline) private var badgeSize: CGFloat = 28
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.md) {
+        let layout = OnboardingLayout.symbolRow(for: dynamicTypeSize)
+        layout {
             Text(number, format: .number)
                 .font(Tokens.Typography.subheadline.font.weight(.bold))
                 .foregroundStyle(Tokens.Color.onAccent.color)

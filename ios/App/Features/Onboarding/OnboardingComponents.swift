@@ -5,6 +5,22 @@ import SwiftUI
 enum OnboardingLayout {
     /// The readable width of the content on iPad and in landscape.
     static let contentWidth: CGFloat = 560
+
+    /// A symbol in front of its text: side by side, or, at accessibility text sizes, the symbol above
+    /// the text, which then gets the full width. Beside a symbol column that grows with the text,
+    /// long words such as "Televizyonunuz" or "démonstration" broke in the middle at AX3. The
+    /// paywall's value points do the same.
+    @MainActor
+    static func symbolRow(
+        for dynamicTypeSize: DynamicTypeSize,
+        alignment: VerticalAlignment = .firstTextBaseline,
+        spacing: CGFloat = Tokens.Spacing.md
+    ) -> AnyLayout {
+        if dynamicTypeSize.isAccessibilitySize {
+            return AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Spacing.xs))
+        }
+        return AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+    }
 }
 
 /// A large symbol in a tinted rounded square, at the top of an onboarding screen. Decorative.
@@ -28,20 +44,23 @@ struct OnboardingSymbol: View {
     }
 }
 
-/// A row with a symbol, a heading and a sentence, read by VoiceOver as one element.
+/// A row with a symbol, a heading and a sentence, read by VoiceOver as one element. At accessibility
+/// text sizes the symbol sits above the text (`OnboardingLayout.symbolRow`).
 struct OnboardingFeatureRow: View {
     let systemName: String
     let title: LocalizedStringResource
     let message: LocalizedStringResource
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .title2) private var iconWidth: CGFloat = 36
 
     var body: some View {
-        HStack(alignment: .top, spacing: Tokens.Spacing.lg) {
+        let layout = OnboardingLayout.symbolRow(for: dynamicTypeSize, alignment: .top, spacing: Tokens.Spacing.lg)
+        layout {
             Image(systemName: systemName)
                 .font(Tokens.Typography.title2.font)
                 .foregroundStyle(Tokens.Color.accent.color)
-                .frame(width: iconWidth)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : iconWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                 Text(title)
@@ -58,19 +77,22 @@ struct OnboardingFeatureRow: View {
     }
 }
 
-/// A short line with a symbol in front, such as a point of an explanation.
+/// A short line with a symbol in front, such as a point of an explanation. At accessibility text
+/// sizes the symbol sits above the text (`OnboardingLayout.symbolRow`).
 struct OnboardingPoint: View {
     let systemName: String
     let text: LocalizedStringResource
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 28
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.md) {
+        let layout = OnboardingLayout.symbolRow(for: dynamicTypeSize)
+        layout {
             Image(systemName: systemName)
                 .font(Tokens.Typography.headline.font)
                 .foregroundStyle(Tokens.Color.accent.color)
-                .frame(width: iconWidth)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : iconWidth)
                 .accessibilityHidden(true)
             Text(text)
                 .font(Tokens.Typography.body.font)

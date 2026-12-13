@@ -12,11 +12,7 @@ struct LocalNetworkExplainerView: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.xl) {
                 OnboardingSymbol(systemName: "wifi")
                 VStack(alignment: .leading, spacing: Tokens.Spacing.sm) {
-                    Text(L10n.Onboarding.LocalNetwork.title)
-                        .font(Tokens.Typography.title.font)
-                        .foregroundStyle(Tokens.Color.textPrimary.color)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("onboarding.permission.title")
+                    OnboardingTitle(L10n.Onboarding.LocalNetwork.title, identifier: "onboarding.permission.title")
                     Text(L10n.Onboarding.LocalNetwork.body)
                         .font(Tokens.Typography.body.font)
                         .foregroundStyle(Tokens.Color.textSecondary.color)
