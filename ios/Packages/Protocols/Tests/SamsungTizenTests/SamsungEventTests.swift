@@ -30,7 +30,7 @@ enum SessionEffect: Equatable {
     }
 }
 
-@Suite("Samsung event decoding")
+@Suite("Samsung event decoding", .timeLimit(.minutes(1)))
 struct SamsungEventTests {
     @Test func fuzzPayloadsDecodeAsTheFixtureSays() throws {
         let cases = try SamsungFixtures.load("fuzz-payloads")["cases"]?.arrayValue ?? []
@@ -186,7 +186,7 @@ struct SamsungEventTests {
     }
 }
 
-@Suite("Samsung fuzzing")
+@Suite("Samsung fuzzing", .timeLimit(.minutes(1)))
 struct SamsungFuzzTests {
     static let alphabet = Array(#"{}[]":,\0123456789eE+-.truefalsenull é€😀"#.unicodeScalars)
 

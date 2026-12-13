@@ -18,7 +18,7 @@ let samsungSessionFixtures = [
     "ws-unauthorized-remembered", "ws-unsolicited-events",
 ]
 
-@Suite("Samsung device info")
+@Suite("Samsung device info", .timeLimit(.minutes(1)))
 struct SamsungDeviceInfoTests {
     static let fixtures = [
         "rest-device-info-2015-unsupported", "rest-device-info-2016", "rest-device-info-2017",
@@ -103,7 +103,7 @@ struct SamsungDeviceInfoTests {
     }
 }
 
-@Suite("Samsung keys")
+@Suite("Samsung keys", .timeLimit(.minutes(1)))
 struct SamsungKeyTests {
     /// `keys.json` names that differ from the `RemoteKey` raw values.
     static let aliases: [String: RemoteKey] = ["ok": .select, "source": .input]
@@ -124,7 +124,7 @@ struct SamsungKeyTests {
     }
 }
 
-@Suite("Samsung messages")
+@Suite("Samsung messages", .timeLimit(.minutes(1)))
 struct SamsungMessageTests {
     @Test(arguments: samsungSessionFixtures)
     func appFramesMatchTheEncoders(_ name: String) throws {
@@ -210,7 +210,7 @@ struct SamsungMessageTests {
     }
 }
 
-@Suite("Samsung Wake-on-LAN")
+@Suite("Samsung Wake-on-LAN", .timeLimit(.minutes(1)))
 struct SamsungWakeOnLANTests {
     @Test func parsesMACsAndBuildsTheFixturePackets() throws {
         let fixture = try SamsungFixtures.load("wol-magic-packet")
@@ -238,7 +238,7 @@ struct SamsungWakeOnLANTests {
     }
 }
 
-@Suite("Samsung pairing rules")
+@Suite("Samsung pairing rules", .timeLimit(.minutes(1)))
 struct SamsungPairingRuleTests {
     @Test func tokenActions() {
         #expect(SamsungTokenAction(received: nil, stored: nil) == SamsungTokenAction.none)
