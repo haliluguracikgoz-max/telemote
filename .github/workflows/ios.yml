@@ -213,6 +213,9 @@ jobs:
                   name = item.get("suggestedHumanReadableName") or item["exportedFileName"]
                   # "hello-ar_0_<UUID>.png" -> "hello-ar.png"
                   name = re.sub(r"_\d+_[0-9A-F-]{36}(?=\.\w+$)", "", name)
+                  # upload-artifact refuses " : < > | * ? CR LF in file names (XCTest's "Debug
+                  # description for ..." attachments have quotes, run 49140843656); a slash makes a folder.
+                  name = re.sub(r'[":<>|*?\r\n/\\]', "_", name).strip() or item["exportedFileName"]
                   if source.exists():
                       shutil.copy(source, out / name)
                       print(out / name)
