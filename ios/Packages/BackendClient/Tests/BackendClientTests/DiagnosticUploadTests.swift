@@ -58,7 +58,9 @@ private struct DiagnosticsBody: Decodable {
         #expect(try JSONDecoder().decode(DiagnosticsBody.self, from: data).kind == "metrickit_metric")
     }
 
-    static let notObjects = ["", " ", "{}", "[]", #"[{"a":1}]"#, #""text""#, "42", "null", #"{"a":"#, #"{"a":1},"b":2"#]
+    static let notObjects = [
+        "", " ", "{}", "[]", #"[{"a":1}]"#, #""text""#, "42", "null", #"{"a":"#, #"{"a":1},"b":2"#,
+    ]
 
     @Test(arguments: DiagnosticUploadTests.notObjects)
     func aPayloadThatIsNotAnObjectIsRefusedWithoutSending(text: String) async throws {
