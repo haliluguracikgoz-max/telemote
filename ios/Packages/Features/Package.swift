@@ -9,13 +9,15 @@ let remoteCore: Target.Dependency = .product(name: "RemoteCore", package: "Remot
 let discovery: Target.Dependency = .product(name: "Discovery", package: "Discovery")
 let backendClient: Target.Dependency = .product(name: "BackendClient", package: "BackendClient")
 let entitlements: Target.Dependency = .product(name: "Entitlements", package: "Entitlements")
+// Shared fakes for tests (FakeTVController and friends); test targets only.
+let remoteCoreTesting: Target.Dependency = .product(name: "RemoteCoreTesting", package: "RemoteCore")
 
-let features: [(name: String, dependencies: [Target.Dependency])] = [
-    ("AuthFeature", [backendClient]),
-    ("SettingsFeature", ["AuthFeature", backendClient, entitlements]),
-    ("OnboardingFeature", [remoteCore, discovery]),
-    ("PairingFeature", [remoteCore]),
-    ("RemoteFeature", [remoteCore]),
+let features: [(name: String, dependencies: [Target.Dependency], testDependencies: [Target.Dependency])] = [
+    ("AuthFeature", [backendClient], []),
+    ("SettingsFeature", ["AuthFeature", backendClient, entitlements], []),
+    ("OnboardingFeature", [remoteCore, discovery], [remoteCoreTesting]),
+    ("PairingFeature", [remoteCore], [remoteCoreTesting]),
+    ("RemoteFeature", [remoteCore], [remoteCoreTesting]),
 ]
 
 let featureTargets: [Target] = features.flatMap { feature -> [Target] in
@@ -23,7 +25,7 @@ let featureTargets: [Target] = features.flatMap { feature -> [Target] in
         .target(name: feature.name, dependencies: feature.dependencies),
         .testTarget(
             name: "\(feature.name)Tests",
-            dependencies: [.target(name: feature.name)] + feature.dependencies
+            dependencies: [.target(name: feature.name)] + feature.dependencies + feature.testDependencies
         ),
     ]
 }
