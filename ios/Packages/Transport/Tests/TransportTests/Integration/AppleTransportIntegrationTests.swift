@@ -292,6 +292,21 @@ struct NWStreamIntegrationTests {
         #expect(replaced.certificateDER != created.certificateDER)
         await TestIdentities.remove("persisted")
     }
+
+    /// Each label has its own identity, and deleting one leaves the others alone (other tests run
+    /// TLS servers on theirs meanwhile).
+    @Test func identitiesUnderDifferentLabelsStayApart() async throws {
+        let first = try await TestIdentities.make("apart-a")
+        let second = try await TestIdentities.make("apart-b")
+        #expect(first.certificateDER != second.certificateDER)
+        await TestIdentities.remove("apart-a")
+        let kept = try await TestIdentities.provider.identity(label: "apart-b", commonName: "ignored")
+        #expect(kept.certificateDER == second.certificateDER)
+        let recreated = try await TestIdentities.provider.identity(label: "apart-a", commonName: "again")
+        #expect(recreated.certificateDER != first.certificateDER)
+        #expect(recreated.certificateDER != second.certificateDER)
+        await TestIdentities.remove("apart-a", "apart-b")
+    }
 }
 
 @Suite(

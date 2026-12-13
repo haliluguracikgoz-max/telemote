@@ -293,9 +293,13 @@ enum TestIdentities {
         return keychainIdentity
     }
 
-    static func remove(_ labels: String...) async {
+    static func remove(_ labels: String..., sourceLocation: SourceLocation = #_sourceLocation) async {
         for label in labels {
-            _ = try? await provider.deleteIdentity(label: label)
+            do {
+                try await provider.deleteIdentity(label: label)
+            } catch {
+                Issue.record("deleting \(label): \(error)", sourceLocation: sourceLocation)
+            }
         }
     }
 }
