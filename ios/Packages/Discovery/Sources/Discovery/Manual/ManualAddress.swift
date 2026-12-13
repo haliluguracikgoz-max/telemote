@@ -17,9 +17,13 @@ public struct ManualAddress: Hashable, Sendable {
     public let host: String
     public let isIPv6: Bool
 
+    /// Input longer than this is refused before it is read: no address comes close.
+    static let maximumInputBytes = 1_024
+
     /// Accepts surrounding whitespace, digits of any script, the decimal separators number pads type
     /// (`,` and `٫`) and brackets around an IPv6 literal.
     public init(_ input: String, allowsLoopback: Bool = false) throws(ManualAddressError) {
+        guard input.utf8.count <= Self.maximumInputBytes else { throw ManualAddressError.invalidFormat }
         let text = Self.normalized(input)
         guard !text.isEmpty else { throw ManualAddressError.empty }
         guard text.count <= 100 else { throw ManualAddressError.invalidFormat }

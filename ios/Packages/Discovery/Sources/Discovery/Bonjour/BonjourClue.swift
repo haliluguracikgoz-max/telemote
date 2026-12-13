@@ -131,9 +131,9 @@ enum BonjourClassifier {
     }
 
     /// The host of Samsung's `se` URL (`http://192.168.1.20:8001/api/v2/`) when it is a private IPv4
-    /// address.
+    /// address. Like an SSDP LOCATION, a URL over 512 bytes is refused unread.
     static func infoHost(_ url: String?) -> String? {
-        guard let url, let components = URLComponents(string: url),
+        guard let url, url.utf8.count <= 512, let components = URLComponents(string: url),
             let scheme = components.scheme?.lowercased(), scheme == "http" || scheme == "https",
             let host = components.host, let address = IPv4Host(host), address.isLocalNetwork
         else { return nil }
