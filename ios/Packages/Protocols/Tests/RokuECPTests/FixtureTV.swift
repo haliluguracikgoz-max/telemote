@@ -34,6 +34,8 @@ final class FixtureTV: Sendable {
         case fixture(String)
         case body(status: Int, body: String)
         case bytes(status: Int, body: Data)
+        /// No HTTP answer: the transport fails with this error.
+        case failure(TransportError)
     }
 
     struct Configuration: Sendable {
@@ -231,6 +233,8 @@ private final class FixtureRouter: Sendable {
             return HTTPResponse(status: status, body: Data(body.utf8))
         case .bytes(let status, let body):
             return HTTPResponse(status: status, body: body)
+        case .failure(let error):
+            throw error
         }
     }
 }

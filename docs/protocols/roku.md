@@ -375,18 +375,22 @@ Fixtures: `device-info-tv`, `device-info-tv-limited`, `device-info-tv-standby`,
 
 Installed apps have `type="appl"`; on Roku TVs the inputs appear as `type="tvin"` with ids
 `tvinput.dtv`, `tvinput.hdmi1`... and the names the user gave them ([ECP guide 2017][ecp-doc-2017],
-shapes from [rokuecp][rokuecp] captures). Refused in Limited [observed]. Use: the app launcher and
-the input switcher; names are TV data shown as plain text. Fixtures `apps-tv`, `apps-stick`,
-`apps-limited`, `apps-empty`, `apps-odd-entries`.
+shapes from [rokuecp][rokuecp] captures, whose inputs are `Antenna TV`, `Blu-ray player` and
+`Satellite TV`). The tuner's name varies too (`Antenna TV` there, `Live TV` in our fixtures), so
+every input is shown with the name the TV gives. Refused in Limited [observed]. Use: the app
+launcher and the input switcher; names are TV data shown as plain text. Fixtures `apps-tv`,
+`apps-stick`, `apps-limited`, `apps-empty`, `apps-odd-entries`.
 
 ### 5.4 `GET /query/active-app` [documented in 2017, observed]
 
 `<active-app><app id="12" type="appl" version="...">Netflix</app></active-app>`. On the home screen
 the element only contains `Roku` (no id); a running screensaver adds
 `<screensaver id="..." type="ssvr" version="...">Name</screensaver>`
-([ECP guide 2017][ecp-doc-2017], [rokuecp][rokuecp]). An input shows its `tvinput.*` id. Allowed in
-Limited [observed]. Fixtures `active-app-home`, `active-app-app`, `active-app-screensaver`,
-`active-app-input`, `active-app-limited`.
+([ECP guide 2017][ecp-doc-2017], [rokuecp][rokuecp]). An input shows its `tvinput.*` id and its
+name from `query/apps`, Live TV included: [rokuecp][rokuecp]'s fixture `active-app-tvinput-dtv.xml`
+has `<app id="tvinput.dtv" type="tvin" version="1.0.0">Antenna TV</app>`. Allowed in Limited
+[observed]. Fixtures `active-app-home`, `active-app-app`, `active-app-screensaver`,
+`active-app-input`, `active-app-live-tv`, `active-app-limited`.
 
 ### 5.5 `GET /query/media-player` [documented]
 
@@ -438,7 +442,7 @@ show the volume level; changing it is still `VolumeUp` / `VolumeDown` only. Fixt
 | `FindRemote` | when `supports-find-remote` is true | [documented][ecp-doc] |
 | `VolumeUp`, `VolumeDown`, `VolumeMute`, `PowerOff` | "some Roku devices, such as Roku TVs" | [documented][ecp-doc] |
 | `ChannelUp`, `ChannelDown` | Roku TVs, on the tuner input | [documented][ecp-doc] |
-| `InputTuner`, `InputHDMI1` ... `InputHDMI4`, `InputAV1` | Roku TVs | [documented][ecp-doc] |
+| `InputTuner`, `InputHDMI1` ... `InputHDMI4`, `InputAV1` | Roku TVs; not used: `launch/tvinput.*` (5.11) reaches every input `query/apps` lists | [documented][ecp-doc] |
 | `PowerOn`, `Power` | Roku TVs | [observed: OS 16.0.4 in the [Meta notes][meta-notes]]; also in [rokuecp][rokuecp] and [python-roku][python-roku]; Home Assistant turns TVs on with `poweron` ([HA][ha-roku]) |
 | `PowerToggle` | none | observed not to work ([Meta notes][meta-notes]) |
 | `Sleep` | unknown | listed by [rokuecp][rokuecp] [unverified]; not used |
@@ -602,7 +606,7 @@ without promising either.
 | Volume up / down / mute | `is-tv`; players: `supports-audio-volume-control` | [documented][ecp-doc] |
 | Volume level | `software-version` >= 16.1 and `query/audio-device` answers | [documented][ecp-doc] |
 | Power | section 7.5 | [documented][ecp-doc] / [observed][meta-notes] |
-| Inputs | `is-tv` and `tvin` entries in `query/apps` (with the TV's names) | [observed][rokuecp] |
+| Input list and switch (Source button) | `is-tv` and `tvin` entries in `query/apps` (with the TV's names); never on players. There is no generic input key (5.10): the button opens the in-app list | [observed][rokuecp] |
 | Channel list, direct entry | `is-tv`, `tvinput.dtv` installed, `query/tv-channels` not empty | [documented][ecp-doc] |
 | Channel up / down | `is-tv` and the active app is `tvinput.dtv` | [documented][ecp-doc] |
 | App launcher with icons | `query/apps` answers | [documented][ecp-doc-2017] |
@@ -678,9 +682,9 @@ gives the same result as the reference for all 45 `parsing` fixtures, and they a
 ## 12. Fixtures and mock TV
 
 - Fixtures: [`shared/protocol-fixtures/roku/`](../../shared/protocol-fixtures/roku/README.md):
-  `manifest.json` with 65 HTTP cases (exact requests and answers, 63 replayable on the mock and 2
+  `manifest.json` with 66 HTTP cases (exact requests and answers, 64 replayable on the mock and 2
   verbatim observations), 8 M-SEARCH requests, 26 SSDP answers to accept or reject, 45 parsing
-  cases, 20 request-encoding cases, and 21 body files. Every case names its sources and confidence.
+  cases, 20 request-encoding cases, and 22 body files. Every case names its sources and confidence.
 - Mock TV: [`tools/mock-tvs/roku/`](../../tools/mock-tvs/roku/README.md): Node >= 22, no
   dependencies; ECP over HTTP with byte-exact answers, SSDP responder, Wake-on-LAN listener, TV and
   stick profiles, the four modes with both Limited readings, power states with Fast TV Start, a
@@ -790,6 +794,19 @@ Behaviour:
   `power-mode`, then sends `PowerOn` or `PowerOff` (section 7); a key answered 404 is withdrawn
   from `supportedKeys`. Channel up/down are offered when `tvinput.dtv` is installed; the adapter
   does not follow the foreground app, and the TV acts on them in Live TV only.
+- Inputs (the Source button): `.inputList` and `.inputSwitch` only on a Roku TV (`is-tv`) whose
+  `query/apps` lists `tvin` entries, never on a player, whatever its list says. `inputs()` returns
+  them in the TV's order with the TV's names (the id when a name is empty) and reads
+  `query/active-app` alongside, so `state.currentInputID` is the `tvinput.*` id on screen even
+  after a switch with the TV's own remote. Connect, `activeApp()`, a switch and a channel set it
+  too; an app, the home screen, an app launch or `Home` set it to nil, and a failed read keeps the
+  last value. Without `.inputList` it stays nil (`foregroundAppID` still names the active app).
+  `switchInput(id:)` takes `tvinput.*` ids only (anything else throws `.unsupported` without a
+  request) and sends `POST /launch/<id>`. A 404 throws `.unsupported` and another status
+  `.protocolViolation`, both keeping the connection; Limited or Disabled throws `.limitedMode`
+  (`.failed(.limitedMode)`); no answer throws `.unreachable`, `.timedOut` or `.connectionRefused`
+  (`.disconnected`). ECP has no generic input key, only one per input (5.10), so `.input` is never
+  in `supportedKeys`.
 - `setVolume`, `screenOff` and the pointer commands throw `.unsupported` (ECP has none).
   `setMute` needs the 16.1 volume state; volume keys and mute re-read `query/audio-device`.
 - `refreshedDevice()` returns the device with the TV's name, maker and model, the MAC address of
@@ -797,7 +814,8 @@ Behaviour:
 
 Tests in [`ios/Packages/Protocols/Tests/RokuECPTests/`](../../ios/Packages/Protocols/Tests/RokuECPTests/):
 - Fixture replay: every fixture case goes through the `TransportTesting` fake.
-- Controller flows against a fake TV that answers with the fixtures.
+- Controller flows against a fake TV that answers with the fixtures; `RokuECPInputTests` covers
+  the input rules above.
 - Fixed-seed fuzzing of every parser that reads TV data (`ECPXML`, the `ECPParser` answers,
   `ECPValue`, `ECPOutcome.classify`, `ECPImage.isImage`) and of the encoders. Each parser must
   accept the input or throw `TVError.protocolViolation`, never crash, and finish in linear time.

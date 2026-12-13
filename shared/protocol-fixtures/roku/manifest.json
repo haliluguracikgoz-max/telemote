@@ -625,6 +625,43 @@
       }
     },
     {
+      "id": "active-app-live-tv",
+      "summary": "Roku TV on Live TV: the tuner input tvinput.dtv is the active app, under the name the TV shows for it.",
+      "endpoint": "query/active-app",
+      "confidence": "observed",
+      "basis": ["rokuecp"],
+      "mock": {"profile": "tv", "set": [["activeApp", "tvinput.dtv"]]},
+      "request": {
+        "method": "GET",
+        "target": "/query/active-app",
+        "headers": [["Host", "192.168.1.134:8060"]],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "reason": "OK",
+        "headers": [
+          ["Server", "Roku/16.1.0 UPnP/1.0 Roku/16.1.0"],
+          ["Content-Length", "132"],
+          ["Cache-Control", "no-cache"],
+          ["Content-Type", "text/xml; charset=\"utf-8\""]
+        ],
+        "bodyFile": "bodies/active-app-live-tv.xml"
+      },
+      "parser": "activeApp",
+      "expect": {
+        "outcome": "ok",
+        "activeApp": {
+          "appId": "tvinput.dtv",
+          "name": "Live TV",
+          "type": "tvin",
+          "isHome": false,
+          "screensaverActive": false
+        }
+      },
+      "notes": "rokuecp's fixtures active-app-tvinput-dtv.xml and apps-tv.xml carry the same element with the name Antenna TV; the name is the tuner input's entry in query/apps (Live TV in the apps-tv fixture)."
+    },
+    {
       "id": "active-app-limited",
       "summary": "query/active-app still answers in Limited mode.",
       "endpoint": "query/active-app",
