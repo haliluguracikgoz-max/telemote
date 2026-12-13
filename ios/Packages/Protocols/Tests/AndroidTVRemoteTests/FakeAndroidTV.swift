@@ -16,8 +16,9 @@ final class FakeAndroidTV: Sendable {
         case badSecret
     }
 
-    /// How the control port turns away a client it does not know. Which one real TVs use is a
-    /// real-TV check (`docs/protocols/androidtv.md` §16).
+    /// How the control port turns away a client it does not know. Only the TLS alerts say so; the
+    /// others look like a TV that is slow, restarting or dropping connections. Which one real TVs use
+    /// is a real-TV check (`docs/protocols/androidtv.md` §16).
     enum Refusal: Sendable, CaseIterable, CustomTestStringConvertible {
         /// A TLS alert during the handshake: opening the connection fails.
         case alertInHandshake
@@ -29,6 +30,11 @@ final class FakeAndroidTV: Sendable {
         case closeAfterHandshake
         /// The connection opens, then breaks (a reset) before any message.
         case resetAfterHandshake
+
+        /// A TLS alert: the only refusal that means the pairing is lost (§9).
+        var isAlert: Bool {
+            self == .alertInHandshake || self == .alertAfterHandshake
+        }
 
         var testDescription: String {
             switch self {
@@ -51,6 +57,8 @@ final class FakeAndroidTV: Sendable {
         var secretReplies: [SecretReply] = []
         /// Control connections that fail before the TV says anything.
         var silentControlCloses = 0
+        /// Control connections open, then the TV says nothing, like a TV that is slow to wake up.
+        var staysQuiet = false
         var features: Int32 = 639
         /// The control port's certificate, when it is not the pairing port's.
         var controlCertificate: PeerCertificate?
@@ -176,11 +184,17 @@ final class FakeAndroidTV: Sendable {
     }
 
     private func controlConnection(presenting certificate: PeerCertificate) -> FakeStreamConnection {
-        let (features, isSilent) = state.withLock { state -> (Int32, Bool) in
-            guard state.script.silentControlCloses > 0 else { return (state.script.features, false) }
+        let (script, isSilent) = state.withLock { state -> (Script, Bool) in
+            guard state.script.silentControlCloses > 0 else { return (state.script, false) }
             state.script.silentControlCloses -= 1
-            return (state.script.features, true)
+            return (state.script, true)
         }
+        if script.staysQuiet {
+            let connection = FakeStreamConnection(peerCertificate: certificate)
+            state.withLock { $0.control.append(connection) }
+            return connection
+        }
+        let features = script.features
         let connection = FakeStreamConnection(peerCertificate: certificate) { data in
             FakeAndroidTV.answerControl(data)
         }

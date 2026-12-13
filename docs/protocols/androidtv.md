@@ -56,10 +56,11 @@ in §1.
    | VOICE | not used in v1: Telemote never offers it (§8) |
 
    (§7.2)
-7. **Reconnecting.** Retry quickly with backoff. A TLS alert, or a connection the TV drops before it
-   sends anything (twice in a row), means the TV has probably forgotten us: report "pairing required"
-   and let the user pair again, never retry in a loop. A changed certificate is not that: the user
-   decides first. (§9, §16)
+7. **Reconnecting.** Retry quickly with backoff. A paired TV stays paired until the user removes it
+   (issue #21): only a TLS alert from the TV, which rejects our certificate, means it forgot us, and
+   then Telemote reports "pairing required". A slow TV, a timeout or a dropped connection is retried,
+   never taken for lost pairing, and nothing stored is deleted. A changed certificate is not lost
+   pairing either: the user decides first. (§9, §16)
 
 ## 1. Sources
 
@@ -359,7 +360,10 @@ The frames below come from `control/messages.json`. Values marked "example" are 
 - **Timeouts.**
   - The TV closes the connection after 3 unanswered pings ([tronikos comment L376-L379][t-idle]).
   - tronikos itself closes the connection after 16 s with no message in either direction
-    ([L375-L385][t-idle]).
+    ([L375-L385][t-idle]). Its sent commands reset that timer too ([L156][t-reset]), because the TV
+    does not ping while commands arrive.
+  - Telemote does the same, and starts watching only at the TV's first ping on a connection, so a
+    TV that announces PING but never pings is not dropped (§9).
 - **Wiki error.** The wiki says the pong is sent without a length prefix. That is wrong: every message
   is length-prefixed, including in its own captures.
 
@@ -588,8 +592,12 @@ code points), is *unverified*. Test with emoji (fixture `c2tv_ime_batch_edit_uni
 - With TLS 1.3, a server that rejects the client certificate does so after the client already thinks
   the handshake is done. The rejection then shows up as a reset right after connecting. We saw this with
   our mock; it is *unverified* on TVs.
-- So Telemote treats a connection that ends before the TV's first message, twice in a row, as pairing
-  lost (the controller table below).
+- Telemote follows tronikos: only a TLS alert means pairing lost. A connection that ends before the
+  TV's first message is tried once more, then reported as `.unreachable`, and the session manager keeps
+  retrying. This is the owner's decision (issue #21): a paired TV stays paired until the user removes
+  it. A TV whose rejection reaches us only as a reset therefore looks unreachable, not unpaired
+  (§16, check 2). Our client sends nothing before the TV's first message, which makes a reset less
+  likely: a server resets when it closes with unread data.
 
 **Ready.** The session is ready at the first `remote_start`, not when TLS connects ([L276-L292][t-connect]).
 
@@ -600,8 +608,8 @@ code points), is *unverified*. Test with emoji (fixture `c2tv_ime_batch_edit_uni
   on foreground and back off after that.
 
 **Idle.**
-- The TV pings every 5 s when idle. tronikos closes the connection after 16 s of silence
-  ([L375-L385][t-idle]).
+- The TV pings every 5 s while no command is sent. tronikos closes the connection after 16 s without
+  a message in either direction ([L375-L385][t-idle]).
 - Some devices disconnect every 15 s until they are rebooted after setup ([HA docs][ha-docs-limits]).
 
 **When pairing is needed again.**
@@ -631,31 +639,39 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 - A wrong code (wrong length, not hexadecimal, or a check byte that does not match) is asked again on
   the same connection. `STATUS_BAD_SECRET`, or the TV closing its dialog, starts a new pairing
   connection, which shows a new code. Limits per pairing: 10 codes, 5 connections, 10 s per TV reply.
-- Control: ready at the first `remote_start`, within 10 s. With PING negotiated, 16 s of silence
-  closes the connection (checked every 2 s).
+- Control: ready at the first `remote_start`, within 10 s; a TV that takes longer is `.timedOut`.
+- Silence: with PING negotiated, the watch starts at the TV's first ping on the connection. Then 16 s
+  without a message in either direction closes the connection (checked every 2 s), and the session
+  manager reconnects. Commands count, because the TV does not ping while they arrive (§7.3).
 - The controller never reconnects on its own. On a drop it publishes `.disconnected` (after a framing
   error, `.failed(.protocolViolation)`), and the session manager reconnects.
-- How each way of refusing this remote ends:
+- How each way of refusing or dropping this remote ends (a paired TV, with stored credentials):
 
   | The TV | Control connections | Result |
   | --- | --- | --- |
   | sends a TLS alert during the handshake | 1 | `.pairingRequired` |
   | sends a TLS alert after the handshake (TLS 1.3) | 1 | `.pairingRequired` |
-  | drops the connection during the handshake | 2 | `.pairingRequired` |
-  | closes or resets the connection before any message | 2 | `.pairingRequired` |
+  | drops the connection during the handshake | 2 | `.unreachable`, retried |
+  | closes or resets the connection before any message | 2 | `.unreachable`, retried |
+  | accepts, then sends no `remote_start` for 10 s (slow) | 1 | `.timedOut`, retried |
   | closes once, then answers (its service was restarting) | 2 | connected |
-  | forgets the remote while connected | as above, on the reconnect | `.disconnected`, then `.pairingRequired` |
+  | forgets the remote while connected | as above, on the reconnect | `.disconnected`, then as above |
   | shows another certificate on 6466 than on 6467 | 1 | connected: the 6466 certificate is the pin |
   | shows a certificate that differs from the pin | 1 | `.certificateChanged`, and no pairing until the user decides |
 
-  Tests: suite "Android TV that forgot this remote" in `ControllerTests.swift` (on `FakeAndroidTV`,
-  one case per `FakeAndroidTV.Refusal`), and `MockTVIntegrationTests.anUnknownClientNeedsPairing`
-  against the mock TV with Network.framework TLS.
-- With a pairing screen (`connect(pairing:)`), a `.pairingRequired` case pairs again in the same call.
-  After `.certificateChanged` the app must clear the TV's credentials before pairing again.
-- `SessionManager` treats `.pairingRequired` and `.certificateChanged` as permanent
-  (`TVError.isTransient` is false): it parks the session in `.failed` and never retries, so the user
-  sees the re-pair flow, not a retry loop. A cancelled connect ends in `.cancelled`, whatever the
+  Tests: suite "Android TV reconnects" in `ControllerReconnectTests.swift` (on `FakeAndroidTV`, one
+  case per `FakeAndroidTV.Refusal`), and `MockTVIntegrationTests.anUnknownClientNeedsPairing` against
+  the mock TV with Network.framework TLS.
+- No result deletes anything: the TV's credentials and the client certificate stay until a new pairing
+  succeeds or the user removes the TV. The controller never deletes either.
+- With a pairing screen (`connect(pairing:)`), only `.pairingRequired` (a TLS alert) pairs again in the
+  same call. After `.certificateChanged` the app must clear the TV's credentials before pairing again.
+- To pair again on purpose (the user's **Pair again**), the app removes this TV's credentials and
+  connects with a pairing screen. Keep a copy and restore it if pairing fails or is cancelled.
+  Never delete the client certificate for this: other Android TVs know it.
+- `SessionManager` retries `.unreachable` and `.timedOut` (`TVError.isTransient`). It treats
+  `.pairingRequired` and `.certificateChanged` as permanent and parks the session in `.failed`, so the
+  user sees the re-pair flow, not a retry loop. A cancelled connect ends in `.cancelled`, whatever the
   transport reports while it closes.
 
 ## 10. Device and firmware differences
@@ -752,13 +768,13 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 - **Swift tests** (Linux CI): `swift test --package-path ios/Packages/Protocols --filter AndroidTVRemoteTests`.
   They cover the wire codec and framing, every fixture, fuzzing with fixed seeds, the pairing and
   control state machines, and the controller against a scripted fake TV, including every way a TV can
-  refuse a forgotten remote (§9). All 88 tests in 12 suites passed on Linux CI on 2026-12-13.
+  refuse a forgotten remote (§9). All 92 tests in 12 suites passed on Linux CI on 2026-12-13.
 - **Integration with the mock** (macOS only): start
   `node tools/mock-tvs/androidtv/server.mjs --nonce a1b2`, then run
   `TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter MockTVIntegrationTests`.
   One test pairs with a Keychain certificate over Network.framework TLS, sends commands, and
   reconnects with the stored pin. Another checks that a client the mock does not know ends in
-  `.pairingRequired`. With them, 90 tests in 13 suites passed on macOS CI on 2026-12-13.
+  `.pairingRequired`. With them, 94 tests in 13 suites passed on macOS CI on 2026-12-13.
 - **Committed test keys.** These private keys are in the repository on purpose:
   - `tools/mock-tvs/androidtv/certs/*.TEST-ONLY.key.pem`
   - the PKCS#1 key inside `client-certificate-vector.json`
@@ -832,13 +848,22 @@ hold the TV's MAC address, and this repository is public.
    - How: pair Telemote and connect. Then make the TV forget it: in the TV's settings, clear the
      storage of the system app Android TV Remote Service (some TVs also list paired remotes). An open
      Telemote reconnects by itself; otherwise open it.
-   - Expected: Telemote shows the pairing flow within a few seconds, without "TV unreachable" and
-     without a spinner that keeps retrying.
+   - Expected: the TV refuses with a TLS alert, and Telemote shows the pairing flow within a few
+     seconds.
+   - If Telemote keeps reconnecting instead, the TV only closed or reset the connection. That is a
+     finding: by the owner's rule (issue #21) Telemote then never asks to pair on its own, so the user
+     needs **Pair again** in troubleshooting, or must remove and add the TV.
    - Only a packet capture shows which §9 row the TV matched: a TLS alert, a FIN or a RST from port
-     6466 (Wireshark on the same network). Note it if one was taken. Anything else is a finding: for
-     example, a TV that answers `remote_configure` and then closes would be retried as `.unreachable`.
+     6466 (Wireshark on the same network). Note it if one was taken.
    - Also try a factory reset: if the TV gets a new key, Telemote shows `.certificateChanged` (§15,
      item 11).
+3. **Does the TV keep pinging while idle, and in standby?**
+   - How: connect, leave the remote untouched for two minutes with the screen on, then two minutes in
+     standby (screen off, TV still on the network).
+   - Expected: Telemote stays connected the whole time, with no "reconnecting".
+   - The adapter copes either way: silence is watched only after the TV's first ping on a connection.
+     A TV that stops pinging costs at most one reconnect, and the new connection is not watched until
+     the TV pings again.
 
 <!-- References -->
 [tronikos]: https://github.com/tronikos/androidtvremote2
@@ -868,6 +893,7 @@ hold the TV's MAC address, and this repository is public.
 [t-ping]: https://github.com/tronikos/androidtvremote2/blob/387de891bd7d0cacf44ede7841470db153c53009/src/androidtvremote2/remote.py#L344-L346
 [t-error]: https://github.com/tronikos/androidtvremote2/blob/387de891bd7d0cacf44ede7841470db153c53009/src/androidtvremote2/remote.py#L347-L351
 [t-idle]: https://github.com/tronikos/androidtvremote2/blob/387de891bd7d0cacf44ede7841470db153c53009/src/androidtvremote2/remote.py#L375-L385
+[t-reset]: https://github.com/tronikos/androidtvremote2/blob/387de891bd7d0cacf44ede7841470db153c53009/src/androidtvremote2/remote.py#L156
 [t-voice-stream]: https://github.com/tronikos/androidtvremote2/blob/387de891bd7d0cacf44ede7841470db153c53009/src/androidtvremote2/voice_stream.py#L31-L45
 [t-namemac]: https://github.com/tronikos/androidtvremote2/blob/387de891bd7d0cacf44ede7841470db153c53009/src/androidtvremote2/androidtv_remote.py#L28-L50
 [t-tls]: https://github.com/tronikos/androidtvremote2/blob/387de891bd7d0cacf44ede7841470db153c53009/src/androidtvremote2/androidtv_remote.py#L53-L58

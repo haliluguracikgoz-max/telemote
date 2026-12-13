@@ -39,12 +39,16 @@ extension AndroidTVRemoteController {
         for payload in payloads {
             messageCount += 1
             guard let message = try? RemoteMessage(serialized: payload) else { continue }
+            if message.pingRequest != nil {
+                heardPing = true
+            }
             replies.append(contentsOf: session.receive(message))
         }
         if session.isReady {
             ready.resolve(generation, with: ())
         }
         if phase == .connected {
+            watchSilenceIfPinging(generation: generation)
             publish()
         }
         guard !replies.isEmpty else { return }
@@ -77,12 +81,11 @@ extension AndroidTVRemoteController {
         publish()
     }
 
-    /// Watches for silence when the TV pings (§7.3). Without the ping feature nothing arrives
-    /// regularly, so silence means nothing.
-    func startKeepAlive(generation: Int) {
-        keepAlive?.stop()
-        keepAlive = nil
-        guard session.negotiated.contains(.ping) else { return }
+    /// Watches for silence once the TV has pinged on this connection (§7.3). The TV pings about every
+    /// 5 s while no command is sent; before its first ping, or without the ping feature, nothing
+    /// arrives regularly, so silence means nothing. Messages in both directions count as activity.
+    func watchSilenceIfPinging(generation: Int) {
+        guard keepAlive == nil, heardPing, session.negotiated.contains(.ping) else { return }
         let supervisor = KeepAliveSupervisor(
             interval: Self.silenceCheckInterval,
             timeout: Self.silenceTimeout,

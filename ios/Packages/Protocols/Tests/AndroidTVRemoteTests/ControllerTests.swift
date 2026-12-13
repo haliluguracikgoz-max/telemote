@@ -1,79 +1,11 @@
 import Foundation
 import ProtocolSupport
 import RemoteCore
-import Synchronization
 import Testing
 import Transport
 import TransportTesting
 
 @testable import AndroidTVRemote
-
-/// The labels the controller asked `clientIdentities` for.
-private final class IdentityRequests: Sendable {
-    private let labels = Mutex<[String]>([])
-
-    var all: [String] { labels.withLock { $0 } }
-
-    func record(_ label: String) {
-        labels.withLock { $0.append(label) }
-    }
-}
-
-/// A controller wired to a `FakeAndroidTV`, an in-memory credential store and a manual clock.
-private struct Harness {
-    let tv: FakeAndroidTV
-    let clock: ManualClock
-    let identityRequests: IdentityRequests
-    let device: TVDevice
-    let store: InMemoryCredentialStore
-    let dependencies: AdapterDependencies
-    let controller: AndroidTVRemoteController
-
-    static let pin = Data(repeating: 0x5A, count: 32)
-    static let paired = DeviceCredentials(pinnedCertificateSHA256: pin, extras: [CredentialKey.pairing: "polo-v2"])
-
-    init(_ script: FakeAndroidTV.Script = FakeAndroidTV.Script(), credentials: DeviceCredentials? = nil) throws {
-        let vector = try AndroidTVFixtures.vector("telemote_client__shield_style_tv")
-        let tv = try FakeAndroidTV(vector: vector, script: script)
-        let device = TVDevice(tvProtocol: .androidTVRemote, name: "Living room TV", host: "192.168.1.20", port: 6_466)
-        let store = InMemoryCredentialStore(credentials.map { [device.id: $0] } ?? [:])
-        let clientCertificate = try vector.clientCertificate
-        let clock = ManualClock()
-        let identityRequests = IdentityRequests()
-        let dependencies = AdapterDependencies(
-            webSockets: FakeWebSocketConnector { _ in throw TransportError.unsupportedOnThisPlatform },
-            http: FakeHTTPClient { _ in throw TransportError.unsupportedOnThisPlatform },
-            streams: FakeStreamConnector { request in try await tv.connect(request) },
-            datagrams: FakeDatagramSender(),
-            clientIdentities: FakeClientIdentityProvider { label, _ in
-                identityRequests.record(label)
-                return FakeClientIdentity(certificateDER: clientCertificate)
-            },
-            credentials: store,
-            clientName: "Telemote",
-            clock: clock
-        )
-        self.tv = tv
-        self.clock = clock
-        self.identityRequests = identityRequests
-        self.device = device
-        self.store = store
-        self.dependencies = dependencies
-        controller = AndroidTVRemoteController(device: device, dependencies: dependencies)
-    }
-
-    var connection: ConnectionState {
-        get async { await controller.state.connection }
-    }
-
-    func storedCredentials() async throws -> DeviceCredentials? {
-        try await store.credentials(for: device.id)
-    }
-
-    func control() throws -> FakeStreamConnection {
-        try #require(tv.controlConnections.last)
-    }
-}
 
 private func frame(_ hex: String) throws -> String {
     Hex.string(Framing.frame(try Hex.bytes(hex)))
@@ -82,7 +14,7 @@ private func frame(_ hex: String) throws -> String {
 @Suite("Android TV pairing", .timeLimit(.minutes(1)))
 struct ControllerPairingTests {
     @Test func pairsWithTheCodeTheTVShows() async throws {
-        let harness = try Harness()
+        let harness = try ControllerHarness()
         let pairing = ScriptedPairing(codes: ["fc a1 b2"])
         try await harness.controller.connect(pairing: pairing)
         #expect(await harness.connection == .connected)
@@ -109,7 +41,7 @@ struct ControllerPairingTests {
     }
 
     @Test func aCodeWithAWrongCheckByteIsAskedAgainLocally() async throws {
-        let harness = try Harness()
+        let harness = try ControllerHarness()
         let pairing = ScriptedPairing(codes: ["FDA1B2", "12345", "FCA1B2"])
         try await harness.controller.connect(pairing: pairing)
         #expect(await harness.connection == .connected)
@@ -120,7 +52,7 @@ struct ControllerPairingTests {
     }
 
     @Test func aRefusedSecretStartsOverWithANewCode() async throws {
-        let harness = try Harness(FakeAndroidTV.Script(secretReplies: [.badSecret, .accept]))
+        let harness = try ControllerHarness(FakeAndroidTV.Script(secretReplies: [.badSecret, .accept]))
         let pairing = ScriptedPairing(codes: ["FCA1B2", "FCA1B2"])
         try await harness.controller.connect(pairing: pairing)
         #expect(await harness.connection == .connected)
@@ -130,7 +62,7 @@ struct ControllerPairingTests {
     }
 
     @Test func theTVClosingItsDialogShowsANewCode() async throws {
-        let harness = try Harness()
+        let harness = try ControllerHarness()
         let pairing = ManualPairing()
         let connecting = Task {
             try await harness.controller.connect(pairing: pairing)
@@ -147,7 +79,7 @@ struct ControllerPairingTests {
     }
 
     @Test func cancellingThePairingScreenStops() async throws {
-        let harness = try Harness()
+        let harness = try ControllerHarness()
         let pairing = ScriptedPairing(codes: [])
         await #expect(throws: TVError.cancelled) {
             try await harness.controller.connect(pairing: pairing)
@@ -159,7 +91,7 @@ struct ControllerPairingTests {
     }
 
     @Test func disconnectEndsAConnectThatIsStillRunning() async throws {
-        let harness = try Harness()
+        let harness = try ControllerHarness()
         let pairing = ManualPairing()
         let connecting = Task {
             try await harness.controller.connect(pairing: pairing)
@@ -174,7 +106,7 @@ struct ControllerPairingTests {
     }
 
     @Test func cancellingTheConnectingTaskStopsIt() async throws {
-        let harness = try Harness()
+        let harness = try ControllerHarness()
         let pairing = ManualPairing()
         let connecting = Task {
             try await harness.controller.connect(pairing: pairing)
@@ -188,7 +120,7 @@ struct ControllerPairingTests {
     }
 
     @Test func theTVRefusingPairingFails() async throws {
-        let harness = try Harness(FakeAndroidTV.Script(pairingRequestStatus: .error))
+        let harness = try ControllerHarness(FakeAndroidTV.Script(pairingRequestStatus: .error))
         await #expect(throws: TVError.pairingRejected) {
             try await harness.controller.connect(pairing: ScriptedPairing(codes: ["FCA1B2"]))
         }
@@ -196,7 +128,7 @@ struct ControllerPairingTests {
     }
 
     @Test func tooManyWrongCodesFail() async throws {
-        let harness = try Harness()
+        let harness = try ControllerHarness()
         let pairing = ScriptedPairing(codes: Array(repeating: "FDA1B2", count: 20))
         await #expect(throws: TVError.invalidPairingCode) {
             try await harness.controller.connect(pairing: pairing)
@@ -205,7 +137,7 @@ struct ControllerPairingTests {
     }
 
     @Test func withoutAPairingScreenAnUnpairedTVNeedsPairing() async throws {
-        let harness = try Harness()
+        let harness = try ControllerHarness()
         await #expect(throws: TVError.pairingRequired) {
             try await harness.controller.connect(pairing: nil)
         }
@@ -214,130 +146,11 @@ struct ControllerPairingTests {
     }
 }
 
-/// A TV that no longer knows this remote (reset, update, or the user removed it in the TV's settings)
-/// must end in one clear state: "pairing required", then the re-pair flow, never a retry loop (§9).
-@Suite("Android TV that forgot this remote", .timeLimit(.minutes(1)))
-struct ControllerForgottenRemoteTests {
-    /// Another TV's certificate, for a control port that does not show the pairing port's.
-    private static func otherCertificate() throws -> PeerCertificate {
-        let der = try AndroidTVFixtures.vector("tronikos_profile_client__dnqualifier_tv").serverCertificate
-        return PeerCertificate(der: der, sha256: Data(repeating: 0xC3, count: 32))
-    }
-
-    /// Control connections before the controller gives up: an alert ends it at once, and a silent
-    /// end is tried once more, since the TV's service may have been restarting.
-    private static func refusedPorts(_ refusal: FakeAndroidTV.Refusal) -> [UInt16] {
-        switch refusal {
-        case .alertInHandshake, .alertAfterHandshake: [6_466]
-        case .resetInHandshake, .closeAfterHandshake, .resetAfterHandshake: [6_466, 6_466]
-        }
-    }
-
-    @Test(arguments: FakeAndroidTV.Refusal.allCases)
-    func everyRefusalEndsInPairingRequired(_ refusal: FakeAndroidTV.Refusal) async throws {
-        let harness = try Harness(FakeAndroidTV.Script(refusal: refusal), credentials: Harness.paired)
-        await #expect(throws: TVError.pairingRequired) {
-            try await harness.controller.connect(pairing: nil)
-        }
-        let refused = Self.refusedPorts(refusal)
-        #expect(await harness.connection == .failed(.pairingRequired))
-        #expect(harness.tv.ports == refused)
-        // Nothing is left that could try again: no timer and no open connection.
-        #expect(harness.clock.sleeperCount == 0)
-        let stillOpen = harness.tv.controlConnections.filter { !$0.closed }
-        #expect(stillOpen.isEmpty)
-        // The re-pair flow: refused again, then a new code, and the pin is taken anew.
-        try await harness.controller.connect(pairing: ScriptedPairing(codes: ["FCA1B2"]))
-        #expect(await harness.connection == .connected)
-        #expect(harness.tv.ports == refused + refused + [6_467, 6_466])
-        #expect(harness.tv.requests.last?.tls == .trustOnFirstUse(pinnedSHA256: nil))
-        #expect(try await harness.storedCredentials()?.pinnedCertificateSHA256 == harness.tv.certificate.sha256)
-    }
-
-    @Test func oneSilentCloseIsRetried() async throws {
-        var script = FakeAndroidTV.Script(knowsClient: true)
-        script.silentControlCloses = 1
-        let harness = try Harness(script, credentials: Harness.paired)
-        try await harness.controller.connect(pairing: nil)
-        #expect(await harness.connection == .connected)
-        #expect(harness.tv.ports == [6_466, 6_466])
-    }
-
-    @Test func disconnectingDuringTheHandshakeCancels() async throws {
-        var script = FakeAndroidTV.Script(knowsClient: true)
-        script.holdsControlConnect = true
-        let harness = try Harness(script, credentials: Harness.paired)
-        let connecting = Task {
-            try await harness.controller.connect(pairing: nil)
-        }
-        await eventually { harness.tv.requests.count == 1 }
-        await harness.controller.disconnect()
-        // Not taken for a dropped connection: no second try, and no pairing lost.
-        await #expect(throws: TVError.cancelled) {
-            try await connecting.value
-        }
-        #expect(await harness.connection == .disconnected)
-        #expect(harness.tv.ports == [6_466])
-    }
-
-    @Test func aRemoteForgottenWhileConnectedNeedsPairing() async throws {
-        let harness = try Harness(FakeAndroidTV.Script(knowsClient: true), credentials: Harness.paired)
-        try await harness.controller.connect(pairing: nil)
-        harness.tv.forgetClient()
-        try harness.control().fail(TransportError.tlsHandshakeFailed)
-        await eventually { await harness.connection == .disconnected }
-        // The session manager reconnects; the TV refuses, so the user is asked to pair again.
-        await #expect(throws: TVError.pairingRequired) {
-            try await harness.controller.connect(pairing: nil)
-        }
-        #expect(await harness.connection == .failed(.pairingRequired))
-        #expect(harness.tv.ports == [6_466, 6_466])
-    }
-
-    @Test(arguments: [false, true])
-    func theControlPortsOwnCertificateIsPinned(differentFromPairing: Bool) async throws {
-        var script = FakeAndroidTV.Script()
-        if differentFromPairing {
-            script.controlCertificate = try Self.otherCertificate()
-        }
-        let harness = try Harness(script)
-        try await harness.controller.connect(pairing: ScriptedPairing(codes: ["FCA1B2"]))
-        let pin = (script.controlCertificate ?? harness.tv.certificate).sha256
-        #expect(try await harness.storedCredentials()?.pinnedCertificateSHA256 == pin)
-        // The next connection requires that pin.
-        await harness.controller.disconnect()
-        try await harness.controller.connect(pairing: nil)
-        #expect(await harness.connection == .connected)
-        #expect(harness.tv.requests.last?.tls == .trustOnFirstUse(pinnedSHA256: pin))
-    }
-
-    @Test func aNewCertificateNeedsTheUserBeforePairingAgain() async throws {
-        // A factory reset: a new certificate, and the TV no longer knows this remote.
-        var script = FakeAndroidTV.Script()
-        script.controlCertificate = try Self.otherCertificate()
-        let harness = try Harness(script, credentials: Harness.paired)
-        let pairing = ScriptedPairing(codes: ["FCA1B2"])
-        await #expect(throws: TVError.certificateChanged) {
-            try await harness.controller.connect(pairing: pairing)
-        }
-        #expect(await harness.connection == .failed(.certificateChanged))
-        // Never a silent re-pair past a changed certificate: the old pin stays until the user decides.
-        #expect(harness.tv.ports == [6_466])
-        #expect(pairing.prompts.isEmpty)
-        #expect(try await harness.storedCredentials() == Harness.paired)
-        // The user chose to pair again, so the app forgot the TV's credentials.
-        try await harness.store.setCredentials(nil, for: harness.device.id)
-        try await harness.controller.connect(pairing: pairing)
-        #expect(await harness.connection == .connected)
-        #expect(try await harness.storedCredentials()?.pinnedCertificateSHA256 == script.controlCertificate?.sha256)
-    }
-}
-
 @Suite("Android TV control", .timeLimit(.minutes(1)))
 struct ControllerControlTests {
-    private static func connected(features: Int32 = 639) async throws -> Harness {
+    private static func connected(features: Int32 = 639) async throws -> ControllerHarness {
         let script = FakeAndroidTV.Script(knowsClient: true, features: features)
-        let harness = try Harness(script, credentials: Harness.paired)
+        let harness = try ControllerHarness(script, credentials: ControllerHarness.paired)
         try await harness.controller.connect(pairing: nil)
         return harness
     }
@@ -346,7 +159,7 @@ struct ControllerControlTests {
         let harness = try await Self.connected()
         #expect(harness.tv.ports == [6_466])
         let request = try #require(harness.tv.requests.first)
-        #expect(request.tls == .trustOnFirstUse(pinnedSHA256: Harness.pin))
+        #expect(request.tls == .trustOnFirstUse(pinnedSHA256: ControllerHarness.pin))
         #expect(request.host == "192.168.1.20")
         let sent = try harness.control().sent.map { Hex.string($0) }
         let expected = try ["c2tv_configure", "c2tv_set_active"].map {
@@ -460,14 +273,48 @@ struct ControllerControlTests {
         #expect(state.capabilities.contains(.dpad))
     }
 
-    @Test func silenceDisconnects() async throws {
-        let harness = try await Self.connected()
-        for _ in 0..<8 {
+    /// Advances the manual clock one silence check at a time.
+    private static func passSilenceChecks(_ count: Int, on harness: ControllerHarness) async {
+        for _ in 0..<count {
             await harness.clock.waitForSleepers(1)
             harness.clock.advance(by: AndroidTVRemoteController.silenceCheckInterval)
         }
+    }
+
+    @Test func silenceDisconnectsOnceTheTVHasPinged() async throws {
+        let harness = try await Self.connected()
+        // The watch starts at the TV's first ping on the connection.
+        #expect(harness.clock.sleeperCount == 0)
+        try harness.tv.send(RemoteMessage(pingRequest: RemotePingRequest(val1: 1)))
+        await Self.passSilenceChecks(8, on: harness)
         await eventually { await harness.connection == .disconnected }
         #expect(try harness.control().closed)
+    }
+
+    @Test func aTVThatHasNotPingedIsNotWatchedForSilence() async throws {
+        // Some TVs announce pings and never send one (§9 "Idle"): their silence means nothing.
+        let harness = try await Self.connected()
+        try harness.tv.send(RemoteMessage(setVolumeLevel: RemoteSetVolumeLevel(volumeMax: 100, volumeLevel: 12)))
+        await eventually { await harness.controller.state.volume?.level == 12 }
+        #expect(harness.clock.sleeperCount == 0)
+        #expect(await harness.connection == .connected)
+    }
+
+    @Test func commandsCountAsActivity() async throws {
+        // A TV does not ping while commands arrive (§7.3), so a remote in use stays connected.
+        let harness = try await Self.connected()
+        try harness.tv.send(RemoteMessage(pingRequest: RemotePingRequest(val1: 1)))
+        for check in 1...12 {
+            await Self.passSilenceChecks(1, on: harness)
+            if check.isMultiple(of: 2) {
+                try await harness.controller.perform(.key(.down, .tap))
+            }
+        }
+        // 24 s without a word from the TV, but a command every 4 s.
+        #expect(await harness.connection == .connected)
+        // Once the commands stop, the silence counts again.
+        await Self.passSilenceChecks(8, on: harness)
+        await eventually { await harness.connection == .disconnected }
     }
 
     @Test func aTVWithoutPingsIsNotWatchedForSilence() async throws {
@@ -487,7 +334,7 @@ struct ControllerControlTests {
     }
 
     @Test func commandsBeforeConnectingFail() async throws {
-        let harness = try Harness(credentials: Harness.paired)
+        let harness = try ControllerHarness(credentials: ControllerHarness.paired)
         await #expect(throws: TVError.unreachable) {
             try await harness.controller.perform(.key(.up, .tap))
         }
@@ -497,7 +344,8 @@ struct ControllerControlTests {
     }
 
     @Test func stateUpdatesStreamEveryChange() async throws {
-        let harness = try Harness(FakeAndroidTV.Script(knowsClient: true), credentials: Harness.paired)
+        let script = FakeAndroidTV.Script(knowsClient: true)
+        let harness = try ControllerHarness(script, credentials: ControllerHarness.paired)
         let updates = await harness.controller.stateUpdates()
         try await harness.controller.connect(pairing: nil)
         var phases: [ConnectionState] = []
@@ -511,7 +359,7 @@ struct ControllerControlTests {
     }
 
     @Test func theAdapterMakesDisconnectedControllers() async throws {
-        let harness = try Harness()
+        let harness = try ControllerHarness()
         let controller = AndroidTVRemoteAdapter.makeController(for: harness.device, dependencies: harness.dependencies)
         #expect(AndroidTVRemoteAdapter.tvProtocol == .androidTVRemote)
         // Changing the label would make every paired TV ask to pair again.

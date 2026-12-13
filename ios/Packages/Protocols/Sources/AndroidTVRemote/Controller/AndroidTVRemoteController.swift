@@ -8,12 +8,14 @@ import Transport
 ///
 /// Capabilities come from the feature bits both sides announce (§7.2), so the UI shows only what the
 /// TV can do. When the connection drops, the controller publishes `.disconnected` and the session
-/// manager reconnects; it never reconnects on its own.
+/// manager reconnects; it never reconnects on its own. A paired TV stays paired: only a TLS alert
+/// from the TV, which rejects this remote's certificate, is `.pairingRequired` (§9).
 public actor AndroidTVRemoteController: TVController {
     static let defaultControlPort = 6_466
     /// From connected to the TV's first `remote_start` (§7.1).
     static let readyTimeout: Duration = .seconds(10)
-    /// The TV pings every 5 s (§7.3); this much silence means the connection is gone.
+    /// The TV pings about every 5 s while no command is sent (§7.3). Once it has pinged on a connection,
+    /// this long without a message in either direction means the connection is gone.
     static let silenceTimeout: Duration = .seconds(16)
     static let silenceCheckInterval: Duration = .seconds(2)
     /// What Telemote reports about itself in `remote_configure`.
@@ -31,6 +33,8 @@ public actor AndroidTVRemoteController: TVController {
     /// Grows with every control connection and on `disconnect()`: events from older ones are ignored.
     var generation = 0
     var messageCount = 0
+    /// Whether the TV has pinged on the current control connection; only then is silence watched.
+    var heardPing = false
     var lastEnd: ConnectionEnd?
     var readerTask: Task<Void, Never>?
     var keepAlive: KeepAliveSupervisor?
@@ -107,6 +111,8 @@ public actor AndroidTVRemoteController: TVController {
         } catch {
             throw TVError(mapping: error)
         }
+        // The TV does not ping while commands arrive, so a command counts as activity (§7.3).
+        keepAlive?.noteActivity()
     }
 
     /// Publishes the current snapshot when it changed. While not connected, the last connected
@@ -130,7 +136,7 @@ public actor AndroidTVRemoteController: TVController {
 // MARK: - Connecting
 
 extension AndroidTVRemoteController {
-    /// Why the control port refused this remote: the TV no longer knows its certificate.
+    /// Why the control port refused this remote: the TV rejected its certificate with a TLS alert.
     private struct PairingLost: Error {}
 
     private var controlPort: UInt16? {
@@ -236,9 +242,11 @@ extension AndroidTVRemoteController {
         publish()
     }
 
-    /// Opens the control connection. A connection the TV drops before saying anything (during or after
-    /// the TLS handshake) is tried once more; a second one, or a TLS alert, means the TV forgot this
-    /// remote. A changed certificate is `.certificateChanged`, never pairing lost (§9).
+    /// Opens the control connection. Only a TLS alert from the TV means it forgot this remote. A
+    /// connection the TV drops before saying anything (during or after the TLS handshake) is tried once
+    /// more, then reported as `.unreachable`, which the session manager retries: a slow, restarting or
+    /// busy TV is never taken for one that forgot this remote. A changed certificate is
+    /// `.certificateChanged` (§9).
     private func openControl(port: UInt16, identity: any ClientIdentity, pin: Data?) async throws {
         if try await startControlSession(port: port, identity: identity, pin: pin) {
             return
@@ -247,7 +255,7 @@ extension AndroidTVRemoteController {
         if try await startControlSession(port: port, identity: identity, pin: pin) {
             return
         }
-        throw PairingLost()
+        throw TVError.unreachable
     }
 
     /// One control connection: true once the TV is ready, false when it closed before any message.
@@ -272,6 +280,9 @@ extension AndroidTVRemoteController {
         connection = opened
         session = RemoteSession(client: Self.clientInfo)
         messageCount = 0
+        heardPing = false
+        keepAlive?.stop()
+        keepAlive = nil
         lastEnd = nil
         do {
             try await ready.request(current, timeout: Self.readyTimeout) {
@@ -283,8 +294,8 @@ extension AndroidTVRemoteController {
         try await pinIfNeeded(opened.peerCertificate, stored: pin)
         // disconnect() ran while the pin was saved: it closed this connection.
         guard generation == current else { throw TVError.cancelled }
-        startKeepAlive(generation: current)
         phase = .connected
+        watchSilenceIfPinging(generation: current)
         publish()
         return true
     }
