@@ -43,7 +43,7 @@ Each session edits only its own paths; anything else is requested through the CE
 | pairing | Features target `PairingFeature`, `ios/App/Features/{Pairing,Troubleshooting}/**`, `shared/i18n/features/{pairing,troubleshooting}.json` |
 | remote | Features target `RemoteFeature`, Protocols target `DemoTV`, `ios/Packages/DesignSystem/**` (not `Generated/`), `shared/design-tokens/**`, `ios/App/Features/{Remote,DemoTV}/**`, `shared/i18n/features/{remote,demo}.json` |
 | app (integration) | `ios/App/TelemoteApp.swift`, `ios/App/{AppRoot,Platform}/**`, `ios/App/Features/Hello/**`, `ios/AppTests/**`, `ios/AppUITests/**`, `shared/i18n/features/app.json` |
-| design | `design/**`, `ios/App/Resources/Assets.xcassets/AppIcon.appiconset/**` |
+| design | `design/**`, `ios/App/Resources/Assets.xcassets/AppIcon.appiconset/**`, `ios/App/Resources/AppIcon.icon/**` |
 | website | `website/**`, `.github/workflows/website.yml`, the Railway service `web` (the site at https://www.telemote.help) |
 
 "Features target `X`" means `ios/Packages/Features/{Sources,Tests}/X{,Tests}/**`. Contracts (CEO-owned, change
