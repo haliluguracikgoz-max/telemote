@@ -235,7 +235,7 @@ describe('App Review demo account', () => {
 
   it('sends no email and accepts the fixed code (address matched case-insensitively)', async () => {
     const t = env();
-    const start = await startLogin(t, 'Review@Telemote.App');
+    const start = await startLogin(t, 'Review@Example.COM');
     expect(start.statusCode).toBe(202);
     expect(start.json()).toEqual({ resendAfterSeconds: 60, expiresInSeconds: 600, codeLength: 6 });
     expect(t.mailer.sent).toHaveLength(0);

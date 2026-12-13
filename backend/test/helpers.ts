@@ -25,7 +25,7 @@ export const SECRETS = {
   CODE_HMAC_SECRET: 'test-code-hmac-secret-0123456789-abcdefghij',
   REVENUECAT_WEBHOOK_AUTH: 'test-revenuecat-webhook-auth-0123456789',
 };
-export const REVIEW = { email: 'review@telemote.app', code: '246810' };
+export const REVIEW = { email: 'review@example.com', code: '246810' };
 export const T0 = new Date('2026-12-13T10:00:00.000Z');
 
 export class ManualClock {

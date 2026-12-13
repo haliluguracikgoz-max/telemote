@@ -56,14 +56,14 @@ describe('loadConfig', () => {
   });
 
   it('validates the review demo pair', () => {
-    expect(() => loadConfig({ REVIEW_DEMO_EMAIL: 'review@telemote.app' })).toThrow(/set together/);
+    expect(() => loadConfig({ REVIEW_DEMO_EMAIL: 'review@example.com' })).toThrow(/set together/);
     expect(() => loadConfig({ REVIEW_DEMO_CODE: '123456' })).toThrow(/set together/);
-    expect(() => loadConfig({ REVIEW_DEMO_EMAIL: 'review@telemote.app', REVIEW_DEMO_CODE: '12345' })).toThrow(
+    expect(() => loadConfig({ REVIEW_DEMO_EMAIL: 'review@example.com', REVIEW_DEMO_CODE: '12345' })).toThrow(
       /6 digits/,
     );
     expect(() => loadConfig({ REVIEW_DEMO_EMAIL: 'nope', REVIEW_DEMO_CODE: '123456' })).toThrow(/email/);
-    const c = loadConfig({ REVIEW_DEMO_EMAIL: ' Review@Telemote.App ', REVIEW_DEMO_CODE: '012345' });
-    expect(c.reviewDemo).toEqual({ email: 'review@telemote.app', code: '012345' });
+    const c = loadConfig({ REVIEW_DEMO_EMAIL: ' Review@Example.COM ', REVIEW_DEMO_CODE: '012345' });
+    expect(c.reviewDemo).toEqual({ email: 'review@example.com', code: '012345' });
   });
 
   it('validates REMOTE_CONFIG_JSON at boot', () => {

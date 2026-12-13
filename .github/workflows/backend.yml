@@ -1,7 +1,8 @@
 # Backend (backend/): typecheck, migrations in sync with the schema, the test suite on a real
 # Postgres, and the bundle. Owner: backend session.
 #
-# Actions minutes are limited (private repo; GitHub bills every job rounded up to the minute):
+# Kept cheap for when the repository is private again (CLAUDE.md decision 9: it is public, and
+# Actions free, until the project is complete; private repos pay every job rounded up to a minute):
 # - One job, so a run pays the rounding once. Each check still runs when an earlier one fails, so
 #   one run reports every problem.
 # - Pushes to main share one concurrency group and are never cancelled: while a run is in

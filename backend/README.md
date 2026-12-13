@@ -116,15 +116,17 @@ as code files are deprecated, so the repository carries no `railway.json`):
 | Draining | 10 s between SIGTERM and SIGKILL (the server finishes in-flight requests) |
 | Networking | A Railway-generated public domain |
 
-Variables of the `api` service (names only; values live in Railway):
+Variables of the `api` service (names only; values live in Railway). The repository is public:
+never put one of their values in it, in an issue or in a CI log.
 
 | Variable | Value |
 | --- | --- |
 | `DATABASE_URL` | Reference `${{Postgres.DATABASE_URL}}` (private network) |
-| `JWT_SECRET`, `CODE_HMAC_SECRET`, `REVENUECAT_WEBHOOK_AUTH` | Random, generated server-side |
-| `REVIEW_DEMO_EMAIL` | `review@telemote.app` |
+| `JWT_SECRET`, `CODE_HMAC_SECRET` | Random, generated server-side |
+| `REVENUECAT_WEBHOOK_AUTH` | Random, generated server-side; managed by the owner, who copies it into RevenueCat (see RevenueCat below) |
+| `REVIEW_DEMO_EMAIL` | The App Review sign-in address, kept only in Railway and App Store Connect |
 | `REVIEW_DEMO_CODE` | Random 6 digits, generated server-side; give it to App Review in App Store Connect |
-| `RESEND_FROM` | `Telemote <onboarding@resend.dev>` until the sending domain is verified |
+| `RESEND_FROM` | `Telemote <onboarding@resend.dev>` until our own sending domain is verified in Resend |
 | `APP_NAME` | `Telemote` |
 | `RESEND_API_KEY` | Set by the owner |
 
@@ -182,8 +184,9 @@ overridden: it always equals `FREE_WINDOW_HOURS`, the window the server grants.
 1. The owner creates a Resend API key with sending access and sets `RESEND_API_KEY` on the `api`
    service. Until then email sign-in answers `503 email_unavailable`.
 2. `onboarding@resend.dev` only delivers to the Resend account's own address. For real users,
-   verify a sending domain in Resend (SPF/DKIM DNS records) and set `RESEND_FROM`, for example
-   `Telemote <login@telemote.app>`.
+   verify our own sending domain in Resend (SPF/DKIM DNS records), then set `RESEND_FROM` to an
+   address on it, such as `Telemote <login@your-domain>`. `telemote.app` belongs to someone else:
+   never send from it or link to it.
 
 Each code email is sent with a Resend idempotency key (`login-code/<code id>`), so client retries
 never send duplicates. A failed send answers `503 email_unavailable` and does not count towards the
@@ -199,8 +202,10 @@ The mirror lives in the `entitlements` table; processed event ids in `revenuecat
 
 ### App Review demo
 
-App Store Connect -> App Review Information -> sign-in: email `review@telemote.app`, code = the
-`REVIEW_DEMO_CODE` variable. No email is sent for that address and the per-email hourly limit is
+App Store Connect -> App Review Information -> sign-in: email = the `REVIEW_DEMO_EMAIL` variable,
+code = the `REVIEW_DEMO_CODE` variable. Neither value belongs in this repository. The address moves
+to our own domain once that exists: change it in Railway and App Store Connect together.
+No email is sent for that address and the per-email hourly limit is
 skipped (the 60 s cooldown and per-IP limits still apply). Every demo sign-in renews the account's
 free window to at least 24 hours from then, so reviewers always get in, and is logged as
 `review demo login` with the user id.
