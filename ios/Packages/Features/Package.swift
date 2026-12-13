@@ -12,12 +12,19 @@ let entitlements: Target.Dependency = .product(name: "Entitlements", package: "E
 // Shared fakes for tests (FakeTVController and friends); test targets only.
 let remoteCoreTesting: Target.Dependency = .product(name: "RemoteCoreTesting", package: "RemoteCore")
 
-let features: [(name: String, dependencies: [Target.Dependency], testDependencies: [Target.Dependency])] = [
-    ("AuthFeature", [backendClient], []),
-    ("SettingsFeature", ["AuthFeature", backendClient, entitlements], []),
-    ("OnboardingFeature", [remoteCore, discovery], [remoteCoreTesting]),
-    ("PairingFeature", [remoteCore], [remoteCoreTesting]),
-    ("RemoteFeature", [remoteCore], [remoteCoreTesting]),
+struct Feature {
+    let name: String
+    let dependencies: [Target.Dependency]
+    /// Extra dependencies of the feature's test target.
+    var testDependencies: [Target.Dependency] = []
+}
+
+let features: [Feature] = [
+    Feature(name: "AuthFeature", dependencies: [backendClient]),
+    Feature(name: "SettingsFeature", dependencies: ["AuthFeature", backendClient, entitlements]),
+    Feature(name: "OnboardingFeature", dependencies: [remoteCore, discovery], testDependencies: [remoteCoreTesting]),
+    Feature(name: "PairingFeature", dependencies: [remoteCore], testDependencies: [remoteCoreTesting]),
+    Feature(name: "RemoteFeature", dependencies: [remoteCore], testDependencies: [remoteCoreTesting]),
 ]
 
 let featureTargets: [Target] = features.flatMap { feature -> [Target] in
