@@ -37,10 +37,10 @@ struct SamsungCommandTests {
         try await controller.perform(.key(.right, .up))
         let channel = Task { try await controller.perform(.openChannel(id: "101")) }
         for _ in 0..<3 {
-            await tv.clock.waitForSleepers(1)
+            try await tv.waitForSleepers(1)
             tv.clock.advance(by: SamsungTiming.sequenceGap)
         }
-        try await channel.value
+        try await tv.finish(channel)
         let expected = try appFrames("ws-keys")
         #expect(commandFrames(socket) == expected)
     }
@@ -50,9 +50,9 @@ struct SamsungCommandTests {
         let socket = try await tv.connectPaired()
         let release = try SamsungMessages.key("KEY_VOLDOWN", .release)
         try await tv.controller.perform(.key(.volumeDown, .down))
-        await tv.clock.waitForSleepers(1)
+        try await tv.waitForSleepers(1)
         tv.clock.advance(by: SamsungTiming.maximumHold)
-        await tv.waitForSent(3, on: socket)
+        try await tv.waitForSent(3, on: socket)
         #expect(socket.sentText.last == release)
         try await tv.controller.perform(.key(.volumeDown, .up))
         #expect(socket.sentText.count == 3)
@@ -76,15 +76,15 @@ struct SamsungCommandTests {
         let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
         let socket = try await tv.connectPaired(fixture: "ws-text-input")
         let end = try SamsungFixtures.tvFrame("ws-text-input", event: "ms.remote.imeEnd")
-        await tv.waitForState { $0.isTextInputFocused }
-        await tv.waitForText("Hel")
+        try await tv.waitForState { $0.isTextInputFocused }
+        try await tv.waitForText("Hel")
         try await tv.controller.perform(.text("lo"))
         try await tv.controller.perform(.text(" world"))
         try await tv.controller.perform(.submitText)
         let expected = try appFrames("ws-text-input")
         #expect(commandFrames(socket) == expected)
         socket.receive(.text(end))
-        await tv.waitForState { !$0.isTextInputFocused }
+        try await tv.waitForState { !$0.isTextInputFocused }
         await #expect(throws: TVError.unsupported) {
             try await tv.controller.perform(.text("x"))
         }
@@ -95,7 +95,7 @@ struct SamsungCommandTests {
         let socket = try await tv.connectPaired(fixture: "ws-text-input")
         let shorter = try SamsungMessages.inputString("H")
         let empty = try SamsungMessages.inputString("")
-        await tv.waitForText("Hel")
+        try await tv.waitForText("Hel")
         try await tv.controller.perform(.deleteBackward(count: 2))
         #expect(socket.sentText.last == shorter)
         try await tv.controller.perform(.deleteBackward(count: 5))
@@ -107,7 +107,7 @@ struct SamsungCommandTests {
     @Test func textIsLimitedToAThousandCharacters() async throws {
         let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
         try await tv.connectPaired(fixture: "ws-text-input")
-        await tv.waitForText("Hel")
+        try await tv.waitForText("Hel")
         try await tv.controller.perform(.text(String(repeating: "a", count: Command.Limits.maximumTextLength - 3)))
         await #expect(throws: TVError.unsupported) {
             try await tv.controller.perform(.text("b"))
@@ -129,7 +129,7 @@ struct SamsungCommandTests {
         let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
         let socket = try await tv.connectPaired(fixture: "ws-pointer")
         let disable = try SamsungFixtures.tvFrame("ws-pointer", event: "ms.remote.touchDisable")
-        await tv.waitForState { $0.capabilities.contains(.pointer) }
+        try await tv.waitForState { $0.capabilities.contains(.pointer) }
         try await tv.controller.perform(.pointerMove(dx: 10.2, dy: -4.8))
         try await tv.controller.perform(.pointerMove(dx: 0.1, dy: -0.2))
         try await tv.controller.perform(.pointerMove(dx: -3, dy: 7))
@@ -137,7 +137,7 @@ struct SamsungCommandTests {
         let expected = try appFrames("ws-pointer")
         #expect(commandFrames(socket) == expected)
         socket.receive(.text(disable))
-        await tv.waitForState { !$0.capabilities.contains(.pointer) }
+        try await tv.waitForState { !$0.capabilities.contains(.pointer) }
         await #expect(throws: TVError.unsupported) {
             try await tv.controller.perform(.pointerClick)
         }
@@ -172,16 +172,17 @@ struct SamsungAppAndPowerTests {
             configuration.responder = { message in answers.value ? responder(message) : [] }
         }
         try await tv.connectPaired()
-        await tv.waitForState { $0.capabilities.contains(.appList) }
+        try await tv.waitForState { $0.capabilities.contains(.appList) }
         let ids = ["111299001912", "11101200001", "3201512006785", "org.tizen.browser"]
         #expect(try await tv.controller.apps().map(\.id) == ids)
         // Without an answer the last list stays.
         answers.update { $0 = false }
         let controller = tv.controller
         let request = Task { try await controller.apps() }
-        await tv.clock.waitForSleepers(1)
+        try await tv.waitForSleepers(1)
         tv.clock.advance(by: SamsungTiming.appList)
-        #expect(try await request.value.map(\.name) == ["YouTube", "Netflix", "Prime Video", "Internet"])
+        let apps = try await tv.finish(request)
+        #expect(apps.map { $0.name } == ["YouTube", "Netflix", "Prime Video", "Internet"])
     }
 
     @Test func withoutAnAppListAppsAreUnsupported() async throws {
@@ -190,10 +191,10 @@ struct SamsungAppAndPowerTests {
         #expect(await tv.controller.state.capabilities.contains(.appList) == false)
         let controller = tv.controller
         let request = Task { try await controller.apps() }
-        await tv.clock.waitForSleepers(1)
+        try await tv.waitForSleepers(1)
         tv.clock.advance(by: SamsungTiming.appList)
         await #expect(throws: TVError.unsupported) {
-            try await request.value
+            try await tv.finish(request)
         }
     }
 
@@ -207,7 +208,7 @@ struct SamsungAppAndPowerTests {
             configuration.responder = { message in listResponder(message) + launchResponder(message) }
         }
         let socket = try await tv.connectPaired()
-        await tv.waitForState { $0.capabilities.contains(.appList) }
+        try await tv.waitForState { $0.capabilities.contains(.appList) }
         try await tv.controller.perform(.launchApp(id: "111299001912", deepLink: nil))
         try await tv.controller.perform(.launchApp(id: "org.tizen.browser", deepLink: "https://example.com/"))
         let expected = try appFrames("ws-app-launch")
@@ -219,9 +220,9 @@ struct SamsungAppAndPowerTests {
         let socket = try await tv.connectPaired()
         let controller = tv.controller
         let launch = Task { try await controller.perform(.launchApp(id: "111299001912", deepLink: nil)) }
-        await tv.clock.waitForSleepers(1)
+        try await tv.waitForSleepers(1)
         tv.clock.advance(by: SamsungTiming.launchAcknowledgement)
-        try await launch.value
+        try await tv.finish(launch)
         let expected = try appFrames("ws-app-launch-no-ack")
         #expect(commandFrames(socket) == expected)
     }
@@ -244,7 +245,7 @@ struct SamsungAppAndPowerTests {
         let expected = try appFrames("ws-power-off")
         #expect(commandFrames(socket) == expected)
         await socket.close()
-        await tv.waitForConnection(.asleep)
+        try await tv.waitForConnection(.asleep)
         #expect(await tv.controller.state.capabilities == [.powerOn])
     }
 
@@ -255,10 +256,10 @@ struct SamsungAppAndPowerTests {
         let power = Task { try await controller.perform(.powerOff) }
         // The Frame reports PowerState, so the standby poll sleeps too.
         for _ in 0..<SamsungTiming.framePowerPresses {
-            await tv.clock.waitForSleepers(2)
+            try await tv.waitForSleepers(2)
             tv.clock.advance(by: SamsungTiming.framePowerInterval)
         }
-        try await power.value
+        try await tv.finish(power)
         let press = try SamsungMessages.key(SamsungKeys.power, .press)
         let release = try SamsungMessages.key(SamsungKeys.power, .release)
         let expected = Array(repeating: press, count: SamsungTiming.framePowerPresses) + [release]
@@ -270,11 +271,11 @@ struct SamsungAppAndPowerTests {
         let controller = tv.controller
         let frames = try SamsungFixtures.handshakeFrames(SamsungFixtures.load("ws-power-on-network-standby"))
         let power = Task { try await controller.perform(.powerOn) }
-        let socket = await tv.socket()
+        let socket = try await tv.socket()
         for frame in frames {
             socket.receive(.text(frame))
         }
-        try await power.value
+        try await tv.finish(power)
         let expected = try appFrames("ws-power-on-network-standby")
         #expect(commandFrames(socket) == expected)
         #expect(tv.datagrams.sent.isEmpty)
@@ -287,10 +288,10 @@ struct SamsungAppAndPowerTests {
         let mac = try #require(MACAddress(SamsungTestTV.mac))
         let power = Task { try await controller.perform(.powerOn) }
         for _ in 1..<SamsungWakeOnLAN.repeatCount {
-            await tv.clock.waitForSleepers(1)
+            try await tv.waitForSleepers(1)
             tv.clock.advance(by: SamsungWakeOnLAN.interval)
         }
-        try await power.value
+        try await tv.finish(power)
         let unicast = tv.datagrams.sent.filter { $0.port == 9 }
         #expect(unicast.count == SamsungWakeOnLAN.repeatCount)
         #expect(unicast.allSatisfy { $0.host == SamsungTestTV.host && $0.payload == WakeOnLAN.magicPacket(for: mac) })
@@ -316,13 +317,13 @@ struct SamsungAppAndPowerTests {
         let tv = try SamsungTestTV(info: "rest-device-info-2020", credentials: SamsungTestTV.pairedCredentials)
         let socket = try await tv.connectPaired()
         let standby = try SamsungFixtures.infoBody("rest-device-info-2020-standby")
-        await tv.clock.waitForSleepers(1)
+        try await tv.waitForSleepers(1)
         tv.clock.advance(by: SamsungTiming.standbyPoll)
-        await tv.clock.waitForSleepers(1)
+        try await tv.waitForSleepers(1)
         #expect(await tv.controller.state.connection == .connected)
         tv.configuration.update { $0.info = standby }
         tv.clock.advance(by: SamsungTiming.standbyPoll)
-        await tv.waitForConnection(.asleep)
+        try await tv.waitForConnection(.asleep)
         while !socket.closed {
             await Task.yield()
         }
@@ -333,7 +334,7 @@ struct SamsungAppAndPowerTests {
         let socket = try await tv.connectPaired(fixture: "ws-error-encrypted-tv")
         let error = try SamsungFixtures.tvFrame("ws-error-encrypted-tv", event: "ms.error")
         socket.receive(.text(error))
-        await tv.waitForConnection(.failed(.unsupported))
+        try await tv.waitForConnection(.failed(.unsupported))
     }
 
     @Test func otherErrorsAndUnknownEventsKeepTheSession() async throws {
@@ -345,7 +346,7 @@ struct SamsungAppAndPowerTests {
             socket.receive(message)
         }
         // The reader keeps order: once touch is on, everything before it was handled.
-        await tv.waitForState { $0.capabilities.contains(.pointer) }
+        try await tv.waitForState { $0.capabilities.contains(.pointer) }
         try await tv.controller.perform(.key(.home, .tap))
         #expect(await tv.controller.state.connection == .connected)
         // `ed.edenTV.update` asks for the app list again.

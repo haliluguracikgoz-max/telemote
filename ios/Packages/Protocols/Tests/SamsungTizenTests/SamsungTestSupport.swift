@@ -158,6 +158,9 @@ final class SamsungTestTV: Sendable {
     static let token = "48213750"
     static let rotatedToken = "73920516"
     static let mac = "02:00:00:12:34:56"
+    static let infoURL = "http://192.168.1.20:8001/api/v2/"
+    /// How long a test waits for the controller (real time) before it fails.
+    static let patience: Duration = .seconds(10)
     static let certificate = PeerCertificate(
         der: Data([0x30, 0x03, 0x02, 0x01, 0x01]),
         sha256: Data(repeating: 0xAB, count: 32)
@@ -199,7 +202,8 @@ final class SamsungTestTV: Sendable {
         )
         let credentials = InMemoryCredentialStore(stored.map { [Self.deviceID: $0] } ?? [:])
         let http = FakeHTTPClient { request in
-            guard request.url.path == "/api/v2/", let body = configuration.value.info else {
+            // `URL.path` drops the trailing slash, so the whole URL is compared.
+            guard request.url.absoluteString == SamsungTestTV.infoURL, let body = configuration.value.info else {
                 throw TransportError.timedOut
             }
             return HTTPResponse(status: 200, headers: ["content-type": "application/json"], body: body)
@@ -240,14 +244,9 @@ final class SamsungTestTV: Sendable {
     var socketCount: Int { sockets.value.count }
 
     /// The socket of connection attempt `index`, once the controller opened it.
-    func socket(_ index: Int = 0) async -> FakeWebSocketConnection {
-        while true {
-            let all = sockets.value
-            if all.count > index {
-                return all[index]
-            }
-            await Task.yield()
-        }
+    func socket(_ index: Int = 0) async throws -> FakeWebSocketConnection {
+        try await poll("connection attempt \(index + 1)") { self.sockets.value.count > index }
+        return sockets.value[index]
     }
 
     func storedCredentials() async throws -> DeviceCredentials? {
@@ -262,36 +261,69 @@ final class SamsungTestTV: Sendable {
         let controller = self.controller
         let index = socketCount
         let task = Task { try await controller.connect(pairing: nil) }
-        let socket = await socket(index)
+        let socket = try await socket(index)
         for frame in frames {
             socket.receive(.text(frame))
         }
-        try await task.value
+        try await finish(task)
         return socket
     }
 
-    /// Returns once the controller publishes a state that satisfies `condition`.
-    func waitForState(_ condition: @Sendable (ControllerState) -> Bool) async {
-        for await state in await controller.stateUpdates() where condition(state) {
-            return
+    /// Returns once the controller's state satisfies `condition`.
+    func waitForState(_ condition: (ControllerState) -> Bool) async throws {
+        try await poll("the controller state") {
+            let state = await self.controller.state
+            return condition(state)
         }
     }
 
-    func waitForConnection(_ connection: ConnectionState) async {
-        await waitForState { $0.connection == connection }
+    func waitForConnection(_ connection: ConnectionState) async throws {
+        try await waitForState { $0.connection == connection }
     }
 
     /// Returns once `socket` carries at least `count` frames from the app.
-    func waitForSent(_ count: Int, on socket: FakeWebSocketConnection) async {
-        while socket.sentText.count < count {
-            await Task.yield()
-        }
+    func waitForSent(_ count: Int, on socket: FakeWebSocketConnection) async throws {
+        try await poll("\(count) frames from the app") { socket.sentText.count >= count }
     }
 
     /// Returns once the controller holds the text `text` for the focused field.
-    func waitForText(_ text: String) async {
-        while await controller.session?.text != text {
-            await Task.yield()
+    func waitForText(_ text: String) async throws {
+        try await poll("the field text") { await self.controller.session?.text == text }
+    }
+
+    /// Returns once at least `count` tasks sleep on the manual clock. Unlike
+    /// `ManualClock.waitForSleepers`, it gives up after `patience`.
+    func waitForSleepers(_ count: Int = 1) async throws {
+        try await poll("\(count) sleepers") { self.clock.sleeperCount >= count }
+    }
+
+    /// The result of `task`, which runs controller work. The task is cancelled when it runs longer
+    /// than `patience`, so a controller that waits for a clock nobody advances fails the test.
+    @discardableResult
+    func finish<Success: Sendable>(_ task: Task<Success, any Error>) async throws -> Success {
+        let watchdog = Task {
+            try await Task.sleep(for: SamsungTestTV.patience)
+            task.cancel()
+        }
+        defer { watchdog.cancel() }
+        return try await task.value
+    }
+
+    /// Checks `condition` every millisecond (real time) until it holds. Throws `WaitTimeout` after
+    /// `patience` and `CancellationError` when the test is cancelled, so a test never hangs.
+    private func poll(_ what: String, _ condition: () async -> Bool) async throws {
+        let deadline = ContinuousClock.now + Self.patience
+        while true {
+            if await condition() {
+                return
+            }
+            guard ContinuousClock.now < deadline else { throw WaitTimeout(description: "Gave up waiting for \(what)") }
+            try await Task.sleep(for: .milliseconds(1))
         }
     }
+}
+
+/// A test waited longer than `SamsungTestTV.patience` for the controller.
+struct WaitTimeout: Error, CustomStringConvertible {
+    let description: String
 }
