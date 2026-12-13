@@ -119,7 +119,11 @@ struct LGFuzzTests {
     }
 
     @Test func theControllerSurvivesTheCorpus() async throws {
-        let (tv, controller) = try await FakeLGTV.connected()
+        // The reply to the command below waits behind the corpus, whose megabyte entries take a
+        // debug build on a small runner several seconds to parse: allow more than the usual 5 s.
+        var timing = LGTiming()
+        timing.commandTimeout = .seconds(30)
+        let (tv, controller) = try await FakeLGTV.connected(timing: timing)
         for message in try FuzzMessage.corpus() {
             tv.core.send(message.text)
         }
