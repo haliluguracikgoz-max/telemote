@@ -28,10 +28,7 @@ struct OversizedInputTests {
         ]
         for document in documents {
             await Task.yield()
-            var name: String?
-            let time = ContinuousClock().measure { name = (try? XMLTree.parse(Data(document.utf8)))?.name }
-            #expect(name == "a")
-            #expect(time < Self.budget)
+            Self.expectRead(document, rootName: "a")
         }
         let longName = String(repeating: "n", count: 256)
         #expect((try? XMLTree.parse(Data(("<" + longName + "/>").utf8)))?.name == longName)
@@ -53,10 +50,7 @@ struct OversizedInputTests {
         ]
         for (document, error) in cases {
             await Task.yield()
-            let time = ContinuousClock().measure {
-                #expect(throws: error) { try XMLTree.parse(Data(document.utf8)) }
-            }
-            #expect(time < Self.budget)
+            Self.expectRefused(document, with: error)
         }
     }
 
@@ -157,13 +151,7 @@ struct OversizedInputTests {
             await Task.yield()
             let name = fuzzCase["name"]?.stringValue ?? "?"
             let text = try Self.message(of: fuzzCase)
-            var passed = true
-            let time = ContinuousClock().measure {
-                let isLG = LGHandshake.parseHello(text) != nil || LGHandshake.isSystemInfoReply(text)
-                passed = isLG || SamsungDeviceInfo(json: Data(text.utf8)) != nil
-            }
-            #expect(!passed, "\(name)")
-            #expect(time < Self.budget, "\(name)")
+            Self.expectNoTV(in: text, name: name)
         }
     }
 
@@ -182,6 +170,37 @@ struct OversizedInputTests {
         }
         let padded = String(repeating: " ", count: 900) + "192.168.1.20"
         #expect((try? ManualAddress(padded))?.host == "192.168.1.20")
+    }
+
+    // The timed checks are synchronous helpers: in an async test, `measure` resolves to its async
+    // overload, which needs `await`.
+
+    /// Expects `document` to parse, within the budget, to a root named `rootName`.
+    private static func expectRead(_ document: String, rootName: String) {
+        var name: String?
+        let time = ContinuousClock().measure { name = (try? XMLTree.parse(Data(document.utf8)))?.name }
+        #expect(name == rootName)
+        #expect(time < budget)
+    }
+
+    /// Expects `document` to be refused with `error` within the budget.
+    private static func expectRefused(_ document: String, with error: XMLParseError) {
+        let time = ContinuousClock().measure {
+            #expect(throws: error) { try XMLTree.parse(Data(document.utf8)) }
+        }
+        #expect(time < budget)
+    }
+
+    /// Expects `text` to pass for no TV message (an LG hello or system-info reply, or a Samsung
+    /// device-info answer) and to be turned down within the budget.
+    private static func expectNoTV(in text: String, name: String) {
+        var passed = true
+        let time = ContinuousClock().measure {
+            let isLG = LGHandshake.parseHello(text) != nil || LGHandshake.isSystemInfoReply(text)
+            passed = isLG || SamsungDeviceInfo(json: Data(text.utf8)) != nil
+        }
+        #expect(!passed, "\(name)")
+        #expect(time < budget, "\(name)")
     }
 
     /// A Roku search answer from 192.168.1.134 with `extraHeaders`, padded to `size` bytes with an
