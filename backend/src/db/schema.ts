@@ -42,8 +42,13 @@ export const LOGIN_CODE_CONSUMED_REASONS = [
 ] as const;
 export type LoginCodeConsumedReason = (typeof LOGIN_CODE_CONSUMED_REASONS)[number];
 
+/** `login`: email sign-in. `delete_account`: confirms an account deletion on the website. */
+export const LOGIN_CODE_PURPOSES = ['login', 'delete_account'] as const;
+export type LoginCodePurpose = (typeof LOGIN_CODE_PURPOSES)[number];
+
 /**
- * Email sign-in codes. Neither the code nor the email address is stored: `code_hash` is
+ * Email codes (sign-in, and confirming an account deletion on the website); each purpose has its
+ * own codes and limits. Neither the code nor the email address is stored: `code_hash` is
  * HMAC-SHA256(CODE_HMAC_SECRET, "code:<id>:<code>") and `email_hash` / `ip_hash` are keyed hashes
  * used for lookups and rate limits. Rows are deleted by maintenance after a day.
  */
@@ -61,6 +66,7 @@ export const loginCodes = pgTable(
     expiresAt: ts('expires_at').notNull(),
     consumedAt: ts('consumed_at'),
     consumedReason: text('consumed_reason', { enum: LOGIN_CODE_CONSUMED_REASONS }),
+    purpose: text('purpose', { enum: LOGIN_CODE_PURPOSES }).notNull().default('login'),
   },
   (t) => [
     index('login_codes_email_created_idx').on(t.emailHash, t.createdAt),
@@ -71,6 +77,7 @@ export const loginCodes = pgTable(
       'login_codes_consumed_reason_check',
       sql`consumed_reason in ('verified', 'superseded', 'too_many_attempts', 'send_failed')`,
     ),
+    check('login_codes_purpose_check', sql`purpose in ('login', 'delete_account')`),
   ],
 );
 
@@ -187,6 +194,29 @@ export const forwardedEmails = pgTable(
     forwardedAt: ts('forwarded_at').notNull(),
   },
   (t) => [index('forwarded_emails_forwarded_idx').on(t.forwardedAt)],
+);
+
+/**
+ * Outbox of RevenueCat customers to delete (app user id = the id of a deleted account). A row is
+ * written in the account-deletion transaction and removed once RevenueCat accepts the deletion or
+ * reports the customer as unknown; failed calls are retried with backoff. Nothing but the id of
+ * the deleted account is kept.
+ */
+export const revenuecatDeletions = pgTable(
+  'revenuecat_deletions',
+  {
+    appUserId: text('app_user_id').primaryKey(),
+    createdAt: ts('created_at').notNull(),
+    /** Calls made so far (a claimed attempt counts even if the process dies during it). */
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: ts('next_attempt_at').notNull(),
+    /** Outcome of the last failed call, e.g. `http_503` or `timeout` (never personal data). */
+    lastError: text('last_error'),
+  },
+  (t) => [
+    index('revenuecat_deletions_next_idx').on(t.nextAttemptAt),
+    check('revenuecat_deletions_attempts_check', sql`attempts >= 0`),
+  ],
 );
 
 export const CONFIG_PLATFORMS = ['*', 'ios', 'android'] as const;

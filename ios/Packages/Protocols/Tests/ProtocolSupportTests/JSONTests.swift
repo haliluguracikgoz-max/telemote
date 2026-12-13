@@ -134,6 +134,31 @@ struct JSONFuzzTests {
         }
     }
 
+    /// `JSONValue.parse` reads its own bytes; whatever `JSONDecoder` accepts it must read the same,
+    /// and for valid UTF-8 without `\u` escapes (where it is deliberately lenient) it must reject
+    /// what `JSONDecoder` rejects.
+    @Test func theReaderAgreesWithTheDecoder() {
+        var generator = SplitMix64(seed: 0xC0FFEE)
+        let alphabet = Array(#"{}[]",:\0123456789.eE+-truefalsn "#.utf8)
+        var compared = 0
+        for _ in 0..<4_000 {
+            var bytes = Array(Self.seeds[Int.random(in: Self.seeds.indices, using: &generator)].utf8)
+            for _ in 0..<Int.random(in: 1...3, using: &generator) {
+                mutate(&bytes, alphabet: alphabet, using: &generator)
+            }
+            let data = Data(bytes)
+            let read = try? JSONValue.parse(data)
+            let text = String(decoding: bytes, as: UTF8.self)
+            if let decoded = try? BoundedJSON.decode(JSONValue.self, from: data) {
+                compared += 1
+                #expect(read == decoded, "\(text)")
+            } else if String(bytes: bytes, encoding: .utf8) != nil, !text.contains(#"\u"#) {
+                #expect(read == nil, "\(text)")
+            }
+        }
+        #expect(compared > 100)
+    }
+
     @Test func nestingBombsAreRejectedBeforeParsing() {
         let bomb = String(repeating: "[", count: 200_000) + String(repeating: "]", count: 200_000)
         let limits = JSONLimits(maximumBytes: 1_000_000, maximumDepth: 32)

@@ -29,4 +29,35 @@ describe('SQL migrations', () => {
       await db.close();
     }
   });
+
+  it('0003_account_deletion keeps existing codes as sign-in codes and allows only the two purposes', async () => {
+    const db = new PGlite();
+    const insertCode = (purpose?: string) =>
+      db.exec(
+        `insert into login_codes (id, email_hash, code_hash, ip_hash, locale, created_at, expires_at${purpose ? ', purpose' : ''})
+         values (gen_random_uuid(), 'e', 'c', 'i', 'en', now(), now()${purpose ? `, '${purpose}'` : ''})`,
+      );
+    try {
+      for (const file of ['0000_init.sql', '0001_free_window.sql', '0002_forwarded_emails.sql']) {
+        await db.exec(migration(file));
+      }
+      await insertCode();
+      await db.exec(migration('0003_account_deletion.sql'));
+
+      const { rows } = await db.query<{ purpose: string }>('select purpose from login_codes');
+      expect(rows).toEqual([{ purpose: 'login' }]);
+      await insertCode('delete_account');
+      await expect(insertCode('reset_password')).rejects.toThrow(/login_codes_purpose_check/);
+      await db.exec(
+        `insert into revenuecat_deletions (app_user_id, created_at, next_attempt_at) values ('u1', now(), now())`,
+      );
+      await expect(
+        db.exec(
+          `insert into revenuecat_deletions (app_user_id, created_at, next_attempt_at, attempts) values ('u2', now(), now(), -1)`,
+        ),
+      ).rejects.toThrow(/revenuecat_deletions_attempts_check/);
+    } finally {
+      await db.close();
+    }
+  });
 });

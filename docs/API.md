@@ -102,9 +102,14 @@ second call answers `401 unauthorized`; clients treat that as signed out.
 ### DELETE /v1/me (authenticated)
 
 `204`. Deletes the account and all its server data immediately (App Store guideline 5.1.1(v)): the
-user, every session, the entitlement mirror and pending login codes; access tokens stop working at
-once. Subscriptions are billed by Apple; the app explains how to cancel them. No email is kept, so
-an address that signs up again gets a new free window.
+user, every session, the entitlement mirror and pending codes; access tokens stop working at once.
+The RevenueCat customer (app user id = user id) is deleted too, through RevenueCat's REST API: it
+is queued in the same transaction and retried until RevenueCat accepts it, so the answer never
+waits for or depends on RevenueCat. After `204` the app calls the RevenueCat SDK's `logOut()`, as
+on sign-out, so the SDK does not create the customer again under the deleted id. Deleting the
+account does not cancel a subscription: subscriptions are billed by Apple, and the app explains how
+to cancel them. No email is kept, so an address that signs up again gets a new free window. The
+website offers the same deletion without the app: [Account deletion on the web](#account-deletion-on-the-web).
 
 ### Free window
 
@@ -126,6 +131,67 @@ are free.
   RevenueCat entitlement `premium`. The server does not gate any endpoint on it.
 - The App Review demo account (`REVIEW_DEMO_EMAIL`) gets a fresh window of at least 24 hours at
   every sign-in (verify), not on refresh; its `firstLoginAt` stays its first sign-in.
+
+## Account deletion on the web
+
+The delete-account page of the website (`https://www.telemote.help`) lets anyone delete their
+account without the app: a code sent by email confirms the deletion, which removes exactly what
+`DELETE /v1/me` removes, the RevenueCat customer included. Browsers may call these two endpoints
+from `https://www.telemote.help` only ([CORS](#cors)).
+
+### POST /v1/account/deletion/start
+
+Request: `{ "email": "user@example.com", "locale": "tr" }`. The address and `locale` are read as in
+`POST /v1/auth/email/start` (trimmed and lowercased; `en|fr|es|tr|ar`, `tr-TR` -> `tr`, else `en`).
+
+`202`: `{ "resendAfterSeconds": 60, "expiresInSeconds": 600, "codeLength": 6 }`, the same answer
+for every address. When an account exists, a 6-digit code that confirms the deletion is emailed in
+`locale` from `Telemote <login@telemote.help>`; the email also says that deleting the account does
+not cancel a subscription. For an unknown address nothing is sent and no account is created. A new
+code replaces the previous deletion code for that address.
+
+Errors: `400 invalid_email`, `429 rate_limited` (`details.retryAfterSeconds` and `Retry-After`),
+`503 email_unavailable` (email delivery is not configured; this never depends on the address). A
+failed send does not change the answer: no email arrives, and the person asks again after 60 s.
+
+### POST /v1/account/deletion/confirm
+
+Request: `{ "email": "user@example.com", "code": "123456" }`. Spaces and hyphens in `code` are
+ignored.
+
+`204`: the account and all its server data are deleted, as with `DELETE /v1/me`: every session
+ends at once (a signed-in app is signed out at its next call), and the RevenueCat customer is
+deleted in the background. Deleting the account does not cancel a subscription.
+
+Errors, as for `POST /v1/auth/email/verify`: `400 invalid_email`, `400 invalid_request` (no
+`code`), `400 invalid_code` (`details.attemptsRemaining`, 1 to 4), `410 code_expired` (expired,
+already used, replaced by a newer code, or never requested), `429 too_many_attempts` (the 5th wrong
+code and every check after it: request a new code), `429 rate_limited`.
+
+### Rules
+
+- No account enumeration: the answers, their timing and every limit are the same for known and
+  unknown addresses. Each start stores a code and counts towards the limits; for an unknown address
+  that code is random and never sent. The email is sent after the answer.
+- The limits of sign-in codes, counted separately from them: per address one code per 60 s and 5
+  per hour; per IP 30 codes per hour; requests per IP: start 10 per 10 min, confirm 20 per 10 min.
+- A deletion code never signs in and a sign-in code never confirms a deletion; neither replaces a
+  pending code of the other kind.
+- The App Review demo address (`REVIEW_DEMO_EMAIL`) behaves as in the app: no email is sent,
+  `REVIEW_DEMO_CODE` confirms, and the demo account is deleted (the next demo sign-in creates it
+  again).
+
+### CORS
+
+Only for these two endpoints, and only for the origin `https://www.telemote.help` (exact match;
+not the apex `https://telemote.help`, not `http`):
+
+- Every answer, errors and `429` included, carries `Access-Control-Allow-Origin:
+  https://www.telemote.help` and `Access-Control-Expose-Headers: Retry-After`, plus `Vary: Origin`.
+- The preflight (`OPTIONS`) answers `204` with `Access-Control-Allow-Methods: POST`,
+  `Access-Control-Allow-Headers: Content-Type` and `Access-Control-Max-Age: 600`.
+- No credentials: no cookies, no `Access-Control-Allow-Credentials`. Other origins and every other
+  endpoint get no CORS headers, so the page must be served from `https://www.telemote.help`.
 
 ## Remote config
 
@@ -240,8 +306,13 @@ configured, or it failed: Resend retries for about 27 hours).
 - App Review demo: when `email` equals `REVIEW_DEMO_EMAIL`, no email is sent and `REVIEW_DEMO_CODE`
   is accepted (the 60 s cooldown and the per-IP limits still apply); every sign-in renews its free
   window.
-- No account enumeration: start answers the same for known and unknown addresses.
-- Code emails are localized (en, fr, es, tr, ar; Arabic is RTL), with plain-text and HTML parts.
+- No account enumeration: sign-in start and both web deletion endpoints answer the same for known
+  and unknown addresses.
+- Account deletion codes (web) follow the same code rules and limits as sign-in codes, counted
+  separately; request limits per IP: deletion start 10 per 10 min, confirm 20 per 10 min.
+- Code emails (sign-in and account deletion) are localized (en, fr, es, tr, ar; Arabic is RTL),
+  with plain-text and HTML parts.
 - Logs never contain email addresses, codes, tokens or IP addresses; they carry the user id only.
   Support mail logs carry Resend email ids and outcomes, never addresses, subjects, bodies or
-  attachment names.
+  attachment names. RevenueCat customer deletion logs carry outcomes, HTTP statuses and RevenueCat
+  error types, never ids or addresses.

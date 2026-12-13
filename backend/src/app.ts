@@ -9,6 +9,11 @@ import { rateLimited, registerErrorHandler, serviceUnavailable } from './errors'
 import { Secrets } from './lib/crypto';
 import { registerRoutes } from './routes';
 import { RemoteConfigService } from './services/remote-config';
+import {
+  type FetchLike,
+  RevenueCatCustomers,
+  RevenueCatDeletions,
+} from './services/revenuecat-deletions';
 import { type Downloader, SupportMail, type SupportMailClient } from './services/support-mail';
 
 /** Anything that can prove the database is reachable (the pg Pool, or PGlite in tests). */
@@ -27,6 +32,8 @@ export interface AppDeps {
   supportMailClient?: SupportMailClient | null;
   /** Attachment downloader for the forwarder (tests inject one). */
   download?: Downloader;
+  /** HTTP client for the RevenueCat REST API (tests inject a fake); default: global fetch. */
+  revenuecatFetch?: FetchLike;
   clock?: Clock;
   logger?: FastifyServerOptions['logger'];
 }
@@ -124,7 +131,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
             download: deps.download,
           })
         : null;
-    ctx = { ...base, remoteConfig: new RemoteConfigService(base), supportMail };
+    const revenuecatDeletions = new RevenueCatDeletions({
+      db: deps.db,
+      now: base.now,
+      log: app.log,
+      client: config.revenuecatApi
+        ? new RevenueCatCustomers(config.revenuecatApi, deps.revenuecatFetch)
+        : null,
+    });
+    // Let RevenueCat calls in flight finish before the database goes away.
+    app.addHook('onClose', async () => {
+      await revenuecatDeletions.idle();
+    });
+    ctx = { ...base, remoteConfig: new RemoteConfigService(base), supportMail, revenuecatDeletions };
     registerRoutes(app, ctx);
   } else {
     app.all('/v1/*', async () => {

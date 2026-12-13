@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { loadConfig } from '../src/config';
 import { DEFAULT_REMOTE_CONFIG } from '../src/services/remote-config';
+import { REVENUECAT_API } from './helpers';
 import { newWebhookSecret } from './resend-fake';
 
 const SECRET = 'x'.repeat(32);
@@ -115,6 +116,28 @@ describe('loadConfig', () => {
       expect(() => loadConfig({ RESEND_WEBHOOK_SECRET: bad })).toThrow(/RESEND_WEBHOOK_SECRET/);
     }
     expect(() => loadConfig({ RESEND_WEBHOOK_SECRET: newWebhookSecret() })).not.toThrow();
+  });
+
+  it('enables RevenueCat customer deletion only with both API variables', () => {
+    const key = REVENUECAT_API.REVENUECAT_SECRET_API_KEY;
+    expect(loadConfig(REVENUECAT_API).revenuecatApi).toEqual({ secretKey: key, projectId: 'proj1ab2c3d4' });
+    expect(loadConfig({ REVENUECAT_SECRET_API_KEY: key }).revenuecatApi).toBeUndefined();
+    expect(loadConfig({ REVENUECAT_PROJECT_ID: 'proj1ab2c3d4' }).revenuecatApi).toBeUndefined();
+    expect(loadConfig({}).revenuecatApi).toBeUndefined();
+    // A value pasted with surrounding whitespace still works.
+    expect(
+      loadConfig({ REVENUECAT_SECRET_API_KEY: ` ${key}\n`, REVENUECAT_PROJECT_ID: 'proj1ab2c3d4 ' }).revenuecatApi,
+    ).toEqual({ secretKey: key, projectId: 'proj1ab2c3d4' });
+  });
+
+  it('accepts only a RevenueCat secret key and a plain project id', () => {
+    // A public SDK key, a too short value, or one with spaces.
+    for (const bad of [`appl_${'x'.repeat(24)}`, 'sk_short', `${REVENUECAT_API.REVENUECAT_SECRET_API_KEY} x`]) {
+      expect(() => loadConfig({ REVENUECAT_SECRET_API_KEY: bad })).toThrow(/REVENUECAT_SECRET_API_KEY/);
+    }
+    for (const bad of ['proj/1', 'proj 1', 'x'.repeat(256)]) {
+      expect(() => loadConfig({ REVENUECAT_PROJECT_ID: bad })).toThrow(/REVENUECAT_PROJECT_ID/);
+    }
   });
 
   it('derives the version from Railway variables', () => {

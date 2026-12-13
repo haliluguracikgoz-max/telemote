@@ -22,6 +22,13 @@
       "when": 1797146595872,
       "tag": "0002_forwarded_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797150866603,
+      "tag": "0003_account_deletion",
+      "breakpoints": true
     }
   ]
 }

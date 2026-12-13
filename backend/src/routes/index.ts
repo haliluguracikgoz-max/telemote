@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 
 import type { Ctx } from '../context';
+import { registerAccountRoutes } from './account';
 import { registerAuthRoutes } from './auth';
 import { registerConfigRoutes } from './config';
 import { requireAuthFor } from './guard';
@@ -12,6 +13,7 @@ export function registerRoutes(app: FastifyInstance, ctx: Ctx): void {
   const requireAuth = requireAuthFor(ctx);
   registerAuthRoutes(app, ctx, requireAuth);
   registerMeRoutes(app, ctx, requireAuth);
+  registerAccountRoutes(app, ctx);
   registerConfigRoutes(app, ctx);
   registerWebhookRoutes(app, ctx);
 }

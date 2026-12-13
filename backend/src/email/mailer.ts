@@ -1,7 +1,12 @@
 import { Resend } from 'resend';
 
 import { redact } from '../lib/log';
-import { renderLoginCodeEmail, type Locale } from './templates';
+import {
+  renderAccountDeletionCodeEmail,
+  renderLoginCodeEmail,
+  type Locale,
+  type RenderedEmail,
+} from './templates';
 
 export interface LoginCodeMessage {
   to: string;
@@ -12,10 +17,14 @@ export interface LoginCodeMessage {
   idempotencyKey: string;
 }
 
+/** Same fields as a sign-in code: the code that confirms an account deletion on the website. */
+export type AccountDeletionCodeMessage = LoginCodeMessage;
+
 export interface Mailer {
   /** False when RESEND_API_KEY is not configured. */
   readonly enabled: boolean;
   sendLoginCode(message: LoginCodeMessage): Promise<void>;
+  sendAccountDeletionCode(message: AccountDeletionCodeMessage): Promise<void>;
 }
 
 /** The part of the Resend SDK the mailer uses (a fake in tests). */
@@ -42,21 +51,30 @@ export class ResendMailer implements Mailer {
   }
 
   async sendLoginCode(message: LoginCodeMessage): Promise<void> {
-    const email = renderLoginCodeEmail({
+    await this.#send(message.to, renderLoginCodeEmail(this.#args(message)), `login-code/${message.idempotencyKey}`);
+  }
+
+  async sendAccountDeletionCode(message: AccountDeletionCodeMessage): Promise<void> {
+    await this.#send(
+      message.to,
+      renderAccountDeletionCodeEmail(this.#args(message)),
+      `account-deletion-code/${message.idempotencyKey}`,
+    );
+  }
+
+  #args(message: LoginCodeMessage) {
+    return {
       appName: this.appName,
       code: message.code,
       locale: message.locale,
       expiresInMinutes: message.expiresInMinutes,
-    });
+    };
+  }
+
+  async #send(to: string, email: RenderedEmail, idempotencyKey: string): Promise<void> {
     const { error } = await this.client.emails.send(
-      {
-        from: this.from,
-        to: [message.to],
-        subject: email.subject,
-        text: email.text,
-        html: email.html,
-      },
-      { idempotencyKey: `login-code/${message.idempotencyKey}` },
+      { from: this.from, to: [to], subject: email.subject, text: email.text, html: email.html },
+      { idempotencyKey },
     );
     // Resend errors can quote an address (e.g. the test-sender restriction), so redact them.
     if (error) throw new Error(`resend: ${error.name}: ${redact(error.message)}`);
@@ -67,6 +85,9 @@ export class ResendMailer implements Mailer {
 export class DisabledMailer implements Mailer {
   readonly enabled = false;
   async sendLoginCode(): Promise<void> {
+    throw new Error('email delivery is not configured (RESEND_API_KEY is missing)');
+  }
+  async sendAccountDeletionCode(): Promise<void> {
     throw new Error('email delivery is not configured (RESEND_API_KEY is missing)');
   }
 }

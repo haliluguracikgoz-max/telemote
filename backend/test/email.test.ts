@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { DisabledMailer, ResendMailer, type ResendEmailsClient } from '../src/email/mailer';
-import { COPY, expirySentence, LOCALES, renderLoginCodeEmail } from '../src/email/templates';
+import {
+  COPY,
+  DELETION_COPY,
+  escapeHtml,
+  expirySentence,
+  LOCALES,
+  renderAccountDeletionCodeEmail,
+  renderLoginCodeEmail,
+} from '../src/email/templates';
 
 const render = (locale: (typeof LOCALES)[number], appName = 'Telemote') =>
   renderLoginCodeEmail({ appName, code: '042917', locale, expiresInMinutes: 10 });
@@ -91,6 +99,61 @@ describe('login code email', () => {
   });
 });
 
+describe('account deletion code email', () => {
+  const renderDeletion = (locale: (typeof LOCALES)[number], appName = 'Telemote') =>
+    renderAccountDeletionCodeEmail({ appName, code: '042917', locale, expiresInMinutes: 10 });
+  const deletionStrings = (locale: (typeof LOCALES)[number]) => {
+    const c = DELETION_COPY[locale];
+    return [c.subject('Telemote', '042917'), c.heading, c.intro('Telemote'), c.warning, c.ignore];
+  };
+
+  it.each(LOCALES)('%s: code, expiry, the warning, safety line and footer, in the right direction', (locale) => {
+    const email = renderDeletion(locale);
+    const copy = DELETION_COPY[locale];
+    expect(email.subject).toContain('042917');
+    expect(email.subject).toContain('Telemote');
+    for (const part of [copy.heading, expirySentence(locale, 10), copy.warning, copy.ignore, COPY[locale].noShare]) {
+      expect(email.text).toContain(part);
+      expect(email.html).toContain(escapeHtml(part));
+    }
+    expect(email.html).toContain(`lang="${locale}"`);
+    expect(email.html).toContain(`dir="${locale === 'ar' ? 'rtl' : 'ltr'}"`);
+    expect(email.html).toMatch(/<div dir="ltr"[^>]*>042917<\/div>/);
+    expect(email.text).not.toMatch(/<[a-z]/i);
+  });
+
+  it('localized subjects (spot checks)', () => {
+    expect(renderDeletion('en').subject).toBe('042917 is your Telemote account deletion code');
+    expect(renderDeletion('fr').subject).toBe('042917 est votre code pour supprimer votre compte Telemote');
+    expect(renderDeletion('es').subject).toBe('042917 es tu código para eliminar tu cuenta de Telemote');
+    expect(renderDeletion('tr').subject).toBe('Telemote hesap silme kodunuz: 042917');
+    expect(renderDeletion('ar').subject).toBe('رمز حذف حسابك في Telemote هو 042917');
+  });
+
+  it('French typography, and every language has its own text', () => {
+    for (const text of deletionStrings('fr')) {
+      expect(text).not.toMatch(/[^\u00a0]:/);
+      expect(text).not.toMatch(/[^\u202f][!?;]/);
+      expect(text).not.toContain("'");
+    }
+    for (const locale of ['ar', 'tr', 'fr', 'es'] as const) {
+      expect(DELETION_COPY[locale].warning).not.toBe(DELETION_COPY.en.warning);
+      expect(DELETION_COPY[locale].ignore).not.toBe(DELETION_COPY.en.ignore);
+    }
+    for (const locale of LOCALES) {
+      for (const text of deletionStrings(locale)) {
+        expect(text).not.toMatch(/\{\w+\}/);
+        expect(text).not.toContain('undefined');
+      }
+    }
+  });
+
+  it('the sign-in email keeps its layout (no warning block)', () => {
+    expect(render('en').html).not.toContain('#fff4e5');
+    expect(renderDeletion('en').html).toContain('#fff4e5');
+  });
+});
+
 describe('ResendMailer', () => {
   it('sends text + HTML from RESEND_FROM with an idempotency key per code', async () => {
     const calls: unknown[] = [];
@@ -144,9 +207,40 @@ describe('ResendMailer', () => {
     expect((error as Error).message).not.toContain('owner@example.com');
   });
 
+  it('sends the account deletion code with its own idempotency key', async () => {
+    const calls: unknown[] = [];
+    const client: ResendEmailsClient = {
+      emails: {
+        send: async (payload, options) => {
+          calls.push({ payload, options });
+          return { error: null };
+        },
+      },
+    };
+    const mailer = new ResendMailer(client, 'Telemote <login@telemote.help>', 'Telemote');
+    await mailer.sendAccountDeletionCode({
+      to: 'a@example.com',
+      code: '123456',
+      locale: 'fr',
+      expiresInMinutes: 10,
+      idempotencyKey: 'code-2',
+    });
+    expect(calls).toEqual([
+      {
+        payload: expect.objectContaining({
+          from: 'Telemote <login@telemote.help>',
+          to: ['a@example.com'],
+          subject: '123456 est votre code pour supprimer votre compte Telemote',
+        }),
+        options: { idempotencyKey: 'account-deletion-code/code-2' },
+      },
+    ]);
+  });
+
   it('DisabledMailer reports disabled and refuses to send', async () => {
     const mailer = new DisabledMailer();
     expect(mailer.enabled).toBe(false);
     await expect(mailer.sendLoginCode()).rejects.toThrow('RESEND_API_KEY');
+    await expect(mailer.sendAccountDeletionCode()).rejects.toThrow('RESEND_API_KEY');
   });
 });

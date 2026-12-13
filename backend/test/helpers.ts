@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
@@ -16,6 +16,7 @@ import type { Db } from '../src/db';
 import * as schema from '../src/db/schema';
 import { DisabledMailer, type LoginCodeMessage, type Mailer } from '../src/email/mailer';
 import type { SessionResponse } from '../src/services/sessions';
+import { FakeRevenueCat } from './revenuecat-fake';
 import { FakeResend } from './resend-fake';
 
 export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -43,17 +44,36 @@ export class ManualClock {
   }
 }
 
+/**
+ * RevenueCat API settings for tests: a key generated at run time (no secret-like literal in the
+ * repository) and a project id in the documented format.
+ */
+export const REVENUECAT_API = {
+  REVENUECAT_SECRET_API_KEY: `sk_${randomBytes(16).toString('hex')}`,
+  REVENUECAT_PROJECT_ID: 'proj1ab2c3d4',
+};
+
 export class MemoryMailer implements Mailer {
   enabled = true;
   fail = false;
   sent: LoginCodeMessage[] = [];
+  deletionSent: LoginCodeMessage[] = [];
   async sendLoginCode(message: LoginCodeMessage): Promise<void> {
     if (this.fail) throw new Error(`resend: validation_error: cannot send to ${message.to}`);
     this.sent.push(message);
   }
+  async sendAccountDeletionCode(message: LoginCodeMessage): Promise<void> {
+    if (this.fail) throw new Error(`resend: validation_error: cannot send to ${message.to}`);
+    this.deletionSent.push(message);
+  }
   lastCode(email: string): string {
     const message = [...this.sent].reverse().find((m) => m.to === email);
     if (!message) throw new Error('no code was sent to that address');
+    return message.code;
+  }
+  lastDeletionCode(email: string): string {
+    const message = [...this.deletionSent].reverse().find((m) => m.to === email);
+    if (!message) throw new Error('no deletion code was sent to that address');
     return message.code;
   }
 }
@@ -74,6 +94,7 @@ const TABLES = [
   'revenuecat_events',
   'config_overrides',
   'forwarded_emails',
+  'revenuecat_deletions',
 ];
 
 async function openTestDb(): Promise<TestDb> {
@@ -120,6 +141,8 @@ export interface TestEnv {
   mailer: MemoryMailer;
   /** Resend for support mail forwarding (used when the env sets SUPPORT_FORWARD_TO). */
   resend: FakeResend;
+  /** RevenueCat REST API (called when the env sets REVENUECAT_API). */
+  revenuecat: FakeRevenueCat;
   config: Config;
 }
 
@@ -141,6 +164,7 @@ export function useTestEnv(options: TestEnvOptions = {}): () => TestEnv {
     const clock = new ManualClock();
     const mailer = new MemoryMailer();
     const resend = new FakeResend();
+    const revenuecat = new FakeRevenueCat();
     const config = testConfig(options.env);
     const app = await buildApp({
       config,
@@ -149,11 +173,12 @@ export function useTestEnv(options: TestEnvOptions = {}): () => TestEnv {
       mailer: options.emailDisabled ? new DisabledMailer() : mailer,
       supportMailClient: resend,
       download: resend.download,
+      revenuecatFetch: revenuecat.fetch,
       clock: clock.now,
       logger: options.logger ?? false,
     });
     if (!app.ctx) throw new Error('test app has no context');
-    current = { app, ctx: app.ctx, db: testDb.db, clock, mailer, resend, config };
+    current = { app, ctx: app.ctx, db: testDb.db, clock, mailer, resend, revenuecat, config };
   });
   afterAll(async () => {
     await current?.app.close();
@@ -199,6 +224,37 @@ export async function login(t: TestEnv, email = 'user@example.com'): Promise<Ses
   expect(res.statusCode, res.body).toBe(200);
   t.clock.advanceSeconds(61);
   return res.json<SessionResponse>();
+}
+
+export const WEBSITE_ORIGIN = 'https://www.telemote.help';
+
+export function startDeletion(
+  t: TestEnv,
+  email: string,
+  opts: { locale?: string; ip?: string; origin?: string } = {},
+) {
+  return t.app.inject({
+    method: 'POST',
+    url: '/v1/account/deletion/start',
+    payload: { email, locale: opts.locale ?? 'en' },
+    headers: opts.origin ? { origin: opts.origin } : {},
+    remoteAddress: opts.ip ?? '198.51.100.20',
+  });
+}
+
+export function confirmDeletion(
+  t: TestEnv,
+  email: string,
+  code: string,
+  opts: { ip?: string; origin?: string } = {},
+) {
+  return t.app.inject({
+    method: 'POST',
+    url: '/v1/account/deletion/confirm',
+    payload: { email, code },
+    headers: opts.origin ? { origin: opts.origin } : {},
+    remoteAddress: opts.ip ?? '198.51.100.20',
+  });
 }
 
 export function refresh(t: TestEnv, refreshToken: string) {

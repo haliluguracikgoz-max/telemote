@@ -1,5 +1,6 @@
 /**
- * Localized sign-in code email (en, fr, es, tr, ar), plain text + HTML.
+ * Localized code emails (en, fr, es, tr, ar), plain text + HTML: the sign-in code and the code
+ * that confirms an account deletion on the website.
  *
  * Copy rules (CLAUDE.md, Localization): native-level text, the app name is always a parameter,
  * numbers go through full CLDR plural rules, French puts U+00A0 before ":" (and U+202F before
@@ -100,6 +101,63 @@ export const COPY: Record<Locale, Copy> = {
   },
 };
 
+interface DeletionCopy {
+  subject: (app: string, code: string) => string;
+  heading: string;
+  intro: (app: string) => string;
+  /** Deletion is final and does not cancel a store subscription. */
+  warning: string;
+  ignore: string;
+}
+
+/** Account deletion code (POST /v1/account/deletion/start); expiry, safety line and footer come from COPY. */
+export const DELETION_COPY: Record<Locale, DeletionCopy> = {
+  en: {
+    subject: (app, code) => `${code} is your ${app} account deletion code`,
+    heading: 'Confirm account deletion',
+    intro: (app) =>
+      `Enter this code to confirm that you want to permanently delete your ${app} account and all of its data:`,
+    warning:
+      'Deleting your account can’t be undone, and it doesn’t cancel your subscription. To stop future charges, cancel it in the subscription settings of the store where you bought it.',
+    ignore: 'If you didn’t ask to delete your account, ignore this email. Your account stays as it is.',
+  },
+  fr: {
+    subject: (app, code) => `${code} est votre code pour supprimer votre compte ${app}`,
+    heading: 'Confirmez la suppression de votre compte',
+    intro: (app) =>
+      `Saisissez ce code pour confirmer la suppression définitive de votre compte ${app} et de toutes ses données${NBSP}:`,
+    warning: `Cette suppression est irréversible et ne résilie pas votre abonnement. Pour éviter de nouveaux paiements, résiliez-le dans les réglages d’abonnement de la boutique où vous l’avez souscrit.`,
+    ignore: `Si vous n’avez pas demandé la suppression de votre compte, ignorez cet e-mail${NBSP}: votre compte reste inchangé.`,
+  },
+  es: {
+    subject: (app, code) => `${code} es tu código para eliminar tu cuenta de ${app}`,
+    heading: 'Confirma la eliminación de tu cuenta',
+    intro: (app) =>
+      `Escribe este código para confirmar que quieres eliminar de forma permanente tu cuenta de ${app} y todos sus datos:`,
+    warning:
+      'La eliminación no se puede deshacer y no cancela tu suscripción. Para que no se te vuelva a cobrar, cancélala en la configuración de suscripciones de la tienda donde la compraste.',
+    ignore: 'Si no pediste eliminar tu cuenta, ignora este correo. Tu cuenta seguirá igual.',
+  },
+  tr: {
+    subject: (app, code) => `${app} hesap silme kodunuz: ${code}`,
+    heading: 'Hesap silme işlemini onaylayın',
+    intro: (app) =>
+      `${app} hesabınızı ve tüm verilerini kalıcı olarak silmek istediğinizi onaylamak için bu kodu girin:`,
+    warning:
+      'Hesap silme işlemi geri alınamaz ve aboneliğinizi iptal etmez. Yeniden ücretlendirilmemek için aboneliğinizi, satın aldığınız mağazanın abonelik ayarlarından iptal edin.',
+    ignore:
+      'Hesabınızı silmeyi siz istemediyseniz bu e-postayı yok sayın. Hesabınız olduğu gibi kalır.',
+  },
+  ar: {
+    subject: (app, code) => `رمز حذف حسابك في ${app} هو ${code}`,
+    heading: 'تأكيد حذف الحساب',
+    intro: (app) => `أدخل هذا الرمز لتأكيد رغبتك في حذف حسابك في ${app} وجميع بياناته نهائيًا:`,
+    warning:
+      'لا يمكن التراجع عن حذف الحساب، ولا يؤدي الحذف إلى إلغاء اشتراكك. لتجنّب أي رسوم مستقبلية، ألغِ الاشتراك من إعدادات الاشتراكات في المتجر الذي اشتريته منه.',
+    ignore: 'إذا لم تطلب حذف حسابك، فتجاهل هذه الرسالة، وسيبقى حسابك كما هو.',
+  },
+};
+
 /** CLDR plural selection; numbers stay in ASCII digits in every language. */
 export function expirySentence(locale: Locale, minutes: number): string {
   const forms = COPY[locale].expiry;
@@ -116,27 +174,60 @@ export interface RenderedEmail {
   html: string;
 }
 
-export function renderLoginCodeEmail(args: {
+export interface CodeEmailArgs {
   appName: string;
   code: string;
   locale: Locale;
   expiresInMinutes: number;
-}): RenderedEmail {
+}
+
+interface CodeEmailParts {
+  subject: string;
+  heading: string;
+  intro: (app: string) => string;
+  /** Extra paragraph after the expiry line. */
+  warning?: string;
+  ignore: string;
+}
+
+export function renderLoginCodeEmail(args: CodeEmailArgs): RenderedEmail {
+  const copy = COPY[args.locale];
+  return renderCodeEmail(args, {
+    subject: copy.subject(args.appName, args.code),
+    heading: copy.heading,
+    intro: copy.intro,
+    ignore: copy.ignore,
+  });
+}
+
+export function renderAccountDeletionCodeEmail(args: CodeEmailArgs): RenderedEmail {
+  const copy = DELETION_COPY[args.locale];
+  return renderCodeEmail(args, {
+    subject: copy.subject(args.appName, args.code),
+    heading: copy.heading,
+    intro: copy.intro,
+    warning: copy.warning,
+    ignore: copy.ignore,
+  });
+}
+
+function renderCodeEmail(args: CodeEmailArgs, parts: CodeEmailParts): RenderedEmail {
   const { appName, code, locale } = args;
   const copy = COPY[locale];
   const rtl = locale === 'ar';
   const expiry = expirySentence(locale, args.expiresInMinutes);
 
   const text = [
-    copy.heading,
+    parts.heading,
     '',
-    copy.intro(appName),
+    parts.intro(appName),
     '',
     code,
     '',
     expiry,
     '',
-    copy.ignore,
+    ...(parts.warning ? [parts.warning, ''] : []),
+    parts.ignore,
     copy.noShare,
     '',
     '-- ',
@@ -162,7 +253,7 @@ export function renderLoginCodeEmail(args: {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>${escapeHtml(copy.heading)}</title>
+<title>${escapeHtml(parts.heading)}</title>
 </head>
 <body style="margin:0;padding:0;background:#f4f5f7;font-family:${fontStack};color:#16181d;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(expiry)}</div>
@@ -170,11 +261,11 @@ export function renderLoginCodeEmail(args: {
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:16px;padding:32px;text-align:${align};" dir="${rtl ? 'rtl' : 'ltr'}">
 <tr><td style="font-size:14px;font-weight:600;letter-spacing:0.02em;color:#5a6070;padding-bottom:8px;">${app}</td></tr>
-<tr><td style="font-size:22px;font-weight:700;line-height:30px;padding-bottom:16px;">${escapeHtml(copy.heading)}</td></tr>
-<tr><td style="font-size:16px;line-height:24px;">${withApp(copy.intro)}</td></tr>
+<tr><td style="font-size:22px;font-weight:700;line-height:30px;padding-bottom:16px;">${escapeHtml(parts.heading)}</td></tr>
+<tr><td style="font-size:16px;line-height:24px;">${withApp(parts.intro)}</td></tr>
 <tr><td align="center" style="padding:24px 0;"><div dir="ltr" style="display:inline-block;font-family:'SF Mono',SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:36px;font-weight:700;letter-spacing:10px;padding:12px 20px;border-radius:12px;background:#f0f2f5;color:#16181d;">${escapeHtml(code)}</div></td></tr>
 <tr><td style="font-size:15px;line-height:22px;padding-bottom:16px;">${escapeHtml(expiry)}</td></tr>
-<tr><td style="font-size:14px;line-height:21px;color:#5a6070;">${escapeHtml(copy.ignore)}<br>${escapeHtml(copy.noShare)}</td></tr>
+${parts.warning ? `<tr><td style="padding-bottom:16px;"><div style="font-size:15px;line-height:22px;padding:12px 16px;border-radius:12px;background:#fff4e5;color:#5c3b00;">${escapeHtml(parts.warning)}</div></td></tr>\n` : ''}<tr><td style="font-size:14px;line-height:21px;color:#5a6070;">${escapeHtml(parts.ignore)}<br>${escapeHtml(copy.noShare)}</td></tr>
 <tr><td style="font-size:12px;line-height:18px;color:#8a90a0;padding-top:24px;">${withApp(copy.footer)}</td></tr>
 </table>
 </td></tr>
@@ -183,5 +274,5 @@ export function renderLoginCodeEmail(args: {
 </html>
 `;
 
-  return { subject: copy.subject(appName, code), text, html };
+  return { subject: parts.subject, text, html };
 }

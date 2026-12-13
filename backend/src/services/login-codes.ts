@@ -1,9 +1,11 @@
 /**
- * Passwordless email sign-in codes (docs/API.md, "Security rules").
+ * Email codes (docs/API.md, "Security rules"): passwordless sign-in, and the code that confirms an
+ * account deletion on the website (services/account-deletion.ts). Each purpose has its own codes
+ * and its own limits; a code of one purpose never works for the other.
  *
  * - 6 digits, 10-minute TTL, at most 5 verify attempts (the 5th wrong one burns the code).
  * - Per email: 60 s resend cooldown and at most 5 codes per hour. Per IP: at most 30 codes per
- *   hour (on top of the route-level per-IP limits in routes/auth.ts).
+ *   hour (on top of the route-level per-IP limits in routes/auth.ts and routes/account.ts).
  * - Stored only as HMAC-SHA256; the email address and IP are stored as keyed hashes.
  * - The App Review address (REVIEW_DEMO_EMAIL) gets the fixed REVIEW_DEMO_CODE and no email;
  *   it keeps the cooldown but skips the per-email hourly cap.
@@ -14,7 +16,8 @@ import { randomUUID } from 'node:crypto';
 import { and, desc, eq, gt, isNull, ne, or, sql } from 'drizzle-orm';
 
 import type { Ctx } from '../context';
-import { loginCodes } from '../db/schema';
+import type { Executor } from '../db';
+import { loginCodes, type LoginCodePurpose } from '../db/schema';
 import type { Locale } from '../email/templates';
 import { AppError, rateLimited } from '../errors';
 import { newLoginCode } from '../lib/crypto';
@@ -33,7 +36,8 @@ export interface StartResult {
   codeLength: number;
 }
 
-const emailUnavailable = (message: string) => new AppError(503, 'email_unavailable', message);
+export const emailUnavailable = (message: string) =>
+  new AppError(503, 'email_unavailable', message);
 const codeExpired = () =>
   new AppError(410, 'code_expired', 'No valid code for this address; request a new one');
 const tooManyAttempts = () =>
@@ -49,22 +53,53 @@ const countsForEmailLimits = or(
   ne(loginCodes.consumedReason, 'send_failed'),
 );
 
-export async function startEmailLogin(
-  ctx: Ctx,
-  args: { email: string; locale: Locale; ip: string },
-): Promise<StartResult> {
-  const review = ctx.config.reviewDemo;
-  const isReview = review !== undefined && review.email === args.email;
-  if (!isReview && !ctx.mailer.enabled) {
-    throw emailUnavailable('Email delivery is not configured');
-  }
+export const startResult = (): StartResult => ({
+  resendAfterSeconds: CODE_RESEND_SECONDS,
+  expiresInSeconds: CODE_TTL_SECONDS,
+  codeLength: CODE_LENGTH,
+});
 
+/** Older pending codes of the same purpose stop working once a newer one exists. */
+async function supersedeOlderCodes(
+  db: Executor,
+  args: { emailHash: string; purpose: LoginCodePurpose; keepId: string; now: Date },
+): Promise<void> {
+  await db
+    .update(loginCodes)
+    .set({ consumedAt: args.now, consumedReason: 'superseded' })
+    .where(
+      and(
+        eq(loginCodes.emailHash, args.emailHash),
+        eq(loginCodes.purpose, args.purpose),
+        isNull(loginCodes.consumedAt),
+        ne(loginCodes.id, args.keepId),
+      ),
+    );
+}
+
+/**
+ * Stores a new code for `email` once the per-email and per-IP limits of its purpose allow it
+ * (throws 429 rate_limited otherwise). Starts for one address are serialized, so the limits cannot
+ * be raced. With `supersedeOlder` the older pending codes stop working in the same transaction.
+ */
+export async function insertCode(
+  ctx: Ctx,
+  args: {
+    purpose: LoginCodePurpose;
+    email: string;
+    locale: Locale;
+    ip: string;
+    code: string;
+    isReview: boolean;
+    supersedeOlder: boolean;
+  },
+): Promise<{ codeId: string; emailHash: string; now: Date }> {
   const now = ctx.now();
   const emailHash = ctx.secrets.emailHash(args.email);
   const ipHash = ctx.secrets.ipHash(args.ip);
   const hourAgo = new Date(now.getTime() - HOUR_MS);
   const codeId = randomUUID();
-  const code = isReview ? review.code : newLoginCode();
+  const ofPurpose = eq(loginCodes.purpose, args.purpose);
 
   await ctx.db.transaction(async (tx) => {
     // Serialize starts for the same address so the limits below cannot be raced.
@@ -76,6 +111,7 @@ export async function startEmailLogin(
       .where(
         and(
           eq(loginCodes.emailHash, emailHash),
+          ofPurpose,
           gt(loginCodes.createdAt, hourAgo),
           countsForEmailLimits,
         ),
@@ -88,7 +124,7 @@ export async function startEmailLogin(
       if (wait > 0) throw rateLimited('Wait before requesting another code', wait);
     }
     const oldestInWindow = recent[CODES_PER_EMAIL_PER_HOUR - 1];
-    if (!isReview && oldestInWindow) {
+    if (!args.isReview && oldestInWindow) {
       const wait = (oldestInWindow.createdAt.getTime() + HOUR_MS - now.getTime()) / 1000;
       throw rateLimited('Too many codes requested for this address', wait);
     }
@@ -96,7 +132,7 @@ export async function startEmailLogin(
     const perIp = await tx
       .select({ createdAt: loginCodes.createdAt })
       .from(loginCodes)
-      .where(and(eq(loginCodes.ipHash, ipHash), gt(loginCodes.createdAt, hourAgo)))
+      .where(and(eq(loginCodes.ipHash, ipHash), ofPurpose, gt(loginCodes.createdAt, hourAgo)))
       .orderBy(desc(loginCodes.createdAt))
       .limit(CODES_PER_IP_PER_HOUR);
     const oldestForIp = perIp[CODES_PER_IP_PER_HOUR - 1];
@@ -108,12 +144,39 @@ export async function startEmailLogin(
     await tx.insert(loginCodes).values({
       id: codeId,
       emailHash,
-      codeHash: ctx.secrets.codeHash(codeId, code),
+      codeHash: ctx.secrets.codeHash(codeId, args.code),
       ipHash,
       locale: args.locale,
+      purpose: args.purpose,
       createdAt: now,
       expiresAt: addSeconds(now, CODE_TTL_SECONDS),
     });
+    if (args.supersedeOlder) {
+      await supersedeOlderCodes(tx, { emailHash, purpose: args.purpose, keepId: codeId, now });
+    }
+  });
+  return { codeId, emailHash, now };
+}
+
+export async function startEmailLogin(
+  ctx: Ctx,
+  args: { email: string; locale: Locale; ip: string },
+): Promise<StartResult> {
+  const review = ctx.config.reviewDemo;
+  const isReview = review !== undefined && review.email === args.email;
+  if (!isReview && !ctx.mailer.enabled) {
+    throw emailUnavailable('Email delivery is not configured');
+  }
+
+  const code = isReview ? review.code : newLoginCode();
+  const { codeId, emailHash, now } = await insertCode(ctx, {
+    purpose: 'login',
+    email: args.email,
+    locale: args.locale,
+    ip: args.ip,
+    code,
+    isReview,
+    supersedeOlder: false,
   });
 
   if (!isReview) {
@@ -136,41 +199,31 @@ export async function startEmailLogin(
   }
 
   // Only now that the new code is on its way do older pending codes stop working.
-  await ctx.db
-    .update(loginCodes)
-    .set({ consumedAt: now, consumedReason: 'superseded' })
-    .where(
-      and(
-        eq(loginCodes.emailHash, emailHash),
-        isNull(loginCodes.consumedAt),
-        ne(loginCodes.id, codeId),
-      ),
-    );
+  await supersedeOlderCodes(ctx.db, { emailHash, purpose: 'login', keepId: codeId, now });
 
   ctx.log.info({ codeId, reviewDemo: isReview || undefined }, 'login code issued');
-  return {
-    resendAfterSeconds: CODE_RESEND_SECONDS,
-    expiresInSeconds: CODE_TTL_SECONDS,
-    codeLength: CODE_LENGTH,
-  };
+  return startResult();
 }
 
 /**
- * Checks `code` against the newest code for `email`. Every check uses one attempt (taken
- * atomically before comparing, so parallel guesses cannot exceed the limit). Returns the locale
- * the code was requested with.
+ * Checks `code` against the newest code of `purpose` (default: sign-in) for `email`. Every check
+ * uses one attempt (taken atomically before comparing, so parallel guesses cannot exceed the
+ * limit). Returns the locale the code was requested with.
  */
 export async function verifyEmailCode(
   ctx: Ctx,
-  args: { email: string; code: string },
+  args: { email: string; code: string; purpose?: LoginCodePurpose },
 ): Promise<{ locale: string }> {
   const now = ctx.now();
   const emailHash = ctx.secrets.emailHash(args.email);
+  const purpose = args.purpose ?? 'login';
 
   const [latest] = await ctx.db
     .select()
     .from(loginCodes)
-    .where(and(eq(loginCodes.emailHash, emailHash), countsForEmailLimits))
+    .where(
+      and(eq(loginCodes.emailHash, emailHash), eq(loginCodes.purpose, purpose), countsForEmailLimits),
+    )
     .orderBy(desc(loginCodes.createdAt))
     .limit(1);
   if (!latest) throw codeExpired();
@@ -209,7 +262,7 @@ export async function verifyEmailCode(
         .update(loginCodes)
         .set({ consumedAt: now, consumedReason: 'too_many_attempts' })
         .where(and(eq(loginCodes.id, latest.id), isNull(loginCodes.consumedAt)));
-      ctx.log.warn({ codeId: latest.id }, 'login code burned after too many attempts');
+      ctx.log.warn({ codeId: latest.id, purpose }, 'code burned after too many attempts');
       throw tooManyAttempts();
     }
     throw new AppError(400, 'invalid_code', 'Wrong code', { attemptsRemaining: remaining });

@@ -6,7 +6,8 @@ import RemoteCore
 /// `let frame: JSONValue = ["type": "request", "id": .string(id), "uri": "ssap://audio/volumeUp"]`.
 ///
 /// Numbers are `Double`, so integers above 2^53 lose precision. Parse untrusted input with
-/// `JSONValue.parse(_:limits:)`, which enforces size and depth limits first.
+/// `JSONValue.parse(_:limits:)`, which enforces size and depth limits first and then reads the
+/// bytes in one pass (`JSONReader`), so large lists parse quickly.
 public enum JSONValue: Hashable, Sendable {
     case null
     case bool(Bool)
@@ -80,12 +81,19 @@ public enum JSONValue: Hashable, Sendable {
 extension JSONValue {
     /// Parses untrusted JSON after checking `limits`.
     public static func parse(_ data: Data, limits: JSONLimits = .message) throws(TVError) -> JSONValue {
-        try BoundedJSON.decode(JSONValue.self, from: data, limits: limits)
+        try BoundedJSON.validate(data, limits: limits)
+        guard let value = JSONReader.read(Array(data), maximumDepth: limits.maximumDepth) else {
+            throw .protocolViolation("Undecodable JSON")
+        }
+        return value
     }
 
     /// Parses an untrusted UTF-8 JSON text (a WebSocket text frame) after checking `limits`.
     public static func parse(_ text: String, limits: JSONLimits = .message) throws(TVError) -> JSONValue {
-        try BoundedJSON.decode(JSONValue.self, from: text, limits: limits)
+        guard text.utf8.count <= limits.maximumBytes else {
+            throw .protocolViolation("JSON too large")
+        }
+        return try parse(Data(text.utf8), limits: limits)
     }
 
     /// Compact JSON with sorted keys, so frames are deterministic in tests and fixtures.
@@ -110,20 +118,23 @@ extension JSONValue {
 }
 
 extension JSONValue: Codable {
+    /// Decoding through a `Decoder` (a `JSONValue` inside a `Decodable` type) has to try kind after
+    /// kind; the order puts the kinds most common in TV messages first, so strings cost no failed
+    /// attempt and objects one. `JSONValue.parse` reads the bytes directly and tries nothing.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         if container.decodeNil() {
             self = .null
-        } else if let value = try? container.decode(Bool.self) {
-            self = .bool(value)
-        } else if let value = try? container.decode(Double.self) {
-            self = .number(value)
         } else if let value = try? container.decode(String.self) {
             self = .string(value)
-        } else if let value = try? container.decode([JSONValue].self) {
-            self = .array(value)
         } else if let value = try? container.decode([String: JSONValue].self) {
             self = .object(value)
+        } else if let value = try? container.decode([JSONValue].self) {
+            self = .array(value)
+        } else if let value = try? container.decode(Double.self) {
+            self = .number(value)
+        } else if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
         } else {
             throw DecodingError.dataCorruptedError(in: container, debugDescription: "Not a JSON value")
         }

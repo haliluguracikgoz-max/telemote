@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { Ctx } from '../context';
 import { loginCodes, users } from '../db/schema';
 import { HOUR_MS, isoSeconds } from '../lib/time';
+import { queueRevenueCatDeletion } from './revenuecat-deletions';
 
 /** The App Review demo account always gets at least this long at each sign-in (ADR 0002). */
 export const REVIEW_DEMO_MIN_WINDOW_HOURS = 24;
@@ -101,19 +102,31 @@ export async function getUser(ctx: Ctx, userId: string): Promise<UserRow | null>
 }
 
 /**
- * Deletes the account and all its server data immediately (App Store guideline 5.1.1(v)):
- * sessions and the entitlement mirror go through foreign-key cascades, pending codes for the
- * address are removed, and processed webhook events lose their link to the user. No email is
- * kept, so the address gets a new free window if it signs up again (accepted in ADR 0002).
+ * Deletes the account and all its server data immediately (App Store guideline 5.1.1(v)), by id
+ * (DELETE /v1/me) or by address (deletion confirmed on the website): sessions and the
+ * entitlement mirror go through foreign-key cascades, pending codes for the address are removed,
+ * processed webhook events lose their link to the user, and the RevenueCat customer is queued for
+ * deletion in the same transaction (services/revenuecat-deletions.ts), then deleted in the
+ * background. No email is kept, so the address gets a new free window if it signs up again
+ * (accepted in ADR 0002). Returns whether an account was deleted.
  */
-export async function deleteUser(ctx: Ctx, userId: string): Promise<void> {
-  await ctx.db.transaction(async (tx) => {
+export async function deleteUser(
+  ctx: Ctx,
+  target: { id: string } | { email: string },
+): Promise<boolean> {
+  const now = ctx.now();
+  const deletedId = await ctx.db.transaction(async (tx) => {
     const [user] = await tx
       .delete(users)
-      .where(eq(users.id, userId))
-      .returning({ email: users.email });
-    if (!user) return;
+      .where('id' in target ? eq(users.id, target.id) : eq(users.email, target.email))
+      .returning({ id: users.id, email: users.email });
+    if (!user) return null;
     await tx.delete(loginCodes).where(eq(loginCodes.emailHash, ctx.secrets.emailHash(user.email)));
+    await queueRevenueCatDeletion(tx, user.id, now);
+    return user.id;
   });
-  ctx.log.info({ userId }, 'account deleted');
+  if (!deletedId) return false;
+  ctx.log.info({ userId: deletedId }, 'account deleted');
+  ctx.revenuecatDeletions.attemptSoon(deletedId);
+  return true;
 }

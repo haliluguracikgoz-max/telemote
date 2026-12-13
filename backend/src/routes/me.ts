@@ -16,7 +16,7 @@ export function registerMeRoutes(
   }));
 
   app.delete('/v1/me', { preHandler: requireAuth }, async (request, reply) => {
-    await deleteUser(ctx, currentAuth(request).user.id);
+    await deleteUser(ctx, { id: currentAuth(request).user.id });
     return reply.code(204).send();
   });
 }

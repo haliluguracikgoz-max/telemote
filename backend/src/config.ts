@@ -10,11 +10,14 @@ import { buildBaseRemoteConfig, type RemoteConfig } from './services/remote-conf
  *
  * The service boots without RESEND_API_KEY (email start then answers 503 email_unavailable,
  * the App Review demo address keeps working), without REVENUECAT_WEBHOOK_AUTH (the webhook answers
- * 503), without SUPPORT_FORWARD_TO (the Resend webhook answers 503) and without DATABASE_URL (only
- * /health is served, reporting 503). JWT_SECRET and CODE_HMAC_SECRET are required in production;
- * elsewhere a random per-process value is used.
+ * 503), without SUPPORT_FORWARD_TO (the Resend webhook answers 503), without
+ * REVENUECAT_SECRET_API_KEY / REVENUECAT_PROJECT_ID (RevenueCat customers of deleted accounts wait
+ * in an outbox) and without DATABASE_URL (only /health is served, reporting 503). JWT_SECRET and
+ * CODE_HMAC_SECRET are required in production; elsewhere a random per-process value is used.
  */
 const optional = z.string().optional();
+/** For values that never contain whitespace, so a pasted trailing newline does not block a deploy. */
+const trimmed = z.string().trim().optional();
 
 const secret = optional.refine((v) => v === undefined || v.length >= 32, {
   message: 'must be at least 32 characters',
@@ -63,6 +66,19 @@ const EnvSchema = z
     REVENUECAT_WEBHOOK_AUTH: optional.refine((v) => v === undefined || v.length >= 16, {
       message: 'must be at least 16 characters',
     }),
+    /**
+     * RevenueCat REST API v2 secret key with only the permission
+     * `customer_information:customers:read_write`: deletes the RevenueCat customer of a deleted
+     * account. Set by the owner (backend/README.md). Never logged.
+     */
+    REVENUECAT_SECRET_API_KEY: trimmed.refine((v) => v === undefined || /^sk_[^\s]{16,}$/.test(v), {
+      message: 'must be a RevenueCat secret API key (sk_...)',
+    }),
+    /** RevenueCat project id for API v2 (Project settings > General > Project ID). */
+    REVENUECAT_PROJECT_ID: trimmed.refine(
+      (v) => v === undefined || /^[A-Za-z0-9_-]{1,255}$/.test(v),
+      { message: 'must be the Project ID from Project settings > General' },
+    ),
 
     /** App Review login: this address accepts this fixed code and no email is sent. */
     REVIEW_DEMO_EMAIL: optional,
@@ -156,6 +172,11 @@ const EnvSchema = z
             webhookSecret: c.RESEND_WEBHOOK_SECRET,
           }
         : undefined,
+      /** RevenueCat customer deletion; undefined until both variables are set. */
+      revenuecatApi:
+        c.REVENUECAT_SECRET_API_KEY && c.REVENUECAT_PROJECT_ID
+          ? { secretKey: c.REVENUECAT_SECRET_API_KEY, projectId: c.REVENUECAT_PROJECT_ID }
+          : undefined,
       remoteConfig,
       version: c.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? c.RAILWAY_DEPLOYMENT_ID?.slice(0, 8) ?? 'dev',
     };
