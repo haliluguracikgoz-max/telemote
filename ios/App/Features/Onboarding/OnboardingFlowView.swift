@@ -2,8 +2,9 @@ import DesignSystem
 import OnboardingFeature
 import SwiftUI
 
-/// The first run (spec §8.1, ADR 0001): the value screen, sign-in, the local network explainer
-/// and the live discovery list, as `OnboardingModel` steps through them.
+/// The first run (spec §8.1, ADR 0001): the value screen, sign-in, the Apple Ads measurement
+/// consent where it is needed (#23), the local network explainer and the live discovery list, as
+/// `OnboardingModel` steps through them.
 ///
 /// The app owns the model and provides the sign-in screen: when sign-in succeeds it calls
 /// `model.signInCompleted()`, and once a TV is paired it calls `model.complete()`.
@@ -42,6 +43,11 @@ struct OnboardingFlowView<SignIn: View>: View {
             case .signIn:
                 signIn
                     .transition(stepTransition)
+            case .measurementConsent:
+                MeasurementConsentView { isAllowed in
+                    model.answerMeasurementConsent(isAllowed: isAllowed)
+                }
+                .transition(stepTransition)
             case .localNetwork:
                 LocalNetworkExplainerView {
                     model.continueFromLocalNetwork()

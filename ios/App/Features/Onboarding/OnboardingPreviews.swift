@@ -13,6 +13,10 @@ import SwiftUI
     LocalNetworkExplainerView(onContinue: {})
 }
 
+#Preview("Apple Ads measurement") {
+    MeasurementConsentView { _ in }
+}
+
 #Preview("First run") {
     OnboardingFlowView(
         model: OnboardingModel(

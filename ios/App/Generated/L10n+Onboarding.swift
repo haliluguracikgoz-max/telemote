@@ -36,6 +36,43 @@ extension L10n {
             }
         }
 
+        nonisolated enum Measurement {
+            /// Allow
+            static var allowButton: LocalizedStringResource {
+                LocalizedStringResource("onboarding.measurement.allow_button", defaultValue: "Allow", table: "Onboarding")
+            }
+
+            /// If you installed this app from an Apple Ads ad, Apple can tell us which campaign led to the install.
+            static var body: LocalizedStringResource {
+                LocalizedStringResource("onboarding.measurement.body", defaultValue: "If you installed this app from an Apple Ads ad, Apple can tell us which campaign led to the install.", table: "Onboarding")
+            }
+
+            /// Don’t Allow
+            static var declineButton: LocalizedStringResource {
+                LocalizedStringResource("onboarding.measurement.decline_button", defaultValue: "Don’t Allow", table: "Onboarding")
+            }
+
+            /// No ads in the app.
+            static var pointNoAds: LocalizedStringResource {
+                LocalizedStringResource("onboarding.measurement.point_no_ads", defaultValue: "No ads in the app.", table: "Onboarding")
+            }
+
+            /// No advertising identifier (IDFA) and no tracking across apps.
+            static var pointNoTracking: LocalizedStringResource {
+                LocalizedStringResource("onboarding.measurement.point_no_tracking", defaultValue: "No advertising identifier (IDFA) and no tracking across apps.", table: "Onboarding")
+            }
+
+            /// You can change your choice at any time in Settings.
+            static var pointSettings: LocalizedStringResource {
+                LocalizedStringResource("onboarding.measurement.point_settings", defaultValue: "You can change your choice at any time in Settings.", table: "Onboarding")
+            }
+
+            /// Apple Ads Measurement
+            static var title: LocalizedStringResource {
+                LocalizedStringResource("onboarding.measurement.title", defaultValue: "Apple Ads Measurement", table: "Onboarding")
+            }
+        }
+
         nonisolated enum Welcome {
             /// Not affiliated with or endorsed by the brands named. All trademarks belong to their owners.
             static var disclaimer: LocalizedStringResource {

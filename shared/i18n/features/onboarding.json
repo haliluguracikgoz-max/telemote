@@ -182,6 +182,76 @@
         "tr": "Devam",
         "ar": "متابعة"
       }
+    },
+    "onboarding.measurement.title": {
+      "comment": "Apple Ads measurement consent (first launch, right after sign-in, shown only in the EEA, the UK and Switzerland): large title. Apple Ads is Apple's advertising service in the App Store; keep the name in Latin letters. About 30 characters at most.",
+      "values": {
+        "en": "Apple Ads Measurement",
+        "fr": "Mesure Apple Ads",
+        "es": "Medición de Apple Ads",
+        "tr": "Apple Ads ölçümü",
+        "ar": "قياس Apple Ads"
+      }
+    },
+    "onboarding.measurement.body": {
+      "comment": "Apple Ads measurement consent: the sentence under the title. When the app was installed from an Apple Ads ad, Apple can report the ad campaign to the developer; it does not identify the person.",
+      "values": {
+        "en": "If you installed this app from an Apple Ads ad, Apple can tell us which campaign led to the install.",
+        "fr": "Si vous avez installé cette app depuis une publicité Apple Ads, Apple peut nous indiquer la campagne à l’origine de l’installation.",
+        "es": "Si instalaste esta app desde un anuncio de Apple Ads, Apple puede indicarnos qué campaña dio lugar a la instalación.",
+        "tr": "Bu uygulamayı bir Apple Ads reklamı aracılığıyla yüklediyseniz Apple, yüklemenin hangi kampanyadan geldiğini bize bildirebilir.",
+        "ar": "إذا قمت بتثبيت هذا التطبيق من خلال إعلان على Apple Ads، فيمكن لشركة Apple أن تُعلمنا بالحملة التي أدّت إلى التثبيت."
+      }
+    },
+    "onboarding.measurement.point_no_tracking": {
+      "comment": "Apple Ads measurement consent: first point in the card. IDFA is Apple's advertising identifier; keep the abbreviation.",
+      "values": {
+        "en": "No advertising identifier (IDFA) and no tracking across apps.",
+        "fr": "Aucun identifiant publicitaire (IDFA), aucun suivi d’une app à l’autre.",
+        "es": "Sin identificador de publicidad (IDFA) ni seguimiento entre apps.",
+        "tr": "Reklam kimliği (IDFA) kullanılmaz, uygulamalar arasında takip yapılmaz.",
+        "ar": "لا معرّف إعلاني (IDFA) ولا تتبّع عبر التطبيقات."
+      }
+    },
+    "onboarding.measurement.point_no_ads": {
+      "comment": "Apple Ads measurement consent: second point in the card.",
+      "values": {
+        "en": "No ads in the app.",
+        "fr": "Aucune publicité dans l’app.",
+        "es": "Sin anuncios en la app.",
+        "tr": "Uygulamada reklam yok.",
+        "ar": "لا إعلانات داخل التطبيق."
+      }
+    },
+    "onboarding.measurement.point_settings": {
+      "comment": "Apple Ads measurement consent: third point in the card. 'Settings' is the app's own settings screen, named as in its title.",
+      "values": {
+        "en": "You can change your choice at any time in Settings.",
+        "fr": "Vous pouvez modifier ce choix à tout moment dans Réglages.",
+        "es": "Puedes cambiar tu elección en cualquier momento en Ajustes.",
+        "tr": "Seçiminizi istediğiniz zaman Ayarlar'dan değiştirebilirsiniz.",
+        "ar": "يمكنك تغيير اختيارك في أي وقت من الإعدادات."
+      }
+    },
+    "onboarding.measurement.allow_button": {
+      "comment": "Apple Ads measurement consent: the button that allows the measurement. It has the same style and size as 'Don’t Allow', so neither choice stands out.",
+      "values": {
+        "en": "Allow",
+        "fr": "Autoriser",
+        "es": "Permitir",
+        "tr": "İzin Ver",
+        "ar": "السماح"
+      }
+    },
+    "onboarding.measurement.decline_button": {
+      "comment": "Apple Ads measurement consent: the button that refuses the measurement. It has the same style and size as 'Allow'.",
+      "values": {
+        "en": "Don’t Allow",
+        "fr": "Ne pas autoriser",
+        "es": "No permitir",
+        "tr": "İzin Verme",
+        "ar": "عدم السماح"
+      }
     }
   }
 }

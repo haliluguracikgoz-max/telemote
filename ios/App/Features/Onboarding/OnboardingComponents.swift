@@ -106,3 +106,64 @@ struct OnboardingBottomBar<Content: View>: View {
         }
     }
 }
+
+/// Choices of equal weight, for a consent: side by side at the same width when every label fits
+/// on one line that way, otherwise stacked at full width (long translations, large text). Neither
+/// choice gets more room than the other.
+struct EqualChoicesLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let width = proposal.width ?? idealRowWidth(of: subviews)
+        if let itemWidth = rowItemWidth(for: subviews, in: width) {
+            return CGSize(width: width, height: rowHeight(of: subviews, itemWidth: itemWidth))
+        }
+        let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+        return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(subviews.count - 1))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        if let itemWidth = rowItemWidth(for: subviews, in: bounds.width) {
+            let height = rowHeight(of: subviews, itemWidth: itemWidth)
+            for (index, subview) in subviews.enumerated() {
+                let x = bounds.minX + CGFloat(index) * (itemWidth + spacing)
+                subview.place(
+                    at: CGPoint(x: x, y: bounds.minY),
+                    proposal: ProposedViewSize(width: itemWidth, height: height)
+                )
+            }
+            return
+        }
+        var y = bounds.minY
+        for subview in subviews {
+            let height = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
+            subview.place(
+                at: CGPoint(x: bounds.minX, y: y),
+                proposal: ProposedViewSize(width: bounds.width, height: height)
+            )
+            y += height + spacing
+        }
+    }
+
+    /// The width of each choice in a row, or nil when the widest label would not fit on one line.
+    private func rowItemWidth(for subviews: Subviews, in width: CGFloat) -> CGFloat? {
+        let count = CGFloat(subviews.count)
+        let itemWidth = (width - spacing * (count - 1)) / count
+        return itemWidth >= widestIdealWidth(of: subviews) ? itemWidth : nil
+    }
+
+    private func rowHeight(of subviews: Subviews, itemWidth: CGFloat) -> CGFloat {
+        subviews.map { $0.sizeThatFits(ProposedViewSize(width: itemWidth, height: nil)).height }.max() ?? 0
+    }
+
+    private func idealRowWidth(of subviews: Subviews) -> CGFloat {
+        let count = CGFloat(subviews.count)
+        return widestIdealWidth(of: subviews) * count + spacing * (count - 1)
+    }
+
+    private func widestIdealWidth(of subviews: Subviews) -> CGFloat {
+        subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+    }
+}

@@ -217,6 +217,258 @@
         }
       }
     },
+    "onboarding.measurement.allow_button" : {
+      "comment" : "Apple Ads measurement consent: the button that allows the measurement. It has the same style and size as 'Don’t Allow', so neither choice stands out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السماح"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin Ver"
+          }
+        }
+      }
+    },
+    "onboarding.measurement.body" : {
+      "comment" : "Apple Ads measurement consent: the sentence under the title. When the app was installed from an Apple Ads ad, Apple can report the ad campaign to the developer; it does not identify the person.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا قمت بتثبيت هذا التطبيق من خلال إعلان على Apple Ads، فيمكن لشركة Apple أن تُعلمنا بالحملة التي أدّت إلى التثبيت."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you installed this app from an Apple Ads ad, Apple can tell us which campaign led to the install."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si instalaste esta app desde un anuncio de Apple Ads, Apple puede indicarnos qué campaña dio lugar a la instalación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous avez installé cette app depuis une publicité Apple Ads, Apple peut nous indiquer la campagne à l’origine de l’installation."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu uygulamayı bir Apple Ads reklamı aracılığıyla yüklediyseniz Apple, yüklemenin hangi kampanyadan geldiğini bize bildirebilir."
+          }
+        }
+      }
+    },
+    "onboarding.measurement.decline_button" : {
+      "comment" : "Apple Ads measurement consent: the button that refuses the measurement. It has the same style and size as 'Allow'.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عدم السماح"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Allow"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No permitir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas autoriser"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin Verme"
+          }
+        }
+      }
+    },
+    "onboarding.measurement.point_no_ads" : {
+      "comment" : "Apple Ads measurement consent: second point in the card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا إعلانات داخل التطبيق."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ads in the app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin anuncios en la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune publicité dans l’app."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulamada reklam yok."
+          }
+        }
+      }
+    },
+    "onboarding.measurement.point_no_tracking" : {
+      "comment" : "Apple Ads measurement consent: first point in the card. IDFA is Apple's advertising identifier; keep the abbreviation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا معرّف إعلاني (IDFA) ولا تتبّع عبر التطبيقات."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No advertising identifier (IDFA) and no tracking across apps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin identificador de publicidad (IDFA) ni seguimiento entre apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun identifiant publicitaire (IDFA), aucun suivi d’une app à l’autre."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reklam kimliği (IDFA) kullanılmaz, uygulamalar arasında takip yapılmaz."
+          }
+        }
+      }
+    },
+    "onboarding.measurement.point_settings" : {
+      "comment" : "Apple Ads measurement consent: third point in the card. 'Settings' is the app's own settings screen, named as in its title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكنك تغيير اختيارك في أي وقت من الإعدادات."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change your choice at any time in Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes cambiar tu elección en cualquier momento en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez modifier ce choix à tout moment dans Réglages."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçiminizi istediğiniz zaman Ayarlar'dan değiştirebilirsiniz."
+          }
+        }
+      }
+    },
+    "onboarding.measurement.title" : {
+      "comment" : "Apple Ads measurement consent (first launch, right after sign-in, shown only in the EEA, the UK and Switzerland): large title. Apple Ads is Apple's advertising service in the App Store; keep the name in Latin letters. About 30 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قياس Apple Ads"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Ads Measurement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medición de Apple Ads"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesure Apple Ads"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Ads ölçümü"
+          }
+        }
+      }
+    },
     "onboarding.welcome.disclaimer" : {
       "comment" : "Value screen: small print under the brand list. A required trademark notice: keep the meaning exact.",
       "extractionState" : "manual",

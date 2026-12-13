@@ -72,8 +72,9 @@ public struct OnboardingRoutes: Sendable {
 }
 
 /// The first-run flow (spec §8.1, ADR 0001): the value screen, sign-in (shown by the app), the
-/// local network explainer, then the live discovery list. The value screen and the explainer are
-/// shown once; the list stays until a TV is paired.
+/// Apple Ads measurement consent where it is needed (#23), the local network explainer, then the
+/// live discovery list. The value screen, the consent and the explainer are shown once; the list
+/// stays until a TV is paired.
 @MainActor
 @Observable
 public final class OnboardingModel {
@@ -82,6 +83,8 @@ public final class OnboardingModel {
         case welcome
         /// Sign-in, shown by the app (AuthFeature), which calls `signInCompleted()`.
         case signIn
+        /// The Apple Ads measurement consent, only while `MeasurementConsentPrompt.isNeeded()`.
+        case measurementConsent
         /// The local network explainer, before the iOS prompt.
         case localNetwork
         /// The live discovery list, including the denied-permission recovery.
@@ -95,19 +98,24 @@ public final class OnboardingModel {
 
     @ObservationIgnored private let store: any OnboardingProgressStore
     @ObservationIgnored private let isSignedIn: @MainActor () -> Bool
+    @ObservationIgnored private let measurementConsent: MeasurementConsentPrompt
     @ObservationIgnored private let routes: OnboardingRoutes
 
     /// - Parameters:
     ///   - isSignedIn: Read when the value screen ends; when false the flow stops at `.signIn`.
+    ///   - measurementConsent: Read once the user is signed in, to decide whether the consent
+    ///     step comes before the local network explainer.
     public init(
         store: any OnboardingProgressStore,
         discovery dependencies: DiscoveryDependencies,
         isSignedIn: @escaping @MainActor () -> Bool,
+        measurementConsent: MeasurementConsentPrompt = .notNeeded,
         routes: OnboardingRoutes
     ) {
         let progress = store.load()
         self.store = store
         self.isSignedIn = isSignedIn
+        self.measurementConsent = measurementConsent
         self.routes = routes
         self.progress = progress
         welcome = WelcomeContent(
@@ -118,7 +126,12 @@ public final class OnboardingModel {
             dependencies: dependencies,
             routes: DiscoveryRoutes(selectTV: routes.selectTV, needHelp: routes.needHelp, tryDemo: routes.tryDemo)
         )
-        step = OnboardingModel.firstStep(for: progress, isSignedIn: isSignedIn())
+        let signedIn = isSignedIn()
+        step = OnboardingModel.firstStep(
+            for: progress,
+            isSignedIn: signedIn,
+            needsMeasurementConsent: progress.hasSeenWelcome && signedIn && measurementConsent.isNeeded()
+        )
     }
 
     /// False once onboarding was completed: the app goes straight to its main screen.
@@ -129,13 +142,21 @@ public final class OnboardingModel {
         guard step == .welcome else { return }
         progress.hasSeenWelcome = true
         store.save(progress)
-        step = Self.stepAfterWelcome(progress, isSignedIn: isSignedIn())
+        step = stepAfterWelcome(isSignedIn: isSignedIn())
     }
 
     /// The app calls this when sign-in succeeded during onboarding.
     public func signInCompleted() {
         guard step == .signIn else { return }
-        step = Self.stepAfterWelcome(progress, isSignedIn: true)
+        step = stepAfterWelcome(isSignedIn: true)
+    }
+
+    /// The consent step's two buttons, Allow (`true`) and Don't Allow (`false`): the answer is
+    /// stored, and both go on to the same next step.
+    public func answerMeasurementConsent(isAllowed: Bool) {
+        guard step == .measurementConsent else { return }
+        measurementConsent.record(isAllowed)
+        step = Self.stepAfterWelcome(progress, isSignedIn: true, needsMeasurementConsent: false)
     }
 
     /// The explainer's button: the discovery list appears and its scan triggers the iOS prompt.
@@ -155,13 +176,33 @@ public final class OnboardingModel {
         routes.finished()
     }
 
-    nonisolated static func firstStep(for progress: OnboardingProgress, isSignedIn: Bool) -> Step {
-        guard progress.hasSeenWelcome else { return .welcome }
-        return stepAfterWelcome(progress, isSignedIn: isSignedIn)
+    /// Asks about measurement only once the user is signed in.
+    private func stepAfterWelcome(isSignedIn: Bool) -> Step {
+        Self.stepAfterWelcome(
+            progress,
+            isSignedIn: isSignedIn,
+            needsMeasurementConsent: isSignedIn && measurementConsent.isNeeded()
+        )
     }
 
-    nonisolated static func stepAfterWelcome(_ progress: OnboardingProgress, isSignedIn: Bool) -> Step {
+    nonisolated static func firstStep(
+        for progress: OnboardingProgress,
+        isSignedIn: Bool,
+        needsMeasurementConsent: Bool = false
+    ) -> Step {
+        guard progress.hasSeenWelcome else { return .welcome }
+        return stepAfterWelcome(progress, isSignedIn: isSignedIn, needsMeasurementConsent: needsMeasurementConsent)
+    }
+
+    nonisolated static func stepAfterWelcome(
+        _ progress: OnboardingProgress,
+        isSignedIn: Bool,
+        needsMeasurementConsent: Bool = false
+    ) -> Step {
         guard isSignedIn else { return .signIn }
+        if needsMeasurementConsent {
+            return .measurementConsent
+        }
         return progress.hasSeenLocalNetworkExplainer ? .discovery : .localNetwork
     }
 }
