@@ -96,7 +96,7 @@ struct SSAPCodecTests {
             // Captures from other clients have numeric ids; ours are always text.
             let id = try #require(Self.idText(frame["id"]), "\(label)")
             let uri = try #require(frame["uri"]?.stringValue, "\(label)")
-            let payload = try (frame["payload"] ?? [:]).payloadObject()
+            let payload = try frame.payloadObject()
             let text: String
             if frame["type"]?.stringValue == "subscribe" {
                 text = try SSAPCodec.subscribe(id: id, uri: uri, payload: payload)

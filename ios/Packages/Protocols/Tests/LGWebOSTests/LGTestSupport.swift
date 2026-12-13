@@ -86,9 +86,14 @@ extension FixtureJSON {
         return .object(fields)
     }
 
-    /// This object as an SSAP payload.
-    func payloadObject() throws -> [String: JSONValue] {
+    /// This object, parsed as the adapter parses what the TV sends.
+    func jsonObject() throws -> [String: JSONValue] {
         try #require(try JSONValue.parse(jsonText, limits: SSAPCodec.limits).objectValue, "an object")
+    }
+
+    /// The `payload` of this frame (an empty object when it has none), parsed as the adapter does.
+    func payloadObject() throws -> [String: JSONValue] {
+        try (self["payload"] ?? [:]).jsonObject()
     }
 }
 
