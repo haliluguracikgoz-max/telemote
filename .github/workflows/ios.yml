@@ -151,6 +151,25 @@ jobs:
                       print(out / name)
           PY
 
+      - name: Home screen in dark mode
+        # XCUIDevice cannot switch the simulator's home screen to dark, so this shot is taken here, on
+        # the simulator the tests ran on (the scheme does not run tests in parallel clones).
+        if: ${{ !cancelled() && env.MODE == 'test' && env.SIM_UDID != '' }}
+        continue-on-error: true
+        run: |
+          out="$RUNNER_TEMP/screenshots"
+          mkdir -p "$out"
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl terminate "$SIM_UDID" app.telemote || true
+          xcrun simctl ui "$SIM_UDID" appearance dark
+          # Open and close an app so the home screen draws its icons again in the dark appearance.
+          xcrun simctl launch "$SIM_UDID" com.apple.Preferences || true
+          sleep 2
+          xcrun simctl terminate "$SIM_UDID" com.apple.Preferences || true
+          sleep 4
+          xcrun simctl io "$SIM_UDID" screenshot "$out/home-icon-dark.png"
+          xcrun simctl ui "$SIM_UDID" appearance light
+
       - name: Upload screenshots
         if: ${{ !cancelled() && env.MODE == 'test' }}
         uses: actions/upload-artifact@v7
