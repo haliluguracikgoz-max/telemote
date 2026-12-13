@@ -72,16 +72,29 @@ struct CodeEntryView: View {
         }
     }
 
+    /// The headline, then the sentence and the address the code went to. The address has a line of
+    /// its own, shown as typed (`Text(verbatim:)`: no link, no hyphen inside it at large text sizes)
+    /// and shortened in the middle when it does not fit, as Settings shows it. VoiceOver reads the
+    /// sentence and the whole address as one element.
     private var header: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.sm) {
             Text(L10n.Auth.Code.title)
                 .font(Tokens.Typography.title.font)
                 .foregroundStyle(Tokens.Color.textPrimary.color)
                 .accessibilityAddTraits(.isHeader)
-            Text(L10n.Auth.Code.subtitle(model.codeLength, email: model.sentToEmail))
-                .font(Tokens.Typography.body.font)
-                .foregroundStyle(Tokens.Color.textSecondary.color)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                Text(L10n.Auth.Code.subtitle(model.codeLength))
+                    .font(Tokens.Typography.body.font)
+                    .foregroundStyle(Tokens.Color.textSecondary.color)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: model.sentToEmail)
+                    .font(Tokens.Typography.body.font.weight(.semibold))
+                    .foregroundStyle(Tokens.Color.textPrimary.color)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("auth.code.sentTo")
         }
     }
 

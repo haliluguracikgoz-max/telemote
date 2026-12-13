@@ -40,10 +40,10 @@ extension L10n {
                 LocalizedStringResource("auth.code.submit", defaultValue: "Continue", table: "Auth")
             }
 
-            /// one: Enter the {count}-digit code we sent to {email}.
-            /// other: Enter the {count}-digit code we sent to {email}.
-            static func subtitle(_ count: Int, email: String) -> LocalizedStringResource {
-                LocalizedStringResource("auth.code.subtitle", defaultValue: "Enter the \(count)-digit code we sent to \(email).", table: "Auth")
+            /// one: Enter the {count}-digit code we sent to:
+            /// other: Enter the {count}-digit code we sent to:
+            static func subtitle(_ count: Int) -> LocalizedStringResource {
+                LocalizedStringResource("auth.code.subtitle", defaultValue: "Enter the \(count)-digit code we sent to:", table: "Auth")
             }
 
             /// Check your email

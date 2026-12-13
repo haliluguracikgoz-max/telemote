@@ -254,7 +254,7 @@
       }
     },
     "auth.code.subtitle" : {
-      "comment" : "Code screen: text under the headline. {count} is the number of digits in the code (usually 6); {email} is the address the code was sent to (for example \"name@example.com\").",
+      "comment" : "Code screen: text under the headline. The address the code was sent to follows on its own line (shown as typed, not part of this text), so end the sentence the way your language introduces something on the next line, for example with a colon. {count} is the number of digits in the code (usually 6).",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -263,37 +263,37 @@
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أدخل الرمز المكوّن من %1$lld أرقام الذي أرسلناه إلى ⁨%2$@⁩."
+                  "value" : "أدخل الرمز المكوّن من %lld أرقام الذي أرسلناه إلى:"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أدخل الرمز المكوّن من %1$lld رقمًا الذي أرسلناه إلى ⁨%2$@⁩."
+                  "value" : "أدخل الرمز المكوّن من %lld رقمًا الذي أرسلناه إلى:"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أدخل الرمز المكوّن من رقم واحد الذي أرسلناه إلى ⁨%2$@⁩."
+                  "value" : "أدخل الرمز المكوّن من رقم واحد الذي أرسلناه إلى:"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أدخل الرمز المكوّن من %1$lld رقم الذي أرسلناه إلى ⁨%2$@⁩."
+                  "value" : "أدخل الرمز المكوّن من %lld رقم الذي أرسلناه إلى:"
                 }
               },
               "two" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أدخل الرمز المكوّن من رقمين الذي أرسلناه إلى ⁨%2$@⁩."
+                  "value" : "أدخل الرمز المكوّن من رقمين الذي أرسلناه إلى:"
                 }
               },
               "zero" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أدخل الرمز الذي أرسلناه إلى ⁨%2$@⁩."
+                  "value" : "أدخل الرمز الذي أرسلناه إلى:"
                 }
               }
             }
@@ -305,13 +305,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Enter the %1$lld-digit code we sent to %2$@."
+                  "value" : "Enter the %lld-digit code we sent to:"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Enter the %1$lld-digit code we sent to %2$@."
+                  "value" : "Enter the %lld-digit code we sent to:"
                 }
               }
             }
@@ -323,19 +323,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Escribe el código de %1$lld de dígitos que enviamos a %2$@."
+                  "value" : "Escribe el código de %lld de dígitos que enviamos a:"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Escribe el código de %1$lld dígito que enviamos a %2$@."
+                  "value" : "Escribe el código de %lld dígito que enviamos a:"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Escribe el código de %1$lld dígitos que enviamos a %2$@."
+                  "value" : "Escribe el código de %lld dígitos que enviamos a:"
                 }
               }
             }
@@ -347,19 +347,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Saisissez le code à %1$lld de chiffres envoyé à %2$@."
+                  "value" : "Saisissez le code à %lld de chiffres envoyé à :"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Saisissez le code à %1$lld chiffre envoyé à %2$@."
+                  "value" : "Saisissez le code à %lld chiffre envoyé à :"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Saisissez le code à %1$lld chiffres envoyé à %2$@."
+                  "value" : "Saisissez le code à %lld chiffres envoyé à :"
                 }
               }
             }
@@ -371,13 +371,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$@ adresine gönderdiğimiz %1$lld haneli kodu girin."
+                  "value" : "Şu adrese gönderdiğimiz %lld haneli kodu girin:"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$@ adresine gönderdiğimiz %1$lld haneli kodu girin."
+                  "value" : "Şu adrese gönderdiğimiz %lld haneli kodu girin:"
                 }
               }
             }
