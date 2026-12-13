@@ -46,21 +46,21 @@
 ## Phase 1: Core engine, login, free remote
 
 ### Backend
-- [ ] `POST /v1/auth/email/start`, `/verify`, `/refresh`, `/logout`; `GET` + `DELETE /v1/me` (`docs/API.md`)
-- [ ] Localized code emails via Resend (en, fr, es, tr, ar RTL); plain text + HTML
-- [ ] Rate limits, hashed codes, attempt limits, refresh rotation with reuse detection
-- [ ] App Review demo account (`REVIEW_DEMO_EMAIL`, `REVIEW_DEMO_CODE`)
-- [ ] `GET /v1/config` (kill switches, minimum version, free-window length)
-- [ ] Deployed on Railway with health checks; tests green in CI
+- [x] `POST /v1/auth/email/start`, `/verify`, `/refresh`, `/logout`; `GET` + `DELETE /v1/me` (`docs/API.md`)
+- [x] Localized code emails via Resend (en, fr, es, tr, ar RTL); plain text + HTML
+- [x] Rate limits, hashed codes, attempt limits, refresh rotation with reuse detection
+- [x] App Review demo account (`REVIEW_DEMO_EMAIL`, `REVIEW_DEMO_CODE`)
+- [x] `GET /v1/config` (kill switches, minimum version, free-window length)
+- [x] Deployed on Railway with health checks; tests green in CI
 
 ### iOS core
-- [ ] RemoteCore: `TVDevice`, `Capability`, `RemoteKey`, `Command`, `CommandPlan`, errors (§4)
-- [ ] `TVController` protocol: connect, pair, send key, send text, list apps, launch, set volume, power on, observe state; capability report after connect
+- [x] RemoteCore: `TVDevice`, `Capability`, `RemoteKey`, `Command`, `CommandPlan`, errors (§4)
+- [x] `TVController` protocol: connect, pair, send key, send text, list apps, launch, set volume, power on, observe state; capability report after connect
 - [ ] Transport: WebSocket (ws + wss), raw TLS with client certificates, HTTP(S), UDP unicast/multicast; keep-alive and backoff
 - [ ] TOFU certificate pinning, only for RFC 1918 / link-local / ULA addresses (§12)
 - [ ] Credential store in the Keychain with a shared access group
-- [ ] Session manager: one foreground session, auto-reconnect, ping replies, close after 5 min in background, wake-and-retry
-- [ ] Discovery: Bonjour (`NSBonjourServices`), SSDP gated on the multicast entitlement, unicast TCP probe + unicast M-SEARCH, manual IP; dedupe by MAC/UUID/IP; results in < 3 s (§5)
+- [x] Session manager: one foreground session, auto-reconnect, ping replies, close after 5 min in background, wake-and-retry
+- [x] Discovery: Bonjour (`NSBonjourServices`), SSDP gated on the multicast entitlement, unicast TCP probe + unicast M-SEARCH, manual IP; dedupe by MAC/UUID/IP; results in < 3 s (§5)
 - [ ] Local-network pre-permission explainer and denied-permission recovery to Settings
 - [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV
 - [ ] Fuzz tests for every parser (malformed JSON, truncated protobuf, oversized frames)
@@ -68,15 +68,15 @@
 ### Brand adapters (each: verified `docs/protocols/<b>.md`, fixtures, mock server, unit + integration tests)
 - [ ] Samsung Tizen: wss 8002 + token, ws 8001 fallback, Click/Press/Release keys, text, app list, launch, device info, WOL (§6.1)
 - [ ] LG webOS: wss 3001, register + client-key, SSAP URIs, pointer socket, WOL (§6.2)
-- [ ] Roku ECP: keys, launch, apps, icons, device info, active app, media player, `Lit_` text, TV inputs; Limited-mode detection + guided fix + re-test on foreground (§6.3)
-- [ ] Android TV Remote v2: pairing (TLS 6467, client cert, code, secret), control (TLS 6466, protobuf, ping/pong, long press, IME, app links, volume, power) (§6.4)
+- [x] Roku ECP: keys, launch, apps, icons, device info, active app, media player, `Lit_` text, TV inputs; Limited-mode detection + guided fix + re-test on foreground (§6.3)
+- [x] Android TV Remote v2: pairing (TLS 6467, client cert, code, secret), control (TLS 6466, protobuf, ping/pong, long press, IME, app links, volume, power) (§6.4)
 
 ### iOS app
 - [ ] BackendClient: start/verify code, Keychain token storage, refresh, logout, account deletion, config fetch
 - [ ] Onboarding: value screen -> email -> code (one-time-code autofill) -> local-network explainer -> live discovery list
-- [ ] Pairing flows with illustrated, localized instructions (Samsung Allow, LG prompt, Android TV code, Roku guide)
+- [x] Pairing flows with illustrated, localized instructions (Samsung Allow, LG prompt, Android TV code, Roku guide)
 - [ ] Free remote: d-pad, OK, Back, Home, Menu, volume, mute, channel, power, media transport, number pad; haptics; error toast; status chip; landscape + iPad layouts
-- [ ] Troubleshooting center, brand-aware (§8.3)
+- [x] Troubleshooting center, brand-aware (§8.3)
 - [ ] Demo TV mode reacting to every command (§8.4)
 - [ ] Settings: account (email, sign out, delete account), language (system per-app page), about
 - [ ] Done when: adapters pass mock integration tests, latency budget met against mocks, demo mode fully usable, login works against Railway
