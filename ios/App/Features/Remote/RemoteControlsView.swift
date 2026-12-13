@@ -63,7 +63,7 @@ struct RemoteControlsView: View {
     private var pad: some View {
         if showsNumberPadInPlaceOfDPad {
             numberPad
-                .frame(width: CGFloat(layout.dpadDiameter), height: CGFloat(layout.dpadDiameter))
+                .frame(width: CGFloat(layout.dpadDiameter), height: CGFloat(layout.numberPadFrameHeight))
                 .transition(.opacity)
         } else if controls.hasDPad {
             RemoteDPad(

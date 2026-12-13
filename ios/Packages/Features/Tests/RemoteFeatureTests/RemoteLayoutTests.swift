@@ -130,6 +130,35 @@ struct RemoteLayoutTests {
         #expect(layout.keySize == 44)
     }
 
+    /// The number pad's keys stop at 44 points, so at the smallest sizes its four rows are taller
+    /// than the D-pad whose place it takes.
+    @Test func theNumberPadGetsItsFullHeightWhereTheRemoteScrolls() {
+        let scrolling = makeLayout(RemoteLayoutInput(width: 343, height: 517))
+        #expect(scrolling.scrolls)
+        #expect(scrolling.dpadDiameter == 170.5)
+        // 4 x 44 + 3 x 8.25: scrolling to its frame shows the first row whole.
+        #expect(isClose(scrolling.numberPadFrameHeight, 200.75))
+
+        // Where the remote fits, the frame stays the D-pad's: opening the number pad moves no key.
+        let fitting = makeLayout(RemoteLayoutInput(width: 361, height: 580))
+        #expect(!fitting.scrolls)
+        #expect(4 * fitting.numberPadKeySize + 3 * fitting.numberPadSpacing > fitting.dpadDiameter)
+        #expect(fitting.numberPadFrameHeight == fitting.dpadDiameter)
+
+        // Where its keys fit in the D-pad's place, it fills that place exactly, scrolling or not.
+        let iPadAtAnAccessibilitySize = RemoteLayoutInput(
+            width: 800,
+            height: 1050,
+            isRegularWidth: true,
+            isRegularHeight: true,
+            isAccessibilityTextSize: true
+        )
+        let roomy = makeLayout(iPadAtAnAccessibilitySize)
+        #expect(roomy.scrolls)
+        #expect(roomy.numberPadKeySize > 44)
+        #expect(isClose(roomy.numberPadFrameHeight, roomy.dpadDiameter))
+    }
+
     @Test func aRemoteWithoutControlsStillLaysOut() {
         let layout = makeLayout(RemoteLayoutInput(width: 361, height: 800), controls: .empty)
         #expect(layout.arrangement == .column)

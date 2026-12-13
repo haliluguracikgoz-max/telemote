@@ -121,6 +121,17 @@ public struct RemoteLayout: Hashable, Sendable {
     /// The controls do not fit even at their smallest: put them in a scroll view.
     public let scrolls: Bool
 
+    /// The height of the number pad's frame in the D-pad's place. Its keys stop at the touch
+    /// target, so at the smallest sizes its four rows are taller than the D-pad. Where the remote
+    /// scrolls, the frame holds all four rows: scrolling to it shows the whole pad, and the keys
+    /// below keep their gap. Where the remote fits the screen, the frame keeps the D-pad's height
+    /// so that no key moves when the number pad opens; the pad then reaches into the gaps around
+    /// it, which are wider than what it adds on each side.
+    public var numberPadFrameHeight: Double {
+        let rows = 4 * numberPadKeySize + 3 * numberPadSpacing
+        return scrolls ? max(dpadDiameter, rows) : dpadDiameter
+    }
+
     public init(_ input: RemoteLayoutInput, controls: RemoteControls, metrics: RemoteMetrics) {
         let isLandscape = input.width > input.height
         let isPad = input.isRegularWidth && input.isRegularHeight
