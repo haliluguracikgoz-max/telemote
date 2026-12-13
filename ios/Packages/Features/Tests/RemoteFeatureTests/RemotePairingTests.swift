@@ -11,8 +11,8 @@ private let everyError: [TVError] = [
     .protocolViolation("Bad frame"), .disabledRemotely, .cancelled,
 ]
 
-/// The errors that mean the TV refused this phone's stored pairing, or there is none
-/// (`SessionState.needsPairing`).
+/// The errors that mean the TV refused this phone's stored pairing, or there is none: core's
+/// `TVError.needsPairing`, which `SessionState.needsPairing` reports (checked below).
 private let lostPairing: Set<TVError> = [.unauthorized, .pairingRequired, .pairingRejected]
 
 /// Pairing errors that are not an explicit refusal of the stored pairing.
@@ -47,6 +47,14 @@ struct RemotePairingTests: RemoteModelTesting {
         connected.activate(.home)
         await connected.waitUntilIdle()
         #expect((connected.toast?.action == .pairAgain) == isLost)
+    }
+
+    /// The remote offers Pair Again for exactly the errors core stops the session on (#21).
+    @Test(arguments: everyError)
+    func pairAgainFollowsTheSessionsNeedsPairing(error: TVError) {
+        let session = SessionState(device: Fixtures.device, controller: ControllerState(connection: .failed(error)))
+        #expect(lostPairing.contains(error) == error.needsPairing)
+        #expect((RemoteIssue(error) == .pairingLost) == session.needsPairing)
     }
 
     @Test(arguments: otherPairingErrors)
