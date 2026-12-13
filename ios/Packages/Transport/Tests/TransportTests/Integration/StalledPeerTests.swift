@@ -45,7 +45,7 @@ struct StalledPeerTests {
         defer { link.closeLater() }
         let flood = Flood(sending: Self.chunk, upTo: Self.cap, with: link.send)
         let limit = TransportTiming.sendTimeout
-        let finished = await Self.poll(upTo: Self.fillAllowance + limit + Self.slack) {
+        let finished = await Integration.poll(upTo: Self.fillAllowance + limit + Self.slack) {
             flood.outcome.value != nil
         }
         guard finished, let outcome = flood.outcome.value else {
@@ -73,7 +73,7 @@ struct StalledPeerTests {
         defer { server.stop() }
         let link = try await Link.connect(kind, port: server.port)
         let flood = Flood(sending: Self.chunk, upTo: Self.cap, with: link.send)
-        let stalled = await Self.poll(upTo: Self.fillAllowance) { flood.pending >= Self.stalledAfter }
+        let stalled = await Integration.poll(upTo: Self.fillAllowance) { flood.pending >= Self.stalledAfter }
         guard stalled, flood.outcome.value == nil else {
             let outcome = String(describing: flood.outcome.value)
             Issue.record("no send stalled: \(outcome); the server saw \(server.events.value)")
@@ -87,9 +87,9 @@ struct StalledPeerTests {
             await link.close()
             closed.set(start.duration(to: .now))
         }
-        let returned = await Self.poll(upTo: closeLimit + Self.slack) { closed.value != nil }
+        let returned = await Integration.poll(upTo: closeLimit + Self.slack) { closed.value != nil }
         #expect(returned, "close() did not return within \(closeLimit + Self.slack)")
-        let sendEnded = await Self.poll(upTo: Self.slack) { flood.outcome.value != nil }
+        let sendEnded = await Integration.poll(upTo: Self.slack) { flood.outcome.value != nil }
         #expect(sendEnded, "the stalled send did not end after close()")
         if let outcome = flood.outcome.value {
             #expect((outcome.error as? TransportError) == .closed, "\(outcome)")
@@ -101,16 +101,6 @@ struct StalledPeerTests {
     @Test func theUpgradeAnswerFollowsRFC6455() {
         let request = "GET /chat HTTP/1.1\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"
         #expect(HandshakeBreaker.webSocketAccept(for: Data(request.utf8)) == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
-    }
-
-    /// Checks `condition` every 20 ms until it holds or `limit` passes; returns whether it held.
-    static func poll(upTo limit: Duration, until condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now.advanced(by: limit)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
     }
 }
 
@@ -217,7 +207,7 @@ struct Link: Sendable {
     /// How the incoming side ended, waiting up to `limit` for it to end.
     func ended(within limit: Duration) async -> Result<Void, any Error>? {
         let end = self.end
-        _ = await StalledPeerTests.poll(upTo: limit) { end.value != nil }
+        _ = await Integration.poll(upTo: limit) { end.value != nil }
         return end.value
     }
 }

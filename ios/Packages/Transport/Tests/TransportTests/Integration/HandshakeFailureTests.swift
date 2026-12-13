@@ -189,9 +189,9 @@ struct NetworkErrorMappingTests {
 }
 
 /// A loopback TCP server that breaks the handshake its client starts. It reads the first bytes (a
-/// TLS ClientHello or a WebSocket upgrade request), answers with a TLS alert, an HTTP error, a close
-/// or an abort, and otherwise leaves the connection open until `stop()`. To stall a client's sends,
-/// it never reads at all, or never again after accepting a WebSocket upgrade.
+/// TLS ClientHello, a WebSocket upgrade or an HTTP request), answers with a TLS alert, an HTTP error,
+/// a close, an abort or given bytes, and otherwise leaves the connection open until `stop()`. To
+/// stall a client's sends, it never reads at all, or never again after accepting a WebSocket upgrade.
 /// Events carry the milliseconds since the server was created.
 final class HandshakeBreaker: @unchecked Sendable {
     // @unchecked: NWListener and NWConnection are thread-safe; mutable state is lock-protected.
@@ -208,6 +208,12 @@ final class HandshakeBreaker: @unchecked Sendable {
         case ignore
         /// A WebSocket upgrade (101) in answer to the whole upgrade request, then no more reading.
         case upgradeThenIgnore
+        /// These bytes in answer to the whole request head, then silence, or a close (FIN) when
+        /// `thenClose`; no more reading.
+        case answer(Data, thenClose: Bool)
+        /// A WebSocket upgrade (101) in answer to the whole upgrade request, these bytes 300 ms
+        /// later (once the client has opened), then silence; no more reading.
+        case upgradeThenSend(Data)
 
         var description: String {
             switch self {
@@ -223,6 +229,10 @@ final class HandshakeBreaker: @unchecked Sendable {
                 "never read"
             case .upgradeThenIgnore:
                 "upgrade, then never read"
+            case .answer(let bytes, let thenClose):
+                "\(bytes.count) bytes" + (thenClose ? ", then close" : "")
+            case .upgradeThenSend(let bytes):
+                "upgrade, then \(bytes.count) bytes"
             }
         }
     }
@@ -332,7 +342,7 @@ final class HandshakeBreaker: @unchecked Sendable {
     /// Whether `received` holds what the behavior answers: any bytes, or a whole HTTP request head.
     private func hasEnough(_ received: Data) -> Bool {
         switch behavior {
-        case .httpStatus, .upgradeThenIgnore:
+        case .httpStatus, .upgradeThenIgnore, .answer, .upgradeThenSend:
             return received.range(of: Data("\r\n\r\n".utf8)) != nil
         case .tlsAlert, .close, .abort, .ignore:
             return !received.isEmpty
@@ -354,13 +364,30 @@ final class HandshakeBreaker: @unchecked Sendable {
             let head = "HTTP/1.1 \(status) \(reason)\r\nContent-Length: 0\r\n\r\n"
             connection.send(content: Data(head.utf8), completion: .idempotent)
         case .upgradeThenIgnore:
-            let head =
-                "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                + "Sec-WebSocket-Accept: \(Self.webSocketAccept(for: received))\r\n\r\n"
-            connection.send(content: Data(head.utf8), completion: .idempotent)
+            connection.send(content: Self.upgradeAnswer(to: received), completion: .idempotent)
+        case .answer(let bytes, let thenClose):
+            if thenClose {
+                let finishing = NWConnection.ContentContext.finalMessage  // a FIN after the bytes
+                connection.send(content: bytes, contentContext: finishing, isComplete: true, completion: .idempotent)
+            } else {
+                connection.send(content: bytes, completion: .idempotent)
+            }
+        case .upgradeThenSend(let bytes):
+            connection.send(content: Self.upgradeAnswer(to: received), completion: .idempotent)
+            queue.asyncAfter(deadline: .now() + 0.3) {
+                connection.send(content: bytes, completion: .idempotent)
+            }
         case .ignore:
             break
         }
+    }
+
+    /// A WebSocket upgrade (101) answering `request`, with its `Sec-WebSocket-Accept`.
+    static func upgradeAnswer(to request: Data) -> Data {
+        let head =
+            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+            + "Sec-WebSocket-Accept: \(webSocketAccept(for: request))\r\n\r\n"
+        return Data(head.utf8)
     }
 
     /// The `Sec-WebSocket-Accept` answer to the upgrade request `head` (RFC 6455 section 4.2.2):

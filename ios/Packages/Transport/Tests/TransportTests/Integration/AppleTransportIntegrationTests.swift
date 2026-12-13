@@ -1,6 +1,7 @@
 #if canImport(Network) && os(macOS)
 import Foundation
 import Network
+import RemoteCore
 import Security
 import Testing
 import TransportTesting
@@ -296,6 +297,25 @@ struct NWStreamIntegrationTests {
         #expect(sender.directedBroadcastAddress(for: "192.168.1.20") == nil)
     }
 
+    /// Wake-on-LAN on `NWDatagramSender`: every round's magic packet arrives by unicast, byte for
+    /// byte. The sink stands in for the TV's ports 9 and 7.
+    @Test func wakeOnLANSendsTheMagicPacketByUnicast() async throws {
+        let sink = try DatagramSink()
+        try await sink.start()
+        defer { sink.stop() }
+        let mac = try #require(MACAddress("AA:BB:CC:DD:EE:FF"))
+        let waker = WakeOnLANSender(datagrams: OnePortDatagrams(port: sink.port), interval: .zero)
+        let sent = try await waker.wake(mac, lastKnownIP: "127.0.0.1")
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(5))
+        while sink.received.value.count < sent, clock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let packet = WakeOnLAN.magicPacket(for: mac)
+        #expect(sent == 6 && packet.count == 102)
+        #expect(sink.received.value == Array(repeating: packet, count: sent))
+    }
+
     @Test func keychainIdentitiesPersistUntilDeleted() async throws {
         let created = try await TestIdentities.make("persisted")
         let found = try await TestIdentities.provider.identity(label: "persisted", commonName: "ignored")
@@ -433,6 +453,17 @@ struct SamsungMockWebSocketTests {
         }
         #expect(start.duration(to: clock.now) < .seconds(3))
         await channel.close()
+    }
+}
+
+/// `NWDatagramSender` aimed at one port, whatever port the caller names: Wake-on-LAN's ports 9 and 7
+/// are not a test's to bind.
+private struct OnePortDatagrams: DatagramSending {
+    let sender = NWDatagramSender()
+    let port: UInt16
+
+    func send(_ payload: Data, to host: String, port _: UInt16) async throws {
+        try await sender.send(payload, to: host, port: self.port)
     }
 }
 #endif
