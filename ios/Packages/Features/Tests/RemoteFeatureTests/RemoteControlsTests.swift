@@ -123,7 +123,8 @@ struct ConnectionChipTests {
 
     @Test func issuesGroupErrorsAndPickActions() {
         #expect(RemoteIssue(.connectionRefused) == .unreachable)
-        #expect(RemoteIssue(.pairingTimedOut) == .unreachable)
+        #expect(RemoteIssue(.pairingTimedOut) == .unansweredPrompt)
+        #expect(RemoteIssue(.invalidPairingCode) == .unreachable)
         #expect(RemoteIssue(.unauthorized) == .pairingLost)
         #expect(RemoteIssue(.protocolViolation("Bad frame")) == .unexpectedReply)
         #expect(RemoteIssue(.disabledRemotely) == .pausedRemotely)

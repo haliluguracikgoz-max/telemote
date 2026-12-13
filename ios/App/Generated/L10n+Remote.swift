@@ -47,6 +47,11 @@ extension L10n {
                 LocalizedStringResource("remote.issue.paused_remotely", defaultValue: "Control of this TV brand is paused while we fix a problem. Try again later.", table: "Remote")
             }
 
+            /// The request from this phone wasn’t answered on your TV in time. Tap Try Again, then accept it on the TV.
+            static var unansweredPrompt: LocalizedStringResource {
+                LocalizedStringResource("remote.issue.unanswered_prompt", defaultValue: "The request from this phone wasn’t answered on your TV in time. Tap Try Again, then accept it on the TV.", table: "Remote")
+            }
+
             /// Your TV sent an unexpected reply. Try again.
             static var unexpectedReply: LocalizedStringResource {
                 LocalizedStringResource("remote.issue.unexpected_reply", defaultValue: "Your TV sent an unexpected reply. Try again.", table: "Remote")
@@ -269,6 +274,21 @@ extension L10n {
             /// Connection Problem
             static var problemTitle: LocalizedStringResource {
                 LocalizedStringResource("remote.panel.problem_title", defaultValue: "Connection Problem", table: "Remote")
+            }
+
+            /// A request from this phone appeared on your TV, but no one answered in time. Tap Try Again, then select Accept with the TV remote.
+            static var unansweredAcceptBody: LocalizedStringResource {
+                LocalizedStringResource("remote.panel.unanswered_accept_body", defaultValue: "A request from this phone appeared on your TV, but no one answered in time. Tap Try Again, then select Accept with the TV remote.", table: "Remote")
+            }
+
+            /// Your TV asked whether to allow this phone, but no one answered in time. Tap Try Again, then select Allow with the TV remote.
+            static var unansweredAllowBody: LocalizedStringResource {
+                LocalizedStringResource("remote.panel.unanswered_allow_body", defaultValue: "Your TV asked whether to allow this phone, but no one answered in time. Tap Try Again, then select Allow with the TV remote.", table: "Remote")
+            }
+
+            /// Request Not Answered
+            static var unansweredTitle: LocalizedStringResource {
+                LocalizedStringResource("remote.panel.unanswered_title", defaultValue: "Request Not Answered", table: "Remote")
             }
         }
 

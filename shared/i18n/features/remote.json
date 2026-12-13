@@ -450,6 +450,16 @@
         "ar": "لم يستجب التلفاز. تأكد من أنه قيد التشغيل ومتصل بشبكة Wi‑Fi نفسها التي يتصل بها هذا الهاتف."
       }
     },
+    "remote.issue.unanswered_prompt": {
+      "comment": "Error message on the remote screen when the TV showed a request from this phone and no one answered it in time. Try Again is the label of the button that tries again (remote.action.reconnect); use the same label. The TV's own button may be called Allow or Accept, so keep the wording general (accept the request).",
+      "values": {
+        "en": "The request from this phone wasn’t answered on your TV in time. Tap Try Again, then accept it on the TV.",
+        "fr": "La demande de ce téléphone n’a pas reçu de réponse à temps sur votre téléviseur. Touchez Réessayer, puis acceptez-la sur le téléviseur.",
+        "es": "La solicitud de este teléfono no se respondió a tiempo en tu televisor. Toca Reintentar y luego acéptala en el televisor.",
+        "tr": "Bu telefondan gelen istek TV’nizde zamanında yanıtlanmadı. Tekrar Dene’ye dokunun, ardından isteği TV’de kabul edin.",
+        "ar": "لم تتم الإجابة عن طلب هذا الهاتف على التلفاز في الوقت المحدد. اضغط على «إعادة المحاولة»، ثم اقبل الطلب على التلفاز."
+      }
+    },
     "remote.issue.pairing_lost": {
       "comment": "Error message on the remote screen when the TV explicitly refused this phone (for example it was removed from the TV's list of allowed devices, or someone chose Deny on the TV). A Pair Again button follows.",
       "values": {
@@ -608,6 +618,36 @@
         "es": "En tu televisor aparece una solicitud de este teléfono. Selecciona Aceptar con el control remoto del televisor para restablecer la conexión.",
         "tr": "TV’nizde bu telefondan gelen bir istek görünüyor. Yeniden bağlanmak için TV kumandasıyla Kabul Et’i seçin.",
         "ar": "يظهر على التلفاز طلب من هذا الهاتف. اختر «قبول» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز لإعادة الاتصال."
+      }
+    },
+    "remote.panel.unanswered_title": {
+      "comment": "Title on the remote screen in place of the buttons when the TV showed its prompt about this phone and no one answered it in time (an explanation, a Try Again button and a Get Help button follow).",
+      "values": {
+        "en": "Request Not Answered",
+        "fr": "Demande restée sans réponse",
+        "es": "Solicitud sin respuesta",
+        "tr": "İstek yanıtlanmadı",
+        "ar": "لم تتم الإجابة على الطلب"
+      }
+    },
+    "remote.panel.unanswered_allow_body": {
+      "comment": "Text under the Request Not Answered title on the remote screen, for TVs whose prompt has an Allow button. Use the same word for Allow as in remote.panel.allow_title and the same label for Try Again as in remote.action.reconnect.",
+      "values": {
+        "en": "Your TV asked whether to allow this phone, but no one answered in time. Tap Try Again, then select Allow with the TV remote.",
+        "fr": "Votre téléviseur a demandé s’il devait autoriser ce téléphone, mais personne n’a répondu à temps. Touchez Réessayer, puis sélectionnez Autoriser avec la télécommande du téléviseur.",
+        "es": "Tu televisor preguntó si querías permitir este teléfono, pero nadie respondió a tiempo. Toca Reintentar y luego selecciona Permitir con el control remoto del televisor.",
+        "tr": "TV’niz bu telefona izin verilip verilmeyeceğini sordu, ancak zamanında yanıt verilmedi. Tekrar Dene’ye dokunun, ardından TV kumandasıyla İzin Ver’i seçin.",
+        "ar": "سأل التلفاز عمّا إذا كنت تسمح لهذا الهاتف بالاتصال، لكن لم يُجب أحد في الوقت المحدد. اضغط على «إعادة المحاولة»، ثم اختر «السماح» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
+      }
+    },
+    "remote.panel.unanswered_accept_body": {
+      "comment": "Text under the Request Not Answered title on the remote screen, for TVs whose request has an Accept button. Use the same word for Accept as in remote.panel.accept_title and the same label for Try Again as in remote.action.reconnect.",
+      "values": {
+        "en": "A request from this phone appeared on your TV, but no one answered in time. Tap Try Again, then select Accept with the TV remote.",
+        "fr": "Une demande de ce téléphone s’est affichée sur votre téléviseur, mais personne n’a répondu à temps. Touchez Réessayer, puis sélectionnez Accepter avec la télécommande du téléviseur.",
+        "es": "En tu televisor apareció una solicitud de este teléfono, pero nadie respondió a tiempo. Toca Reintentar y luego selecciona Aceptar con el control remoto del televisor.",
+        "tr": "TV’nizde bu telefondan gelen bir istek göründü, ancak zamanında yanıt verilmedi. Tekrar Dene’ye dokunun, ardından TV kumandasıyla Kabul Et’i seçin.",
+        "ar": "ظهر على التلفاز طلب من هذا الهاتف، لكن لم يُجب أحد في الوقت المحدد. اضغط على «إعادة المحاولة»، ثم اختر «قبول» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
       }
     },
     "remote.panel.failed_title": {

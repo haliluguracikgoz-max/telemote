@@ -63,4 +63,8 @@ private struct DemoRemotePreview: View {
 #Preview("Pairing lost") {
     DemoRemotePreview(connection: .failed(.unauthorized))
 }
+
+#Preview("Request not answered") {
+    DemoRemotePreview(connection: .failed(.pairingTimedOut))
+}
 #endif

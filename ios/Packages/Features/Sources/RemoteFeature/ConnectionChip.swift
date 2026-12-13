@@ -145,7 +145,7 @@ public struct ConnectionChip: Hashable, Sendable {
             (.paused, nil)
         case .pairingLost:
             (.failed, .pairAgain)
-        case .unreachable, .unexpectedReply, nil:
+        case .unreachable, .unansweredPrompt, .unexpectedReply, nil:
             (.failed, .reconnect)
         case .unsupported, .limitedMode, .certificateChanged, .untrustedHost:
             (.failed, .troubleshoot)

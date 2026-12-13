@@ -3,10 +3,11 @@ import RemoteCore
 
 /// Why a command failed, grouped the way the screen explains it.
 public enum RemoteIssue: Hashable, Sendable {
-    /// Unreachable, refused or timed out: the TV is off, asleep or on another network. Pairing
-    /// errors that are not a refusal (an unanswered prompt) land here too: the TV stays paired and
-    /// the session keeps trying by itself (#21).
+    /// Unreachable, refused or timed out: the TV is off, asleep or on another network.
     case unreachable
+    /// The TV asked whether to allow this phone and no one answered in time. The TV stays paired;
+    /// the session does not ask again by itself, so Try Again makes the TV ask once more (#21).
+    case unansweredPrompt
     /// The TV refused this phone's stored pairing, or there is none: only pairing again helps.
     /// The same errors as `SessionState.needsPairing`.
     case pairingLost
@@ -30,8 +31,10 @@ public enum RemoteIssue: Hashable, Sendable {
             self = .unreachable
         case .unauthorized, .pairingRequired, .pairingRejected:
             self = .pairingLost
-        case .pairingTimedOut, .invalidPairingCode:
-            // Not a refusal: the TV stays paired and the session keeps trying.
+        case .pairingTimedOut:
+            self = .unansweredPrompt
+        case .invalidPairingCode:
+            // Only the pairing screen asks for a code; should one fail here, Try Again still fits.
             self = .unreachable
         case .unsupported:
             self = .unsupported
@@ -53,7 +56,7 @@ public enum RemoteIssue: Hashable, Sendable {
     /// What the toast offers for this issue.
     public var action: RemoteIssueAction? {
         switch self {
-        case .unreachable, .limitedMode, .certificateChanged, .untrustedHost, .unexpectedReply:
+        case .unreachable, .unansweredPrompt, .limitedMode, .certificateChanged, .untrustedHost, .unexpectedReply:
             .troubleshoot
         case .pairingLost:
             .pairAgain
@@ -64,14 +67,16 @@ public enum RemoteIssue: Hashable, Sendable {
 
     /// Trying again may work: the panel offers Try Again first and help second.
     var retries: Bool {
-        self == .unexpectedReply
+        self == .unexpectedReply || self == .unansweredPrompt
     }
 
     /// The TV cannot take commands at all right now: drop the presses queued behind this one
     /// instead of replaying them later.
     var dropsQueuedCommands: Bool {
         switch self {
-        case .unreachable, .pairingLost, .limitedMode, .certificateChanged, .untrustedHost, .pausedRemotely:
+        case .unreachable, .unansweredPrompt, .pairingLost, .pausedRemotely:
+            true
+        case .limitedMode, .certificateChanged, .untrustedHost:
             true
         case .unsupported, .unexpectedReply:
             false

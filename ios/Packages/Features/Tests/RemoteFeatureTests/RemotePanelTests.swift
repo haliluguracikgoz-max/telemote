@@ -38,7 +38,7 @@ struct RemotePanelTests: RemoteModelTesting {
         (.cancelled, .unreachable),
         (.unauthorized, .pairingLost),
         (.pairingRequired, .pairingLost),
-        (.pairingTimedOut, .unreachable),
+        (.pairingTimedOut, .unansweredPrompt(.accept)),
         (.protocolViolation("Bad frame"), .problem(.unexpectedReply)),
         (.disabledRemotely, .paused),
         (.certificateChanged, .problem(.certificateChanged)),
