@@ -82,7 +82,8 @@
 
 ### Brand adapters (each: verified `docs/protocols/<b>.md`, fixtures, mock server, unit + integration tests)
 - [x] Samsung Tizen: wss 8002 + token, ws 8001 fallback, Click/Press/Release keys, text, app list, launch, device info, WOL (§6.1)
-- [ ] LG webOS: wss 3001, register + client-key, SSAP URIs, pointer socket, WOL (§6.2)
+- [x] LG webOS: wss 3001, register + client-key, SSAP URIs, pointer socket, WOL (§6.2) (#7: 13 suites incl.
+  the mock TV integration suite green on Linux and macOS at 7ae779f, runs 49088553920 and 49088553921)
 - [x] Roku ECP: keys, launch, apps, icons, device info, active app, media player, `Lit_` text, TV inputs; Limited-mode detection + guided fix + re-test on foreground (§6.3)
 - [x] Android TV Remote v2: pairing (TLS 6467, client cert, code, secret), control (TLS 6466, protobuf, ping/pong, long press, IME, app links, volume, power) (§6.4)
 
