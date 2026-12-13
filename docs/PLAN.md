@@ -18,15 +18,15 @@
 
 ## Phase 0: Scaffolding (iOS, shared tooling, backend)
 
-- [ ] Git repo, private GitHub repo `telemote`, `.gitignore`, `.gitattributes`, `.editorconfig`
-- [ ] `CLAUDE.md`, `docs/PLAN.md`, ADR 0001, `docs/API.md` contract, `docs/REVIEW_NOTES.md` (multicast text)
-- [ ] i18n generator: `shared/i18n/strings.json` + `features/*.json` -> `Localizable.xcstrings`, `InfoPlist.xcstrings`, `L10n.swift`; validation (languages, CLDR plurals, placeholders, French spacing); `--check`; unit tests
-- [ ] Design-token generator: `shared/design-tokens/tokens.json` -> `DesignSystem/Generated/Tokens.swift`; `--check`; unit tests
+- [x] Git repo, private GitHub repo `telemote`, `.gitignore`, `.gitattributes`, `.editorconfig`
+- [x] `CLAUDE.md`, `docs/PLAN.md`, ADR 0001, `docs/API.md` contract, `docs/REVIEW_NOTES.md` (multicast text)
+- [x] i18n generator: `shared/i18n/strings.json` + `features/*.json` -> `Localizable.xcstrings`, `InfoPlist.xcstrings`, `L10n.swift`; validation (languages, CLDR plurals, placeholders, French spacing); `--check`; unit tests
+- [x] Design-token generator: `shared/design-tokens/tokens.json` -> `DesignSystem/Generated/Tokens.swift`; `--check`; unit tests
 - [ ] Xcode project: app, unit-test and UI-test targets, shared scheme, `Telemote.xcconfig` (all placeholders), Info.plist
-- [ ] Local packages: RemoteCore, Transport, Discovery, Protocols (brand targets), Casting, Entitlements, BackendClient, DesignSystem, AIAssistant
-- [ ] App icon: TV remote (light, dark, tinted)
+- [x] Local packages: RemoteCore, Transport, Discovery, Protocols (brand targets), Casting, Entitlements, BackendClient, DesignSystem, AIAssistant, Features (Linux CI builds and tests all of them)
+- [x] App icon: TV remote (light, dark, tinted)
 - [ ] Localized Hello screen (5 languages, RTL Arabic, LTR physical-direction row) + UI test with screenshots
-- [ ] Lint: SwiftLint (hard-coded UI string rule) + swift-format
+- [x] Lint: SwiftLint (hard-coded UI string rule) + swift-format
 - [ ] CI: `ci.yml` (Linux: generators `--check`, tool tests, lint, Swift packages), `ios.yml` (macOS `xcode-27`: build, unit + UI tests, screenshots), `ios-release.yml` (TestFlight, manual)
 - [ ] Backend skeleton on Railway: project `telemote`, Postgres, `/health`, `backend.yml` CI
 - [ ] Done when: CI is green on Linux and macOS and the Hello screen is correct in en, fr, es, tr, ar (RTL) on screenshots

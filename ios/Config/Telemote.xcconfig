@@ -14,8 +14,8 @@ SUPPORT_EMAIL = support@telemote.app
 PRIVACY_URL = https:/$()/telemote.app/privacy
 TERMS_URL = https:/$()/telemote.app/terms
 
-// Backend on Railway (docs/API.md). Updated once the production domain exists.
-API_BASE_URL = https:/$()/api.telemote.app
+// Backend on Railway (docs/API.md): project telemote, service api. Switch to a custom domain later.
+API_BASE_URL = https:/$()/api-production-7463280a.up.railway.app
 
 // Versions. CI overrides CURRENT_PROJECT_VERSION with its run number for TestFlight builds.
 MARKETING_VERSION = 0.1.0
