@@ -199,7 +199,20 @@ public actor RokuECPController: TVController {
         next.holdableKeys = features.holdableKeys
         next.volume = snapshot.audio.map { VolumeState(level: $0.volume, isMuted: $0.muted) }
         next.foregroundAppID = snapshot.activeApp?.appId
+        next.currentInputID = ECPFeatures.inputID(next.foregroundAppID, capabilities: next.capabilities)
         next.isTextInputFocused = false
+        state = next
+    }
+
+    /// Records the app or input in front while connected: `foregroundAppID`, and `currentInputID`
+    /// when it is one of the TV's inputs (nil for an app or the home screen).
+    func noteForeground(_ appID: String?) {
+        guard state.connection == .connected else {
+            return
+        }
+        var next = state
+        next.foregroundAppID = appID
+        next.currentInputID = ECPFeatures.inputID(appID, capabilities: next.capabilities)
         state = next
     }
 

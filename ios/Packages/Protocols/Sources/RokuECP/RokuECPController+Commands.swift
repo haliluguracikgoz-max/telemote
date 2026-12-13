@@ -85,7 +85,7 @@ extension RokuECPController {
         case .powerOff:
             isPoweredOn = false
         case .home:
-            state.foregroundAppID = nil
+            noteForeground(nil)
         case .volumeUp, .volumeDown, .mute:
             if action != .down {
                 await refreshVolume()
@@ -155,17 +155,17 @@ extension RokuECPController {
             throw TVError.unsupported
         }
         try await post(ECPTarget.launch(id, parameters: parameters))
-        state.foregroundAppID = id
+        noteForeground(id)
     }
 
     /// Inputs are `tvinput.*` ids from the app list, launched like apps.
     func switchInput(_ id: String) async throws {
         try require(.inputSwitch)
-        guard id.hasPrefix("tvinput."), Self.isUsableIdentifier(id) else {
+        guard id.hasPrefix(ECPFeatures.inputPrefix), Self.isUsableIdentifier(id) else {
             throw TVError.unsupported
         }
         try await post(ECPTarget.launch(id))
-        state.foregroundAppID = id
+        noteForeground(id)
     }
 
     /// Tunes the Live TV input to a channel number from `channels()` (`tvinput.dtv?ch=7.1`).
@@ -175,7 +175,7 @@ extension RokuECPController {
             throw TVError.unsupported
         }
         try await post(ECPTarget.launch(ECPFeatures.tunerID, parameters: [ECPParameter(name: "ch", value: id)]))
-        state.foregroundAppID = ECPFeatures.tunerID
+        noteForeground(ECPFeatures.tunerID)
     }
 
     /// Reads the volume again (Roku OS 16.1+); a failure keeps the old value.

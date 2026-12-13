@@ -93,12 +93,17 @@ struct RokuECPIntegrationTests {
         #expect(try await mock.state().activeApp == "12")
         try await controller.perform(.switchInput(id: "tvinput.hdmi1"))
         #expect(try await mock.state().activeApp == "tvinput.hdmi1")
+        // Switched with the TV's own remote: reading the inputs finds the one on screen.
+        try await mock.set("activeApp=tvinput.hdmi2")
+        #expect(try await controller.inputs().contains { $0.id == "tvinput.hdmi2" })
+        #expect(await controller.state.currentInputID == "tvinput.hdmi2")
         let channels = try await controller.channels()
         let channel = try #require(channels.last)
         try await controller.perform(.openChannel(id: channel.id))
         let state = try await mock.state()
         #expect(state.activeApp == "tvinput.dtv")
         #expect(state.channel == channel.id)
+        #expect(await controller.state.currentInputID == "tvinput.dtv")
     }
 
     @Test func powersOffAndOnAgain() async throws {

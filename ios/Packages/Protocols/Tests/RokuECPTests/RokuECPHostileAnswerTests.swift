@@ -132,6 +132,12 @@ import Testing
             case "GET /query/tv-channels":
                 _ = try await controller.channels()
             case "GET /query/active-app":
+                // The input list reads active-app alongside: a bad answer there must not fail it.
+                do {
+                    _ = try await controller.inputs()
+                } catch {
+                    return "inputs() threw \(error) for a bad active-app answer"
+                }
                 _ = try await controller.activeApp()
             case "GET /query/media-player":
                 _ = try await controller.mediaPlayer()

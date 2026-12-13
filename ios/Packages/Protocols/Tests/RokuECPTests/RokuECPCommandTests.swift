@@ -121,7 +121,9 @@ import TransportTesting
             TVChannel(id: "11.1", number: "11.1", name: "Arts & Science"),
         ]
         #expect(channels == expectedChannels)
-        #expect(tv.log == ["GET /query/apps", "GET /query/apps", "GET /query/tv-channels"])
+        // `inputs()` reads the input on screen alongside its list.
+        let requests = ["GET /query/active-app", "GET /query/apps", "GET /query/apps", "GET /query/tv-channels"]
+        #expect(tv.log.sorted() == requests)
     }
 
     @Test func switchesInputsAndChannels() async throws {

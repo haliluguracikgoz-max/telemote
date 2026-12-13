@@ -58,6 +58,17 @@ enum ECPKeyMap {
 struct ECPFeatures: Hashable, Sendable {
     /// The Live TV input of Roku TVs; channel commands go through it.
     static let tunerID = "tvinput.dtv"
+    /// The prefix of every input id (`tvinput.hdmi1`, `tvinput.dtv`).
+    static let inputPrefix = "tvinput."
+
+    /// `appID` when it names an input of a TV that lists inputs (`.inputList`); nil for an app, the
+    /// home screen or a player. Feeds `ControllerState.currentInputID`.
+    static func inputID(_ appID: String?, capabilities: Set<Capability>) -> String? {
+        guard let appID, appID.hasPrefix(inputPrefix), capabilities.contains(.inputList) else {
+            return nil
+        }
+        return appID
+    }
 
     static let navigationKeys: Set<RemoteKey> = [.up, .down, .left, .right, .select, .back, .home, .info]
     static let transportKeys: Set<RemoteKey> = [.playPause, .rewind, .fastForward, .skipBackward]

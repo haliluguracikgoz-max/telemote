@@ -19,14 +19,25 @@ extension RokuECPController {
         }
     }
 
-    /// The inputs of a Roku TV (`tvinput.hdmi1`, `tvinput.dtv`...), with the names the user gave
-    /// them on the TV. `Command.switchInput(id:)` takes the id.
+    /// The inputs of a Roku TV (`tvinput.dtv`, `tvinput.hdmi1`...) in the TV's order, with the names
+    /// the user gave them on the TV (the id when a name is empty). `Command.switchInput(id:)` takes
+    /// the id. `query/active-app` is read alongside, so `state.currentInputID` names the input on
+    /// screen even after a switch with the TV's own remote; when that answer fails or does not
+    /// parse, the last known value stays.
     public func inputs() async throws -> [TVInput] {
         let ticket = epoch
         do {
             try ensureConnected()
             try require(.inputList)
-            return try await appEntries().filter(\.isInput).map { TVInput(id: $0.id, name: $0.name) }
+            async let foregroundAnswer = fetch(ECPTarget.activeApp)
+            let inputs = try await appEntries().filter(\.isInput).map { input in
+                TVInput(id: input.id, name: input.name.isEmpty ? input.id : input.name)
+            }
+            let foreground = try optionalAnswer(await foregroundAnswer, parse: ECPParser.activeApp)
+            if let foreground, ticket == epoch {
+                noteForeground(foreground.appId)
+            }
+            return inputs
         } catch {
             throw queryFailure(error, ticket: ticket)
         }
@@ -66,14 +77,15 @@ extension RokuECPController {
         }
     }
 
-    /// The foreground app or input (`query/active-app`); also updates `state.foregroundAppID`.
+    /// The foreground app or input (`query/active-app`); also updates `state.foregroundAppID` and
+    /// `state.currentInputID`.
     public func activeApp() async throws -> RokuActiveApp {
         let ticket = epoch
         do {
             try ensureConnected()
             let activeApp = try ECPParser.activeApp(try await query(ECPTarget.activeApp))
-            if ticket == epoch, state.connection == .connected {
-                state.foregroundAppID = activeApp.appId
+            if ticket == epoch {
+                noteForeground(activeApp.appId)
             }
             return activeApp
         } catch {
