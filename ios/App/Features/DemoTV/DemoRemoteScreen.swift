@@ -36,12 +36,16 @@ struct DemoRemoteScreen: View {
                     controller: station.controller(for: model.device),
                     exposesStateToUITests: exposesStateToUITests
                 )
+                // The TV gets the height this line leaves. So the line stops growing at xxxLarge
+                // and may shrink to about the default size: two lines then hold it in every
+                // language, and it is never cut short.
                 Text(L10n.Demo.intro)
                     .font(Tokens.Typography.footnote.font)
                     .foregroundStyle(Tokens.Color.textSecondary.color)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
         }
         .task {
