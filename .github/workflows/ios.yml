@@ -4,7 +4,7 @@
 # macOS minutes cost 10x on a private repo, so this job runs only when asked: a manual run
 # (workflow_dispatch, mode test or build), or a push to main whose newest commit message contains
 # "[ios]" (full simulator test run) or "[ios-build]" (compile app + tests only, no simulator).
-# Batch work into one tagged push. One job, no matrix, superseded runs are cancelled.
+# Batch work into one tagged push. One job, no matrix; a newer tagged run cancels an older one.
 name: iOS
 
 on:
@@ -25,10 +25,6 @@ on:
         options: [test, build]
         default: test
 
-concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
@@ -43,6 +39,11 @@ jobs:
       github.event_name == 'workflow_dispatch'
       || contains(github.event.head_commit.message, '[ios]')
       || contains(github.event.head_commit.message, '[ios-build]')
+    # Job-level, so that untagged pushes (whose job is skipped) never cancel a running iOS job.
+    # A newer tagged run supersedes an older one.
+    concurrency:
+      group: ios-${{ github.ref }}
+      cancel-in-progress: true
     # GitHub's Xcode 27 image (macOS 27; there is no macos-27 label). Xcode pinned below.
     runs-on: xcode-27
     timeout-minutes: 60
