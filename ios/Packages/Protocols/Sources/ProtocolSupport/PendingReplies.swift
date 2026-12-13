@@ -5,7 +5,8 @@ import Synchronization
 /// Matches replies from a TV to the requests that asked for them, by key: an SSAP message id, a
 /// Samsung event name, a protobuf message type. Every waiter for a key gets the reply.
 ///
-/// `request` registers before it sends, so a reply that arrives before the `await` is not lost:
+/// `request` registers before it sends, so a reply that arrives before `send` returns is not lost,
+/// and its one deadline holds even when `send` never returns:
 /// ```
 /// let reply = try await replies.request("42", timeout: .seconds(10)) {
 ///     try await connection.send(.text(frame))
@@ -43,23 +44,43 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
         state.withLock { $0.entries.count }
     }
 
-    /// Registers a waiter for `key`, runs `send`, then waits for the reply. Throws
-    /// `TVError.timedOut` after `timeout`, the error `send` threw (mapped to `TVError`), or the
-    /// error given to `fail` / `failAll`.
+    /// Registers a waiter for `key`, runs `send` in a task of its own, and waits for the reply.
+    /// Whatever comes first ends the request: the reply, the error `send` threw (mapped to
+    /// `TVError`), the error given to `fail` / `failAll`, or `TVError.timedOut` once `timeout` has
+    /// passed since the request started (#21). The request never waits for `send` past that
+    /// deadline, since a send can hang and Network.framework's ignores task cancellation: when the
+    /// request fails or times out, `send` is cancelled and its late result is dropped. After a
+    /// reply, `send` is left to finish.
+    ///
+    /// The timer is armed once `send` has started, for what is left of `timeout`, so `send` always
+    /// runs before the request can time out. A cancelled request cancels `send` too, and skips it if
+    /// it has not started yet.
     public func request(
         _ key: Key,
         timeout: Duration,
-        isolation: isolated (any Actor)? = #isolation,
-        send: () async throws -> Void
+        send: @escaping @Sendable () async throws -> Void
     ) async throws(TVError) -> Value {
+        let sinceStart = Stopwatch(clock: clock)
         let id = register(key)
-        do {
-            try await send()
-        } catch {
-            discard(id)
-            throw TVError(mapping: error)
+        let (started, markStarted) = AsyncStream<Void>.makeStream()
+        let sender = Task { [weak self] in
+            let isCancelled = Task.isCancelled
+            markStarted.finish()
+            guard !isCancelled else { return }
+            do {
+                try await send()
+            } catch {
+                self?.settle(id, with: .failure(TVError(mapping: error)))
+            }
         }
-        return try await wait(id, timeout: timeout)
+        // Waits until the sender has started, or this task is cancelled.
+        for await _ in started {}
+        do throws(TVError) {
+            return try await wait(id, timeout: timeout - sinceStart.elapsed)
+        } catch {
+            sender.cancel()
+            throw error
+        }
     }
 
     /// Waits for the next reply to `key` without sending anything (an unsolicited event).
@@ -70,35 +91,18 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
     /// Delivers a reply to every waiter for `key`. Returns false when nobody waits for it.
     @discardableResult
     public func resolve(_ key: Key, with value: Value) -> Bool {
-        complete(key, with: .success(value))
+        settleAll(with: .success(value)) { $0 == key }
     }
 
     /// Fails every waiter for `key`. Returns false when nobody waits for it.
     @discardableResult
     public func fail(_ key: Key, with error: TVError) -> Bool {
-        complete(key, with: .failure(error))
+        settleAll(with: .failure(error)) { $0 == key }
     }
 
     /// Fails every waiter, for example with `.unreachable` when the socket closed.
     public func failAll(_ error: TVError) {
-        let continuations = state.withLock { state -> [CheckedContinuation<Value, any Error>] in
-            var resumed: [CheckedContinuation<Value, any Error>] = []
-            for (id, entry) in state.entries {
-                switch entry.slot {
-                case .registered:
-                    state.entries[id]?.slot = .done(.failure(error))
-                case .waiting(let continuation):
-                    state.entries[id] = nil
-                    resumed.append(continuation)
-                case .done, .cancelled:
-                    break
-                }
-            }
-            return resumed
-        }
-        for continuation in continuations {
-            continuation.resume(throwing: error)
-        }
+        _ = settleAll(with: .failure(error)) { _ in true }
     }
 
     private func register(_ key: Key) -> Int {
@@ -184,29 +188,53 @@ public final class PendingReplies<Key: Hashable & Sendable, Value: Sendable>: Se
         continuation?.resume(throwing: CancellationError())
     }
 
-    private func complete(_ key: Key, with result: Result<Value, TVError>) -> Bool {
-        let outcome = state.withLock { state -> (matched: Bool, resumed: [CheckedContinuation<Value, any Error>]) in
-            var matched = false
-            var resumed: [CheckedContinuation<Value, any Error>] = []
-            for (id, entry) in state.entries where entry.key == key {
-                switch entry.slot {
-                case .registered:
-                    state.entries[id]?.slot = .done(result)
-                    matched = true
-                case .waiting(let continuation):
-                    state.entries[id] = nil
-                    resumed.append(continuation)
-                    matched = true
-                case .done, .cancelled:
-                    break
+    /// The outcome `send` gave request `id`, unless the request has one already.
+    private func settle(_ id: Int, with result: Result<Value, TVError>) {
+        let waiter = state.withLock { state in
+            Self.settle(id, with: result, in: &state).waiter
+        }
+        waiter?.resume(with: result.mapError { $0 as any Error })
+    }
+
+    /// Gives `result` to every entry whose key `matches` and has no outcome yet. Returns whether any
+    /// took it.
+    private func settleAll(with result: Result<Value, TVError>, where matches: (Key) -> Bool) -> Bool {
+        let outcome = state.withLock { state -> (taken: Bool, waiters: [CheckedContinuation<Value, any Error>]) in
+            var taken = false
+            var waiters: [CheckedContinuation<Value, any Error>] = []
+            for (id, entry) in state.entries where matches(entry.key) {
+                let settled = Self.settle(id, with: result, in: &state)
+                taken = taken || settled.taken
+                if let waiter = settled.waiter {
+                    waiters.append(waiter)
                 }
             }
-            return (matched, resumed)
+            return (taken, waiters)
         }
         let delivered = result.mapError { $0 as any Error }
-        for continuation in outcome.resumed {
-            continuation.resume(with: delivered)
+        for waiter in outcome.waiters {
+            waiter.resume(with: delivered)
         }
-        return outcome.matched
+        return outcome.taken
+    }
+
+    /// Gives entry `id` its outcome unless it has one. Returns whether it took it, and the waiter to
+    /// resume once the lock is released.
+    private static func settle(
+        _ id: Int,
+        with result: Result<Value, TVError>,
+        in state: inout State
+    ) -> (taken: Bool, waiter: CheckedContinuation<Value, any Error>?) {
+        guard let entry = state.entries[id] else { return (false, nil) }
+        switch entry.slot {
+        case .registered:
+            state.entries[id]?.slot = .done(result)
+            return (true, nil)
+        case .waiting(let continuation):
+            state.entries[id] = nil
+            return (true, continuation)
+        case .done, .cancelled:
+            return (false, nil)
+        }
     }
 }
