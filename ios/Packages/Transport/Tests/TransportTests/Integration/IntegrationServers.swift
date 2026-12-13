@@ -33,6 +33,7 @@ final class EchoServer: @unchecked Sendable {
     private let listener: NWListener
     private let queue: DispatchQueue
     private let connections = Locked<[NWConnection]>([])
+    private let created = ContinuousClock.now
 
     init(_ configuration: Configuration) throws {
         let queue = DispatchQueue(label: "app.telemote.tests.echo")
@@ -119,18 +120,25 @@ final class EchoServer: @unchecked Sendable {
         return (try? await answered.value()) ?? false
     }
 
+    /// Records `event` with the milliseconds since the server was created.
+    private func note(_ event: String) {
+        let elapsed = Int(created.duration(to: .now) / .milliseconds(1))
+        events.withLock { $0.append("\(elapsed) ms \(event)") }
+    }
+
     private func accept(_ connection: NWConnection) {
         connections.withLock { $0.append(connection) }
-        let events = self.events
-        events.withLock { $0.append("accepted") }
-        connection.stateUpdateHandler = { [weak connection] state in
+        note("accepted")
+        connection.stateUpdateHandler = { [weak self, weak connection] state in
             switch state {
             case .ready:
-                events.withLock { $0.append("ready") }
+                self?.note("ready")
             case .waiting(let error), .failed(let error):
                 // Cancelled at once, so the client sees the end instead of waiting for its timeout.
-                events.withLock { $0.append("\(error)") }
+                self?.note("\(error)")
                 connection?.cancel()
+            case .cancelled:
+                self?.note("cancelled")
             default:
                 break
             }
@@ -145,8 +153,12 @@ final class EchoServer: @unchecked Sendable {
     }
 
     private func receiveMessage(on connection: NWConnection) {
-        connection.receiveMessage { [weak self] content, context, _, error in
-            guard let self, error == nil else { return }
+        connection.receiveMessage { [weak self] content, context, isComplete, error in
+            guard let self else { return }
+            if let error {
+                note("receive failed: \(error)")
+                return
+            }
             let metadata =
                 context?.protocolMetadata(definition: NWProtocolWebSocket.definition) as? NWProtocolWebSocket.Metadata
             switch metadata?.opcode {
@@ -157,6 +169,8 @@ final class EchoServer: @unchecked Sendable {
                     connection.send(content: content, contentContext: echo, isComplete: true, completion: .idempotent)
                 }
             case .close, nil:
+                let frame = metadata.map { "a \($0.opcode) frame" } ?? "no WebSocket frame"
+                note("received \(frame) (complete: \(isComplete)), closing")
                 connection.cancel()
                 return
             default:
@@ -386,6 +400,18 @@ final class MessageWatcher: Sendable {
     /// The first text message; throws when the stream ends before one arrives. Call it once.
     func text() async throws -> String {
         try await firstText.value()
+    }
+
+    /// How the stream ended, waiting up to `limit` for the reader to see the end.
+    func ended(within limit: Duration) async -> String? {
+        let deadline = ContinuousClock.now.advanced(by: limit)
+        while ContinuousClock.now < deadline {
+            if let ending = ending.value {
+                return ending
+            }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return ending.value
     }
 }
 #endif
