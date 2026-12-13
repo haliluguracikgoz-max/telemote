@@ -1,0 +1,107 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "ssap-apps",
+  "description": "App launch, close, browser, launch points and foreground app. Mock foreground app at start: com.webos.app.livetv.",
+  "cases": [
+    {
+      "name": "launch",
+      "description": "Response id is the app id; sessionId is opaque (the mock returns base64(\"<appId>:undefined\")).",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/WebOSTVService.java",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"20","uri":"ssap://system.launcher/launch","payload":{"id":"netflix"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"20","payload":{"returnValue":true,"id":"netflix","sessionId":"bmV0ZmxpeDp1bmRlZmluZWQ="}},"dynamic":["payload.sessionId"]}
+      ]
+    },
+    {
+      "name": "launch.with-params",
+      "description": "Deep link via params (YouTube contentTarget).",
+      "evidence": "reference",
+      "sources": ["https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"21","uri":"ssap://system.launcher/launch","payload":{"id":"youtube.leanback.v4","params":{"contentTarget":"https://www.youtube.com/watch?v=aqz-KE-bpKQ"}}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"21","payload":{"returnValue":true,"id":"youtube.leanback.v4","sessionId":"eW91dHViZS5sZWFuYmFjay52NDp1bmRlZmluZWQ="}},"dynamic":["payload.sessionId"]}
+      ]
+    },
+    {
+      "name": "close",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/WebOSTVService.java",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true,"options":{"foregroundAppId":"netflix"}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"22","uri":"ssap://system.launcher/close","payload":{"id":"netflix"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"22","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "open",
+      "description": "Opens the browser. The id value is illustrative.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/WebOSTVService.java"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"23","uri":"ssap://system.launcher/open","payload":{"target":"https://example.org"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"23","payload":{"returnValue":true,"id":"com.webos.app.browser","sessionId":"Y29tLndlYm9zLmFwcC5icm93c2VyOnVuZGVmaW5lZA=="}},"dynamic":["payload.sessionId"]}
+      ]
+    },
+    {
+      "name": "listLaunchPoints",
+      "description": "Subscription reply. The Live TV entry follows a captured launch point; the other entries are synthetic in the same shape. Icon URLs point at the TV (port 3000).",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"24","uri":"ssap://com.webos.applicationManager/listLaunchPoints","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"24","payload":{"subscribed":true,"launchPoints":[{"systemApp":true,"removable":false,"relaunch":false,"largeIcon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/icon_antenna_130x130.png","bgImages":[],"userData":"","id":"com.webos.app.livetv","title":"Live TV","bgColor":"","iconColor":"#a3c125","appDescription":"","lptype":"default","params":{},"bgImage":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/livetv_bg.png","unmovable":false,"icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/icon_antenna_80x80.png","launchPointId":"com.webos.app.livetv_default","favicon":"","imageForRecents":"","tileSize":"normal"},{"systemApp":false,"removable":true,"relaunch":false,"largeIcon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/netflix_130x130.png","bgImages":[],"userData":"","id":"netflix","title":"Netflix","bgColor":"","iconColor":"#000000","appDescription":"","lptype":"default","params":{},"bgImage":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/netflix_bg.png","unmovable":false,"icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/netflix_80x80.png","launchPointId":"netflix_default","favicon":"","imageForRecents":"","tileSize":"normal"},{"systemApp":false,"removable":true,"relaunch":false,"largeIcon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/youtube_130x130.png","bgImages":[],"userData":"","id":"youtube.leanback.v4","title":"YouTube","bgColor":"","iconColor":"#ff0000","appDescription":"","lptype":"default","params":{},"bgImage":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/youtube_bg.png","unmovable":false,"icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/youtube_80x80.png","launchPointId":"youtube.leanback.v4_default","favicon":"","imageForRecents":"","tileSize":"normal"},{"systemApp":true,"removable":false,"relaunch":false,"largeIcon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/browser_130x130.png","bgImages":[],"userData":"","id":"com.webos.app.browser","title":"Web Browser","bgColor":"","iconColor":"#2e6dbd","appDescription":"","lptype":"default","params":{},"bgImage":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/browser_bg.png","unmovable":false,"icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/browser_80x80.png","launchPointId":"com.webos.app.browser_default","favicon":"","imageForRecents":"","tileSize":"normal"}],"caseDetail":{"change":["NEWLIST_FROM_SDP"]},"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "listApps",
+      "description": "Synthetic subset; real entries carry many more fields.",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/endpoints.py"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"25","uri":"ssap://com.webos.applicationManager/listApps","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"25","payload":{"returnValue":true,"apps":[{"id":"com.webos.app.livetv","title":"Live TV","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/icon_antenna_80x80.png","systemApp":true,"visible":true},{"id":"netflix","title":"Netflix","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/netflix_80x80.png","systemApp":false,"visible":true},{"id":"youtube.leanback.v4","title":"YouTube","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/youtube_80x80.png","systemApp":false,"visible":true},{"id":"com.webos.app.browser","title":"Web Browser","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/browser_80x80.png","systemApp":true,"visible":true},{"id":"com.webos.app.hdmi1","title":"HDMI 1","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/hdmi_80x80.png","systemApp":true,"visible":false}]}}}
+      ]
+    },
+    {
+      "name": "getForegroundAppInfo",
+      "description": "Exact subscription reply.",
+      "evidence": "capture",
+      "sources": ["https://github.com/openhab/openhab-addons/issues/7243"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"26","uri":"ssap://com.webos.applicationManager/getForegroundAppInfo","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"26","payload":{"subscribed":true,"appId":"com.webos.app.livetv","returnValue":true,"windowId":"","processId":""}}}
+      ]
+    },
+    {
+      "name": "getMediaForegroundAppInfo",
+      "description": "Play state service (404 on webOS 6.0). Empty list while nothing plays.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/tests/test_webos_client.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"27","uri":"ssap://com.webos.media/getForegroundAppInfo","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"27","payload":{"subscribed":true,"foregroundAppInfo":[],"returnValue":true}}}
+      ]
+    }
+  ]
+}

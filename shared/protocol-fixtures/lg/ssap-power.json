@@ -1,0 +1,140 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "ssap-power",
+  "description": "Power off, power state, screen off/on (webOS 5+ tvpower and the webOS 4.x tv.power fallback). Power on is Wake-on-LAN (wol.json).",
+  "cases": [
+    {
+      "name": "turnOff",
+      "description": "The reply may never arrive; the TV then drops the connection. A harness must accept a close instead of the response.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"40","uri":"ssap://system/turnOff","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"40","payload":{"returnValue":true}},"optional":true},
+        {"from":"tv","on":"main","closes":true}
+      ]
+    },
+    {
+      "name": "turnOn.missing",
+      "description": "There is no SSAP power-on.",
+      "evidence": "reference",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/pull/805"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"41","uri":"ssap://system/turnOn","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"41","error":"404 no such service or method","payload":{}}}
+      ]
+    },
+    {
+      "name": "getPowerState",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/tests/test_webos_client.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"42","uri":"ssap://com.webos.service.tvpower/power/getPowerState","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"42","payload":{"returnValue":true,"state":"Active"}}}
+      ]
+    },
+    {
+      "name": "turnOffScreen",
+      "description": "webOS 5+.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"43","uri":"ssap://com.webos.service.tvpower/power/turnOffScreen","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"43","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "turnOnScreen",
+      "description": "webOS 5+, screen currently off.",
+      "evidence": "reference",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"],
+      "replay": {"profile":"webos26","registered":true,"options":{"power":"Screen Off"}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"44","uri":"ssap://com.webos.service.tvpower/power/turnOnScreen","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"44","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "turnOnScreen.already-on",
+      "description": "Exact error frame (ids were removed in the log).",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/183602"],
+      "firmware": "OLED55C8PLA, webOS 4.4.3",
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"45","uri":"ssap://com.webos.service.tvpower/power/turnOnScreen","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"45","error":"500 Application error","payload":{"returnValue":false,"state":"Active","errorCode":"-102","errorText":"The current state must be 'Screen Off'"}}}
+      ]
+    },
+    {
+      "name": "turnOffScreen.legacy-404",
+      "description": "webOS 4.x has no tvpower turnOffScreen.",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/183602"],
+      "firmware": "OLED55C8PLA, webOS 4.4.3",
+      "replay": {"profile":"legacy","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"46","uri":"ssap://com.webos.service.tvpower/power/turnOffScreen","payload":{"standbyMode":"active"}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"46","error":"404 no such service or method","payload":{}}}
+      ]
+    },
+    {
+      "name": "tv.power.turnOffScreen",
+      "description": "webOS 4.x fallback.",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/183602",
+        "https://github.com/home-assistant-libs/aiowebostv/pull/784"
+      ],
+      "firmware": "OLED55C8PLA, webOS 4.4.3",
+      "replay": {"profile":"legacy","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"47","uri":"ssap://com.webos.service.tv.power/turnOffScreen","payload":{"standbyMode":"active"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"47","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "tv.power.missing-standbyMode",
+      "description": "",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/183602"],
+      "firmware": "OLED55C8PLA, webOS 4.4.3",
+      "replay": {"profile":"legacy","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"48","uri":"ssap://com.webos.service.tv.power/turnOnScreen","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"48","error":"500 Application error","payload":{"returnValue":false,"errorText":"Invalid standbyMode !!","errorCode":"POWER_ERROR_0003"}}}
+      ]
+    },
+    {
+      "name": "tv.power.turnOnScreen-first-call",
+      "description": "The first turnOnScreen after a turnOffScreen reports an error but turns the screen on; the next call succeeds.",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/183602"],
+      "firmware": "OLED55C8PLA, webOS 4.4.3",
+      "replay": {"profile":"legacy","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"49","uri":"ssap://com.webos.service.tv.power/turnOffScreen","payload":{"standbyMode":"active"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"49","payload":{"returnValue":true}}},
+        {"from":"client","on":"main","json":{"type":"request","id":"50","uri":"ssap://com.webos.service.tv.power/turnOnScreen","payload":{"standbyMode":"active"}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"50","error":"500 Application error","payload":{"returnValue":false,"errorText":"UnKnown Error","errorCode":"POWER_ERROR_0005"}}},
+        {"from":"client","on":"main","json":{"type":"request","id":"51","uri":"ssap://com.webos.service.tv.power/turnOnScreen","payload":{"standbyMode":"active"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"51","payload":{"returnValue":true}}}
+      ]
+    }
+  ]
+}

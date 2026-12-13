@@ -1,0 +1,148 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "ssap-audio",
+  "description": "Volume, mute and sound output. Mock initial state: volume 9, not muted, tv_speaker.",
+  "cases": [
+    {
+      "name": "volumeUp",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/endpoints.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"10","uri":"ssap://audio/volumeUp","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"10","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "volumeDown",
+      "description": "",
+      "evidence": "reference",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/endpoints.py"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"11","uri":"ssap://audio/volumeDown","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"11","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "setVolume",
+      "description": "",
+      "evidence": "reference",
+      "sources": ["https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"12","uri":"ssap://audio/setVolume","payload":{"volume":12}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"12","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "setMute",
+      "description": "",
+      "evidence": "reference",
+      "sources": ["https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"13","uri":"ssap://audio/setMute","payload":{"mute":true}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"13","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "getVolume.webos5",
+      "description": "volumeStatus shape (webOS 5+). Captured on an LG CX.",
+      "evidence": "capture",
+      "sources": ["https://github.com/bendavid/aiopylgtv/issues/26"],
+      "firmware": "webOS 5.0+",
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"14","uri":"ssap://audio/getVolume","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"14","payload":{"volumeStatus":{"activeStatus":true,"adjustVolume":true,"maxVolume":100,"muteStatus":false,"volume":9,"mode":"normal","soundOutput":"tv_speaker"},"returnValue":true,"callerId":"secondscreen.client"}}}
+      ]
+    },
+    {
+      "name": "getVolume.webos3-flat",
+      "description": "Flat shape of older firmware (49UJ6565, webOS 3.5), as a subscription reply. Mock profile legacy uses it.",
+      "evidence": "capture",
+      "sources": ["https://github.com/bendavid/aiopylgtv/issues/26"],
+      "firmware": "webOS 3.5",
+      "replay": {"profile":"legacy","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"15","uri":"ssap://audio/getVolume","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"15","payload":{"returnValue":true,"volumeMax":100,"muted":false,"scenario":"mastervolume_tv_speaker","subscribed":true,"volume":9,"action":"requested","active":false}}}
+      ]
+    },
+    {
+      "name": "getVolume.update-cause-capture",
+      "description": "Decode-only: subscription update after the TV remote changed the volume (cause inside volumeStatus, callerId com.webos.platformstarfish; this firmware omits mode).",
+      "evidence": "capture",
+      "sources": ["https://github.com/openhab/openhab-addons/issues/9000"],
+      "firmware": "2020 model (webOS 5)",
+      "replay": null,
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":2,"uri":"ssap://audio/getVolume","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":2,"payload":{"volumeStatus":{"activeStatus":true,"adjustVolume":true,"maxVolume":100,"muteStatus":false,"volume":11,"soundOutput":"tv_speaker","cause":"volumeUp"},"returnValue":true,"callerId":"com.webos.platformstarfish"}}}
+      ]
+    },
+    {
+      "name": "getVolume.setVolume-push-capture",
+      "description": "Decode-only: push after an SSAP setVolume (cause setVolume, callerId secondscreen.client, sound output lgSoundSync).",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/156874"],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"response","id":5,"payload":{"volumeStatus":{"cause":"setVolume","mode":"normal","adjustVolume":true,"activeStatus":true,"muteStatus":false,"volume":25,"soundOutput":"lgSoundSync","maxVolume":100},"returnValue":true,"callerId":"secondscreen.client"}}}
+      ]
+    },
+    {
+      "name": "getStatus.legacy-capture",
+      "description": "Decode-only: old audio/getStatus shape (note mute, not muted). The contents of \"changed\" were not visible in the log.",
+      "evidence": "capture",
+      "sources": ["https://github.com/grzegorz914/homebridge-lgwebos-tv/issues/101"],
+      "firmware": "webOS 2.0 (65UF950T-TA)",
+      "replay": null,
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"16","uri":"ssap://audio/getStatus","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"16","payload":{"scenario":"mastervolume_ext_speaker_arc","active":false,"action":"requested","volume":0,"returnValue":true,"subscribed":true,"mute":false,"changed":["volume"]}}}
+      ]
+    },
+    {
+      "name": "getStatus.short-capture",
+      "description": "Decode-only: minimal old shape.",
+      "evidence": "capture",
+      "sources": ["https://github.com/hobbyquaker/node-red-contrib-lgtv/issues/51"],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"response","id":"17","payload":{"returnValue":true,"scenario":"mastervolume_tv_speaker","volume":98,"mute":false}}}
+      ]
+    },
+    {
+      "name": "getSoundOutput",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md",
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"18","uri":"ssap://com.webos.service.apiadapter/audio/getSoundOutput","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"18","payload":{"returnValue":true,"soundOutput":"tv_speaker","subscribed":true}}}
+      ]
+    },
+    {
+      "name": "changeSoundOutput",
+      "description": "",
+      "evidence": "reference",
+      "sources": ["https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"19","uri":"ssap://com.webos.service.apiadapter/audio/changeSoundOutput","payload":{"output":"external_arc"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"19","payload":{"returnValue":true}}}
+      ]
+    }
+  ]
+}

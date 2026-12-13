@@ -1,0 +1,41 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "manifest",
+  "description": "The register manifest Telemote ships for LG webOS: unsigned (no signed block, no signatures, nothing copied from LG's app). Every Telemote register frame in handshake.json embeds exactly this object. Rationale: docs/protocols/lg.md section 6.",
+  "sources": [
+    "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVServiceSocketClient.java",
+    "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVDeviceService.java",
+    "https://github.com/chros73/bscpylgtv/blob/HEAD/docs/manifests/manifest-comp.json",
+    "https://github.com/hobbyquaker/lgtv2/issues/52"
+  ],
+  "manifest": {
+    "manifestVersion": 1,
+    "appVersion": "1.0",
+    "permissions": [
+      "LAUNCH",
+      "LAUNCH_WEBAPP",
+      "APP_TO_APP",
+      "CLOSE",
+      "CONTROL_AUDIO",
+      "CONTROL_DISPLAY",
+      "CONTROL_INPUT_JOYSTICK",
+      "CONTROL_INPUT_MEDIA_PLAYBACK",
+      "CONTROL_INPUT_TEXT",
+      "CONTROL_INPUT_TV",
+      "CONTROL_MOUSE_AND_KEYBOARD",
+      "CONTROL_POWER",
+      "CONTROL_TV_SCREEN",
+      "READ_APP_STATUS",
+      "READ_CURRENT_CHANNEL",
+      "READ_INPUT_DEVICE_LIST",
+      "READ_INSTALLED_APPS",
+      "READ_NETWORK_STATE",
+      "READ_POWER_STATE",
+      "READ_RUNNING_APPS",
+      "READ_SETTINGS",
+      "READ_TV_CHANNEL_LIST",
+      "WRITE_NOTIFICATION_TOAST"
+    ]
+  }
+}

@@ -1,0 +1,263 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "handshake",
+  "description": "hello, getSystemInfo before registration and every register outcome. Frames are exact; only the client-key of a freshly paired TV is dynamic (32 lowercase hex in the mock, opaque string on real TVs).",
+  "cases": [
+    {
+      "name": "hello.webos26",
+      "description": "hello with the mandatory empty payload; reply of a webOS 26 generation TV (release 11.2.0). The reply has no id.",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/172703",
+        "https://github.com/home-assistant-libs/aiowebostv/pull/500"
+      ],
+      "firmware": "webOS 26 generation, deviceOSReleaseVersion 11.2.0 (OLED65C25LB, OLED65G56LS)",
+      "replay": {"profile":"webos26","registered":false},
+      "steps": [
+        {"from":"client","on":"main","json":{"id":"hello","type":"hello","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"hello","payload":{"protocolVersion":1,"deviceType":"tv","deviceOS":"webOS","deviceOSVersion":"4.1.0","deviceOSReleaseVersion":"11.2.0","deviceUUID":"c0ffee00-0000-4000-8000-000000000001","pairingTypes":["PIN","PROMPT","COMBINED","LGSWITCH-PIN"]}}}
+      ]
+    },
+    {
+      "name": "hello.webos6",
+      "description": "webOS 6 hello reply. pairingTypes as observed on webOS 6.4; the version strings are illustrative.",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/home-assistant/core/issues/147557"],
+      "firmware": "webOS 6.x",
+      "replay": {"profile":"webos6","registered":false},
+      "steps": [
+        {"from":"client","on":"main","json":{"id":"hello","type":"hello","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"hello","payload":{"protocolVersion":1,"deviceType":"tv","deviceOS":"webOS","deviceOSVersion":"6.4.0","deviceOSReleaseVersion":"6.4.0","deviceUUID":"c0ffee00-0000-4000-8000-000000000001","pairingTypes":["PIN","PROMPT","COMBINED"]}}}
+      ]
+    },
+    {
+      "name": "hello.legacy",
+      "description": "Mock profile \"legacy\" (webOS 3.5/4.x behaviours). Values are illustrative, not captured.",
+      "evidence": "synthetic",
+      "sources": [],
+      "firmware": "webOS 4.x",
+      "replay": {"profile":"legacy","registered":false},
+      "steps": [
+        {"from":"client","on":"main","json":{"id":"hello","type":"hello","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"hello","payload":{"protocolVersion":1,"deviceType":"tv","deviceOS":"webOS","deviceOSVersion":"4.4.3","deviceOSReleaseVersion":"4.4.3","deviceUUID":"c0ffee00-0000-4000-8000-000000000001","pairingTypes":["PIN","PROMPT"]}}}
+      ]
+    },
+    {
+      "name": "hello.without-payload-ignored",
+      "description": "Recent firmware does not answer a hello without a payload key; the client must always send \"payload\":{}. A harness may shorten silenceMs.",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/147557",
+        "https://github.com/home-assistant-libs/aiowebostv/pull/500"
+      ],
+      "firmware": "webOS 25 (fw 33.20.60); the mock applies it to the webos26 profile too",
+      "replay": {"profile":"webos26","registered":false},
+      "steps": [
+        {"from":"client","on":"main","json":{"id":"hello","type":"hello"}},
+        {"from":"tv","on":"main","silenceMs":10000}
+      ]
+    },
+    {
+      "name": "getSystemInfo.before-register",
+      "description": "Sent between hello and register (aiowebostv: newer webOS requires it). serialNumber is personal data (redacted here).",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/172703",
+        "https://github.com/home-assistant-libs/aiowebostv/pull/501"
+      ],
+      "firmware": "OLED65C25LB, release 11.2.0",
+      "replay": {"profile":"webos26","registered":false,"afterHello":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"get_sys_info","uri":"ssap://system/getSystemInfo","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"get_sys_info","payload":{"returnValue":true,"features":{"dvr":true},"receiverType":"DVB","modelName":"OLED65C25LB","serialNumber":"000AAAA00000","programMode":true}}}
+      ]
+    },
+    {
+      "name": "getSystemInfo.webos2-capture",
+      "description": "Decode-only: older reply shape (65UF950T-TA, webOS 2.0 era) with a 3d feature flag.",
+      "evidence": "capture",
+      "sources": ["https://github.com/grzegorz914/homebridge-lgwebos-tv/issues/101"],
+      "firmware": "webOS 2.0",
+      "replay": null,
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"2","uri":"ssap://system/getSystemInfo","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"2","payload":{"features":{"3d":true,"dvr":true},"receiverType":"dvb","modelName":"65UF950T-TA","returnValue":true}}}
+      ]
+    },
+    {
+      "name": "register.prompt-accepted",
+      "description": "First pairing: PROMPT acknowledgement (a response frame, not the end of the handshake), the user accepts on the TV, registered with a new client-key.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVServiceSocketClient.java",
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/index.js",
+        "https://github.com/home-assistant-libs/aiowebostv/issues/720"
+      ],
+      "replay": {"profile":"webos26","registered":false,"afterHello":true,"options":{"prompt":"accept"}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"register","id":"register_0","payload":{"forcePairing":false,"pairingType":"PROMPT","manifest":{"manifestVersion":1,"appVersion":"1.0","permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TEXT","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_INSTALLED_APPS","READ_NETWORK_STATE","READ_POWER_STATE","READ_RUNNING_APPS","READ_SETTINGS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST"]}}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"register_0","payload":{"pairingType":"PROMPT","returnValue":true}}},
+        {"from":"user","action":"accept-prompt"},
+        {"from":"tv","on":"main","json":{"type":"registered","id":"register_0","payload":{"client-key":"00112233445566778899aabbccddeeff"}},"dynamic":["payload.client-key"],"match":{"payload.client-key":"^[0-9a-f]{32}$"}}
+      ]
+    },
+    {
+      "name": "register.prompt-declined",
+      "description": "The user declines on the TV. Error text per lgtv2 source comment; not captured on hardware (aiowebostv fake TV uses \"403 User denied access\").",
+      "evidence": "reference",
+      "sources": ["https://github.com/hobbyquaker/lgtv2/blob/HEAD/index.js"],
+      "replay": {"profile":"webos26","registered":false,"afterHello":true,"options":{"prompt":"deny"}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"register","id":"register_0","payload":{"forcePairing":false,"pairingType":"PROMPT","manifest":{"manifestVersion":1,"appVersion":"1.0","permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TEXT","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_INSTALLED_APPS","READ_NETWORK_STATE","READ_POWER_STATE","READ_RUNNING_APPS","READ_SETTINGS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST"]}}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"register_0","payload":{"pairingType":"PROMPT","returnValue":true}}},
+        {"from":"user","action":"decline-prompt"},
+        {"from":"tv","on":"main","json":{"type":"error","id":"register_0","error":"403 cancelled","payload":{}}}
+      ]
+    },
+    {
+      "name": "register.prompt-timeout",
+      "description": "Nobody answers: the TV removes the prompt after 120 s and sends 403 cancelled. A harness may shorten the clock step.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/pull/818",
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"
+      ],
+      "firmware": "observed on OLED65C3 (webOS 23)",
+      "replay": {"profile":"webos26","registered":false,"afterHello":true,"options":{"prompt":"timeout"}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"register","id":"register_0","payload":{"forcePairing":false,"pairingType":"PROMPT","manifest":{"manifestVersion":1,"appVersion":"1.0","permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TEXT","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_INSTALLED_APPS","READ_NETWORK_STATE","READ_POWER_STATE","READ_RUNNING_APPS","READ_SETTINGS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST"]}}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"register_0","payload":{"pairingType":"PROMPT","returnValue":true}}},
+        {"from":"clock","ms":120000},
+        {"from":"tv","on":"main","json":{"type":"error","id":"register_0","error":"403 cancelled","payload":{}}}
+      ]
+    },
+    {
+      "name": "register.client-key-reuse",
+      "description": "Stored key accepted: registered immediately, no prompt and no PROMPT acknowledgement.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVServiceSocketClient.java",
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"
+      ],
+      "replay": {
+        "profile": "webos26",
+        "registered": false,
+        "afterHello": true,
+        "options": {"clientKeys":["00112233445566778899aabbccddeeff"]}
+      },
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"register","id":"register_0","payload":{"forcePairing":false,"pairingType":"PROMPT","client-key":"00112233445566778899aabbccddeeff","manifest":{"manifestVersion":1,"appVersion":"1.0","permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TEXT","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_INSTALLED_APPS","READ_NETWORK_STATE","READ_POWER_STATE","READ_RUNNING_APPS","READ_SETTINGS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST"]}}}},
+        {"from":"tv","on":"main","json":{"type":"registered","id":"register_0","payload":{"client-key":"00112233445566778899aabbccddeeff"}}}
+      ]
+    },
+    {
+      "name": "register.registered-without-key",
+      "description": "Some TVs answer registered without a client-key: keep the stored key.",
+      "evidence": "reference",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/pull/737"],
+      "replay": {
+        "profile": "webos26",
+        "registered": false,
+        "afterHello": true,
+        "options": {"clientKeys":["00112233445566778899aabbccddeeff"],"registeredWithoutKey":true}
+      },
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"register","id":"register_0","payload":{"forcePairing":false,"pairingType":"PROMPT","client-key":"00112233445566778899aabbccddeeff","manifest":{"manifestVersion":1,"appVersion":"1.0","permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TEXT","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_INSTALLED_APPS","READ_NETWORK_STATE","READ_POWER_STATE","READ_RUNNING_APPS","READ_SETTINGS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST"]}}}},
+        {"from":"tv","on":"main","json":{"type":"registered","id":"register_0","payload":{}}}
+      ]
+    },
+    {
+      "name": "register.unknown-client-key",
+      "description": "A key the TV does not know (TV reset, device removed on the TV) is treated like no key: prompt and a new key. Behaviour inferred, not captured.",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"],
+      "replay": {"profile":"webos26","registered":false,"afterHello":true,"options":{"prompt":"accept"}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"register","id":"register_0","payload":{"forcePairing":false,"pairingType":"PROMPT","client-key":"ffeeddccbbaa99887766554433221100","manifest":{"manifestVersion":1,"appVersion":"1.0","permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TEXT","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_INSTALLED_APPS","READ_NETWORK_STATE","READ_POWER_STATE","READ_RUNNING_APPS","READ_SETTINGS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST"]}}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"register_0","payload":{"pairingType":"PROMPT","returnValue":true}}},
+        {"from":"user","action":"accept-prompt"},
+        {"from":"tv","on":"main","json":{"type":"registered","id":"register_0","payload":{"client-key":"00112233445566778899aabbccddeeff"}},"dynamic":["payload.client-key"],"match":{"payload.client-key":"^[0-9a-f]{32}$"}}
+      ]
+    },
+    {
+      "name": "register.pin",
+      "description": "PIN pairing: the TV shows a PIN, the client sends it with ssap://pairing/setPin (id register_1). Not tested on hardware by lgtv2; the id of the registered frame is not known (the mock uses register_0).",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/chros73/bscpylgtv/blob/HEAD/bscpylgtv/webos_client.py",
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVServiceSocketClient.java"
+      ],
+      "replay": {"profile":"webos26","registered":false,"afterHello":true,"options":{"pin":"123456"}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"register","id":"register_0","payload":{"forcePairing":false,"pairingType":"PIN","manifest":{"manifestVersion":1,"appVersion":"1.0","permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TEXT","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_INSTALLED_APPS","READ_NETWORK_STATE","READ_POWER_STATE","READ_RUNNING_APPS","READ_SETTINGS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST"]}}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"register_0","payload":{"pairingType":"PIN","returnValue":true}}},
+        {"from":"user","action":"read-pin","pin":"123456"},
+        {"from":"client","on":"main","json":{"type":"request","id":"register_1","uri":"ssap://pairing/setPin","payload":{"pin":"123456"}}},
+        {"from":"tv","on":"main","json":{"type":"registered","id":"register_0","payload":{"client-key":"00112233445566778899aabbccddeeff"}},"dynamic":["payload.client-key"],"match":{"payload.client-key":"^[0-9a-f]{32}$"}}
+      ]
+    },
+    {
+      "name": "register.pin-wrong",
+      "description": "Wrong PIN. The real reply is not known: the mock answers with an error frame whose text is invented. Match on type \"error\", never on the text.",
+      "evidence": "synthetic",
+      "sources": [],
+      "replay": {"profile":"webos26","registered":false,"afterHello":true,"options":{"pin":"123456"}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"register","id":"register_0","payload":{"forcePairing":false,"pairingType":"PIN","manifest":{"manifestVersion":1,"appVersion":"1.0","permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TEXT","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_INSTALLED_APPS","READ_NETWORK_STATE","READ_POWER_STATE","READ_RUNNING_APPS","READ_SETTINGS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST"]}}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"register_0","payload":{"pairingType":"PIN","returnValue":true}}},
+        {"from":"client","on":"main","json":{"type":"request","id":"register_1","uri":"ssap://pairing/setPin","payload":{"pin":"000000"}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"register_1","error":"403 invalid pin (mock)","payload":{}}}
+      ]
+    },
+    {
+      "name": "register.signed-manifest-blacklisted",
+      "description": "webOS 26 rejects any manifest with a signatures block before showing a prompt; later requests on the connection fail as not registered. The signature here is a FAKE placeholder, not LG's: Telemote never sends a signed manifest.",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/172703",
+        "https://github.com/home-assistant/core/issues/172703#issuecomment-5333190080",
+        "https://github.com/home-assistant-libs/aiowebostv/issues/718",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/CHANGELOG.md"
+      ],
+      "firmware": "webOS 26 (fw 43.x; 11.2.0 on upgraded 2022-2025 models)",
+      "replay": {"profile":"webos26","registered":false,"afterHello":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"register","id":"register_0","payload":{"forcePairing":false,"pairingType":"PROMPT","manifest":{"manifestVersion":1,"appVersion":"1.0","signed":{"appId":"com.example.fake","permissions":["TEST_SECURE"],"serial":"FAKE"},"permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TEXT","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_INSTALLED_APPS","READ_NETWORK_STATE","READ_POWER_STATE","READ_RUNNING_APPS","READ_SETTINGS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST"],"signatures":[{"signatureVersion":1,"signature":"RkFLRS1OT1QtQS1SRUFMLVNJR05BVFVSRQ=="}]}}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"register_0","error":"403 Pairing rejected: blacklisted certificate detected","payload":{}}},
+        {"from":"client","on":"main","json":{"type":"request","id":0,"uri":"ssap://com.webos.service.networkinput/getPointerInputSocket","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":0,"error":"401 insufficient permissions (not registered)","payload":{}}}
+      ]
+    },
+    {
+      "name": "register.booting",
+      "description": "A paired TV that is still booting rejects the registration; transient, reconnect after a short delay.",
+      "evidence": "reference",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/pull/798"],
+      "firmware": "observed on webOS 4.1",
+      "replay": {
+        "profile": "webos26",
+        "registered": false,
+        "afterHello": true,
+        "options": {"clientKeys":["00112233445566778899aabbccddeeff"],"booting":1}
+      },
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"register","id":"register_0","payload":{"forcePairing":false,"pairingType":"PROMPT","client-key":"00112233445566778899aabbccddeeff","manifest":{"manifestVersion":1,"appVersion":"1.0","permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TEXT","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_INSTALLED_APPS","READ_NETWORK_STATE","READ_POWER_STATE","READ_RUNNING_APPS","READ_SETTINGS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST"]}}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"register_0","error":"400 prevent registering your device with TV","payload":{}}}
+      ]
+    },
+    {
+      "name": "request.before-register",
+      "description": "Requests other than hello/getSystemInfo before registered fail. Exact frame from a webOS 26 log (aiowebostv uses integer ids).",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/172703"],
+      "firmware": "release 11.2.0",
+      "replay": {"profile":"webos26","registered":false,"afterHello":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":0,"uri":"ssap://com.webos.service.networkinput/getPointerInputSocket","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":0,"error":"401 insufficient permissions (not registered)","payload":{}}}
+      ]
+    }
+  ]
+}

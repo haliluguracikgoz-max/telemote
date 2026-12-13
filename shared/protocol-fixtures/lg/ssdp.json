@@ -1,0 +1,46 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "ssdp",
+  "description": "Discovery. The mock does not answer SSDP (no multicast in CI); these are parser fixtures. Address and uuid redacted.",
+  "cases": [
+    {
+      "name": "msearch.second-screen",
+      "description": "The search Telemote sends (multicast, or unicast to <ip>:1900 without the multicast entitlement).",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/WebOSTVService.java",
+        "https://github.com/klattimer/LGWebOSRemote/blob/HEAD/LGTV/scan.py"
+      ],
+      "replay": null,
+      "steps": [
+        {"from":"client","on":"ssdp","text":"M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: urn:lge-com:service:webos-second-screen:1\r\n\r\n"}
+      ]
+    },
+    {
+      "name": "response.second-screen",
+      "description": "Exact header set of a webOS 4.1 reply.",
+      "evidence": "capture",
+      "sources": ["https://github.com/StevenLooman/async_upnp_client/issues/154"],
+      "firmware": "webOS 4.1.0",
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"ssdp","text":"HTTP/1.1 200 OK\r\nLocation: http://192.168.1.50:1048/\r\nCache-Control: max-age=1800\r\nServer: WebOS/4.1.0 UPnP/1.0\r\nEXT: \r\nUSN: uuid:00000000-0000-4000-8000-0000000000aa::urn:lge-com:service:webos-second-screen:1\r\nST: urn:lge-com:service:webos-second-screen:1\r\nDate: Tue, 24 Jan 2023 20:26:58 GMT\r\n\r\n"}
+      ]
+    },
+    {
+      "name": "response.dlna-renderer",
+      "description": "The same TV as a DLNA MediaRenderer: different uuid, URL-encoded TV name in DLNADeviceName.lge.com.",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/StevenLooman/async_upnp_client/issues/154",
+        "https://github.com/klattimer/LGWebOSRemote/blob/HEAD/LGTV/scan.py"
+      ],
+      "firmware": "webOS 4.x (SM8200PLA)",
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"ssdp","text":"HTTP/1.1 200 OK\r\nLocation: http://192.168.1.50:1792/\r\nCache-Control: max-age=1800\r\nServer: Linux/i686 UPnP/1,0 DLNADOC/1.50 LGE WebOS TV/Version 0.9\r\nEXT: \r\nUSN: uuid:00000000-0000-4000-8000-0000000000bb::urn:schemas-upnp-org:device:MediaRenderer:1\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\nDate: Tue, 24 Jan 2023 20:26:59 GMT\r\nDLNADeviceName.lge.com: %5bLG%5d%20webOS%20TV%20SM8200PLA\r\n\r\n"}
+      ]
+    }
+  ]
+}

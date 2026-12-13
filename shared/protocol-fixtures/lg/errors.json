@@ -1,0 +1,120 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "errors",
+  "description": "Every error frame observed, keyed by meaning. error is \"<code> <text>\"; payload may carry service details. Ids in the source logs vary in type (number or string).",
+  "cases": [
+    {
+      "name": "400.prevent-registering",
+      "description": "TV booting; transient.",
+      "evidence": "reference",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/pull/798"],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"error","id":"register_0","error":"400 prevent registering your device with TV","payload":{}}}
+      ]
+    },
+    {
+      "name": "401.insufficient-permissions",
+      "description": "",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/193097",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/CHANGELOG.md"
+      ],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"error","id":"79","error":"401 insufficient permissions","payload":{}}}
+      ]
+    },
+    {
+      "name": "401.not-registered",
+      "description": "",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/172703"],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"error","id":0,"error":"401 insufficient permissions (not registered)","payload":{}}}
+      ]
+    },
+    {
+      "name": "403.cancelled",
+      "description": "Prompt declined or timed out.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/index.js",
+        "https://github.com/home-assistant-libs/aiowebostv/pull/818"
+      ],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"error","id":"register_0","error":"403 cancelled","payload":{}}}
+      ]
+    },
+    {
+      "name": "403.blacklisted",
+      "description": "Signed manifest on webOS 26.",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/172703",
+        "https://github.com/home-assistant-libs/aiowebostv/issues/718"
+      ],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"error","id":"register_0","error":"403 Pairing rejected: blacklisted certificate detected","payload":{}}}
+      ]
+    },
+    {
+      "name": "404.no-such-service",
+      "description": "",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/183602",
+        "https://github.com/home-assistant-libs/aiowebostv/pull/805"
+      ],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"error","id":"46","error":"404 no such service or method","payload":{}}}
+      ]
+    },
+    {
+      "name": "500.application-error.details",
+      "description": "",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/183602"],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"error","id":"45","error":"500 Application error","payload":{"returnValue":false,"state":"Active","errorCode":"-102","errorText":"The current state must be 'Screen Off'"}}}
+      ]
+    },
+    {
+      "name": "500.application-error.numeric-code",
+      "description": "errorCode can be a number.",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/172703"],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"error","id":2,"error":"500 Application error","payload":{"serviceName":"com.webos.service.update","returnValue":false,"errorCode":-1,"errorText":"com.webos.service.update is not running."}}}
+      ]
+    },
+    {
+      "name": "response.returnValue-false",
+      "description": "Failure inside a response frame: lgtv2 and Connect SDK treat it as an error. Not captured (synthetic).",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/hobbyquaker/lgtv2/blob/HEAD/CHANGELOG.md"],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"response","id":"9","payload":{"returnValue":false,"errorCode":-1,"errorText":"example failure"}}}
+      ]
+    },
+    {
+      "name": "error.without-id",
+      "description": "Defensive: an error frame without id must not crash the client (drop it or fail the oldest pending request; never match it to a random request). Not captured.",
+      "evidence": "synthetic",
+      "sources": [],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"error","error":"500 Application error","payload":{}}}
+      ]
+    }
+  ]
+}

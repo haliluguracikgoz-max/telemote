@@ -1,0 +1,237 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "pointer",
+  "description": "getPointerInputSocket and the pointer socket text protocol. Each pointer message is one WebSocket text frame of key:value lines ending with an empty line. The TV never sends anything on the pointer socket.",
+  "buttonNames": [
+    "LEFT",
+    "RIGHT",
+    "UP",
+    "DOWN",
+    "RED",
+    "GREEN",
+    "YELLOW",
+    "BLUE",
+    "CHANNELUP",
+    "CHANNELDOWN",
+    "VOLUMEUP",
+    "VOLUMEDOWN",
+    "PLAY",
+    "PAUSE",
+    "STOP",
+    "REWIND",
+    "FASTFORWARD",
+    "ASTERISK",
+    "BACK",
+    "EXIT",
+    "ENTER",
+    "AMAZON",
+    "NETFLIX",
+    "3D_MODE",
+    "AD",
+    "ASPECT_RATIO",
+    "CC",
+    "DASH",
+    "GUIDE",
+    "HOME",
+    "INFO",
+    "INPUT_HUB",
+    "LIST",
+    "LIVE_ZOOM",
+    "MAGNIFIER_ZOOM",
+    "MENU",
+    "MUTE",
+    "MYAPPS",
+    "POWER",
+    "PROGRAM",
+    "QMENU",
+    "RECENT",
+    "RECORD",
+    "SAP",
+    "SCREEN_REMOTE",
+    "TELETEXT",
+    "TEXTOPTION",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+  ],
+  "buttonNamesExtra": [
+    "ADVANCE_SETTING",
+    "ALEXA",
+    "EMANUAL",
+    "EZPIC",
+    "EZ_ADJUST",
+    "EYE_Q",
+    "HCEC",
+    "IN_START",
+    "IVI",
+    "RECLIST",
+    "SEARCH",
+    "SOCCER",
+    "TIMER",
+    "TV",
+    "TWIN",
+    "UPDOWN",
+    "USP",
+    "YANDEX"
+  ],
+  "cases": [
+    {
+      "name": "getPointerInputSocket.wss",
+      "description": "socketPath is per session (40 hex characters); over wss it points at port 3001.",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/147557"],
+      "firmware": "webOS 25",
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"110","uri":"ssap://com.webos.service.networkinput/getPointerInputSocket","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"110","payload":{"returnValue":true,"socketPath":"wss://192.168.1.50:3001/resources/0123456789abcdef0123456789abcdef01234567/netinput.pointer.sock"}},"dynamic":["payload.socketPath"],"match":{"payload.socketPath":"^wss://192\\.168\\.1\\.50:3001/resources/[0-9a-f]{40}/netinput\\.pointer\\.sock$"}}
+      ]
+    },
+    {
+      "name": "getPointerInputSocket.ws",
+      "description": "Over ws the path points at port 3000.",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/131981"],
+      "firmware": "webOS 6",
+      "replay": {"profile":"webos6","transport":"ws","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"111","uri":"ssap://com.webos.service.networkinput/getPointerInputSocket","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"111","payload":{"returnValue":true,"socketPath":"ws://192.168.1.50:3000/resources/0123456789abcdef0123456789abcdef01234567/netinput.pointer.sock"}},"dynamic":["payload.socketPath"],"match":{"payload.socketPath":"^ws://192\\.168\\.1\\.50:3000/resources/[0-9a-f]{40}/netinput\\.pointer\\.sock$"}}
+      ]
+    },
+    {
+      "name": "getPointerInputSocket.missing-permission",
+      "description": "Unsigned registration without CONTROL_MOUSE_AND_KEYBOARD: 401.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/CHANGELOG.md",
+        "https://github.com/hobbyquaker/lgtv2/issues/52",
+        "https://github.com/JPersson77/LGTVCompanion/issues/351"
+      ],
+      "firmware": "webOS 26",
+      "replay": {
+        "profile": "webos26",
+        "registered": true,
+        "manifest": {
+          "manifestVersion": 1,
+          "appVersion": "1.0",
+          "permissions": [
+            "LAUNCH",
+            "LAUNCH_WEBAPP",
+            "APP_TO_APP",
+            "CLOSE",
+            "CONTROL_AUDIO",
+            "CONTROL_DISPLAY",
+            "CONTROL_INPUT_JOYSTICK",
+            "CONTROL_INPUT_MEDIA_PLAYBACK",
+            "CONTROL_INPUT_TV",
+            "CONTROL_POWER",
+            "CONTROL_TV_SCREEN",
+            "READ_APP_STATUS",
+            "READ_CURRENT_CHANNEL",
+            "READ_INPUT_DEVICE_LIST",
+            "READ_INSTALLED_APPS",
+            "READ_NETWORK_STATE",
+            "READ_POWER_STATE",
+            "READ_RUNNING_APPS",
+            "READ_SETTINGS",
+            "READ_TV_CHANNEL_LIST",
+            "WRITE_NOTIFICATION_TOAST"
+          ]
+        }
+      },
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"112","uri":"ssap://com.webos.service.networkinput/getPointerInputSocket","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"112","error":"401 insufficient permissions","payload":{}}}
+      ]
+    },
+    {
+      "name": "session.buttons",
+      "description": "D-pad, OK, back, home, a digit and a colour key.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVMouseSocketConnection.java",
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true,"pointer":true},
+      "steps": [
+        {"from":"client","on":"pointer","text":"type:button\nname:UP\n\n","meaning":{"type":"button","name":"UP"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:DOWN\n\n","meaning":{"type":"button","name":"DOWN"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:LEFT\n\n","meaning":{"type":"button","name":"LEFT"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:RIGHT\n\n","meaning":{"type":"button","name":"RIGHT"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:ENTER\n\n","meaning":{"type":"button","name":"ENTER"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:BACK\n\n","meaning":{"type":"button","name":"BACK"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:HOME\n\n","meaning":{"type":"button","name":"HOME"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:5\n\n","meaning":{"type":"button","name":"5"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:RED\n\n","meaning":{"type":"button","name":"RED"}}
+      ]
+    },
+    {
+      "name": "session.pointer",
+      "description": "Relative move, drag (down:1), click, scroll. Integers as aiowebostv sends them.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVMouseSocketConnection.java",
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py",
+        "https://github.com/supersaiyanmode/PyWebOSTV/blob/HEAD/pywebostv/controls.py"
+      ],
+      "replay": {"profile":"webos26","registered":true,"pointer":true},
+      "steps": [
+        {"from":"client","on":"pointer","text":"type:move\ndx:10\ndy:-5\ndown:0\n\n","meaning":{"type":"move","dx":10,"dy":-5,"down":0}},
+        {"from":"client","on":"pointer","text":"type:move\ndx:3\ndy:4\ndown:1\n\n","meaning":{"type":"move","dx":3,"dy":4,"down":1}},
+        {"from":"client","on":"pointer","text":"type:click\n\n","meaning":{"type":"click"}},
+        {"from":"client","on":"pointer","text":"type:scroll\ndx:0\ndy:3\n\n","meaning":{"type":"scroll","dx":0,"dy":3}}
+      ]
+    },
+    {
+      "name": "session.fractional-move",
+      "description": "Connect SDK formats doubles; accepted by older firmware, unverified on webOS 26.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVMouseSocketConnection.java"
+      ],
+      "replay": {"profile":"webos26","registered":true,"pointer":true},
+      "steps": [
+        {"from":"client","on":"pointer","text":"type:move\ndx:1.5\ndy:-0.25\ndown:0\n\n","meaning":{"type":"move","dx":1.5,"dy":-0.25,"down":0}}
+      ]
+    },
+    {
+      "name": "session.volume-buttons",
+      "description": "Volume and mute over the pointer socket change the TV state like the physical remote (the mock pushes volume updates).",
+      "evidence": "reference",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"],
+      "replay": {"profile":"webos26","registered":true,"pointer":true},
+      "steps": [
+        {"from":"client","on":"pointer","text":"type:button\nname:VOLUMEUP\n\n","meaning":{"type":"button","name":"VOLUMEUP"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:VOLUMEDOWN\n\n","meaning":{"type":"button","name":"VOLUMEDOWN"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:MUTE\n\n","meaning":{"type":"button","name":"MUTE"}}
+      ]
+    },
+    {
+      "name": "malformed",
+      "description": "Messages a correct client never sends. Real TV behaviour is unknown; the mock ignores them and records a \"malformed\" event. Use to test the encoder (must never produce these) and the mock.",
+      "evidence": "synthetic",
+      "sources": [],
+      "replay": {"profile":"webos26","registered":true,"pointer":true,"expectMalformed":true},
+      "steps": [
+        {"from":"client","on":"pointer","text":"type:button\nname:HOME\n","meaning":{"error":"missing terminating empty line"}},
+        {"from":"client","on":"pointer","text":"type:button\n\n","meaning":{"error":"button without name"}},
+        {"from":"client","on":"pointer","text":"type:teleport\nx:1\n\n","meaning":{"error":"unknown type"}},
+        {"from":"client","on":"pointer","text":"type:move\ndx:ten\ndy:0\ndown:0\n\n","meaning":{"error":"non-numeric dx"}},
+        {"from":"client","on":"pointer","text":"type:button\r\nname:HOME\r\n\r\n","meaning":{"error":"CRLF line endings"}},
+        {"from":"client","on":"pointer","text":"name:HOME\ntype:button\nname:BACK\n\n","meaning":{"error":"duplicate key"}},
+        {"from":"client","on":"pointer","text":"","meaning":{"error":"empty frame"}},
+        {"from":"client","on":"pointer","text":"type:button\nname:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\n","meaning":{"error":"over-long button name"}}
+      ]
+    }
+  ]
+}

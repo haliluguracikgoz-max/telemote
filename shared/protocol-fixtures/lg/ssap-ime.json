@@ -1,0 +1,77 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "ssap-ime",
+  "description": "Remote keyboard (text input). Send one request at a time; coalesce characters and deletes (Connect SDK).",
+  "cases": [
+    {
+      "name": "registerRemoteKeyboard",
+      "description": "Subscription; the first reply shape is not captured (synthetic). Updates carry currentWidget (fields from Connect SDK's parser). The mock pushes a focus update after the user focuses a text field.",
+      "evidence": "synthetic",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVKeyboardInput.java"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"60","uri":"ssap://com.webos.service.ime/registerRemoteKeyboard","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"60","payload":{"returnValue":true,"subscribed":true}}},
+        {"from":"user","action":"focus-text-field"},
+        {"from":"tv","on":"main","json":{"type":"response","id":"60","payload":{"currentWidget":{"focus":true,"contentType":"text","predictionEnabled":false,"correctionEnabled":false,"autoCapitalization":false,"hiddenText":false},"focusChanged":true,"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "insertText",
+      "description": "replace 0 appends at the cursor.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVKeyboardInput.java",
+        "https://github.com/supersaiyanmode/PyWebOSTV/blob/HEAD/pywebostv/controls.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"61","uri":"ssap://com.webos.service.ime/insertText","payload":{"text":"abc","replace":0}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"61","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "insertText.unicode",
+      "description": "Non-ASCII text (Turkish letters, Arabic) is plain JSON string data.",
+      "evidence": "synthetic",
+      "sources": [],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"62","uri":"ssap://com.webos.service.ime/insertText","payload":{"text":"İstanbul çğıöşü مرحبا","replace":0}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"62","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "deleteCharacters",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVKeyboardInput.java",
+        "https://github.com/supersaiyanmode/PyWebOSTV/blob/HEAD/pywebostv/controls.py"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"63","uri":"ssap://com.webos.service.ime/deleteCharacters","payload":{"count":3}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"63","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "sendEnterKey",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVKeyboardInput.java",
+        "https://github.com/supersaiyanmode/PyWebOSTV/blob/HEAD/pywebostv/controls.py"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"64","uri":"ssap://com.webos.service.ime/sendEnterKey","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"64","payload":{"returnValue":true}}}
+      ]
+    }
+  ]
+}

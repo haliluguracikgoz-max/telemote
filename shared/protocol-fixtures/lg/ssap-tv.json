@@ -1,0 +1,146 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "ssap-tv",
+  "description": "Channels and external inputs. Channel APIs only work while Live TV is in the foreground.",
+  "cases": [
+    {
+      "name": "channelUp",
+      "description": "",
+      "evidence": "reference",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/endpoints.py"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"30","uri":"ssap://tv/channelUp","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"30","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "channelDown",
+      "description": "",
+      "evidence": "reference",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/endpoints.py"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"31","uri":"ssap://tv/channelDown","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"31","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "openChannel.by-id",
+      "description": "channelId is an opaque string.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/WebOSTVService.java",
+        "https://github.com/klattimer/LGWebOSRemote/issues/71"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"32","uri":"ssap://tv/openChannel","payload":{"channelId":"1_31_16_16_3_516_8443"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"32","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "openChannel.by-number",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/WebOSTVService.java",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"33","uri":"ssap://tv/openChannel","payload":{"channelNumber":"14"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"33","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "getChannelList",
+      "description": "Item fields from Connect SDK's parser and the getCurrentChannel captures; values and the list-level fields beyond channelList are synthetic.",
+      "evidence": "synthetic",
+      "sources": [
+        "https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/HEAD/src/com/connectsdk/service/webos/WebOSTVDeviceService.java",
+        "https://github.com/openhab/openhab-addons/issues/7243"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"34","uri":"ssap://tv/getChannelList","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"34","payload":{"returnValue":true,"channelList":[{"channelId":"1_25_14_14_2_514_8441","channelNumber":"14","channelName":"Channel Fourteen","channelModeId":0,"channelModeName":"Terrestrial","channelTypeId":1,"channelTypeName":"Terrestrial Digital TV","majorNumber":14,"minorNumber":0,"physicalNumber":25,"signalChannelId":"2_514_8441","isSkipped":false,"isLocked":false,"isScrambled":false,"isInvisible":false,"favoriteGroup":null},{"channelId":"1_25_15_15_2_515_8442","channelNumber":"15","channelName":"BFM TV","channelModeId":0,"channelModeName":"Terrestrial","channelTypeId":1,"channelTypeName":"Terrestrial Digital TV","majorNumber":15,"minorNumber":0,"physicalNumber":25,"signalChannelId":"2_515_8442","isSkipped":false,"isLocked":false,"isScrambled":false,"isInvisible":false,"favoriteGroup":null},{"channelId":"1_31_16_16_3_516_8443","channelNumber":"16","channelName":"Channel Sixteen","channelModeId":0,"channelModeName":"Terrestrial","channelTypeId":1,"channelTypeName":"Terrestrial Digital TV","majorNumber":16,"minorNumber":0,"physicalNumber":31,"signalChannelId":"3_516_8443","isSkipped":false,"isLocked":false,"isScrambled":false,"isInvisible":false,"favoriteGroup":null}],"channelListCount":3}}}
+      ]
+    },
+    {
+      "name": "getChannelList.no-channels-closes",
+      "description": "On a TV without tuned channels the TV closes the WebSocket instead of answering.",
+      "evidence": "reference",
+      "sources": ["https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"],
+      "firmware": "seen on webOS 6.0",
+      "replay": {"profile":"webos26","registered":true,"options":{"noChannels":true}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"35","uri":"ssap://tv/getChannelList","payload":{}}},
+        {"from":"tv","on":"main","closes":true}
+      ]
+    },
+    {
+      "name": "getCurrentChannel",
+      "description": "Exact subscription reply.",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/openhab/openhab-addons/issues/7243",
+        "https://github.com/grzegorz914/homebridge-lgwebos-tv/issues/101",
+        "https://github.com/supersaiyanmode/PyWebOSTV/issues/29"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"36","uri":"ssap://tv/getCurrentChannel","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"36","payload":{"subscribed":true,"channelId":"1_25_15_15_2_515_8442","physicalNumber":25,"isScrambled":false,"channelTypeName":"Terrestrial Digital TV","isLocked":false,"dualChannel":{"dualChannelId":null,"dualChannelTypeName":null,"dualChannelTypeId":null,"dualChannelNumber":null},"isChannelChanged":false,"channelModeName":"Terrestrial","channelNumber":"15","isFineTuned":false,"channelTypeId":1,"isDescrambled":false,"isReplaceChannel":false,"isSkipped":false,"isHEVCChannel":false,"hybridtvType":null,"isInvisible":false,"favoriteGroup":null,"channelName":"BFM TV","channelModeId":0,"signalChannelId":"2_515_8442"}}}
+      ]
+    },
+    {
+      "name": "getCurrentChannel.not-livetv",
+      "description": "Outside Live TV the channel APIs fail with 500. The payload details are not captured (empty here).",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md",
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"
+      ],
+      "replay": {"profile":"webos26","registered":true,"options":{"foregroundAppId":"netflix"}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"37","uri":"ssap://tv/getCurrentChannel","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"37","error":"500 Application error","payload":{}}}
+      ]
+    },
+    {
+      "name": "getCurrentChannel.stalled-capture",
+      "description": "Decode-only: after switching to an HDMI input without a signal and back, the subscribe reply lacks subscribed and channel data and no updates follow.",
+      "evidence": "capture",
+      "sources": ["https://github.com/openhab/openhab-addons/issues/7243"],
+      "replay": null,
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":16,"uri":"ssap://tv/getCurrentChannel","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":16,"payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "getExternalInputList",
+      "description": "HDMI_1 follows a captured entry (renamed \"PC\"); the others are synthetic in the same shape.",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"38","uri":"ssap://tv/getExternalInputList","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"38","payload":{"returnValue":true,"devices":[{"id":"HDMI_1","label":"PC","port":1,"connected":true,"appId":"com.webos.app.hdmi1","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/pc.png","modified":true,"lastUniqueId":255,"hdmiPlugIn":true,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false},{"id":"HDMI_2","label":"HDMI 2","port":2,"connected":true,"appId":"com.webos.app.hdmi2","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/hdmi.png","modified":false,"lastUniqueId":255,"hdmiPlugIn":true,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false},{"id":"HDMI_3","label":"HDMI 3","port":3,"connected":false,"appId":"com.webos.app.hdmi3","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/hdmi.png","modified":false,"lastUniqueId":0,"hdmiPlugIn":false,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false},{"id":"HDMI_4","label":"HDMI 4","port":4,"connected":false,"appId":"com.webos.app.hdmi4","icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/hdmi.png","modified":false,"lastUniqueId":0,"hdmiPlugIn":false,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false}],"subscribed":true}}}
+      ]
+    },
+    {
+      "name": "switchInput",
+      "description": "",
+      "evidence": "reference",
+      "sources": ["https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"39","uri":"ssap://tv/switchInput","payload":{"inputId":"HDMI_2"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"39","payload":{"returnValue":true}}}
+      ]
+    }
+  ]
+}

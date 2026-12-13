@@ -1,0 +1,133 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "subscriptions",
+  "description": "Subscribe, initial value, pushed updates (same id), unsubscribe. The \"user\" steps are changes made on the TV itself; the mock simulates them.",
+  "cases": [
+    {
+      "name": "volume.updates",
+      "description": "Initial value, a change on the TV remote (callerId com.webos.platformstarfish), a change by this client (callerId secondscreen.client), then unsubscribe (no more pushes). Payload shapes from captures; the subscribed flag on the first reply is assumed as for other subscriptions.",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/bendavid/aiopylgtv/issues/26",
+        "https://github.com/openhab/openhab-addons/issues/9000",
+        "https://github.com/home-assistant/core/issues/156874"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"90","uri":"ssap://audio/getVolume","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"90","payload":{"volumeStatus":{"activeStatus":true,"adjustVolume":true,"maxVolume":100,"muteStatus":false,"volume":9,"mode":"normal","soundOutput":"tv_speaker"},"returnValue":true,"callerId":"secondscreen.client","subscribed":true}}},
+        {"from":"user","action":"tv-remote","button":"VOLUMEUP"},
+        {"from":"tv","on":"main","json":{"type":"response","id":"90","payload":{"volumeStatus":{"activeStatus":true,"adjustVolume":true,"maxVolume":100,"muteStatus":false,"volume":10,"mode":"normal","soundOutput":"tv_speaker","cause":"volumeUp"},"returnValue":true,"callerId":"com.webos.platformstarfish"}}},
+        {"from":"client","on":"main","json":{"type":"request","id":"91","uri":"ssap://audio/setVolume","payload":{"volume":25}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"91","payload":{"returnValue":true}},"unordered":true},
+        {"from":"tv","on":"main","json":{"type":"response","id":"90","payload":{"volumeStatus":{"activeStatus":true,"adjustVolume":true,"maxVolume":100,"muteStatus":false,"volume":25,"mode":"normal","soundOutput":"tv_speaker","cause":"setVolume"},"returnValue":true,"callerId":"secondscreen.client"}}},
+        {"from":"client","on":"main","json":{"type":"unsubscribe","id":"90","uri":"ssap://audio/getVolume"}},
+        {"from":"user","action":"tv-remote","button":"VOLUMEDOWN"},
+        {"from":"tv","on":"main","silenceMs":300}
+      ]
+    },
+    {
+      "name": "foreground-app.after-launch",
+      "description": "Launching an app pushes the new foreground app.",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/openhab/openhab-addons/issues/7243"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"92","uri":"ssap://com.webos.applicationManager/getForegroundAppInfo","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"92","payload":{"subscribed":true,"appId":"com.webos.app.livetv","returnValue":true,"windowId":"","processId":""}}},
+        {"from":"client","on":"main","json":{"type":"request","id":"93","uri":"ssap://system.launcher/launch","payload":{"id":"netflix"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"93","payload":{"returnValue":true,"id":"netflix","sessionId":"bmV0ZmxpeDp1bmRlZmluZWQ="}},"dynamic":["payload.sessionId"],"unordered":true},
+        {"from":"tv","on":"main","json":{"type":"response","id":"92","payload":{"subscribed":true,"appId":"netflix","returnValue":true,"windowId":"","processId":""}}}
+      ]
+    },
+    {
+      "name": "power-state.turn-off",
+      "description": "turnOff with a power state subscription: processing announces the shutdown while state is still Active, then the TV drops the connection. aiowebostv treats \"Request Power Off\" as off.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py",
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/tests/test_webos_client.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"94","uri":"ssap://com.webos.service.tvpower/power/getPowerState","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Active","subscribed":true}}},
+        {"from":"client","on":"main","json":{"type":"request","id":"95","uri":"ssap://system/turnOff","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"95","payload":{"returnValue":true}},"optional":true,"unordered":true},
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Active","processing":"Request Power Off","subscribed":true}}},
+        {"from":"tv","on":"main","closes":true}
+      ]
+    },
+    {
+      "name": "power-state.quick-start",
+      "description": "With Quick Start+ the TV goes to Active Standby and stays reachable (mock option quickStart). Exact processing sequence not captured.",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/tests/test_webos_client.py"],
+      "replay": {"profile":"webos26","registered":true,"options":{"quickStart":true}},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"96","uri":"ssap://com.webos.service.tvpower/power/getPowerState","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"96","payload":{"returnValue":true,"state":"Active","subscribed":true}}},
+        {"from":"client","on":"main","json":{"type":"request","id":"97","uri":"ssap://system/turnOff","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"97","payload":{"returnValue":true}},"unordered":true},
+        {"from":"tv","on":"main","json":{"type":"response","id":"96","payload":{"returnValue":true,"state":"Active","processing":"Prepare Active Standby","subscribed":true}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"96","payload":{"returnValue":true,"state":"Active Standby","subscribed":true}}}
+      ]
+    },
+    {
+      "name": "power-state.screen-off-on",
+      "description": "tvpower screen off/on pushes Screen Off and Active.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"98","uri":"ssap://com.webos.service.tvpower/power/getPowerState","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"98","payload":{"returnValue":true,"state":"Active","subscribed":true}}},
+        {"from":"client","on":"main","json":{"type":"request","id":"99","uri":"ssap://com.webos.service.tvpower/power/turnOffScreen","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"99","payload":{"returnValue":true}},"unordered":true},
+        {"from":"tv","on":"main","json":{"type":"response","id":"98","payload":{"returnValue":true,"state":"Screen Off","subscribed":true}}},
+        {"from":"client","on":"main","json":{"type":"request","id":"100","uri":"ssap://com.webos.service.tvpower/power/turnOnScreen","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"100","payload":{"returnValue":true}},"unordered":true},
+        {"from":"tv","on":"main","json":{"type":"response","id":"98","payload":{"returnValue":true,"state":"Active","subscribed":true}}}
+      ]
+    },
+    {
+      "name": "power-state.processing-capture",
+      "description": "Decode-only: processing and reason values to recognise (aiowebostv tests). Off when state is Power Off / Suspend / Active Standby or processing contains power off / active standby / suspend.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/tests/test_webos_client.py",
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"
+      ],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Active","processing":"Request Power Off Logo"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Active","processing":"Request Active Standby"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Active","processing":"Request Suspend"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Active","processing":"Prepare Suspend"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Active","processing":"Request Screen Saver"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Screen Saver"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Active","processing":"Screen On"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Suspend"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"94","payload":{"returnValue":true,"state":"Active","processing":"Prepare Power On","reason":"wakeOnLan"}}}
+      ]
+    },
+    {
+      "name": "launch-points.delta",
+      "description": "After the initial list, updates are single launch points with change and id (aiowebostv deletes on \"removed\"). Mock simulates an uninstall; the exact delta frame is not captured.",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"101","uri":"ssap://com.webos.applicationManager/listLaunchPoints","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"101","payload":{"subscribed":true,"launchPoints":[{"systemApp":true,"removable":false,"relaunch":false,"largeIcon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/icon_antenna_130x130.png","bgImages":[],"userData":"","id":"com.webos.app.livetv","title":"Live TV","bgColor":"","iconColor":"#a3c125","appDescription":"","lptype":"default","params":{},"bgImage":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/livetv_bg.png","unmovable":false,"icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/icon_antenna_80x80.png","launchPointId":"com.webos.app.livetv_default","favicon":"","imageForRecents":"","tileSize":"normal"},{"systemApp":false,"removable":true,"relaunch":false,"largeIcon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/netflix_130x130.png","bgImages":[],"userData":"","id":"netflix","title":"Netflix","bgColor":"","iconColor":"#000000","appDescription":"","lptype":"default","params":{},"bgImage":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/netflix_bg.png","unmovable":false,"icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/netflix_80x80.png","launchPointId":"netflix_default","favicon":"","imageForRecents":"","tileSize":"normal"},{"systemApp":false,"removable":true,"relaunch":false,"largeIcon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/youtube_130x130.png","bgImages":[],"userData":"","id":"youtube.leanback.v4","title":"YouTube","bgColor":"","iconColor":"#ff0000","appDescription":"","lptype":"default","params":{},"bgImage":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/youtube_bg.png","unmovable":false,"icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/youtube_80x80.png","launchPointId":"youtube.leanback.v4_default","favicon":"","imageForRecents":"","tileSize":"normal"},{"systemApp":true,"removable":false,"relaunch":false,"largeIcon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/browser_130x130.png","bgImages":[],"userData":"","id":"com.webos.app.browser","title":"Web Browser","bgColor":"","iconColor":"#2e6dbd","appDescription":"","lptype":"default","params":{},"bgImage":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/browser_bg.png","unmovable":false,"icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/browser_80x80.png","launchPointId":"com.webos.app.browser_default","favicon":"","imageForRecents":"","tileSize":"normal"}],"caseDetail":{"change":["NEWLIST_FROM_SDP"]},"returnValue":true}}},
+        {"from":"user","action":"uninstall-app","appId":"youtube.leanback.v4"},
+        {"from":"tv","on":"main","json":{"type":"response","id":"101","payload":{"systemApp":false,"removable":true,"relaunch":false,"largeIcon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/youtube_130x130.png","bgImages":[],"userData":"","id":"youtube.leanback.v4","title":"YouTube","bgColor":"","iconColor":"#ff0000","appDescription":"","lptype":"default","params":{},"bgImage":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/youtube_bg.png","unmovable":false,"icon":"http://192.168.1.50:3000/resources/abcdefabcdefabcdefabcdefabcdefabcdefabcd/youtube_80x80.png","launchPointId":"youtube.leanback.v4_default","favicon":"","imageForRecents":"","tileSize":"normal","change":"removed","subscribed":true,"returnValue":true}}}
+      ]
+    }
+  ]
+}

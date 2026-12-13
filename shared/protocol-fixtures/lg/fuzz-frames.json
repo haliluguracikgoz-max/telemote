@@ -1,0 +1,165 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "fuzz-frames",
+  "evidence": "synthetic",
+  "description": "RFC 6455 frame-level cases as hex bytes. \"direction\" tv-to-client: the mock can send them (ssap://mock/inject {\"frame\": name}); a client must fail the connection (close code in \"expect\"). client-to-tv: the mock must reject them the same way. Large payloads use a generator: {\"header\": hex, \"payloadByte\": hex, \"payloadLength\": n}.",
+  "cases": [
+    {
+      "name": "tv.masked-frame",
+      "direction": "tv-to-client",
+      "hex": "81850102030469676f686e",
+      "expect": "close-1002",
+      "note": "server frames must not be masked"
+    },
+    {
+      "name": "tv.reserved-opcode",
+      "direction": "tv-to-client",
+      "hex": "8300",
+      "expect": "close-1002"
+    },
+    {
+      "name": "tv.rsv1-set",
+      "direction": "tv-to-client",
+      "hex": "c1027b7d",
+      "expect": "close-1002",
+      "note": "no extension was negotiated"
+    },
+    {
+      "name": "tv.control-too-long",
+      "direction": "tv-to-client",
+      "hex": "897e007e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "expect": "close-1002",
+      "note": "ping with 126-byte payload"
+    },
+    {
+      "name": "tv.fragmented-ping",
+      "direction": "tv-to-client",
+      "hex": "0900",
+      "expect": "close-1002"
+    },
+    {
+      "name": "tv.continuation-without-start",
+      "direction": "tv-to-client",
+      "hex": "80027b7d",
+      "expect": "close-1002"
+    },
+    {
+      "name": "tv.new-message-inside-fragmented",
+      "direction": "tv-to-client",
+      "hex": "01017b01017d",
+      "expect": "close-1002"
+    },
+    {
+      "name": "tv.invalid-utf8",
+      "direction": "tv-to-client",
+      "hex": "8104c3287b7d",
+      "expect": "close-1007"
+    },
+    {
+      "name": "tv.binary-frame",
+      "direction": "tv-to-client",
+      "hex": "8203010203",
+      "expect": "ignore-or-close-1003",
+      "note": "SSAP is text only"
+    },
+    {
+      "name": "tv.length-64bit-msb",
+      "direction": "tv-to-client",
+      "hex": "817f8000000000000000",
+      "expect": "close-1002",
+      "note": "most significant bit of a 64-bit length must be 0"
+    },
+    {
+      "name": "tv.length-not-minimal",
+      "direction": "tv-to-client",
+      "hex": "817e00027b7d",
+      "expect": "accept-or-close-1002",
+      "note": "16-bit length used for 2 bytes (RFC says minimal encoding MUST be used)"
+    },
+    {
+      "name": "tv.truncated-header",
+      "direction": "tv-to-client",
+      "hex": "81",
+      "then": "tcp-close",
+      "expect": "connection-error"
+    },
+    {
+      "name": "tv.truncated-payload",
+      "direction": "tv-to-client",
+      "hex": "810a7b2274797065",
+      "then": "tcp-close",
+      "expect": "connection-error"
+    },
+    {
+      "name": "tv.close-invalid-code",
+      "direction": "tv-to-client",
+      "hex": "880203ed",
+      "expect": "close-1002",
+      "note": "close code 1005 must not be sent"
+    },
+    {
+      "name": "tv.close-1byte-payload",
+      "direction": "tv-to-client",
+      "hex": "880103",
+      "expect": "close-1002"
+    },
+    {
+      "name": "tv.oversized-announced",
+      "direction": "tv-to-client",
+      "generator": {"header":"817f0000000000900000","payloadByte":"41","payloadLength":9437184},
+      "expect": "close-1009",
+      "note": "9 MiB text frame, above the 8 MiB main-socket limit"
+    },
+    {
+      "name": "tv.unsolicited-pong",
+      "direction": "tv-to-client",
+      "hex": "8a00",
+      "expect": "ignore"
+    },
+    {
+      "name": "tv.ping-with-payload",
+      "direction": "tv-to-client",
+      "hex": "890474657374",
+      "expect": "pong-same-payload"
+    },
+    {
+      "name": "client.unmasked-frame",
+      "direction": "client-to-tv",
+      "hex": "81027b7d",
+      "expect": "close-1002",
+      "note": "client frames must be masked"
+    },
+    {
+      "name": "client.reserved-opcode",
+      "direction": "client-to-tv",
+      "hex": "8b8000000000",
+      "expect": "close-1002"
+    },
+    {
+      "name": "client.invalid-utf8",
+      "direction": "client-to-tv",
+      "hex": "818200000000c328",
+      "expect": "close-1007"
+    },
+    {
+      "name": "client.oversized",
+      "direction": "client-to-tv",
+      "generator": {"header":"81ff000000000020000000000000","payloadByte":"41","payloadLength":2097152},
+      "expect": "close-1009",
+      "note": "2 MiB text frame, above the mock's 1 MiB inbound limit"
+    },
+    {
+      "name": "client.control-too-long",
+      "direction": "client-to-tv",
+      "hex": "89fe007e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "expect": "close-1002"
+    },
+    {
+      "name": "client.continuation-without-start",
+      "direction": "client-to-tv",
+      "hex": "8082000000007b7d",
+      "expect": "close-1002"
+    }
+  ]
+}

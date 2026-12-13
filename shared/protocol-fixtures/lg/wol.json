@@ -1,0 +1,41 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "wol",
+  "description": "Wake-on-LAN magic packets (UDP, no reply). webOS 3.0+ with \"Mobile TV On\" / \"Turn on via Wi-Fi\" enabled. Send to every known MAC (wired and Wi-Fi), 3 rounds 100 ms apart, to 255.255.255.255:9 and the directed broadcast.",
+  "cases": [
+    {
+      "name": "magic-packet.wired",
+      "description": "6 x FF + 16 x MAC = 102 bytes.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md",
+        "https://github.com/home-assistant-libs/aiowebostv/pull/805"
+      ],
+      "replay": {"profile":"webos26","registered":false,"wol":true},
+      "steps": [
+        {"from":"client","on":"udp","port":9,"address":"255.255.255.255","mac":"00:00:5E:00:53:01","hex":"ffffffffffff00005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e00530100005e005301"}
+      ]
+    },
+    {
+      "name": "magic-packet.wifi",
+      "description": "",
+      "evidence": "reference",
+      "sources": ["https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"],
+      "replay": {"profile":"webos26","registered":false,"wol":true},
+      "steps": [
+        {"from":"client","on":"udp","port":9,"address":"255.255.255.255","mac":"00:00:5E:00:53:02","hex":"ffffffffffff00005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e00530200005e005302"}
+      ]
+    },
+    {
+      "name": "magic-packet.wrong-mac",
+      "description": "A packet for another MAC must not wake the mock TV.",
+      "evidence": "synthetic",
+      "sources": [],
+      "replay": {"profile":"webos26","registered":false,"wol":true,"expectNoWake":true},
+      "steps": [
+        {"from":"client","on":"udp","port":9,"address":"255.255.255.255","mac":"00:00:5E:00:53:99","hex":"ffffffffffff00005e00539900005e00539900005e00539900005e00539900005e00539900005e00539900005e00539900005e00539900005e00539900005e00539900005e00539900005e00539900005e00539900005e00539900005e00539900005e005399"}
+      ]
+    }
+  ]
+}

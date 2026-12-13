@@ -1,0 +1,180 @@
+{
+  "schema": "telemote.protocol-fixture/1",
+  "brand": "lg",
+  "area": "ssap-system",
+  "description": "System information, services, network info (MACs), media keys, toasts and the calls an unsigned registration cannot use.",
+  "cases": [
+    {
+      "name": "getServiceList",
+      "description": "aiowebostv reads \"services\"; the item shape and the list are synthetic.",
+      "evidence": "synthetic",
+      "sources": ["https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/webos_client.py"],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"70","uri":"ssap://api/getServiceList","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"70","payload":{"returnValue":true,"services":[{"name":"api","version":1},{"name":"audio","version":1},{"name":"config","version":1},{"name":"media.controls","version":1},{"name":"media.viewer","version":1},{"name":"pairing","version":1},{"name":"settings","version":1},{"name":"system","version":1},{"name":"system.launcher","version":1},{"name":"system.notifications","version":1},{"name":"tv","version":1},{"name":"webapp","version":2}]}}}
+      ]
+    },
+    {
+      "name": "getinfo",
+      "description": "Network interfaces with MAC addresses (uppercase). Works unsigned. MACs here are RFC 7042 documentation values.",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/193097",
+        "https://github.com/home-assistant/core/issues/182486",
+        "https://www.rfc-editor.org/rfc/rfc7042#section-2.1.2"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"71","uri":"ssap://com.webos.service.connectionmanager/getinfo","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"71","payload":{"p2pInfo":{"macAddress":"00:00:5E:00:53:03"},"returnValue":true,"subscribed":false,"wifiInfo":{"macAddress":"00:00:5E:00:53:02"},"wiredInfo":{"macAddress":"00:00:5E:00:53:01"}}}}
+      ]
+    },
+    {
+      "name": "getinfo.webos2-missing",
+      "description": "webOS 2.0 has no connectionmanager/getinfo (and no Wake-on-LAN).",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/178294"],
+      "firmware": "webOS 2.0",
+      "replay": null,
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"72","uri":"ssap://com.webos.service.connectionmanager/getinfo","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"72","error":"404 no such service or method","payload":{}}}
+      ]
+    },
+    {
+      "name": "media.controls.play",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/endpoints.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"73","uri":"ssap://media.controls/play","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"73","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "media.controls.pause",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/endpoints.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"74","uri":"ssap://media.controls/pause","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"74","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "media.controls.stop",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/endpoints.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"75","uri":"ssap://media.controls/stop","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"75","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "media.controls.rewind",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/endpoints.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"76","uri":"ssap://media.controls/rewind","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"76","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "media.controls.fastForward",
+      "description": "",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant-libs/aiowebostv/blob/HEAD/aiowebostv/endpoints.py",
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"77","uri":"ssap://media.controls/fastForward","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"77","payload":{"returnValue":true}}}
+      ]
+    },
+    {
+      "name": "createToast",
+      "description": "toastId per WebOSClient's response model; value is opaque.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/hobbyquaker/lgtv2/blob/HEAD/README.md",
+        "https://github.com/jareksedy/WebOSClient"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"78","uri":"ssap://system.notifications/createToast","payload":{"message":"Hello from Telemote tests"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"78","payload":{"returnValue":true,"toastId":"com.webos.service.apiadapter-1700000000000"}},"dynamic":["payload.toastId"]}
+      ]
+    },
+    {
+      "name": "getCurrentSWInformation.unsigned",
+      "description": "READ_UPDATE_INFO is only granted to signed manifests: use hello deviceOSReleaseVersion instead.",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/193097",
+        "https://github.com/home-assistant/core/issues/182486"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"79","uri":"ssap://com.webos.service.update/getCurrentSWInformation","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"79","error":"401 insufficient permissions","payload":{}}}
+      ]
+    },
+    {
+      "name": "getCurrentSWInformation.signed-capture",
+      "description": "Decode-only, for reference: the reply a signed registration gets on webOS 2.0 (device_id is a MAC address: personal data).",
+      "evidence": "capture",
+      "sources": ["https://github.com/grzegorz914/homebridge-lgwebos-tv/issues/101"],
+      "firmware": "webOS 2.0 (65UF950T-TA)",
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"response","id":"80","payload":{"returnValue":true,"product_name":"webOSTV 2.0","model_name":"HE_DTV_W15H_AFADABAA","sw_type":"FIRMWARE","major_ver":"04","minor_ver":"06.00","country":"AU","device_id":"00:00:5e:00:53:01","auth_flag":"N","ignore_disable":"N","eco_info":"01","config_key":"00","language_code":"en-AU"}}}
+      ]
+    },
+    {
+      "name": "setSystemSettings.unsigned",
+      "description": "WRITE_SETTINGS is only granted to signed manifests (picture/sound settings are out of reach).",
+      "evidence": "capture",
+      "sources": [
+        "https://github.com/home-assistant/core/issues/180025",
+        "https://github.com/home-assistant/core/issues/193097",
+        "https://github.com/home-assistant-libs/aiowebostv/issues/728"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"request","id":"81","uri":"ssap://settings/setSystemSettings","payload":{"category":"picture","settings":{"backlight":50}}}},
+        {"from":"tv","on":"main","json":{"type":"error","id":"81","error":"401 insufficient permissions","payload":{}}}
+      ]
+    },
+    {
+      "name": "getCurrentSWInformation.service-not-running-capture",
+      "description": "Decode-only: a 500 with service details in the payload.",
+      "evidence": "capture",
+      "sources": ["https://github.com/home-assistant/core/issues/172703"],
+      "replay": null,
+      "steps": [
+        {"from":"tv","on":"main","json":{"type":"error","id":2,"error":"500 Application error","payload":{"serviceName":"com.webos.service.update","returnValue":false,"errorCode":-1,"errorText":"com.webos.service.update is not running."}}}
+      ]
+    }
+  ]
+}
