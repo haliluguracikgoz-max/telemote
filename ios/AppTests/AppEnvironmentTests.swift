@@ -102,16 +102,16 @@ struct AppEnvironmentTests {
 
     @Test func discoveryOffersTheShippedBrandsAndTheDemoTV() async {
         let shipped = AppEnvironment.liveAdapters.map { $0.tvProtocol }
-        #expect(shipped == [.rokuECP, .androidTVRemote, .samsungTizen, .demo])
+        #expect(shipped == [.rokuECP, .androidTVRemote, .samsungTizen, .lgWebOS, .demo])
         let environment = launch([LaunchOptions.Argument.stubKillSwitchPrefix + "roku"])
         // The Demo TV is offered on its own card, not as a brand.
-        #expect(environment.supportedProtocols == [.rokuECP, .androidTVRemote, .samsungTizen])
+        #expect(environment.supportedProtocols == [.rokuECP, .androidTVRemote, .samsungTizen, .lgWebOS])
         #expect(environment.isDemoAvailable)
         #expect(environment.discoveryDependencies.allowsLoopbackAddresses)
 
         let backend = environment.backend
         await environment.remoteConfig.refresh { try await backend.remoteConfig(previous: $0) }
-        #expect(environment.supportedProtocols == [.androidTVRemote, .samsungTizen])
+        #expect(environment.supportedProtocols == [.androidTVRemote, .samsungTizen, .lgWebOS])
     }
 
     @Test func aFreshLaunchHasNoTVToOpen() {

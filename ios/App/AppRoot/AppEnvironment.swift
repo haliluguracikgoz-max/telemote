@@ -3,6 +3,7 @@ import BackendClient
 import DemoTV
 import Entitlements
 import Foundation
+import LGWebOS
 import OnboardingFeature
 import ProtocolSupport
 import RemoteCore
@@ -243,6 +244,7 @@ extension AppEnvironment {
         RokuECPAdapter.self,
         AndroidTVRemoteAdapter.self,
         SamsungTizenAdapter.self,
+        LGWebOSAdapter.self,
         DemoTVAdapter.self,
     ]
 
@@ -254,7 +256,9 @@ extension AppEnvironment {
         configuration: AppConfiguration
     ) -> AdapterDependencies {
         AdapterDependencies(
-            webSockets: NWWebSocketConnector(),
+            // Frames up to 8 MiB: an LG TV's answers (a long channel list) can pass the 4 MiB
+            // default, and a frame over the limit drops the connection.
+            webSockets: NWWebSocketConnector(options: .init(maximumMessageSize: 8 << 20)),
             http: URLSessionHTTPClient(),
             streams: NWStreamConnector(),
             // No directed broadcast: it needs the multicast entitlement, which the app does not
