@@ -489,7 +489,7 @@ Every row has fixtures in the file named in its heading.
 | `ssap://tv/getChannelList` | `{}` | `{"returnValue":true,"channelList":[{"channelId":"…","channelNumber":"15","channelName":"…","channelModeId":0,"channelModeName":"Terrestrial","channelTypeId":1,"channelTypeName":"Terrestrial Digital TV","physicalNumber":25,"majorNumber":15,"minorNumber":0,"isSkipped":false,"isLocked":false,"isScrambled":false,"isInvisible":false,"favoriteGroup":null,…}],"channelListCount":1}` | Item fields from Connect SDK's parser and the getCurrentChannel captures; the list-level fields other than `channelList` (`channelListCount`, …) are **[unverified]**. Can be megabytes (aiowebostv's 8 MiB limit). On TVs without tuned channels (HDMI-only setups, webOS 6.0) the TV **closes the WebSocket** (lgtv2 README): only request it while the foreground app is Live TV, and treat a close as "no channel list". |
 | `ssap://tv/getCurrentChannel` (subscribe) | `{}` | `{"subscribed":true,"channelId":"1_25_15_15_2_515_8442","physicalNumber":25,"isScrambled":false,"channelTypeName":"Terrestrial Digital TV","isLocked":false,"dualChannel":{"dualChannelId":null,"dualChannelTypeName":null,"dualChannelTypeId":null,"dualChannelNumber":null},"isChannelChanged":false,"channelModeName":"Terrestrial","channelNumber":"15","isFineTuned":false,"channelTypeId":1,"isDescrambled":false,"isReplaceChannel":false,"isSkipped":false,"isHEVCChannel":false,"hybridtvType":null,"isInvisible":false,"favoriteGroup":null,"channelName":"BFM TV","channelModeId":0,"signalChannelId":"2_515_8442"}` | [verified] capture ([openhab-addons#7243](https://github.com/openhab/openhab-addons/issues/7243)), same fields in [homebridge-lgwebos-tv#101](https://github.com/grzegorz914/homebridge-lgwebos-tv/issues/101) and [PyWebOSTV#29](https://github.com/supersaiyanmode/PyWebOSTV/issues/29). `500 Application error` outside Live TV (lgtv2). See section 8 for the stalled-subscription quirk. |
 | `ssap://tv/getChannelProgramInfo` | `{}` | `{"returnValue":true,"channel":{…},"programList":[…]}` | EPG; 500 without tuned channels. Shape **[unverified]**; not needed for Phase 1. |
-| `ssap://tv/getExternalInputList` (subscribe) | `{}` | `{"returnValue":true,"devices":[{"id":"HDMI_1","label":"HDMI 1","port":1,"connected":true,"appId":"com.webos.app.hdmi1","icon":"http://<ip>:3000/resources/<hash>/pc.png","modified":true,"lastUniqueId":255,"hdmiPlugIn":true,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false}, …]}` | Source of the input picker. `label` is the name the user sees, changed on the TV when they renamed the input (HDMI_1 `"PC"`, `modified:true`); an entry without a label is named by its id. `connected` says whether a device is plugged in. Current input: an input on screen is the foreground app, so the input whose `appId` is the foreground app id is the current one, as Home Assistant picks its current source ([media_player.py](https://github.com/home-assistant/core/blob/55fac39dc04c9cff0ac4271ff7263376b6f63024/homeassistant/components/webostv/media_player.py#L223-L234)) **[single source]**. |
+| `ssap://tv/getExternalInputList` (subscribe) | `{}` | `{"returnValue":true,"devices":[{"id":"HDMI_1","label":"HDMI 1","port":1,"connected":true,"appId":"com.webos.app.hdmi1","icon":"http://<ip>:3000/resources/<hash>/pc.png","modified":true,"lastUniqueId":255,"hdmiPlugIn":true,"dongleConnected":false,"subList":[],"subCount":0,"favorite":false}, …]}` | Source of the input picker. `label` is the name the user sees, changed on the TV when they renamed the input (HDMI_1 `"PC"`, `modified:true`); an entry without a label is named by its id. `connected` says whether a device is plugged in. Current input: an input on screen is the foreground app, so the input whose `appId` is the foreground app id is the current one, as Home Assistant picks its current source ([media_player.py](https://github.com/home-assistant/core/blob/55fac39dc04c9cff0ac4271ff7263376b6f63024/homeassistant/components/webostv/media_player.py#L223-L234)) **[single source]**. The adapter reports it as `ControllerState.currentInputID` (fixture `subscriptions.json` `foreground-app.after-switchInput`). |
 | `ssap://tv/switchInput` | `{"inputId":"HDMI_1"}` | `{"returnValue":true}` | Home Assistant switches inputs with it ([media_player.py](https://github.com/home-assistant/core/blob/55fac39dc04c9cff0ac4271ff7263376b6f63024/homeassistant/components/webostv/media_player.py#L342-L343)). Alternative: launch the input's `appId` with `system.launcher/launch` (couch-tv opens `com.webos.app.hdmi<N>` this way, [couch-tv#89](https://github.com/Seagey/couch-tv/issues/89)). No capture of a refused switch exists; the mock answers an unknown `inputId` with `500 Application error` (`switchInput.unknown-input`). |
 
 ### 7.4 Power and screen ([`ssap-power.json`](../../shared/protocol-fixtures/lg/ssap-power.json))
@@ -723,7 +723,7 @@ not on version numbers, wherever possible.
   `webos6`, `legacy`) and malformed-frame injection, plus `ssap://mock/*` test-control URIs.
   `node tools/mock-tvs/lg/selftest.mjs` validates every fixture file, replays every replayable case
   (also with server-side fragmentation and with user actions sent over the wire), injects every fuzz
-  case and checks the behaviours above: 205 checks, loopback only. Behaviour the mock had to invent
+  case and checks the behaviours above: 207 checks, loopback only. Behaviour the mock had to invent
   (no capture exists) is listed in its README and its error texts end in `(mock)`.
 
 ## 15. Spec claims found wrong or outdated
@@ -775,7 +775,7 @@ not on version numbers, wherever possible.
 12. Whether `INPUT_HUB` opens the input picker on releases 9 and below (webOS 4.5 to 24). If it
     does, `LGKeyMap.inputHubReleaseMajor` can go down (section 9.3).
 13. Whether an input on screen is always the foreground app with that input's `appId` (the
-    current input, section 7.3).
+    current input, section 7.3). `currentInputID` relies on it.
 
 ## 17. Telemote implementation (iOS adapter)
 
@@ -840,16 +840,19 @@ not on version numbers, wherever possible.
   - Inputs (#27): `inputs()` names each input by its `label` (else its id), in the TV's order. A
     failed `switchInput` throws what any request throws: `.unsupported` for `401`/`404`,
     `.protocolViolation` for a `500` or `returnValue:false`, `.timedOut` without an answer and
-    `.unreachable` when the link ends; the remote has a toast for each. The current input
-    (section 7.3) is not reported: `ControllerState` has no field for it yet.
+    `.unreachable` when the link ends; the remote has a toast for each. `currentInputID` is the
+    id of the input whose `appId` is the foreground app (section 7.3). It is nil for any other
+    app, an app id no input has, the home screen, and an input without a usable `appId`. It
+    follows both the foreground-app and the input-list subscriptions.
   - `holdableKeys` is empty: the pointer socket has no key down/up.
   - `refreshedDevice()` reports the model, the capabilities and one MAC for `TVDevice.macAddress`
     (wired first; one chosen before stays). All known MACs stay with the credentials
     (`lg.macAddresses`), and the controller wakes all of them.
 - Tests: [`ios/Packages/Protocols/Tests/LGWebOSTests/`](../../ios/Packages/Protocols/Tests/LGWebOSTests/).
   - Fixture replay through the `TransportTesting` fakes.
-  - `LGInputTests` (#27): the Input key per release, the TV's labels as input names, and every
-    way `switchInput` fails.
+  - `LGInputTests` (#27): the Input key per release, the TV's labels as input names, the current
+    input (set by an input's app; cleared by any other app, an unknown app id or the home
+    screen), and every way `switchInput` fails.
   - Fuzzing (`LGFuzzTests` and its extensions `+Structure`, `+Bounds`) covers every parser of TV
     data, with fixed seeds:
     - Frames (`SSAPCodec.decode`): the `fuzz-messages.json` corpus with its expectations, mutated

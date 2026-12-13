@@ -65,6 +65,7 @@ struct LGMockTVIntegrationTests {
         #expect(state.holdableKeys.isEmpty)
         #expect(state.volume == VolumeState(level: 9, isMuted: false))
         #expect(state.foregroundAppID == LGForegroundApp.liveTV)
+        #expect(state.currentInputID == nil)
         let refreshed = await controller.refreshedDevice()
         #expect(refreshed?.model == "OLED65C25LB")
         #expect(refreshed?.macAddress == MACAddress("00:00:5E:00:53:01"))
@@ -84,9 +85,11 @@ struct LGMockTVIntegrationTests {
         try await controller.perform(.launchApp(id: "netflix", deepLink: nil))
         state = try await MockLGTV.settledState(of: controller) { $0.foregroundAppID == "netflix" }
         #expect(state.foregroundAppID == "netflix")
+        #expect(state.currentInputID == nil)
         try await controller.perform(.switchInput(id: "HDMI_2"))
-        state = try await MockLGTV.settledState(of: controller) { $0.foregroundAppID == "com.webos.app.hdmi2" }
+        state = try await MockLGTV.settledState(of: controller) { $0.currentInputID == "HDMI_2" }
         #expect(state.foregroundAppID == "com.webos.app.hdmi2")
+        #expect(state.currentInputID == "HDMI_2")
         let tv = try await mock.state()
         #expect(tv["volume"]?.intValue == 10)
         #expect(tv["muted"]?.boolValue == true)

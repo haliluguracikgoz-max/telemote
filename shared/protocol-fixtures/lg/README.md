@@ -21,7 +21,7 @@ also fails when a JSON file and the generator disagree (`--check`).
 | `ssap-power.json` | turnOff, missing turnOn, getPowerState, screen off/on on webOS 5+ (tvpower) and webOS 4.x (tv.power with `standbyMode`, its error quirks). |
 | `ssap-ime.json` | registerRemoteKeyboard (focus push), insertText (ASCII and Unicode), deleteCharacters, sendEnterKey. |
 | `ssap-system.json` | getServiceList, getinfo (MACs), media.controls, createToast, the signed-only calls that answer 401 unsigned, decode-only captures. |
-| `subscriptions.json` | volume updates (TV remote vs this client, unsubscribe), foreground app after launch, power state during turnOff / Quick Start / screen off-on, processing values, launch point delta. |
+| `subscriptions.json` | volume updates (TV remote vs this client, unsubscribe), foreground app after launch and after switchInput, power state during turnOff / Quick Start / screen off-on, processing values, launch point delta. |
 | `pointer.json` | getPointerInputSocket (wss, ws, missing permission), pointer sessions (buttons, the Input key `INPUT_HUB`, move/drag/click/scroll, fractional move, volume buttons), malformed pointer messages; `buttonNames` / `buttonNamesExtra`. |
 | `errors.json` | Every observed error frame, plus defensive cases. |
 | `wol.json` | Wake-on-LAN magic packets. |

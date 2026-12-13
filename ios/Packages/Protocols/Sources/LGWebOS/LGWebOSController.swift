@@ -132,15 +132,15 @@ public actor LGWebOSController: TVController {
     public func inputs() async throws -> [TVInput] {
         try requireConnection()
         if let inputs = link?.inputs {
-            return inputs
+            return inputs.map(\.input)
         }
         let payload = try await query(LGURI.getExternalInputList, timeout: timing.queryTimeout)
-        guard let inputs = LGInputs.inputs(from: payload) else {
+        guard let inputs = LGInputs.devices(from: payload) else {
             throw TVError.protocolViolation("No inputs")
         }
         link?.inputs = inputs
         refresh()
-        return inputs
+        return inputs.map(\.input)
     }
 
     /// The channel list, only while Live TV is in front: on a TV without tuned channels the
@@ -218,6 +218,7 @@ public actor LGWebOSController: TVController {
             holdableKeys: [],
             volume: link.volume.map { VolumeState(level: $0.level, isMuted: $0.isMuted) },
             foregroundAppID: link.foregroundAppID,
+            currentInputID: LGInputs.current(in: link.inputs, foregroundAppID: link.foregroundAppID),
             isTextInputFocused: link.isTextInputFocused
         )
     }

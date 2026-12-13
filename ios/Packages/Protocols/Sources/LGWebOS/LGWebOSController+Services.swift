@@ -49,7 +49,7 @@ extension LGWebOSController {
             guard let volume = LGVolumeStatus(payload: payload) else { return }
             link?.volume = volume
         case .inputs:
-            guard let inputs = LGInputs.inputs(from: payload) else { return }
+            guard let inputs = LGInputs.devices(from: payload) else { return }
             link?.inputs = inputs
         case .launchPoints:
             applyLaunchPoints(payload)

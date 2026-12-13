@@ -174,7 +174,7 @@ extension LGFuzzTests {
         let host = LGFixtures.tvHost
         let apps = LGLaunchPoints.apps(from: payload, tvHost: host).map(appsAreBounded) ?? true
         let change = LGLaunchPoints.change(from: payload, tvHost: host).map(changeIsBounded) ?? true
-        let inputs = LGInputs.inputs(from: payload).map(inputsAreBounded) ?? true
+        let inputs = LGInputs.devices(from: payload).map(inputsAreBounded) ?? true
         let channels = LGChannels.channels(from: payload).map(channelsAreBounded) ?? true
         let services = LGServices.names(from: payload).count <= 256
         let addresses = LGNetworkInfo.macAddresses(from: payload)
@@ -222,8 +222,10 @@ extension LGFuzzTests {
         }
     }
 
-    static func inputsAreBounded(_ inputs: [TVInput]) -> Bool {
-        inputs.count <= LGInputs.maximumCount && inputs.allSatisfy { isIdentifier($0.id) && isName($0.name) }
+    static func inputsAreBounded(_ inputs: [LGInput]) -> Bool {
+        let named = inputs.allSatisfy { isIdentifier($0.input.id) && isName($0.input.name) }
+        let apps = inputs.allSatisfy { $0.appID.map(isIdentifier) ?? true }
+        return named && apps && inputs.count <= LGInputs.maximumCount
     }
 
     static func channelsAreBounded(_ channels: [TVChannel]) -> Bool {

@@ -45,7 +45,7 @@ struct LGLink: Sendable {
     var foregroundAppID: String?
     var isTextInputFocused = false
     var apps: [TVApp]?
-    var inputs: [TVInput]?
+    var inputs: [LGInput]?
     /// Wake-on-LAN addresses: the stored ones, then what `getinfo` reports.
     var macAddresses: [MACAddress] = []
     /// The model name from `getSystemInfo`, for the device record.

@@ -47,23 +47,42 @@ enum LGLaunchPoints {
     }
 }
 
+/// One external input: what `inputs()` lists, and the app the TV runs while the input is on screen.
+struct LGInput: Hashable, Sendable {
+    var input: TVInput
+    /// `com.webos.app.hdmi1` and the like; nil when the TV sent none or an unusable one.
+    var appID: String?
+}
+
 /// Inputs from `getExternalInputList` (docs/protocols/lg.md section 7.3). The label is the name the
 /// user gave the input on the TV; without one the id is shown, cleaned the same way.
 enum LGInputs {
     static let maximumCount = 64
 
-    static func inputs(from payload: [String: JSONValue]) -> [TVInput]? {
+    static func devices(from payload: [String: JSONValue]) -> [LGInput]? {
         guard let devices = payload["devices"]?.arrayValue else { return nil }
-        var inputs: [TVInput] = []
+        var inputs: [LGInput] = []
         var seen: Set<String> = []
         for device in devices.prefix(maximumCount) {
             guard let id = LGText.identifier(device["id"]?.stringValue),
                 let name = LGText.displayName(device["label"]?.stringValue) ?? LGText.displayName(id),
                 seen.insert(id).inserted
             else { continue }
-            inputs.append(TVInput(id: id, name: name))
+            let appID = LGText.identifier(device["appId"]?.stringValue)
+            inputs.append(LGInput(input: TVInput(id: id, name: name), appID: appID))
         }
         return inputs
+    }
+
+    static func inputs(from payload: [String: JSONValue]) -> [TVInput]? {
+        devices(from: payload)?.map(\.input)
+    }
+
+    /// The input on screen: the one whose app is in front. Nil for any other app, an app id no
+    /// input has, or no app id at all (section 7.3).
+    static func current(in inputs: [LGInput]?, foregroundAppID: String?) -> String? {
+        guard let foregroundAppID else { return nil }
+        return inputs?.first { $0.appID == foregroundAppID }?.input.id
     }
 }
 

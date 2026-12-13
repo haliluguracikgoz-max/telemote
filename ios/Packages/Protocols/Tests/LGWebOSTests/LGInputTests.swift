@@ -104,6 +104,46 @@ struct LGInputTests {
         #expect(throws: TVError.unreachable) { try result.get() }
     }
 
+    /// The input on screen is the input whose `appId` is the foreground app. Any other app, an app
+    /// id no input has, or the home screen (no app id) gives nil (lg.md section 7.3).
+    @Test func theInputOnScreenIsCurrent() async throws {
+        let (tv, controller) = try await FakeLGTV.connected()
+        #expect(await controller.state.currentInputID == nil)
+        let frames = try LGFixtures.frames("subscriptions.json", "foreground-app.after-switchInput", from: "tv")
+        let onHDMI2 = try #require(frames.last?["payload"])
+        tv.core.push(LGURI.getForegroundAppInfo, payload: onHDMI2)
+        try await controller.perform(.setMute(false))
+        #expect(await controller.state.currentInputID == "HDMI_2")
+        let inputs = try await controller.inputs()
+        #expect(inputs.map(\.id).contains("HDMI_2"))
+        for appID in ["netflix", "com.webos.app.hdmi9", ""] {
+            tv.core.push(LGURI.getForegroundAppInfo, payload: onHDMI2.setting("appId", to: .string(appID)))
+            try await controller.perform(.setMute(false))
+            let state = await controller.state
+            let shown: String? = appID.isEmpty ? nil : appID
+            #expect(state.foregroundAppID == shown)
+            #expect(state.currentInputID == nil, "\(appID)")
+        }
+    }
+
+    /// Only an input's own app id makes it current: one without an app id, or with one that is not
+    /// a usable identifier, never is.
+    @Test func theCurrentInputComesFromTheList() throws {
+        let payload = try LGFixtures.replyPayload("ssap-tv.json", "getExternalInputList")
+        let devices = try #require(LGInputs.devices(from: payload))
+        let apps = (1...4).map { Optional("com.webos.app.hdmi\($0)") }
+        #expect(devices.map(\.appID) == apps)
+        #expect(LGInputs.current(in: devices, foregroundAppID: "com.webos.app.hdmi3") == "HDMI_3")
+        #expect(LGInputs.current(in: devices, foregroundAppID: "com.webos.app.hdmi9") == nil)
+        #expect(LGInputs.current(in: devices, foregroundAppID: nil) == nil)
+        #expect(LGInputs.current(in: nil, foregroundAppID: "com.webos.app.hdmi1") == nil)
+        let bare: JSONValue = [["id": "HDMI_1", "label": "PC"], ["id": "HDMI_2", "appId": "bad\u{7}app"]]
+        let unusable = try #require(LGInputs.devices(from: ["devices": bare]))
+        #expect(unusable.map(\.input.id) == ["HDMI_1", "HDMI_2"])
+        #expect(unusable.allSatisfy { $0.appID == nil })
+        #expect(LGInputs.current(in: unusable, foregroundAppID: "bad\u{7}app") == nil)
+    }
+
     /// A TV paired before whose `hello` reports `release` (nil: no `deviceOSReleaseVersion`).
     static func connected(release: String?) async throws -> (tv: FakeLGTV, controller: LGWebOSController) {
         var options = try FakeLGTV.Options.webOS26()

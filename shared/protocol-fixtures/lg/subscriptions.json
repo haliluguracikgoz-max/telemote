@@ -42,6 +42,23 @@
       ]
     },
     {
+      "name": "foreground-app.after-switchInput",
+      "description": "An input on screen is the foreground app: switching to HDMI_2 pushes com.webos.app.hdmi2, the appId getExternalInputList gives HDMI_2. The current input is the input whose appId is the foreground app, as Home Assistant picks its current source.",
+      "evidence": "reference",
+      "sources": [
+        "https://github.com/home-assistant/core/blob/55fac39dc04c9cff0ac4271ff7263376b6f63024/homeassistant/components/webostv/media_player.py#L200-L245",
+        "https://github.com/Seagey/couch-tv/issues/89"
+      ],
+      "replay": {"profile":"webos26","registered":true},
+      "steps": [
+        {"from":"client","on":"main","json":{"type":"subscribe","id":"96","uri":"ssap://com.webos.applicationManager/getForegroundAppInfo","payload":{}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"96","payload":{"subscribed":true,"appId":"com.webos.app.livetv","returnValue":true,"windowId":"","processId":""}}},
+        {"from":"client","on":"main","json":{"type":"request","id":"97","uri":"ssap://tv/switchInput","payload":{"inputId":"HDMI_2"}}},
+        {"from":"tv","on":"main","json":{"type":"response","id":"97","payload":{"returnValue":true}},"unordered":true},
+        {"from":"tv","on":"main","json":{"type":"response","id":"96","payload":{"subscribed":true,"appId":"com.webos.app.hdmi2","returnValue":true,"windowId":"","processId":""}}}
+      ]
+    },
+    {
       "name": "power-state.turn-off",
       "description": "turnOff with a power state subscription: processing announces the shutdown while state is still Active, then the TV drops the connection. aiowebostv treats \"Request Power Off\" as off.",
       "evidence": "reference",

@@ -402,6 +402,14 @@ files['subscriptions.json'] = {
         T(res('93', { returnValue: true, id: 'netflix', sessionId: b64('netflix:undefined') }), { dynamic: ['payload.sessionId'], unordered: true }),
         T(res('92', { subscribed: true, appId: 'netflix', returnValue: true, windowId: '', processId: '' })),
       ] },
+    { name: 'foreground-app.after-switchInput', description: 'An input on screen is the foreground app: switching to HDMI_2 pushes com.webos.app.hdmi2, the appId getExternalInputList gives HDMI_2. The current input is the input whose appId is the foreground app, as Home Assistant picks its current source.', evidence: 'reference', sources: [S.haWebostvSources, S.couchtv89], replay: { profile: 'webos26', registered: true },
+      steps: [
+        C(sub('96', 'ssap://com.webos.applicationManager/getForegroundAppInfo')),
+        T(res('96', { subscribed: true, appId: 'com.webos.app.livetv', returnValue: true, windowId: '', processId: '' })),
+        C(req('97', 'ssap://tv/switchInput', { inputId: 'HDMI_2' })),
+        T(res('97', OK), { unordered: true }),
+        T(res('96', { subscribed: true, appId: 'com.webos.app.hdmi2', returnValue: true, windowId: '', processId: '' })),
+      ] },
     { name: 'power-state.turn-off', description: 'turnOff with a power state subscription: processing announces the shutdown while state is still Active, then the TV drops the connection. aiowebostv treats "Request Power Off" as off.', evidence: 'reference', sources: [S.aiowebostv, S.aiowebostvTests, S.lgtv2Readme], replay: { profile: 'webos26', registered: true },
       steps: [
         C(sub('94', 'ssap://com.webos.service.tvpower/power/getPowerState')),
