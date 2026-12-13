@@ -10,9 +10,6 @@ import Transport
 /// TV can do. When the connection drops, the controller publishes `.disconnected` and the session
 /// manager reconnects; it never reconnects on its own.
 public actor AndroidTVRemoteController: TVController {
-    /// The client certificate's Keychain label: one identity per install, for every Android TV.
-    /// It is never deleted when one TV is forgotten, since other TVs know it.
-    static let identityLabel = "androidtv"
     static let defaultControlPort = 6_466
     /// From connected to the TV's first `remote_start` (§7.1).
     static let readyTimeout: Duration = .seconds(10)
@@ -176,7 +173,7 @@ extension AndroidTVRemoteController {
     private func clientIdentity() async throws -> any ClientIdentity {
         do {
             return try await dependencies.clientIdentities.identity(
-                label: Self.identityLabel,
+                label: AndroidTVRemoteAdapter.clientIdentityLabel,
                 commonName: dependencies.clientName
             )
         } catch {

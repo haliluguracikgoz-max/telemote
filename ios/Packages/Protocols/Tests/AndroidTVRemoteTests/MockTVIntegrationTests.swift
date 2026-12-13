@@ -34,7 +34,7 @@ struct MockTVIntegrationTests {
 
         func requestCode(_ format: CodeFormat, attempt: Int) async throws -> String {
             let client = try await identities.identity(
-                label: AndroidTVRemoteController.identityLabel,
+                label: AndroidTVRemoteAdapter.clientIdentityLabel,
                 commonName: "Telemote"
             )
             let alpha = try PairingSecret.alpha(
@@ -93,7 +93,7 @@ struct MockTVIntegrationTests {
         try await again.connect(pairing: nil)
         #expect(await again.state.connection == .connected)
         await again.disconnect()
-        try? await identities.deleteIdentity(label: AndroidTVRemoteController.identityLabel)
+        try? await identities.deleteIdentity(label: AndroidTVRemoteAdapter.clientIdentityLabel)
     }
 }
 #endif

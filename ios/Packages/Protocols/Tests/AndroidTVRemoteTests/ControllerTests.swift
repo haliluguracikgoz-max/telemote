@@ -1,16 +1,29 @@
 import Foundation
 import ProtocolSupport
 import RemoteCore
+import Synchronization
 import Testing
 import Transport
 import TransportTesting
 
 @testable import AndroidTVRemote
 
+/// The labels the controller asked `clientIdentities` for.
+private final class IdentityRequests: Sendable {
+    private let labels = Mutex<[String]>([])
+
+    var all: [String] { labels.withLock { $0 } }
+
+    func record(_ label: String) {
+        labels.withLock { $0.append(label) }
+    }
+}
+
 /// A controller wired to a `FakeAndroidTV`, an in-memory credential store and a manual clock.
 private struct Harness {
     let tv: FakeAndroidTV
     let clock: ManualClock
+    let identityRequests: IdentityRequests
     let device: TVDevice
     let store: InMemoryCredentialStore
     let dependencies: AdapterDependencies
@@ -26,13 +39,15 @@ private struct Harness {
         let store = InMemoryCredentialStore(credentials.map { [device.id: $0] } ?? [:])
         let clientCertificate = try vector.clientCertificate
         let clock = ManualClock()
+        let identityRequests = IdentityRequests()
         let dependencies = AdapterDependencies(
             webSockets: FakeWebSocketConnector { _ in throw TransportError.unsupportedOnThisPlatform },
             http: FakeHTTPClient { _ in throw TransportError.unsupportedOnThisPlatform },
             streams: FakeStreamConnector { request in try tv.connect(request) },
             datagrams: FakeDatagramSender(),
-            clientIdentities: FakeClientIdentityProvider { _, _ in
-                FakeClientIdentity(certificateDER: clientCertificate)
+            clientIdentities: FakeClientIdentityProvider { label, _ in
+                identityRequests.record(label)
+                return FakeClientIdentity(certificateDER: clientCertificate)
             },
             credentials: store,
             clientName: "Telemote",
@@ -40,6 +55,7 @@ private struct Harness {
         )
         self.tv = tv
         self.clock = clock
+        self.identityRequests = identityRequests
         self.device = device
         self.store = store
         self.dependencies = dependencies
@@ -88,6 +104,8 @@ struct ControllerPairingTests {
         let stored = try await harness.storedCredentials()
         #expect(stored?.pinnedCertificateSHA256 == harness.tv.certificate.sha256)
         #expect(stored?.extras[CredentialKey.pairing] == CredentialKey.pairingVersion)
+        // The app deletes this identity on account deletion, under the public label.
+        #expect(harness.identityRequests.all == [AndroidTVRemoteAdapter.clientIdentityLabel])
     }
 
     @Test func aCodeWithAWrongCheckByteIsAskedAgainLocally() async throws {
@@ -379,6 +397,8 @@ struct ControllerControlTests {
         let harness = try Harness()
         let controller = AndroidTVRemoteAdapter.makeController(for: harness.device, dependencies: harness.dependencies)
         #expect(AndroidTVRemoteAdapter.tvProtocol == .androidTVRemote)
+        // Changing the label would make every paired TV ask to pair again.
+        #expect(AndroidTVRemoteAdapter.clientIdentityLabel == "androidtv")
         #expect(controller is AndroidTVRemoteController)
         #expect(controller.device == harness.device)
         #expect(await controller.state == ControllerState())

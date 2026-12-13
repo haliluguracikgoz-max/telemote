@@ -617,8 +617,9 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 
 **Telemote's controller** (`ios/Packages/Protocols/Sources/AndroidTVRemote`):
 - `TVDevice.port` is the control port (6466 when unknown). Pairing uses the next port (6467).
-- One client certificate per install (Keychain label `androidtv`), shared by every Android TV and
-  kept when one TV is forgotten. After `SecretAck` the controller stores
+- One client certificate per install (label `AndroidTVRemoteAdapter.clientIdentityLabel`,
+  `"androidtv"`), shared by every Android TV. Forgetting one TV keeps it; account deletion or a reset
+  deletes it. After `SecretAck` the controller stores
   `extras["androidtv.pairing"] = "polo-v2"`, then opens the control port.
 - A wrong code (wrong length, not hexadecimal, or a check byte that does not match) is asked again on
   the same connection. `STATUS_BAD_SECRET`, or the TV closing its dialog, starts a new pairing
