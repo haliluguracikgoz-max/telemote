@@ -501,7 +501,7 @@
       }
     },
     "pairing.failure.limited_mode.title": {
-      "comment": "Pairing failure headline: the TV's \"Control by mobile apps\" setting only allows limited control; the steps to change it follow.",
+      "comment": "Pairing failure headline: the TV's \"Control by mobile apps\" setting (Roku) is Limited or Disabled, so phone apps cannot fully control the TV; the steps to change it follow.",
       "values": {
         "en": "Allow control from phone apps",
         "fr": "Autorisez le contrôle par les applications mobiles",
@@ -511,13 +511,13 @@
       }
     },
     "pairing.failure.limited_mode.body": {
-      "comment": "Pairing failure text before the numbered steps that change the TV's \"Control by mobile apps\" setting. Ends with a colon because the steps follow.",
+      "comment": "Pairing failure text before the numbered steps that change the TV's \"Control by mobile apps\" setting. The setting is Limited (some control) or Disabled (none), so the text says full control is not allowed. Ends with a colon because the steps follow.",
       "values": {
-        "en": "Your TV only allows limited control from phone apps. Change one setting on the TV:",
-        "fr": "Votre téléviseur n’autorise qu’un contrôle limité par les applications mobiles. Modifiez un réglage sur le téléviseur :",
-        "es": "Tu televisor solo permite un control limitado desde apps móviles. Cambia un ajuste en el televisor:",
-        "tr": "TV’niz mobil uygulamalardan yalnızca sınırlı kontrole izin veriyor. TV’de tek bir ayarı değiştirin:",
-        "ar": "لا يسمح التلفاز إلا بتحكم محدود من تطبيقات الهاتف. غيّر إعدادًا واحدًا على التلفاز:"
+        "en": "Your TV doesn’t allow full control from phone apps. Change one setting on the TV:",
+        "fr": "Votre téléviseur n’autorise pas le contrôle complet par les applications mobiles. Modifiez un réglage sur le téléviseur :",
+        "es": "Tu televisor no permite el control completo desde apps móviles. Cambia un ajuste en el televisor:",
+        "tr": "TV’niz mobil uygulamalardan tam kontrole izin vermiyor. TV’de tek bir ayarı değiştirin:",
+        "ar": "لا يسمح التلفاز بالتحكم الكامل من تطبيقات الهاتف. غيّر إعدادًا واحدًا على التلفاز:"
       }
     },
     "pairing.failure.certificate_changed.title": {

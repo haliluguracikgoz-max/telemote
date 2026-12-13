@@ -189,9 +189,9 @@ extension L10n {
             }
 
             nonisolated enum LimitedMode {
-                /// Your TV only allows limited control from phone apps. Change one setting on the TV:
+                /// Your TV doesn’t allow full control from phone apps. Change one setting on the TV:
                 static var body: LocalizedStringResource {
-                    LocalizedStringResource("pairing.failure.limited_mode.body", defaultValue: "Your TV only allows limited control from phone apps. Change one setting on the TV:", table: "Pairing")
+                    LocalizedStringResource("pairing.failure.limited_mode.body", defaultValue: "Your TV doesn’t allow full control from phone apps. Change one setting on the TV:", table: "Pairing")
                 }
 
                 /// Allow control from phone apps

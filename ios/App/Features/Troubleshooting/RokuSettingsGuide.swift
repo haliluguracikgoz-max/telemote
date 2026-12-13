@@ -1,17 +1,17 @@
 import DesignSystem
 import SwiftUI
 
-/// Roku's "Control by mobile apps" setting, step by step. Shown when Limited mode blocks the
-/// remote (the pairing failure) and in the troubleshooting center. The app tests the TV again
-/// when the user comes back, as the last step says.
+/// Roku's "Control by mobile apps" setting, step by step. Shown when the setting blocks the remote
+/// (Limited or Disabled: the pairing failure) and in the troubleshooting center. The app tests the
+/// TV again when the user comes back, as the last step says. The notes cover older software (the
+/// External Control menu), a TV that still refuses when already Enabled (restart it), and
+/// Permissive, which is only a last resort (docs/protocols/roku.md section 4.2).
 struct RokuSettingsGuide: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.md) {
             TroubleshootingStepList(steps: steps)
-            Text(L10n.Troubleshooting.Roku.older)
-                .font(Tokens.Typography.footnote.font)
-                .foregroundStyle(Tokens.Color.textSecondary.color)
-                .fixedSize(horizontal: false, vertical: true)
+            note(L10n.Troubleshooting.Roku.older)
+            note(L10n.Troubleshooting.Roku.restart)
             Label {
                 Text(L10n.Troubleshooting.Roku.permissive)
                     .fixedSize(horizontal: false, vertical: true)
@@ -35,6 +35,14 @@ struct RokuSettingsGuide: View {
             L10n.Troubleshooting.Roku.stepEnable,
             L10n.Troubleshooting.Roku.stepReturn,
         ]
+    }
+
+    /// A smaller line under the steps, for the cases most TVs do not need.
+    private func note(_ text: LocalizedStringResource) -> some View {
+        Text(text)
+            .font(Tokens.Typography.footnote.font)
+            .foregroundStyle(Tokens.Color.textSecondary.color)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

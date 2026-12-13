@@ -211,14 +211,19 @@ extension L10n {
         }
 
         nonisolated enum Roku {
-            /// On older models, go to Settings > System > Advanced system settings > External Control > Network access and choose Default.
+            /// If you don’t see Control by mobile apps, go to Settings > System > Advanced system settings > External Control > Network access and choose Default.
             static var older: LocalizedStringResource {
-                LocalizedStringResource("troubleshooting.roku.older", defaultValue: "On older models, go to Settings > System > Advanced system settings > External Control > Network access and choose Default.", table: "Troubleshooting")
+                LocalizedStringResource("troubleshooting.roku.older", defaultValue: "If you don’t see Control by mobile apps, go to Settings > System > Advanced system settings > External Control > Network access and choose Default.", table: "Troubleshooting")
             }
 
-            /// Avoid Permissive: it lets any device, even outside your home, control the TV.
+            /// Choose Permissive only if Enabled doesn’t work. It also lets devices outside your home network control the TV.
             static var permissive: LocalizedStringResource {
-                LocalizedStringResource("troubleshooting.roku.permissive", defaultValue: "Avoid Permissive: it lets any device, even outside your home, control the TV.", table: "Troubleshooting")
+                LocalizedStringResource("troubleshooting.roku.permissive", defaultValue: "Choose Permissive only if Enabled doesn’t work. It also lets devices outside your home network control the TV.", table: "Troubleshooting")
+            }
+
+            /// Already set to Enabled? Unplug the TV or streaming player, wait a few seconds, plug it back in, then come back here.
+            static var restart: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.roku.restart", defaultValue: "Already set to Enabled? Unplug the TV or streaming player, wait a few seconds, plug it back in, then come back here.", table: "Troubleshooting")
             }
 
             /// Choose Enabled. On some models, open Network access first.

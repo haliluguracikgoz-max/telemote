@@ -451,23 +451,33 @@
       }
     },
     "troubleshooting.roku.older": {
-      "comment": "Note under the Roku guide for older models. Settings, System, Advanced system settings, External Control, Network access and Default are the TV's menu labels; tr and ar keep the English labels. > separates menu levels.",
+      "comment": "Note under the Roku guide for older TV software, where the setting has another place and name; for users who don't see Control by mobile apps. Control by mobile apps, Settings, System, Advanced system settings, External Control, Network access and Default are the TV's menu labels; tr and ar keep the English labels. > separates menu levels.",
       "values": {
-        "en": "On older models, go to Settings > System > Advanced system settings > External Control > Network access and choose Default.",
-        "fr": "Sur les modèles plus anciens, accédez à Paramètres > Système > Paramètres système avancés > Contrôle externe > Accès réseau et choisissez Par défaut.",
-        "es": "En modelos anteriores, ve a Configuración > Sistema > Configuración avanzada del sistema > Control externo > Acceso a la red y elige Predeterminado.",
-        "tr": "Eski modellerde Settings > System > Advanced system settings > External Control > Network access bölümüne gidin ve Default seçeneğini belirleyin.",
-        "ar": "في الطرز الأقدم، انتقل إلى Settings > System > Advanced system settings > External Control > Network access واختر Default."
+        "en": "If you don’t see Control by mobile apps, go to Settings > System > Advanced system settings > External Control > Network access and choose Default.",
+        "fr": "Si l’option Contrôle par applications mobiles n’apparaît pas, accédez à Paramètres > Système > Paramètres système avancés > Contrôle externe > Accès réseau et choisissez Par défaut.",
+        "es": "Si no ves la opción Control mediante apps móviles, ve a Configuración > Sistema > Configuración avanzada del sistema > Control externo > Acceso a la red y elige Predeterminado.",
+        "tr": "Control by mobile apps seçeneğini göremiyorsanız Settings > System > Advanced system settings > External Control > Network access bölümüne gidin ve Default seçeneğini belirleyin.",
+        "ar": "إذا لم يظهر خيار Control by mobile apps فانتقل إلى Settings > System > Advanced system settings > External Control > Network access واختر Default."
+      }
+    },
+    "troubleshooting.roku.restart": {
+      "comment": "Hint under the Roku guide: when the setting is already Enabled and the TV still refuses the phone, restarting the TV or streaming player by unplugging it can help. Enabled is the TV's menu label; tr and ar keep the English label.",
+      "values": {
+        "en": "Already set to Enabled? Unplug the TV or streaming player, wait a few seconds, plug it back in, then come back here.",
+        "fr": "Vous avez déjà choisi Activé ? Débranchez le téléviseur ou le lecteur de streaming, attendez quelques secondes, rebranchez-le, puis revenez ici.",
+        "es": "¿Ya está en Habilitado? Desconecta el televisor o el reproductor de streaming, espera unos segundos, vuelve a enchufarlo y regresa aquí.",
+        "tr": "Enabled zaten seçiliyse TV’nin veya yayın cihazının fişini çekin, birkaç saniye bekleyin, yeniden takın ve buraya dönün.",
+        "ar": "هل اخترت Enabled بالفعل؟ افصل التلفاز أو جهاز البث عن الكهرباء، وانتظر بضع ثوانٍ، ثم أعد توصيله وعُد إلى هنا."
       }
     },
     "troubleshooting.roku.permissive": {
-      "comment": "Security note under the Roku guide. Permissive is a value of the TV setting (tr and ar keep the English label); it lets any device control the TV.",
+      "comment": "Security note under the Roku guide. Permissive is a value of the TV setting (tr and ar keep the English label): a last resort when Enabled does not work, because it also accepts commands from devices outside the home network.",
       "values": {
-        "en": "Avoid Permissive: it lets any device, even outside your home, control the TV.",
-        "fr": "Évitez Permissif : ce mode permet à n’importe quel appareil, même hors de chez vous, de contrôler le téléviseur.",
-        "es": "Evita Permisivo: permite que cualquier dispositivo, incluso fuera de tu casa, controle el televisor.",
-        "tr": "Permissive seçeneğini kullanmayın: Evinizin dışındakiler dahil her cihazın TV’yi kontrol etmesine izin verir.",
-        "ar": "تجنّب Permissive: فهو يتيح لأي جهاز، حتى من خارج منزلك، التحكم في التلفاز."
+        "en": "Choose Permissive only if Enabled doesn’t work. It also lets devices outside your home network control the TV.",
+        "fr": "Ne choisissez Permissif que si Activé ne fonctionne pas. Ce mode permet aussi à des appareils extérieurs à votre réseau domestique de contrôler le téléviseur.",
+        "es": "Elige Permisivo solo si Habilitado no funciona. También permite que dispositivos fuera de tu red doméstica controlen el televisor.",
+        "tr": "Permissive seçeneğini yalnızca Enabled işe yaramazsa kullanın. Bu seçenek, ev ağınızın dışındaki cihazların da TV’yi kontrol etmesine izin verir.",
+        "ar": "لا تختر Permissive إلا إذا لم ينجح Enabled. فهو يتيح أيضًا للأجهزة من خارج شبكتك المنزلية التحكم في التلفاز."
       }
     },
     "troubleshooting.client_isolation.title": {
