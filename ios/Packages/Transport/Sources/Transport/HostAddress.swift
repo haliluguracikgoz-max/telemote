@@ -18,7 +18,7 @@ public enum HostAddress {
     }
 
     /// The 16 bytes of an IPv6 literal. Accepts `::` compression, an IPv4 tail, brackets and a
-    /// zone id (`fe80::1%en0`).
+    /// zone id (`fe80::1%en0`). Each group is 1 to 4 ASCII hex digits: no sign, no whitespace.
     public static func ipv6Bytes(_ host: String) -> [UInt8]? {
         var text = Substring(host)
         if text.hasPrefix("["), text.hasSuffix("]") {
@@ -89,7 +89,10 @@ public enum HostAddress {
                 guard let octets = ipv4Octets(String(piece)) else { return nil }
                 bytes += octets
             } else {
-                guard (1...4).contains(piece.count), let value = UInt16(piece, radix: 16) else { return nil }
+                // `UInt16(_:radix:)` alone would take a sign: `+1`, `-0`.
+                guard (1...4).contains(piece.count), piece.allSatisfy(\.isASCII), piece.allSatisfy(\.isHexDigit),
+                    let value = UInt16(piece, radix: 16)
+                else { return nil }
                 bytes += [UInt8(value >> 8), UInt8(value & 0xFF)]
             }
         }
