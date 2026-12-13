@@ -143,12 +143,16 @@
 - [x] `Entitlements` package: access policy (free window or active `premium` -> allowed; else paywall), server-time offset, offline cache; unit tests on Linux
   (db36ddd, d82ddd6, ab6013d, cad573c; 91 tests in 9 suites, Linux CI 49133481720)
 - [ ] RevenueCat `purchases-ios` in the app target: configure with the backend user id, offerings, purchase, restore, customer info updates
-- [ ] One product: auto-renewable annual subscription 3.99 USD (`app.telemote.premium.annual`), entitlement `premium`, offering `default`; price only from the store
+- [x] One product: auto-renewable annual subscription 3.99 USD (`app.telemote.premium.annual`), entitlement `premium`, offering `default`; price only from the store
+  (App Store Connect metadata complete, RevenueCat Ready to Submit; the price is the store's `localizedPriceString`, a fixed
+  stub only in DEBUG and UI tests)
 - [x] Grace period, billing retry, refunds/revocation and expiry handled (access follows the entitlement)
   (policy and service tests incl. billingRetryAfterTheGracePeriodLocks and recoveredRenewalUnlocksAgain, cad573c;
   Linux CI 49133481720; App Store Connect's Billing Grace Period is off by owner decision, ADR 0002 item 6)
-- [ ] Hard paywall after the free window: price per year, auto-renewal and cancellation text, restore, terms and privacy links; sign out and account deletion reachable; no dark patterns
-- [ ] Free-window banner with time left; Settings: plan status, subscribe early, Manage subscription
+- [x] Hard paywall after the free window: price per year, auto-renewal and cancellation text, restore, terms and privacy links; sign out and account deletion reachable; no dark patterns
+  (d137c84, 4d96570, c228edc; PaywallUITests 5/5 in 5 languages, iOS run 49137592499; Entitlements 95 tests on Linux)
+- [x] Free-window banner with time left; Settings: plan status, subscribe early, Manage subscription
+  (FreeWindowBannerUITests 5/5 and paywall-banner-<lang> screenshots, iOS run 49137592499; Settings: SettingsUITests, iOS run 49114688921)
 - [ ] RevenueCat webhook -> backend entitlement mirror (optional)
 - [x] Per-brand kill switches and minimum version enforced in the app (kill switches: iOS runs 49101703567,
   49104525689; minimum version 4fc59be, UpdateRequiredUITests and update-<lang> screenshots in iOS run 49137592499)
@@ -164,7 +168,8 @@
   screenshots of iOS run 49137592499 reviewed; the full wording review of every language is still open)
 - [ ] Snapshot tests: key screens x 5 languages x light/dark x Dynamic Type sizes (XCUITest references and our own
   image diff, no dependency; `[snapshots]` tag or the ios.yml dispatch input, #26)
-- [ ] Guideline 3.1.2 subscription disclosures verified on the paywall
+- [x] Guideline 3.1.2 subscription disclosures verified on the paywall (offer name, yearly price, renewal and cancellation
+  terms, Terms and Privacy links, Restore, asserted in 5 languages by PaywallUITests, iOS run 49137592499)
 
 ## Phase 3: Premium input features
 
