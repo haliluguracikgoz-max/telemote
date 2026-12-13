@@ -54,6 +54,32 @@ struct KeepAliveTests {
         #expect(monitor.action(at: at(.seconds(26))) == .timeOut)  // the second ping got no pong
     }
 
+    @Test func aLateCheckWaitsOneTickBeforeJudgingSilence() {
+        // Checks are due every 200 ms, but this process did not run for 850 ms.
+        let keepAlive = WebSocketKeepAlive(silenceTimeout: .milliseconds(800))
+        var quiet = KeepAliveMonitor(keepAlive: keepAlive, now: start)
+        #expect(quiet.action(at: at(.milliseconds(850))) == .wait)
+        #expect(quiet.action(at: at(.milliseconds(1_050))) == .timeOut)
+        // A message that waited for the process to run counts before the next check judges.
+        var talkative = KeepAliveMonitor(keepAlive: keepAlive, now: start)
+        #expect(talkative.action(at: at(.milliseconds(850))) == .wait)
+        talkative.noteActivity(at: at(.milliseconds(860)))
+        #expect(talkative.action(at: at(.milliseconds(1_050))) == .wait)
+    }
+
+    @Test func aLatePingGetsAsLongToBeAnsweredAsOneOnSchedule() {
+        let keepAlive = WebSocketKeepAlive(pingInterval: .milliseconds(200), silenceTimeout: .milliseconds(800))
+        var monitor = KeepAliveMonitor(keepAlive: keepAlive, now: start)
+        #expect(monitor.action(at: at(.milliseconds(200))) == .ping)
+        monitor.noteActivity(at: at(.milliseconds(210)))  // the pong
+        // The check due at 400 ms runs at 1 s, so the next ping goes out 600 ms late.
+        #expect(monitor.action(at: at(.seconds(1))) == .ping)
+        #expect(monitor.action(at: at(.milliseconds(1_200))) == .ping)
+        #expect(monitor.action(at: at(.milliseconds(1_400))) == .ping)
+        #expect(monitor.action(at: at(.milliseconds(1_599))) == .wait)
+        #expect(monitor.action(at: at(.milliseconds(1_600))) == .timeOut)
+    }
+
     @Test func activityNeverMovesBackwards() {
         var monitor = KeepAliveMonitor(keepAlive: WebSocketKeepAlive(silenceTimeout: .seconds(5)), now: start)
         monitor.noteActivity(at: at(.seconds(4)))

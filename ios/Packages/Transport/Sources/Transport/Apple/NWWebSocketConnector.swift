@@ -111,9 +111,11 @@ final class NWWebSocketConnection: WebSocketConnection {
         receiveNext()
     }
 
-    /// The upgrade is done: records the server's certificate and starts the keep-alive checks.
+    /// The upgrade is done: records the server's certificate and starts the keep-alive checks, whose
+    /// clock starts now: the upgrade's own time is no silence.
     func opened(peerCertificate: PeerCertificate?) {
         peer.set(peerCertificate)
+        monitor.withLock { $0 = KeepAliveMonitor(keepAlive: $0.keepAlive, now: .now) }
         startKeepAlive()
     }
 
@@ -149,7 +151,10 @@ final class NWWebSocketConnection: WebSocketConnection {
             guard let self else { return }
             if let error {
                 if driver.isOpening {
-                    receiveEndedBeforeOpening(NetworkErrors.webSocketOpeningError(error, handshake: driver.handshake))
+                    receiveEndedBeforeOpening(
+                        NetworkErrors.webSocketOpeningError(error, handshake: driver.handshake),
+                        ending: NetworkErrors.transportError(error, handshake: nil)
+                    )
                 } else {
                     driver.terminate(with: NetworkErrors.transportError(error, handshake: nil))
                 }
@@ -171,7 +176,7 @@ final class NWWebSocketConnection: WebSocketConnection {
                 driver.sendPong(content ?? Data())
             case .close, nil:
                 if driver.isOpening {
-                    receiveEndedBeforeOpening(.closed)
+                    receiveEndedBeforeOpening(.closed, ending: nil)
                 } else {
                     driver.terminate(with: nil)
                 }
@@ -185,13 +190,16 @@ final class NWWebSocketConnection: WebSocketConnection {
 
     /// The input ended before the upgrade finished. The connection's state usually says why at the
     /// same moment (a TLS alert, a refused upgrade); when it has not within `openingGrace`, the server
-    /// closed the connection during the upgrade, which Network.framework reports nowhere else.
-    private func receiveEndedBeforeOpening(_ failure: TransportError) {
+    /// closed the connection during the upgrade, which Network.framework reports nowhere else. A
+    /// socket that opened meanwhile ends with `ending`: its input is gone.
+    private func receiveEndedBeforeOpening(_ failure: TransportError, ending: TransportError?) {
         let driver = self.driver
         let grace = Self.openingGrace
         Task {
             try? await Task.sleep(for: grace)
-            driver.failOpening(with: failure)
+            if !driver.failOpening(with: failure) {
+                driver.terminate(with: ending)
+            }
         }
     }
 

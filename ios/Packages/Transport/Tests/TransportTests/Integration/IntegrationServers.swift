@@ -348,4 +348,44 @@ final class MockTVProcess: @unchecked Sendable {
         }
     }
 }
+
+/// Reads a WebSocket's messages in the background, so that a test can tell how and when the
+/// connection ended while it was quiet.
+final class MessageWatcher: Sendable {
+    /// How the stream ended, and how long after the watcher started; nil while it is open.
+    let ending = Locked<String?>(nil)
+    private let firstText = OneShot<String>()
+    private let reader = Locked<Task<Void, Never>?>(nil)
+
+    init(_ connection: any WebSocketConnection) {
+        let ending = self.ending
+        let firstText = self.firstText
+        let clock = ContinuousClock()
+        let start = clock.now
+        let task = Task {
+            do {
+                for try await message in connection.messages {
+                    if case .text(let text) = message {
+                        firstText.resolve(.success(text))
+                    }
+                }
+                ending.set("finished after \(start.duration(to: clock.now))")
+                firstText.resolve(.failure(TransportError.closed))
+            } catch {
+                ending.set("failed with \(error) after \(start.duration(to: clock.now))")
+                firstText.resolve(.failure(error))
+            }
+        }
+        reader.set(task)
+    }
+
+    deinit {
+        reader.value?.cancel()
+    }
+
+    /// The first text message; throws when the stream ends before one arrives. Call it once.
+    func text() async throws -> String {
+        try await firstText.value()
+    }
+}
 #endif

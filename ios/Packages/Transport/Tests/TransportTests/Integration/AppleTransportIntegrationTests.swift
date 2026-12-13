@@ -95,7 +95,12 @@ struct NWWebSocketIntegrationTests {
         defer { server.stop() }
         let keepAlive = WebSocketKeepAlive(pingInterval: .milliseconds(200), silenceTimeout: .milliseconds(800))
         let connection = try await open(server, options: .init(keepAlive: keepAlive))
+        let watcher = MessageWatcher(connection)
         try await Task.sleep(for: .seconds(2))
+        if let ending = watcher.ending.value {
+            Issue.record("the quiet connection \(ending)")
+            return
+        }
         try await connection.send(.text("still here"))
         await connection.close()
     }
@@ -386,13 +391,14 @@ struct SamsungMockWebSocketTests {
         let channel = try await NWWebSocketConnector().connect(
             WebSocketRequest(url: channelURL, idleTimeout: .seconds(1))
         )
-        var messages = channel.messages.makeAsyncIterator()
-        guard case .text(let hello)? = try await messages.next() else {
-            Issue.record("the TV sent no text frame")
-            return
-        }
+        let watcher = MessageWatcher(channel)
+        let hello = try await watcher.text()
         #expect(hello.contains("ms.channel.connect"))
         try await Task.sleep(for: .milliseconds(2_500))  // 2.5 idle timeouts, about 12 TV pings
+        if let ending = watcher.ending.value {
+            Issue.record("the channel \(ending)")
+            return
+        }
         try await channel.send(.text(#"{"method":"ms.channel.emit","params":{"event":"telemote.test"}}"#))
         let snapshot = try await http.send(HTTPRequest(url: stateURL))
         let state = try #require(FixtureJSON(parsing: snapshot.body))

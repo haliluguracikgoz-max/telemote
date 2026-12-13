@@ -111,7 +111,8 @@ struct HandshakeFailureTests {
         }
         connection.start(queue: DispatchQueue(label: "app.telemote.tests.upgrade-probe"))
         connection.receiveMessage { content, context, isComplete, error in
-            let line = "receive \(content?.count ?? 0) bytes, final \(context?.isFinal ?? false), "
+            let line =
+                "receive \(content?.count ?? 0) bytes, final \(context?.isFinal ?? false), "
                 + "complete \(isComplete), error \(String(describing: error))"
             seen.withLock { $0.append(line) }
             ended.resolve(.success(()))
