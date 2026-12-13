@@ -186,7 +186,7 @@ export default {
           },
           {
             title: 'Elimina tu cuenta cuando quieras',
-            body: 'Hazlo desde la app y sus datos se borran de nuestros servidores al instante.',
+            body: 'Hazlo desde la app y sus datos se borran de nuestros servidores al instante, y de nuestras copias de seguridad en un plazo de tres meses.',
           },
         ],
         link: 'Lee la política de privacidad',
@@ -509,13 +509,13 @@ export default {
             'La app te pregunta una sola vez, mientras la configuras, si quieres compartir con nosotros datos de uso y diagnóstico. Lo pregunta en todos los países, y la opción está desactivada hasta que aceptes: antes de que respondas, y si no aceptas, la app no registra ni envía ningún dato de uso ni de diagnóstico. Si aceptas, envía a nuestro servidor lo siguiente:',
             {
               list: [
-                '**Eventos de uso:** registros breves de lo que ocurre en la app, como el éxito o el fallo de una vinculación con un televisor (con la marca del televisor y cuánto tardó o el tipo de error), el fallo de un comando, la aparición de la pantalla de suscripción o la finalización de una compra. También incluyen la versión de la app, la versión de iOS y el idioma de la app.',
+                '**Eventos de uso:** registros breves de lo que ocurre en la app, como el éxito o el fallo de una vinculación con un televisor (con la marca del televisor y cuánto tardó o el tipo de error), el fallo de un comando, la aparición de la pantalla de suscripción o la finalización de una compra. También incluyen datos técnicos como la versión de la app, la versión de iOS y el idioma de la app.',
                 '**Informes de diagnóstico:** informes sobre fallos, bloqueos y rendimiento que iOS prepara para la app (MetricKit). Incluyen datos técnicos como la versión de la app, la versión de iOS, el modelo de iPhone y el punto del código de la app en el que se produjo un problema. Antes de enviar un informe, la app elimina de él el texto de los mensajes de error.',
               ],
             },
             'Estos datos nunca incluyen tu dirección de correo electrónico, direcciones IP o MAC, nombres de redes Wi-Fi o de dispositivos, ni los nombres, modelos o identificadores de tus televisores. Nuestro servidor los guarda sin tu identificador de cuenta, sin tu dirección IP y sin ningún identificador de dispositivo, así que no están vinculados a ti.',
             '**Finalidad:** detectar y corregir fallos, y hacer que la vinculación y las conexiones sean más fiables. **Base jurídica:** tu consentimiento (artículo 6, apartado 1, letra a), del RGPD). **Plazo de conservación:** los eventos de uso se eliminan automáticamente 12 meses después de llegar a nuestro servidor, y los informes de diagnóstico, pasados 90 días.',
-            '**Tu elección:** puedes cambiar tu respuesta en cualquier momento en los Ajustes de Telemote. Si desactivas la opción, se deja de compartir a partir de ese momento y se eliminan los eventos de uso que aún estén pendientes de envío en tu iPhone. Los datos que ya nos han llegado no están vinculados a ti, así que no podemos distinguir los tuyos para eliminarlos; se eliminan según los plazos indicados arriba. Esta elección es independiente de la medición de Apple Ads.',
+            '**Tu elección:** puedes cambiar tu respuesta en cualquier momento en los Ajustes de Telemote. Si desactivas la opción, se deja de compartir a partir de ese momento y se eliminan los eventos de uso que aún estén pendientes de envío en tu iPhone. Los datos que ya nos han llegado no están vinculados a ti, así que no podemos localizar los tuyos para darte una copia o eliminarlos; se eliminan según los plazos indicados arriba. Esta elección es independiente de la medición de Apple Ads.',
             'Aparte de la medición de instalaciones de Apple Ads descrita más arriba, Telemote no contiene software publicitario ni de analítica de terceros: los eventos de uso y los informes de diagnóstico solo se envían a nuestro propio servidor. Por otra parte, si activas en los ajustes de tu iPhone la opción de compartir datos con los desarrolladores de apps, Apple puede compartir con nosotros informes de fallos y estadísticas de uso conforme a su propia política de privacidad.',
           ],
         },
@@ -778,7 +778,7 @@ export default {
               ],
             },
             'Para que eliminar tu cuenta no dé derecho a nuevas horas gratis, conservamos durante 12 meses, sin vínculo con ningún otro dato, un hash con clave e irreversible de tu dirección de correo electrónico y la fecha de fin de tus horas gratis, y después los eliminamos automáticamente.',
-            'Los registros de los eventos de suscripción procesados se conservan hasta 180 días sin ningún vínculo contigo, y los datos eliminados pueden permanecer en las copias de seguridad de nuestra base de datos hasta que estas caduquen, como máximo tres meses después. Apple conserva sus propios registros de compra.',
+            'Los registros de los eventos de suscripción procesados se conservan hasta 180 días sin ningún vínculo contigo, y los datos eliminados pueden permanecer en las copias de seguridad de nuestra base de datos hasta que estas caduquen, como máximo tres meses después. Los datos de uso y diagnóstico que hayas decidido compartir no están vinculados a tu cuenta; se eliminan automáticamente en un plazo de 12 meses. Apple conserva sus propios registros de compra.',
           ],
         },
         {

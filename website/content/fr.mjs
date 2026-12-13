@@ -186,7 +186,7 @@ export default {
           },
           {
             title: 'Supprimez votre compte à tout moment',
-            body: 'La suppression se fait dans l’app, et les données du compte sont aussitôt effacées de nos serveurs.',
+            body: 'La suppression se fait dans l’app, et les données du compte sont aussitôt effacées de nos serveurs, puis de nos sauvegardes dans un délai de trois mois.',
           },
         ],
         link: 'Lire la politique de confidentialité',
@@ -509,13 +509,13 @@ export default {
             'L’application vous demande une seule fois, lors de sa configuration, si vous souhaitez partager avec nous des données d’utilisation et de diagnostic. Elle pose la question dans tous les pays, et le partage reste désactivé tant que vous ne l’avez pas accepté : avant votre réponse, et si vous refusez, l’application n’enregistre et n’envoie aucune donnée d’utilisation ni de diagnostic. Si vous acceptez, elle envoie à notre serveur :',
             {
               list: [
-                '**Événements d’utilisation :** de brefs enregistrements de ce qui se passe dans l’application, par exemple la réussite ou l’échec d’une association avec un téléviseur (avec la marque du téléviseur et la durée de l’association ou le type d’erreur), l’échec d’une commande, l’affichage de l’écran d’abonnement ou la finalisation d’un achat. Ils contiennent aussi la version de l’application, la version d’iOS et la langue de l’application.',
+                '**Événements d’utilisation :** de brefs enregistrements de ce qui se passe dans l’application, par exemple la réussite ou l’échec d’une association avec un téléviseur (avec la marque du téléviseur et la durée de l’association ou le type d’erreur), l’échec d’une commande, l’affichage de l’écran d’abonnement ou la finalisation d’un achat. Ils contiennent aussi des informations techniques comme la version de l’application, la version d’iOS et la langue de l’application.',
                 '**Rapports de diagnostic :** des rapports sur les plantages, les blocages et les performances, qu’iOS prépare pour l’application (MetricKit). Ils contiennent des informations techniques comme la version de l’application, la version d’iOS, le modèle d’iPhone et l’endroit du code de l’application où un problème est survenu. Avant d’envoyer un rapport, l’application en supprime le texte des éventuels messages d’erreur.',
               ],
             },
             'Ces données ne contiennent jamais votre adresse e-mail, ni adresse IP ou MAC, ni nom de réseau Wi-Fi ou d’appareil, ni le nom, le modèle ou l’identifiant de vos téléviseurs. Notre serveur les enregistre sans votre identifiant de compte, sans adresse IP et sans aucun identifiant d’appareil : elles ne sont donc pas liées à vous.',
             '**Finalités :** détecter et corriger les plantages, et rendre l’association et les connexions plus fiables. **Base légale :** votre consentement (article 6, paragraphe 1, point a), du RGPD). **Durée de conservation :** les événements d’utilisation sont supprimés automatiquement 12 mois après leur réception, les rapports de diagnostic au bout de 90 jours.',
-            '**Votre choix :** vous pouvez modifier votre réponse à tout moment dans les Réglages de Telemote. Si vous désactivez le partage, il cesse à partir de ce moment, et les événements d’utilisation encore en attente sur votre iPhone sont supprimés. Les données qui nous sont déjà parvenues ne sont pas liées à vous : nous ne pouvons donc pas isoler les vôtres pour les supprimer ; elles sont supprimées selon les durées indiquées ci-dessus. Ce choix est indépendant de la mesure Apple Ads.',
+            '**Votre choix :** vous pouvez modifier votre réponse à tout moment dans les Réglages de Telemote. Si vous désactivez le partage, il cesse à partir de ce moment, et les événements d’utilisation encore en attente sur votre iPhone sont supprimés. Les données qui nous sont déjà parvenues ne sont pas liées à vous : nous ne pouvons donc pas retrouver les vôtres pour vous en remettre une copie ou les supprimer ; elles sont supprimées selon les durées indiquées ci-dessus. Ce choix est indépendant de la mesure Apple Ads.',
             'Hormis la mesure des installations via Apple Ads décrite ci-dessus, Telemote ne contient aucun logiciel publicitaire ni aucun logiciel d’analyse tiers : les événements d’utilisation et les rapports de diagnostic sont envoyés uniquement à notre propre serveur. Par ailleurs, si vous activez le partage avec les développeurs d’apps dans les réglages de votre iPhone, Apple peut partager avec nous des rapports de plantage et des statistiques d’utilisation, conformément à sa propre politique de confidentialité.',
           ],
         },
@@ -778,7 +778,7 @@ export default {
               ],
             },
             'Pour que la suppression de votre compte ne donne pas droit à de nouvelles heures gratuites, nous conservons pendant 12 mois, sans lien avec aucune autre donnée, un hachage à clé non réversible de votre adresse e-mail et la date de fin de vos heures gratuites, puis nous les supprimons automatiquement.',
-            'Les enregistrements des événements d’abonnement traités sont conservés jusqu’à 180 jours sans aucun lien avec vous, et les données supprimées peuvent subsister dans les sauvegardes de notre base de données jusqu’à leur expiration, soit au plus tard trois mois après. Apple conserve ses propres données d’achat.',
+            'Les enregistrements des événements d’abonnement traités sont conservés jusqu’à 180 jours sans aucun lien avec vous, et les données supprimées peuvent subsister dans les sauvegardes de notre base de données jusqu’à leur expiration, soit au plus tard trois mois après. Les données d’utilisation et de diagnostic que vous avez choisi de partager ne sont pas liées à votre compte ; elles sont supprimées automatiquement dans un délai de 12 mois. Apple conserve ses propres données d’achat.',
           ],
         },
         {

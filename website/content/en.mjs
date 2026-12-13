@@ -189,7 +189,7 @@ export default {
           },
           {
             title: 'Delete it any time',
-            body: 'Delete your account in the app and its data is removed from our servers right away.',
+            body: 'Delete your account in the app and its data is removed from our servers right away, and from our backups within three months.',
           },
         ],
         link: 'Read the privacy policy',
@@ -512,13 +512,13 @@ export default {
             'The app asks you once, while you set it up, whether you want to share usage and diagnostics with us. It asks in every country, and sharing stays off until you agree: before you answer, and if you say no, the app records and sends no usage or diagnostic data. If you agree, it sends the following to our server:',
             {
               list: [
-                '**Usage events:** short records of what happens in the app, such as a successful or failed TV pairing (with the TV brand and how long it took or the type of error), a failed command, the subscription screen being shown or a completed purchase. They also contain the app version, the iOS version and the app’s language.',
+                '**Usage events:** short records of what happens in the app, such as a successful or failed TV pairing (with the TV brand and how long it took or the type of error), a failed command, the subscription screen being shown or a completed purchase. They also contain technical details such as the app version, the iOS version and the app’s language.',
                 '**Diagnostic reports:** reports on crashes, hangs and performance that iOS prepares for the app (MetricKit). They contain technical details such as the app version, the iOS version, the iPhone model and where in the app’s code a problem occurred. Before sending a report, the app removes the text of any error messages from it.',
               ],
             },
             'This data never contains your email address, IP or MAC addresses, Wi-Fi network names, device names, or the names, models or identifiers of your TVs. Our server stores it without your account ID, IP address or any device identifier, so it isn’t linked to you.',
             '**Why:** to find and fix crashes and to make pairing and connections more reliable. **Legal basis:** your consent (Article 6(1)(a) GDPR). **How long:** usage events are deleted automatically 12 months after they reach us, diagnostic reports after 90 days.',
-            '**Your choice:** you can change your answer at any time in Telemote’s Settings. Turning sharing off stops it from then on and deletes the usage events still waiting on your iPhone. Data that has already reached us isn’t linked to you, so we can’t single out yours to delete it; it is deleted on the schedule above. This choice is separate from Apple Ads measurement.',
+            '**Your choice:** you can change your answer at any time in Telemote’s Settings. Turning sharing off stops it from then on and deletes the usage events still waiting on your iPhone. Data that has already reached us isn’t linked to you, so we can’t find yours to give you a copy or delete it; it is deleted on the schedule above. This choice is separate from Apple Ads measurement.',
             'Apart from the Apple Ads install measurement above, Telemote contains no advertising or third-party analytics software: usage events and diagnostic reports go only to our own server. Separately, if you turn on sharing with app developers in your iPhone’s settings, Apple may share crash reports and usage statistics with us under Apple’s own privacy policy.',
           ],
         },
@@ -781,7 +781,7 @@ export default {
               ],
             },
             'So that deleting your account doesn’t give new free hours, we keep a keyed, one-way hash of your email address and the end of your free hours for 12 months, linked to nothing else, and then delete both automatically.',
-            'Records of processed subscription events stay for up to 180 days without any link to you, and deleted data can remain in our database backups until they expire, at most three months later. Apple keeps its own purchase records.',
+            'Records of processed subscription events stay for up to 180 days without any link to you, and deleted data can remain in our database backups until they expire, at most three months later. Usage and diagnostic data that you chose to share isn’t linked to your account; it is deleted automatically within 12 months. Apple keeps its own purchase records.',
           ],
         },
         {

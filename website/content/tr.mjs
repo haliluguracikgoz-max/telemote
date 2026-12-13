@@ -186,7 +186,7 @@ export default {
           },
           {
             title: 'İstediğiniz zaman silin',
-            body: 'Hesabınızı uygulamadan silin; hesabınıza ait veriler sunucularımızdan hemen kaldırılır.',
+            body: 'Hesabınızı uygulamadan silin; hesabınıza ait veriler sunucularımızdan hemen, yedeklerimizden ise en geç üç ay içinde kaldırılır.',
           },
         ],
         link: 'Gizlilik politikasını okuyun',
@@ -509,13 +509,13 @@ export default {
             'Uygulama, ilk kurulum sırasında kullanım ve tanılama verilerini bizimle paylaşmak isteyip istemediğinizi bir kez sorar. Bu soruyu her ülkede sorar ve siz kabul edene kadar paylaşım kapalı kalır: siz yanıt vermeden önce ve reddederseniz uygulama hiçbir kullanım veya tanılama verisi kaydetmez ve göndermez. Kabul ederseniz sunucumuza şunları gönderir:',
             {
               list: [
-                '**Kullanım olayları:** uygulamada olanlara dair kısa kayıtlar; örneğin bir TV eşleştirmesinin başarılı ya da başarısız olması (TV markası ve eşleştirmenin ne kadar sürdüğü ya da hata türüyle birlikte), bir komutun başarısız olması, abonelik ekranının gösterilmesi veya bir satın alma işleminin tamamlanması. Bu kayıtlar ayrıca uygulama sürümünü, iOS sürümünü ve uygulamanın dilini içerir.',
+                '**Kullanım olayları:** uygulamada olanlara dair kısa kayıtlar; örneğin bir TV eşleştirmesinin başarılı ya da başarısız olması (TV markası ve eşleştirmenin ne kadar sürdüğü ya da hata türüyle birlikte), bir komutun başarısız olması, abonelik ekranının gösterilmesi veya bir satın alma işleminin tamamlanması. Bu kayıtlar ayrıca uygulama sürümü, iOS sürümü ve uygulamanın dili gibi teknik bilgiler içerir.',
                 '**Tanılama raporları:** uygulama için iOS tarafından hazırlanan çökme, donma ve performans raporları (MetricKit). Bu raporlar uygulama sürümü, iOS sürümü, iPhone modeli ve sorunun uygulama kodunun neresinde oluştuğu gibi teknik bilgiler içerir. Uygulama, bir raporu göndermeden önce içindeki hata mesajlarının metnini siler.',
               ],
             },
             'Bu veriler hiçbir zaman e-posta adresinizi, IP veya MAC adreslerini, Wi-Fi ağ adlarını, cihaz adlarını ya da TV’lerinizin adlarını, modellerini veya tanımlayıcılarını içermez. Sunucumuz bu verileri hesap kimliğiniz, IP adresiniz veya herhangi bir cihaz tanımlayıcısı olmadan saklar; bu nedenle veriler sizinle ilişkilendirilmez.',
             '**Amaç:** çökmeleri bulup düzeltmek, eşleştirmeyi ve bağlantıları daha güvenilir hâle getirmek. **Hukuki dayanak:** rızanız (GDPR madde 6(1)(a)). **Saklama süresi:** kullanım olayları bize ulaştıktan 12 ay sonra, tanılama raporları ise 90 gün sonra otomatik olarak silinir.',
-            '**Tercihiniz:** yanıtınızı istediğiniz zaman Telemote’ta Ayarlar’dan değiştirebilirsiniz. Paylaşımı kapattığınızda veri gönderimi o andan itibaren durur ve iPhone’unuzda gönderilmeyi bekleyen kullanım olayları silinir. Bize daha önce ulaşmış veriler sizinle ilişkilendirilmediği için size ait olanları ayırt edip silemeyiz; bu veriler yukarıdaki sürelerin sonunda silinir. Bu tercih, Apple Ads ölçümünden bağımsızdır.',
+            '**Tercihiniz:** yanıtınızı istediğiniz zaman Telemote’ta Ayarlar’dan değiştirebilirsiniz. Paylaşımı kapattığınızda veri gönderimi o andan itibaren durur ve iPhone’unuzda gönderilmeyi bekleyen kullanım olayları silinir. Bize daha önce ulaşmış veriler sizinle ilişkilendirilmediği için size ait olanları bulup size bir kopyasını veremez ya da silemeyiz; bu veriler yukarıdaki sürelerin sonunda silinir. Bu tercih, Apple Ads ölçümünden bağımsızdır.',
             'Yukarıda açıklanan Apple Ads yükleme ölçümü dışında Telemote reklam veya üçüncü taraf analiz yazılımı içermez: kullanım olayları ve tanılama raporları yalnızca kendi sunucumuza gönderilir. Bundan ayrı olarak, iPhone’unuzun ayarlarında uygulama geliştiricileriyle paylaşımı açarsanız Apple, kendi gizlilik politikası kapsamında çökme raporlarını ve kullanım istatistiklerini bizimle paylaşabilir.',
           ],
         },
@@ -778,7 +778,7 @@ export default {
               ],
             },
             'Hesap silmenin yeni bir ücretsiz süre sağlamaması için e-posta adresinizin anahtarlı, tek yönlü bir özet (hash) değerini ve ücretsiz sürenizin bitiş zamanını başka hiçbir veriyle ilişkilendirmeden 12 ay boyunca saklar, ardından otomatik olarak sileriz.',
-            'İşlenen abonelik olaylarının kayıtları, sizinle herhangi bir bağlantısı olmaksızın en fazla 180 gün saklanır; silinen veriler ise veritabanı yedeklerimizin süresi dolana kadar (en geç üç ay sonra) bu yedeklerde kalabilir. Apple kendi satın alma kayıtlarını saklar.',
+            'İşlenen abonelik olaylarının kayıtları, sizinle herhangi bir bağlantısı olmaksızın en fazla 180 gün saklanır; silinen veriler ise veritabanı yedeklerimizin süresi dolana kadar (en geç üç ay sonra) bu yedeklerde kalabilir. Paylaşmayı seçtiğiniz kullanım ve tanılama verileri hesabınızla ilişkilendirilmez; bu veriler en geç 12 ay içinde otomatik olarak silinir. Apple kendi satın alma kayıtlarını saklar.',
           ],
         },
         {
