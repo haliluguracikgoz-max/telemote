@@ -181,7 +181,7 @@ struct SessionRefreshTests {
         let fake = FakeTVController(device: device, steps: [.hang])
         harness.factory.register(fake)
         let manager = harness.makeManager()
-        let connecting: Task<Void, any Error> = Task { try await manager.connect(to: device) }
+        let connecting: Task<Void, any Error> = Task { [device] in try await manager.connect(to: device) }
         await fake.connects.wait(for: 1)
         let state = await waitForState(of: manager) { $0.device?.id == device.id }
         #expect(!state.isConnected)
