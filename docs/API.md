@@ -244,12 +244,14 @@ A kill switch set to `true` hides that brand's adapter in the app (firmware brok
 
 ## Analytics and diagnostics
 
-Consented usage events and MetricKit diagnostics. The app sends them only with the user's consent
-(asked in the EEA and the UK) and never puts IP or MAC addresses, device or network names, Wi-Fi
-names or TV identifiers in them. Both endpoints take a signed-in app (`Authorization: Bearer
-<accessToken>`) only to keep strangers out: the server stores no user id, session, IP address or
-device identifier with what it receives, so nothing here is linked to the account (and account
-deletion has nothing to remove here). The token is checked before the body is read.
+Consented usage events and MetricKit diagnostics. The app sends them only after the user agrees:
+it asks once during onboarding in every storefront, sends nothing before the answer, and a Settings
+switch withdraws consent at any time ([ADR 0004](adr/0004-analytics-consent.md), which also lists
+the v1 events). It never puts IP or MAC addresses, device or network names, Wi-Fi names or TV
+identifiers in them. Both endpoints take a signed-in app (`Authorization: Bearer <accessToken>`)
+only to keep strangers out: the server stores no user id, session, IP address or device identifier
+with what it receives, so nothing here is linked to the account (and account deletion has nothing
+to remove here). The token is checked before the body is read.
 
 Both take the same `client`, the app build that sends; optional fields may be absent or `null`:
 
@@ -332,7 +334,10 @@ drop the payload, it will never fit), `429 rate_limited` (20 requests per hour p
 
 ### Retention
 
-Events are deleted a year after they arrive, diagnostics 90 days after they arrive.
+Events are deleted a year (365 days) after they arrive, diagnostics 90 days after they arrive: the
+server's hourly maintenance job deletes them. The database's backups (daily, weekly and monthly,
+each kept at most 89 days) still hold a deleted row for up to 89 days. As events and diagnostics
+are linked to no account, they cannot be looked up, exported or deleted for one person.
 
 ## Webhooks
 
