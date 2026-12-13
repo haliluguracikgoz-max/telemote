@@ -43,7 +43,7 @@ final class BannerClearanceUITests: XCTestCase {
         let app = launchDuringTheFreeWindow()
         waitFor("demo.screen", in: app)
         waitFor("remote.tvMenu", in: app).tap()
-        addTVItem(in: app).tap()
+        tapAddATV(in: app)
 
         waitFor("discovery.list.tv", in: app)
         let banner = waitFor("paywall.banner", in: app)
@@ -89,12 +89,21 @@ final class BannerClearanceUITests: XCTestCase {
         )
     }
 
-    /// The TV menu's Add a TV item: by its identifier, or by its English title where the menu does
-    /// not pass the identifier on.
+    /// Taps the TV menu's Add a TV row: by its identifier or its English title where UI tests get
+    /// them. The menu lists the saved TVs, then Add a TV. On the iOS 27.2 simulator the row shows
+    /// its title but gives UI tests neither (run 49154760755), so then the tap goes to the middle
+    /// of the menu's last row.
     @MainActor
-    private func addTVItem(in app: XCUIApplication) -> XCUIElement {
-        let item = element("remote.tvMenu.add", in: app)
-        return item.waitForExistence(timeout: 5) ? item : waitFor("Add a TV", in: app)
+    private func tapAddATV(in app: XCUIApplication) {
+        let rows = app.collectionViews.firstMatch.cells
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5), "The TV menu did not open")
+        let named = ["remote.tvMenu.add", "Add a TV"].map { element($0, in: app) }
+        if let item = named.first(where: { $0.exists }) {
+            item.tap()
+            return
+        }
+        let lastRow = rows.element(boundBy: max(rows.count - 1, 0))
+        lastRow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     /// Swipes the list up until `marker` stops moving (at most four swipes): the list's end shows.
