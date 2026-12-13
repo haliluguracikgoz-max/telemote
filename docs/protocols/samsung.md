@@ -441,7 +441,8 @@ and `KEY_ENTER`; one user needed different arrow sequences on two TVs ([ha-commu
 a 2019 commercial Tizen set the list order follows use history and skips inputs that are not live
 ([samygo-690u], second-hand). So the adapter sends the key alone, on every supported year (2016
 on), never a macro of arrows after it; the button is best called Source and promises no particular
-input. What the owner's 2023 CU7100 shows is §12 item 13.
+input. On the owner's 2023 CU7100 the key works [O, 2026-12-13, §14.1]; what it shows there is §12
+item 13.
 
 **No input list.** No local API lists or selects inputs. Samsung's SmartThings API does
 (`mediaInputSource`: `supportedInputSources`, `setInputSource`), but only through Samsung's cloud
@@ -646,7 +647,8 @@ and the in-app licenses screen too once the app embeds the list.
     owner's CU7100: no prompt for the stored token on reconnects [O, 2026-12-13, §14.1]; the answer
     time and the set's Access Notification setting are still unknown.
 13. What does `KEY_SOURCE` show on 2022+ sets with the new home screen, and on the owner's 2023
-    CU7100 in particular: the source list, Connected Devices, or the next input? (§4.6, #27)
+    CU7100 in particular: the source list, Connected Devices, or the next input? (§4.6, #27) On the
+    CU7100 the key works (build 6) [O, 2026-12-13, §14.1]; what it opened was not reported.
 
 ## 13. Spec corrections
 
@@ -771,6 +773,9 @@ implements this document as follows.
   without an app-side silence watchdog (§12 item 2). Not reported: how long the TV takes to answer
   the token, whether it pings, power off and on, and which keys work. The Source key (#27) is §12
   item 13.
+- **2026-12-13, same TV, TestFlight build 6 (056b0f5)** [O], not a protocol capture (issue #27,
+  closed). The owner reports that the Source key works: `KEY_SOURCE` does something on this set.
+  Not reported: what it opened, the source list, Connected Devices or the next input (§12 item 13).
 
 <!-- Reference links (pinned to the commits read on 2026-12-13) -->
 
