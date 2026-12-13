@@ -73,7 +73,11 @@ jobs:
       - name: Transport build
         run: swift build --build-tests --package-path ios/Packages/Transport
 
+      # Each test step normally takes well under 2 minutes. A hung test fails its step after 10 minutes
+      # instead of holding one of the account's 5 macOS runners for the whole 45-minute job, and the
+      # log still lists the tests that started and never finished.
       - name: Transport tests
+        timeout-minutes: 10
         run: swift test --skip-build --package-path ios/Packages/Transport
 
       - name: Protocols build
@@ -103,6 +107,7 @@ jobs:
           done
 
       - name: Protocols tests
+        timeout-minutes: 10
         if: ${{ !cancelled() && steps.protocols-build.outcome == 'success' }}
         run: swift test --skip-build --package-path ios/Packages/Protocols
 
@@ -112,6 +117,7 @@ jobs:
         run: swift build --build-tests --package-path ios/Packages/Discovery
 
       - name: Discovery tests
+        timeout-minutes: 10
         if: ${{ !cancelled() && steps.discovery-build.outcome == 'success' }}
         run: swift test --skip-build --package-path ios/Packages/Discovery
 
