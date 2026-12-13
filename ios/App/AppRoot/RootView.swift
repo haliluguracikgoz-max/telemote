@@ -6,9 +6,9 @@ import RemoteFeature
 import SwiftUI
 
 /// The app's root: the screen `AppModel` picks (the first run, sign-in, adding or pairing a TV, the
-/// remote, the hard paywall), the sheets screens ask for (Settings, the closable paywall,
-/// troubleshooting) and the free-window banner, or only the update screen while this build is older
-/// than the server's minimum version. It starts the launch work and reports session and scene
+/// remote, the hard paywall) with the free-window banner under it, the sheets screens ask for
+/// (Settings, the closable paywall, troubleshooting), or only the update screen while this build is
+/// older than the server's minimum version. It starts the launch work and reports session and scene
 /// changes to the model.
 struct RootView: View {
     @Bindable var model: AppModel
@@ -44,12 +44,6 @@ struct RootView: View {
     /// Everything but the update screen.
     private var app: some View {
         screen
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                FreeWindowBanner(remaining: model.environment.access.freeTimeRemaining) {
-                    model.openPaywall(from: .banner)
-                }
-                .padding(.horizontal, Tokens.Spacing.lg)
-            }
             .sheet(isPresented: isClosablePaywallOverScreen) { closablePaywall }
             .sheet(isPresented: $model.isSettingsPresented) { settingsSheet }
             .sheet(
@@ -78,9 +72,11 @@ struct RootView: View {
         switch model.screen {
         case .onboarding:
             if let onboarding = model.onboarding {
-                OnboardingFlowView(model: onboarding, openSettings: SystemSettings.open) {
-                    signIn
-                }
+                withFreeWindowBanner(
+                    OnboardingFlowView(model: onboarding, openSettings: SystemSettings.open) {
+                        signIn
+                    }
+                )
             }
         case .signIn:
             signIn
@@ -113,11 +109,25 @@ struct RootView: View {
         )
     }
 
+    /// The free-window banner under `content`, as a bottom safe-area inset, so the screen lays out
+    /// above it; the banner hides itself outside the free window. In a `NavigationStack` it goes on
+    /// the stack's root view: an inset outside the stack does not reach the screens in it, which
+    /// then lay out under the banner (at accessibility text sizes the remote's lower keys could not
+    /// be reached).
+    private func withFreeWindowBanner(_ content: some View) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            FreeWindowBanner(remaining: model.environment.access.freeTimeRemaining) {
+                model.openPaywall(from: .banner)
+            }
+            .padding(.horizontal, Tokens.Spacing.lg)
+        }
+    }
+
     /// Adding a TV from the remote. Cancel returns to the remote; without a TV there is nothing to
     /// return to.
     private func setupScreen(_ list: DiscoveryListModel) -> some View {
         NavigationStack {
-            DiscoveryListView(model: list, openSettings: SystemSettings.open)
+            withFreeWindowBanner(DiscoveryListView(model: list, openSettings: SystemSettings.open))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     if model.flow.lastDevice != nil {
@@ -136,12 +146,14 @@ struct RootView: View {
 
     private func pairingScreen(_ pairing: PairingAttempt) -> some View {
         NavigationStack {
-            PairingView(
-                model: pairing.model,
-                troubleshootingTest: model.troubleshootingTest(forPairing: pairing),
-                openSettings: SystemSettings.open,
-                onPaired: { Task { await model.pairingSucceeded() } },
-                onClose: { model.handle(.pairingCancelled) }
+            withFreeWindowBanner(
+                PairingView(
+                    model: pairing.model,
+                    troubleshootingTest: model.troubleshootingTest(forPairing: pairing),
+                    openSettings: SystemSettings.open,
+                    onPaired: { Task { await model.pairingSucceeded() } },
+                    onClose: { model.handle(.pairingCancelled) }
+                )
             )
         }
         .id(pairing.device.id)
@@ -151,13 +163,15 @@ struct RootView: View {
     /// shows the virtual TV with it.
     private func remoteScreen(_ remote: RemoteScreenModel) -> some View {
         NavigationStack {
-            Group {
-                if remote.device.tvProtocol == .demo {
-                    DemoRemoteScreen(model: remote, exposesStateToUITests: model.environment.options.isUITesting)
-                } else {
-                    RemoteScreen(model: remote)
+            withFreeWindowBanner(
+                Group {
+                    if remote.device.tvProtocol == .demo {
+                        DemoRemoteScreen(model: remote, exposesStateToUITests: model.environment.options.isUITesting)
+                    } else {
+                        RemoteScreen(model: remote)
+                    }
                 }
-            }
+            )
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
