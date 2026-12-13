@@ -128,6 +128,10 @@ struct SamsungEventTests {
         #expect(SamsungEvent.decodeBase64UTF8("SGVs=G8=") == nil)
         #expect(SamsungEvent.decodeBase64UTF8("SGV\nbG8=") == nil)
         #expect(SamsungEvent.decodeBase64UTF8("//79") == nil)
+        // Canonical only: QR== has unused bits set (QQ== is "A"); a leading U+FEFF is kept.
+        #expect(SamsungEvent.decodeBase64UTF8("QQ==") == "A")
+        #expect(SamsungEvent.decodeBase64UTF8("QR==") == nil)
+        #expect(SamsungEvent.decodeBase64UTF8("77u/SGk=") == "\u{FEFF}Hi")
         #expect(SamsungEvent.decodeBase64UTF8(nil) == nil)
     }
 

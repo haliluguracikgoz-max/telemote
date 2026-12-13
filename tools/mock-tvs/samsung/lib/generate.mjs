@@ -3,6 +3,8 @@
 // shared/protocol-fixtures/samsung/README.md so other platforms can rebuild identical bytes.
 
 const UTF8 = new TextDecoder('utf-8', { fatal: true });
+// Keeps a leading U+FEFF, like the Swift decoder of base64 text.
+const UTF8_KEEP_BOM = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 /**
  * Payload spec: { totalBytes?, parts: [{ text, times? } | { text, fill: true }] }.
@@ -42,12 +44,15 @@ export function hexToBuffer(hex) {
   return Buffer.from(clean, 'hex');
 }
 
-/** Strict base64 (standard alphabet, padded) holding UTF-8 text; null when invalid. */
+/** Strict, canonical base64 (standard alphabet, padded) holding UTF-8 text; null when invalid. */
 export function decodeBase64Utf8(value) {
   if (typeof value !== 'string') return null;
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) return null;
+  const bytes = Buffer.from(value, 'base64');
+  // Canonical only: the unused bits of the last group are zero, so re-encoding gives the same text.
+  if (bytes.toString('base64') !== value) return null;
   try {
-    return UTF8.decode(Buffer.from(value, 'base64'));
+    return UTF8_KEEP_BOM.decode(bytes);
   } catch {
     return null;
   }

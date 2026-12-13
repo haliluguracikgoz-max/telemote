@@ -534,6 +534,7 @@ Base `http://<ip>:8001/api/v2/` (or `https://<ip>:8002/api/v2/`), no token
 | App list ignored | no reply in 4 s | REST probe of known ids |
 | Launch ack missing | no reply in 3 s | assume sent |
 | Oversized / malformed frame | > 1 MiB, invalid UTF-8, bad JSON | drop the message (close 1009/1007 for transport errors); never crash |
+| Odd text in an event | an app name with control or bidi characters; base64 whose unused bits are set | show app names cleaned like the TV's own name (skip an app whose name is left empty); take only canonical base64, so every platform decodes alike |
 
 Recommended timeouts: TCP connect 2 s; TLS + upgrade 3 s; pairing 35 s; no silence watchdog (§4.3);
 info GET 2 s; app list 4 s; icon 4 s; launch ack 3 s; REST launch POST 10 s. Maximum accepted message size 1 MiB

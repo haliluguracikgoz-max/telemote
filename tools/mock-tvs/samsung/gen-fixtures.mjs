@@ -724,6 +724,10 @@ write('keys', {
     { note: 'app_type may arrive as a numeric string; unknown types launch with DEEP_LINK [M].' });
   add('app-list-long-values', 'session', 'appId over 128 or name over 256 characters: entry skipped', apps([{ appId: '9'.repeat(129), name: 'Long id', app_type: 2 }, { appId: '111299001912', name: 'N'.repeat(257), app_type: 2 }, { appId: '111299001912', name: 'YouTube', app_type: 2 }]),
     { result: 'app-list', apps: [{ appId: '111299001912', name: 'YouTube', launchType: 'DEEP_LINK' }] });
+  // JSON escapes keep the bidi controls out of the fixture file itself.
+  add('app-list-names-cleaned', 'session', 'Names are cleaned like the TV name: control characters become spaces, bidi controls are dropped, the ends are trimmed; an entry whose name is left empty is skipped',
+    '{"data":{"data":[{"appId":"111299001912","app_type":2,"name":" \\u202eYou\\u0007Tube\\n "},{"appId":"3201907018807","app_type":2,"name":"\\u200f \\t"}]},"event":"ed.installedApp.get","from":"host"}',
+    { result: 'app-list', apps: [{ appId: '111299001912', name: 'You Tube', launchType: 'DEEP_LINK' }] });
   add('launch-ok-number', 'session', 'Launch acknowledged with 200', '{"data":200,"event":"ed.apps.launch","from":"host"}', { result: 'launch-ack', ok: true });
   add('launch-ok-string', 'session', 'Launch acknowledged with "200"', '{"data":"200","event":"ed.apps.launch","from":"host"}', { result: 'launch-ack', ok: true }, { note: 'openHAB compares the data as a string.' });
   add('launch-404', 'session', 'Launch answered with 404', '{"data":404,"event":"ed.apps.launch","from":"host"}', { result: 'launch-ack', ok: false });
@@ -739,6 +743,8 @@ write('keys', {
   add('ime-update-invalid-utf8', 'session', 'Base64 of the bytes FF FE FD (not UTF-8)', '{"data":"//79","event":"ms.remote.imeUpdate"}', ignore);
   add('ime-update-number', 'session', 'data is a number', '{"data":12,"event":"ms.remote.imeUpdate"}', ignore);
   add('ime-update-no-padding', 'session', 'Base64 without padding', '{"data":"SGVsbG8","event":"ms.remote.imeUpdate"}', { result: 'any' }, { note: 'Some decoders accept missing padding (java.util.Base64), others do not.' });
+  add('ime-update-noncanonical', 'session', 'Base64 whose unused bits are set (QR== instead of QQ==)', '{"data":"QR==","event":"ms.remote.imeUpdate"}', ignore,
+    { note: 'Lenient decoders read both as "A"; only canonical base64 is taken, so every platform agrees.' });
   add('connect-in-session', 'session', 'A second ms.channel.connect after the handshake', conn('99990000'), ignore, { note: 'Never replace the stored token outside the handshake [M].' });
   add('unauthorized-in-session', 'session', 'unauthorized after the handshake', '{"event":"ms.channel.unauthorized"}', ignore, { note: 'If the TV revokes access it also drops the socket; the next handshake reports it [M].' });
   add('unknown-event', 'session', 'Unknown event', '{"data":{"a":1},"event":"ms.future.event"}', ignore);

@@ -183,12 +183,16 @@ These are Telemote's rules, written so that every platform decodes the same way.
 4. Session context:
    - `ms.error`: `error`, `message` = `data.message` when it is a string, else null.
    - `ed.installedApp.get`: `data.data` must be an array, else `app-list-invalid`. An entry is kept
-     when `appId` is a string of 1 to 128 characters and `name` a string of 1 to 256 characters;
-     `app_type` may be a number or a digit string; `4` launches with `NATIVE_LAUNCH`, anything else
-     with `DEEP_LINK`.
+     when `appId` is a string of 1 to 128 characters and `name` a string of 1 to 256 characters
+     (UTF-16 code units). The name is cleaned like the TV's own name: control characters (Cc)
+     become spaces, bidi controls (U+061C, U+200E, U+200F, U+202A-U+202E, U+2066-U+2069) are
+     dropped and the ends are trimmed; an entry whose name is left empty is skipped. `app_type`
+     may be a number or a digit string; `4` launches with `NATIVE_LAUNCH`, anything else with
+     `DEEP_LINK`.
    - `ed.apps.launch`: `launch-ack`, `ok` only when `data` is `200` or `"200"`.
-   - `ms.remote.imeUpdate`: `data` must be strict base64 (standard alphabet, padded) of valid UTF-8,
-     giving `ime-update` with `text`; otherwise `ignore`.
+   - `ms.remote.imeUpdate`: `data` must be strict, canonical base64 (standard alphabet, padded, the
+     unused bits of the last group zero, so re-encoding gives the same text) of valid UTF-8, giving
+     `ime-update` with `text`; otherwise `ignore`.
    - Everything else, including a second `ms.channel.connect`, is ignored.
 
 ## `fuzz-frames.json`

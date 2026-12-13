@@ -124,16 +124,18 @@ extension SamsungEvent {
         }
     }
 
-    /// Keeps entries whose `appId` has 1 to 128 and whose `name` has 1 to 256 UTF-16 code units;
-    /// `app_type` 4 (a number or a digit string) launches with `NATIVE_LAUNCH`, anything else with
-    /// `DEEP_LINK`.
+    /// Keeps entries whose `appId` has 1 to 128 and whose `name` has 1 to 256 UTF-16 code units.
+    /// The name is shown, so it is cleaned like the TV's own name (`SamsungDeviceInfo.displayText`)
+    /// and an entry whose name is left empty is skipped. `app_type` 4 (a number or a digit string)
+    /// launches with `NATIVE_LAUNCH`, anything else with `DEEP_LINK`.
     static func decodeInstalledApps(_ data: JSONValue?) -> SamsungEvent {
         guard case .array(let entries)? = data?["data"] else { return .invalidInstalledApps }
         var apps: [SamsungApp] = []
         for entry in entries {
             guard case .object(let fields) = entry,
                 let id = fields["appId"]?.stringValue, (1...maximumAppIDLength).contains(id.utf16.count),
-                let name = fields["name"]?.stringValue, (1...maximumAppNameLength).contains(name.utf16.count)
+                let raw = fields["name"]?.stringValue, (1...maximumAppNameLength).contains(raw.utf16.count),
+                let name = SamsungDeviceInfo.displayText(raw, maximumLength: maximumAppNameLength)
             else { continue }
             let native = appType(fields["app_type"]) == 4
             apps.append(SamsungApp(id: id, name: name, launchType: native ? .nativeLaunch : .deepLink))
@@ -153,7 +155,7 @@ extension SamsungEvent {
         }
     }
 
-    /// Strict base64 (standard alphabet, padded) holding valid UTF-8; nil for anything else.
+    /// Strict, canonical base64 (standard alphabet, padded) holding valid UTF-8; nil for anything else.
     static func decodeBase64UTF8(_ text: String?) -> String? {
         guard let text else { return nil }
         let bytes = Array(text.utf8)
@@ -170,9 +172,11 @@ extension SamsungEvent {
                 return nil
             }
         }
-        // The round trip rejects anything a platform decoder might repair instead of refusing.
-        guard let data = Data(base64Encoded: text), let decoded = String(bytes: data, encoding: .utf8),
-            Data(decoded.utf8) == data
+        // The standard library's UTF-8 check keeps a leading U+FEFF and refuses invalid UTF-8 alike on
+        // every platform. Re-encoding must give the same text, so set unused bits in the last group
+        // (non-canonical base64 some decoders tolerate and others refuse) are refused everywhere.
+        guard let data = Data(base64Encoded: text), let decoded = String(validating: data, as: UTF8.self),
+            Data(decoded.utf8).base64EncodedString() == text
         else { return nil }
         return decoded
     }

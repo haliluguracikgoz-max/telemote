@@ -583,6 +583,22 @@
       }
     },
     {
+      "id": "app-list-names-cleaned",
+      "context": "session",
+      "description": "Names are cleaned like the TV name: control characters become spaces, bidi controls are dropped, the ends are trimmed; an entry whose name is left empty is skipped",
+      "text": "{\"data\":{\"data\":[{\"appId\":\"111299001912\",\"app_type\":2,\"name\":\" \\u202eYou\\u0007Tube\\n \"},{\"appId\":\"3201907018807\",\"app_type\":2,\"name\":\"\\u200f \\t\"}]},\"event\":\"ed.installedApp.get\",\"from\":\"host\"}",
+      "expect": {
+        "result": "app-list",
+        "apps": [
+          {
+            "appId": "111299001912",
+            "name": "You Tube",
+            "launchType": "DEEP_LINK"
+          }
+        ]
+      }
+    },
+    {
       "id": "launch-ok-number",
       "context": "session",
       "description": "Launch acknowledged with 200",
@@ -729,6 +745,16 @@
         "result": "any"
       },
       "note": "Some decoders accept missing padding (java.util.Base64), others do not."
+    },
+    {
+      "id": "ime-update-noncanonical",
+      "context": "session",
+      "description": "Base64 whose unused bits are set (QR== instead of QQ==)",
+      "text": "{\"data\":\"QR==\",\"event\":\"ms.remote.imeUpdate\"}",
+      "expect": {
+        "result": "ignore"
+      },
+      "note": "Lenient decoders read both as \"A\"; only canonical base64 is taken, so every platform agrees."
     },
     {
       "id": "connect-in-session",

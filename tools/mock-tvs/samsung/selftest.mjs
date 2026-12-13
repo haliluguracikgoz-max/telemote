@@ -149,6 +149,16 @@ function normalizeToken(value) {
   return null;
 }
 
+// App names are cleaned like the TV name: control characters (Cc) become spaces, bidi controls are
+// dropped and the ends are trimmed (Unicode Z* and the controls); null when nothing is left.
+const BIDI_CONTROLS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+const CONTROLS = /[\u0000-\u001f\u007f-\u009f]/g;
+const EDGE_SPACES = /^[ \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[ \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g;
+function displayName(text) {
+  const cleaned = text.replace(BIDI_CONTROLS, '').replace(CONTROLS, ' ').replace(EDGE_SPACES, '');
+  return cleaned.length > 0 ? cleaned : null;
+}
+
 function referenceDecode(text, context) {
   if (Buffer.byteLength(text, 'utf8') > MAX_MESSAGE_BYTES) return { result: 'reject-oversized' };
   let msg;
@@ -187,8 +197,10 @@ function referenceDecode(text, context) {
         if (!isPlainObject(e)) continue;
         if (typeof e.appId !== 'string' || e.appId.length === 0 || e.appId.length > 128) continue;
         if (typeof e.name !== 'string' || e.name.length === 0 || e.name.length > 256) continue;
+        const name = displayName(e.name);
+        if (name === null) continue;
         const type = typeof e.app_type === 'number' ? e.app_type : typeof e.app_type === 'string' && /^\d+$/.test(e.app_type) ? Number(e.app_type) : null;
-        apps.push({ appId: e.appId, name: e.name, launchType: type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK' });
+        apps.push({ appId: e.appId, name, launchType: type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK' });
       }
       return { result: 'app-list', apps };
     }
