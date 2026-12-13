@@ -53,6 +53,22 @@ extension AppModel {
         await following
     }
 
+    /// Tells the session about each network change that matters to a TV connection (#21), until
+    /// the task is cancelled: the network came back, or moved to another interface or network. A
+    /// TV that did not answer is then tried at once instead of after its backoff; the session
+    /// ignores it in the background, while connected, during the TV's prompt and after a refusal.
+    func followNetworkChanges(_ paths: AsyncStream<NetworkPathSummary>) async {
+        let sessions = environment.sessions
+        var previous: NetworkPathSummary?
+        for await path in paths {
+            let matters = NetworkPathSummary.isWorthRetrying(from: previous, to: path)
+            previous = path
+            if matters {
+                await sessions.networkDidChange()
+            }
+        }
+    }
+
     /// Switches the remote to another saved TV, which becomes the last used one.
     func selectTV(_ device: TVDevice) {
         guard case .remote(let current) = flow.route, current.id != device.id else { return }

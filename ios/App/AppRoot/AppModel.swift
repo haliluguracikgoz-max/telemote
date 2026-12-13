@@ -239,8 +239,9 @@ final class AppModel {
     // MARK: - Launch and foreground
 
     /// The launch's background work, for the root view's `.task`: validates the restored session
-    /// and follows session changes, keeps the account's access current, and revalidates the remote
-    /// configuration. Nothing here holds up the first screen; it returns when the task is cancelled.
+    /// and follows session changes, keeps the account's access current, revalidates the remote
+    /// configuration, and tells the TV session when the network changes. Nothing here holds up the
+    /// first screen; it returns when the task is cancelled.
     func run() async {
         environment.access.start()
         // Subscribed before the session refresh starts, so its answer is not missed.
@@ -249,6 +250,7 @@ final class AppModel {
         async let config: Void = refreshRemoteConfig()
         async let accountUpdates: Void = followAccountUpdates(changes)
         async let savedTVUpdates: Void = followSavedTVs()
+        async let networkChanges: Void = followNetworkChanges(NetworkPaths.updates())
         // Finishes TV removals that an earlier run could not complete.
         async let loadedTVs = try? devices.load()
         await session.run()
@@ -256,6 +258,7 @@ final class AppModel {
         await config
         _ = await loadedTVs
         await savedTVUpdates
+        await networkChanges
     }
 
     /// The app is back in the foreground: the TV reconnects, purchases are re-read (and linked if
