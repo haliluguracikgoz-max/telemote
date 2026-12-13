@@ -91,6 +91,30 @@ final class ManualScheduler: RemoteScheduler {
     }
 }
 
+/// A suite that drives a `RemoteScreenModel` through a recording sink and a manual scheduler.
+/// Swift Testing makes a new suite value for every test, so each test starts fresh.
+@MainActor
+protocol RemoteModelTesting {
+    var sink: RecordingSink { get }
+    var scheduler: ManualScheduler { get }
+}
+
+extension RemoteModelTesting {
+    func makeModel(
+        keys: Set<RemoteKey> = Fixtures.typicalKeys,
+        holdableKeys: Set<RemoteKey> = [],
+        connection: ConnectionState = .connected,
+        device: TVDevice = Fixtures.device
+    ) -> RemoteScreenModel {
+        RemoteScreenModel(
+            device: device,
+            state: ControllerState(connection: connection, supportedKeys: keys, holdableKeys: holdableKeys),
+            sink: sink,
+            scheduler: scheduler
+        )
+    }
+}
+
 /// Collects the routes the model asks for.
 @MainActor
 final class RouteRecorder {
