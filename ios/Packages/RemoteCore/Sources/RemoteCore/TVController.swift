@@ -66,6 +66,9 @@ public struct ControllerState: Hashable, Sendable {
     public var holdableKeys: Set<RemoteKey>
     public var volume: VolumeState?
     public var foregroundAppID: String?
+    /// The `TVInput.id` (as `inputs()` lists it) of the source the TV shows now; nil when unknown or
+    /// when an app is in front. Set only by adapters with `.inputList`.
+    public var currentInputID: String?
     /// The TV has a text field focused (show the keyboard).
     public var isTextInputFocused: Bool
 
@@ -76,6 +79,7 @@ public struct ControllerState: Hashable, Sendable {
         holdableKeys: Set<RemoteKey> = [],
         volume: VolumeState? = nil,
         foregroundAppID: String? = nil,
+        currentInputID: String? = nil,
         isTextInputFocused: Bool = false
     ) {
         self.connection = connection
@@ -84,6 +88,7 @@ public struct ControllerState: Hashable, Sendable {
         self.holdableKeys = holdableKeys
         self.volume = volume
         self.foregroundAppID = foregroundAppID
+        self.currentInputID = currentInputID
         self.isTextInputFocused = isTextInputFocused
     }
 }
