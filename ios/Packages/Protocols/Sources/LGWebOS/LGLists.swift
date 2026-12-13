@@ -35,9 +35,12 @@ enum LGLaunchPoints {
         return app(from: .object(payload), tvHost: tvHost).map { Change.upsert($0) }
     }
 
+    /// The name is the title, else the id: either way a cleaned display name. An app with neither
+    /// is left out.
     static func app(from point: JSONValue, tvHost: String) -> TVApp? {
-        guard let id = LGText.identifier(point["id"]?.stringValue) else { return nil }
-        let name = LGText.displayName(point["title"]?.stringValue) ?? id
+        guard let id = LGText.identifier(point["id"]?.stringValue),
+            let name = LGText.displayName(point["title"]?.stringValue) ?? LGText.displayName(id)
+        else { return nil }
         let largeIcon = LGIcons.url(point["largeIcon"]?.stringValue, tvHost: tvHost)
         let icon = largeIcon ?? LGIcons.url(point["icon"]?.stringValue, tvHost: tvHost)
         return TVApp(id: id, name: name, iconURL: icon)
@@ -45,7 +48,7 @@ enum LGLaunchPoints {
 }
 
 /// Inputs from `getExternalInputList` (docs/protocols/lg.md section 7.3). The label is the name the
-/// user gave the input on the TV.
+/// user gave the input on the TV; without one the id is shown, cleaned the same way.
 enum LGInputs {
     static let maximumCount = 64
 
@@ -54,8 +57,10 @@ enum LGInputs {
         var inputs: [TVInput] = []
         var seen: Set<String> = []
         for device in devices.prefix(maximumCount) {
-            guard let id = LGText.identifier(device["id"]?.stringValue), seen.insert(id).inserted else { continue }
-            let name = LGText.displayName(device["label"]?.stringValue) ?? id
+            guard let id = LGText.identifier(device["id"]?.stringValue),
+                let name = LGText.displayName(device["label"]?.stringValue) ?? LGText.displayName(id),
+                seen.insert(id).inserted
+            else { continue }
             inputs.append(TVInput(id: id, name: name))
         }
         return inputs
