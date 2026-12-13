@@ -1,0 +1,91 @@
+{
+  "fixture": "ws-error-encrypted-tv",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Pre-Tizen pairing needed: the channel connects, but every ms.remote.control gets ms.error.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#44-app---tv-messages",
+  "sources": [
+    "stws-conn-msg",
+    "ha-bridge-pin",
+    "ape-114"
+  ],
+  "notes": [
+    "The same error was captured from a Frame on port 8001 ([ape-114], 2021): when TokenAuthSupport is \"true\", retry on 8002 before marking the TV unsupported."
+  ],
+  "mock": {
+    "profile": "2015",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150
+  },
+  "connection": {
+    "scheme": "ws",
+    "port": 8001,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ]
+    ],
+    "url": "ws://{host}:8001/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU="
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Click",
+          "DataOfCmd": "KEY_VOLUP",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "message": "unrecognized method value : ms.remote.control"
+        },
+        "event": "ms.error"
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "unsupported",
+    "reason": "encrypted-pairing",
+    "adapter": [
+      "Mark the TV unsupported and say so in the UI; do not show remote controls."
+    ]
+  }
+}

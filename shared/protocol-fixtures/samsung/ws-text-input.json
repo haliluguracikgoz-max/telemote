@@ -1,0 +1,211 @@
+{
+  "fixture": "ws-text-input",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Keyboard: the TV announces a focused field, the app sends the textReceived broadcast, then full-text SendInputString messages and SendInputEnd.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#44-app---tv-messages",
+  "sources": [
+    "stws-remote-text",
+    "hoang-samsung",
+    "smart-ws-text",
+    "oh-wsremote",
+    "stws-events"
+  ],
+  "notes": [
+    "SendInputString replaces the whole field, so live typing resends the full text ([hoang-samsung]).",
+    "imeUpdate carries the current field text as base64 ([oh-wsremote]); the mock sends it when the field starts with text.",
+    "ms.remote.imeEnd right after SendInputEnd is a modelling choice [M].",
+    "`encodingCases` lists UTF-8 base64 values for encoder unit tests (Turkish, Arabic, Spanish, emoji, empty)."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "event": "ms.remote.imeStart",
+        "from": "host"
+      },
+      "via": {
+        "method": "POST",
+        "path": "/__mock/ime",
+        "body": {
+          "action": "start",
+          "text": "Hel"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": "SGVs",
+        "event": "ms.remote.imeUpdate",
+        "from": "host"
+      },
+      "evidence": "V1"
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.channel.emit",
+        "params": {
+          "event": "custom.remote.textReceived",
+          "to": "broadcast"
+        }
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "SGVsbG8=",
+          "DataOfCmd": "base64",
+          "TypeOfRemote": "SendInputString"
+        }
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "SGVsbG8gd29ybGQ=",
+          "DataOfCmd": "base64",
+          "TypeOfRemote": "SendInputString"
+        }
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "TypeOfRemote": "SendInputEnd"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "event": "ms.remote.imeEnd",
+        "from": "host"
+      },
+      "evidence": "M"
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "mockState": {
+      "textReceived": 1,
+      "texts": [
+        {
+          "text": "Hello",
+          "ignored": false
+        },
+        {
+          "text": "Hello world",
+          "ignored": false
+        },
+        {
+          "end": true,
+          "ignored": false
+        }
+      ],
+      "ime": {
+        "active": false,
+        "ended": true,
+        "text": "Hello world"
+      }
+    },
+    "adapter": [
+      "Offer the keyboard only between ms.remote.imeStart and ms.remote.imeEnd.",
+      "Send custom.remote.textReceived once per keyboard session, before the first text."
+    ]
+  },
+  "encodingCases": [
+    {
+      "text": "Hello",
+      "base64": "SGVsbG8="
+    },
+    {
+      "text": "Hello world",
+      "base64": "SGVsbG8gd29ybGQ="
+    },
+    {
+      "text": "İstanbul’da kahve",
+      "base64": "xLBzdGFuYnVs4oCZZGEga2FodmU="
+    },
+    {
+      "text": "مرحبا بالعالم",
+      "base64": "2YXYsdit2KjYpyDYqNin2YTYudin2YTZhQ=="
+    },
+    {
+      "text": "Señal ñandú",
+      "base64": "U2XDsWFsIMOxYW5kw7o="
+    },
+    {
+      "text": "📺 TV",
+      "base64": "8J+TuiBUVg=="
+    },
+    {
+      "text": "",
+      "base64": ""
+    }
+  ]
+}

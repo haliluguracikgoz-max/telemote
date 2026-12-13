@@ -1,0 +1,98 @@
+{
+  "fixture": "ws-error-unknown-method",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "An unknown method is answered with ms.error \"unrecognized method value : <method>\".",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#44-app---tv-messages",
+  "sources": [
+    "stws-fx-error",
+    "ha-bridge-pin",
+    "ape-114"
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.sendKey",
+        "params": {
+          "DataOfCmd": "KEY_HOME"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "message": "unrecognized method value : ms.remote.sendKey"
+        },
+        "event": "ms.error"
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "error": {
+      "message": "unrecognized method value : ms.remote.sendKey"
+    },
+    "adapter": [
+      "Log the error (redacted) and keep the session."
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "fixture": "rest-device-info-2015-unsupported",
+  "schemaVersion": 1,
+  "kind": "rest",
+  "summary": "2015 J-series answers the info endpoint but needs encrypted PIN pairing: Telemote marks it unsupported.",
+  "status": "verified-single",
+  "doc": "docs/protocols/samsung.md#3-device-info-endpoint",
+  "sources": [
+    "ha-fx-2015",
+    "ha-bridge-enc"
+  ],
+  "notes": [
+    "No TokenAuthSupport, no isSupport; msfVersion is present.",
+    "Unsupported rule (Home Assistant): the fifth character of modelName is H or J.",
+    "Whether port 8002 exists on 2015 sets is unknown, so no HTTPS exchange is listed."
+  ],
+  "mock": {
+    "profile": "2015",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "power": "on"
+  },
+  "exchanges": [
+    {
+      "id": "info-http",
+      "request": {
+        "method": "GET",
+        "scheme": "http",
+        "port": 8001,
+        "path": "/api/v2/"
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "device": {
+            "countryCode": "GB",
+            "description": "Samsung DTV RCR",
+            "developerIP": "0.0.0.0",
+            "developerMode": "0",
+            "duid": "uuid:530f3263-5125-4654-af5e-84bb4296e577",
+            "firmwareVersion": "Unknown",
+            "id": "uuid:530f3263-5125-4654-af5e-84bb4296e577",
+            "ip": "192.168.1.20",
+            "model": "15_HAWKM_UHD_2D",
+            "modelName": "UE48JU6400",
+            "msfVersion": "2.0.25",
+            "name": "[TV] Samsung 6 Series (48)",
+            "networkType": "wireless",
+            "resolution": "3840x2160",
+            "smartHubAgreement": "true",
+            "ssid": "02:00:00:aa:bb:01",
+            "type": "Samsung SmartTV",
+            "udn": "uuid:530f3263-5125-4654-af5e-84bb4296e577",
+            "wifiMac": "02:00:00:12:34:56"
+          },
+          "id": "uuid:530f3263-5125-4654-af5e-84bb4296e577",
+          "name": "[TV] Samsung 6 Series (48)",
+          "remote": "1.0",
+          "type": "Samsung SmartTV",
+          "uri": "http://192.168.1.20:8001/api/v2/",
+          "version": "2.0.25"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "isSamsungTv": true,
+    "supported": false,
+    "unsupportedReason": "encrypted-pairing",
+    "modelYear": 2015,
+    "tokenAuth": false,
+    "remote": null,
+    "powerState": null,
+    "frameTV": null,
+    "touchPad": null,
+    "wolMac": "02:00:00:12:34:56",
+    "isSupport": null,
+    "displayName": "[TV] Samsung 6 Series (48)",
+    "deviceId": "uuid:530f3263-5125-4654-af5e-84bb4296e577",
+    "privateFields": [
+      "device.ip",
+      "device.wifiMac",
+      "device.ssid",
+      "device.name",
+      "device.id",
+      "device.duid",
+      "device.udn",
+      "id",
+      "name",
+      "uri"
+    ]
+  }
+}

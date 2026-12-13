@@ -1,0 +1,97 @@
+{
+  "fixture": "ws-power-on-network-standby",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "While the TV is in network standby (port 8001 still answers), KEY_POWER over the channel switches it on.",
+  "status": "verified-single",
+  "doc": "docs/protocols/samsung.md#6-power",
+  "sources": [
+    "hb-ctrl"
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ],
+    "power": "standby",
+    "standbyWindowMs": 60000
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Click",
+          "DataOfCmd": "KEY_POWER",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "none": true,
+      "forMs": 100
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "mockState": {
+      "power": "on"
+    },
+    "adapter": [
+      "Otherwise use Wake-on-LAN (wol-magic-packet)."
+    ]
+  }
+}

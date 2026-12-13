@@ -1,0 +1,164 @@
+{
+  "fixture": "rest-device-info-2020-standby",
+  "schemaVersion": 1,
+  "kind": "rest",
+  "summary": "A 2020+ TV in network standby still answers for a while, with PowerState \"standby\": treat it as off.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#3-device-info-endpoint",
+  "sources": [
+    "ha-bridge-power",
+    "hb-power"
+  ],
+  "notes": [
+    "The mock answers like this for --standby-window ms after KEY_POWER, then stops answering."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "power": "standby"
+  },
+  "exchanges": [
+    {
+      "id": "info-http",
+      "request": {
+        "method": "GET",
+        "scheme": "http",
+        "port": 8001,
+        "path": "/api/v2/"
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "device": {
+            "FrameTVSupport": "false",
+            "GamePadSupport": "true",
+            "ImeSyncedSupport": "true",
+            "OS": "Tizen",
+            "PowerState": "standby",
+            "TokenAuthSupport": "true",
+            "VoiceSupport": "true",
+            "countryCode": "GB",
+            "description": "Samsung DTV RCR",
+            "developerIP": "0.0.0.0",
+            "developerMode": "0",
+            "duid": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+            "firmwareVersion": "Unknown",
+            "id": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+            "ip": "192.168.1.20",
+            "model": "20_NIKEM_UHD",
+            "modelName": "QE55Q80TATXXU",
+            "name": "[TV] Samsung Q80 Series (55)",
+            "networkType": "wireless",
+            "resolution": "3840x2160",
+            "smartHubAgreement": "true",
+            "ssid": "02:00:00:aa:bb:01",
+            "type": "Samsung SmartTV",
+            "udn": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+            "wifiMac": "02:00:00:12:34:56"
+          },
+          "id": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+          "isSupport": "{\"DMP_DRM_PLAYREADY\":\"false\",\"DMP_DRM_WIDEVINE\":\"false\",\"DMP_available\":\"true\",\"EDEN_available\":\"true\",\"FrameTVSupport\":\"false\",\"ImeSyncedSupport\":\"true\",\"TokenAuthSupport\":\"true\",\"remote_available\":\"true\",\"remote_fourDirections\":\"true\",\"remote_touchPad\":\"true\",\"remote_voiceControl\":\"true\"}\n",
+          "name": "[TV] Samsung Q80 Series (55)",
+          "remote": "1.0",
+          "type": "Samsung SmartTV",
+          "uri": "http://192.168.1.20:8001/api/v2/",
+          "version": "2.0.25"
+        }
+      }
+    },
+    {
+      "id": "info-https",
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "port": 8002,
+        "path": "/api/v2/"
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "device": {
+            "FrameTVSupport": "false",
+            "GamePadSupport": "true",
+            "ImeSyncedSupport": "true",
+            "OS": "Tizen",
+            "PowerState": "standby",
+            "TokenAuthSupport": "true",
+            "VoiceSupport": "true",
+            "countryCode": "GB",
+            "description": "Samsung DTV RCR",
+            "developerIP": "0.0.0.0",
+            "developerMode": "0",
+            "duid": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+            "firmwareVersion": "Unknown",
+            "id": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+            "ip": "192.168.1.20",
+            "model": "20_NIKEM_UHD",
+            "modelName": "QE55Q80TATXXU",
+            "name": "[TV] Samsung Q80 Series (55)",
+            "networkType": "wireless",
+            "resolution": "3840x2160",
+            "smartHubAgreement": "true",
+            "ssid": "02:00:00:aa:bb:01",
+            "type": "Samsung SmartTV",
+            "udn": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+            "wifiMac": "02:00:00:12:34:56"
+          },
+          "id": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+          "isSupport": "{\"DMP_DRM_PLAYREADY\":\"false\",\"DMP_DRM_WIDEVINE\":\"false\",\"DMP_available\":\"true\",\"EDEN_available\":\"true\",\"FrameTVSupport\":\"false\",\"ImeSyncedSupport\":\"true\",\"TokenAuthSupport\":\"true\",\"remote_available\":\"true\",\"remote_fourDirections\":\"true\",\"remote_touchPad\":\"true\",\"remote_voiceControl\":\"true\"}\n",
+          "name": "[TV] Samsung Q80 Series (55)",
+          "remote": "1.0",
+          "type": "Samsung SmartTV",
+          "uri": "https://192.168.1.20:8002/api/v2/",
+          "version": "2.0.25"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "isSamsungTv": true,
+    "supported": true,
+    "modelYear": 2020,
+    "tokenAuth": true,
+    "remote": {
+      "scheme": "wss",
+      "port": 8002,
+      "useToken": true
+    },
+    "powerState": "standby",
+    "frameTV": false,
+    "touchPad": true,
+    "wolMac": "02:00:00:12:34:56",
+    "isSupport": {
+      "DMP_DRM_PLAYREADY": "false",
+      "DMP_DRM_WIDEVINE": "false",
+      "DMP_available": "true",
+      "EDEN_available": "true",
+      "FrameTVSupport": "false",
+      "ImeSyncedSupport": "true",
+      "TokenAuthSupport": "true",
+      "remote_available": "true",
+      "remote_fourDirections": "true",
+      "remote_touchPad": "true",
+      "remote_voiceControl": "true"
+    },
+    "displayName": "[TV] Samsung Q80 Series (55)",
+    "deviceId": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+    "privateFields": [
+      "device.ip",
+      "device.wifiMac",
+      "device.ssid",
+      "device.name",
+      "device.id",
+      "device.duid",
+      "device.udn",
+      "id",
+      "name",
+      "uri"
+    ]
+  }
+}

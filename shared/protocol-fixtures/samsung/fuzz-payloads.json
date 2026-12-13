@@ -1,0 +1,844 @@
+{
+  "fixture": "fuzz-payloads",
+  "schemaVersion": 1,
+  "kind": "fuzz-payloads",
+  "summary": "Text-message payloads for the event decoder: malformed, truncated, wrongly typed and oversized messages, with the expected decoder result.",
+  "status": "modelled",
+  "doc": "docs/protocols/samsung.md#8-errors-timeouts-and-recommended-adapter-behaviour",
+  "sources": [
+    "stws-events",
+    "oh-wsremote",
+    "ape-114",
+    "tox-samsung",
+    "stws-fx-connect"
+  ],
+  "notes": [
+    "The decoding rules behind `expect` are Telemote's (README \"Decoder rules\"); TV messages are the source only where a case says so.",
+    "`context` \"handshake\" = before a terminal event, \"session\" = after ms.channel.connect.",
+    "Generated cases: rebuild the text from `generate` (README \"Generated cases\"); `expectedBytes` is the UTF-8 size of the result."
+  ],
+  "maxMessageBytes": 1048576,
+  "cases": [
+    {
+      "id": "empty",
+      "context": "handshake",
+      "description": "Empty message",
+      "text": "",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "whitespace",
+      "context": "handshake",
+      "description": "Only whitespace",
+      "text": "   \n",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "json-null",
+      "context": "handshake",
+      "description": "JSON null",
+      "text": "null",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "json-array",
+      "context": "handshake",
+      "description": "JSON array",
+      "text": "[]",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "json-string",
+      "context": "handshake",
+      "description": "A JSON string that looks like an event name",
+      "text": "\"ms.channel.connect\"",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "json-number",
+      "context": "handshake",
+      "description": "A JSON number",
+      "text": "42",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "empty-object",
+      "context": "handshake",
+      "description": "Object without event",
+      "text": "{}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "event-number",
+      "context": "handshake",
+      "description": "event is a number",
+      "text": "{\"event\":42}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "event-null",
+      "context": "handshake",
+      "description": "event is null",
+      "text": "{\"event\":null}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "event-wrong-case",
+      "context": "handshake",
+      "description": "Event names are case-sensitive",
+      "text": "{\"event\":\"MS.CHANNEL.CONNECT\"}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "connect-no-data",
+      "context": "handshake",
+      "description": "ms.channel.connect without data",
+      "text": "{\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-data-string",
+      "context": "handshake",
+      "description": "data is a string",
+      "text": "{\"data\":\"oops\",\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-data-array",
+      "context": "handshake",
+      "description": "data is an array",
+      "text": "{\"data\":[],\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-null",
+      "context": "handshake",
+      "description": "token is null",
+      "text": "{\"data\":{\"token\":null},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-empty",
+      "context": "handshake",
+      "description": "token is an empty string",
+      "text": "{\"data\":{\"token\":\"\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-string",
+      "context": "handshake",
+      "description": "Normal 8-digit token",
+      "text": "{\"data\":{\"token\":\"48213750\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": "48213750"
+      }
+    },
+    {
+      "id": "connect-token-number",
+      "context": "handshake",
+      "description": "token is a JSON number",
+      "text": "{\"data\":{\"token\":48213750},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": "48213750"
+      }
+    },
+    {
+      "id": "connect-token-fraction",
+      "context": "handshake",
+      "description": "token is a fractional number",
+      "text": "{\"data\":{\"token\":4821.5},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-negative",
+      "context": "handshake",
+      "description": "token is negative",
+      "text": "{\"data\":{\"token\":-48213750},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-huge-number",
+      "context": "handshake",
+      "description": "token number beyond 2^53",
+      "text": "{\"data\":{\"token\":1e30},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-bool",
+      "context": "handshake",
+      "description": "token is a boolean",
+      "text": "{\"data\":{\"token\":true},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-object",
+      "context": "handshake",
+      "description": "token is an object",
+      "text": "{\"data\":{\"token\":{\"v\":\"1\"}},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-nul",
+      "context": "handshake",
+      "description": "token contains U+0000",
+      "text": "{\"data\":{\"token\":\"4821\\u00003750\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-space",
+      "context": "handshake",
+      "description": "token contains a space",
+      "text": "{\"data\":{\"token\":\"4821 3750\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-fullwidth",
+      "context": "handshake",
+      "description": "token uses full-width digits",
+      "text": "{\"data\":{\"token\":\"４８２１３７５０\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-token-256",
+      "context": "handshake",
+      "description": "token of 256 printable ASCII characters (the accepted maximum)",
+      "text": "{\"data\":{\"token\":\"7777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": "7777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777"
+      }
+    },
+    {
+      "id": "connect-token-257",
+      "context": "handshake",
+      "description": "token of 257 characters (too long)",
+      "text": "{\"data\":{\"token\":\"77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-attributes-token",
+      "context": "handshake",
+      "description": "No data.token, but our own client entry carries attributes.token",
+      "text": "{\"data\":{\"clients\":[{\"attributes\":{\"name\":\"VGVsZW1vdGU=\",\"token\":\"48213750\"},\"connectTime\":1797152400000,\"deviceName\":\"VGVsZW1vdGU=\",\"id\":\"5dab82a8-7742-46e0-9cca-421c81d8e8a\",\"isHost\":false}],\"id\":\"5dab82a8-7742-46e0-9cca-421c81d8e8a\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": "48213750"
+      },
+      "evidence": "V1"
+    },
+    {
+      "id": "connect-attributes-other-client",
+      "context": "handshake",
+      "description": "attributes.token only on another client's entry",
+      "text": "{\"data\":{\"clients\":[{\"attributes\":{\"name\":\"b3RoZXI=\",\"token\":\"11112222\"},\"connectTime\":1797152400000,\"deviceName\":\"b3RoZXI=\",\"id\":\"other\",\"isHost\":false}],\"id\":\"5dab82a8-7742-46e0-9cca-421c81d8e8a\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": null
+      }
+    },
+    {
+      "id": "connect-clients-not-array",
+      "context": "handshake",
+      "description": "clients is a string",
+      "text": "{\"data\":{\"clients\":\"x\",\"id\":\"5dab82a8-7742-46e0-9cca-421c81d8e8a\",\"token\":\"48213750\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "connected",
+        "token": "48213750"
+      }
+    },
+    {
+      "id": "connect-extra-fields",
+      "context": "handshake",
+      "description": "Unknown fields everywhere",
+      "text": "{\"data\":{\"futureField\":{\"a\":[1,2]},\"token\":\"48213750\"},\"event\":\"ms.channel.connect\",\"from\":\"host\",\"x\":1}",
+      "expect": {
+        "result": "connected",
+        "token": "48213750"
+      }
+    },
+    {
+      "id": "connect-trailing-newline",
+      "context": "handshake",
+      "description": "Message ends with a newline (seen in a capture)",
+      "text": "{\"data\":{\"token\":\"48213750\"},\"event\":\"ms.channel.connect\"}\n",
+      "expect": {
+        "result": "connected",
+        "token": "48213750"
+      },
+      "evidence": "V1"
+    },
+    {
+      "id": "unauthorized-with-data",
+      "context": "handshake",
+      "description": "unauthorized with an unexpected data object",
+      "text": "{\"data\":{\"reason\":\"x\"},\"event\":\"ms.channel.unauthorized\"}",
+      "expect": {
+        "result": "denied"
+      }
+    },
+    {
+      "id": "unauthorized-from-host",
+      "context": "handshake",
+      "description": "unauthorized with from: host",
+      "text": "{\"event\":\"ms.channel.unauthorized\",\"from\":\"host\"}",
+      "expect": {
+        "result": "denied"
+      }
+    },
+    {
+      "id": "timeout",
+      "context": "handshake",
+      "description": "Prompt timeout",
+      "text": "{\"event\":\"ms.channel.timeOut\"}",
+      "expect": {
+        "result": "prompt-timeout"
+      }
+    },
+    {
+      "id": "timeout-wrong-case",
+      "context": "handshake",
+      "description": "Lower-case timeout is not the documented event",
+      "text": "{\"event\":\"ms.channel.timeout\"}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "pre-event-touch",
+      "context": "handshake",
+      "description": "Non-terminal event before connect",
+      "text": "{\"event\":\"ms.remote.touchEnable\"}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "error-before-connect",
+      "context": "handshake",
+      "description": "ms.error during the handshake",
+      "text": "{\"data\":{\"message\":\"x\"},\"event\":\"ms.error\"}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "bom-prefix",
+      "context": "handshake",
+      "description": "Leading U+FEFF",
+      "text": "﻿{\"event\":\"ms.channel.timeOut\"}",
+      "expect": {
+        "result": "any"
+      },
+      "note": "Parsers differ on a leading BOM; never crash."
+    },
+    {
+      "id": "truncated",
+      "context": "handshake",
+      "description": "Truncated JSON",
+      "text": "{\"data\":{\"token\":\"482",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "trailing-garbage",
+      "context": "handshake",
+      "description": "Valid JSON followed by garbage",
+      "text": "{\"event\":\"ms.channel.timeOut\"}xyz",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "duplicate-keys",
+      "context": "handshake",
+      "description": "Duplicate \"event\" keys",
+      "text": "{\"event\":\"ms.channel.timeOut\",\"event\":\"ms.channel.unauthorized\"}",
+      "expect": {
+        "result": "any"
+      },
+      "note": "The winning key depends on the parser; never crash."
+    },
+    {
+      "id": "nul-in-event",
+      "context": "handshake",
+      "description": "U+0000 inside the event name",
+      "text": "{\"event\":\"ms.channel.time\\u0000Out\"}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "lone-surrogate",
+      "context": "handshake",
+      "description": "Unpaired UTF-16 surrogate escape",
+      "text": "{\"event\":\"\\ud800\"}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "deep-nesting",
+      "context": "handshake",
+      "description": "100000 nested arrays in data",
+      "generate": {
+        "parts": [
+          {
+            "text": "{\"event\":\"x\",\"data\":"
+          },
+          {
+            "text": "[",
+            "times": 100000
+          },
+          {
+            "text": "]",
+            "times": 100000
+          },
+          {
+            "text": "}"
+          }
+        ]
+      },
+      "expect": {
+        "result": "ignore"
+      },
+      "note": "Must not overflow the stack: a parser error is fine."
+    },
+    {
+      "id": "long-event-name",
+      "context": "handshake",
+      "description": "Event name of 100000 characters",
+      "generate": {
+        "parts": [
+          {
+            "text": "{\"event\":\""
+          },
+          {
+            "text": "x",
+            "times": 100000
+          },
+          {
+            "text": "\"}"
+          }
+        ]
+      },
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "app-list-valid",
+      "context": "session",
+      "description": "Two valid entries",
+      "text": "{\"data\":{\"data\":[{\"appId\":\"111299001912\",\"app_type\":2,\"icon\":\"/i.png\",\"is_lock\":0,\"name\":\"YouTube\"},{\"appId\":\"org.tizen.browser\",\"app_type\":4,\"icon\":\"/b.png\",\"is_lock\":0,\"name\":\"Internet\"}]},\"event\":\"ed.installedApp.get\",\"from\":\"host\"}",
+      "expect": {
+        "result": "app-list",
+        "apps": [
+          {
+            "appId": "111299001912",
+            "name": "YouTube",
+            "launchType": "DEEP_LINK"
+          },
+          {
+            "appId": "org.tizen.browser",
+            "name": "Internet",
+            "launchType": "NATIVE_LAUNCH"
+          }
+        ]
+      }
+    },
+    {
+      "id": "app-list-empty",
+      "context": "session",
+      "description": "Empty list",
+      "text": "{\"data\":{\"data\":[]},\"event\":\"ed.installedApp.get\",\"from\":\"host\"}",
+      "expect": {
+        "result": "app-list",
+        "apps": []
+      }
+    },
+    {
+      "id": "app-list-not-array",
+      "context": "session",
+      "description": "data.data is a string",
+      "text": "{\"data\":{\"data\":\"x\"},\"event\":\"ed.installedApp.get\"}",
+      "expect": {
+        "result": "app-list-invalid"
+      }
+    },
+    {
+      "id": "app-list-no-data",
+      "context": "session",
+      "description": "No data at all",
+      "text": "{\"event\":\"ed.installedApp.get\"}",
+      "expect": {
+        "result": "app-list-invalid"
+      }
+    },
+    {
+      "id": "app-list-bad-entries",
+      "context": "session",
+      "description": "Invalid entries are skipped, valid ones kept",
+      "text": "{\"data\":{\"data\":[{\"appId\":123,\"name\":\"A\"},{\"appId\":\"1\",\"name\":null},null,\"x\",{\"appId\":\"\",\"name\":\"B\"},{\"appId\":\"3201907018807\",\"name\":\"Netflix\",\"app_type\":\"2\"},{\"appId\":\"org.tizen.browser\",\"name\":\"Internet\",\"app_type\":\"4\"},{\"appId\":\"3201512006785\",\"name\":\"Prime Video\",\"app_type\":99}]},\"event\":\"ed.installedApp.get\",\"from\":\"host\"}",
+      "expect": {
+        "result": "app-list",
+        "apps": [
+          {
+            "appId": "3201907018807",
+            "name": "Netflix",
+            "launchType": "DEEP_LINK"
+          },
+          {
+            "appId": "org.tizen.browser",
+            "name": "Internet",
+            "launchType": "NATIVE_LAUNCH"
+          },
+          {
+            "appId": "3201512006785",
+            "name": "Prime Video",
+            "launchType": "DEEP_LINK"
+          }
+        ]
+      },
+      "note": "app_type may arrive as a numeric string; unknown types launch with DEEP_LINK [M]."
+    },
+    {
+      "id": "app-list-long-values",
+      "context": "session",
+      "description": "appId over 128 or name over 256 characters: entry skipped",
+      "text": "{\"data\":{\"data\":[{\"appId\":\"999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\",\"name\":\"Long id\",\"app_type\":2},{\"appId\":\"111299001912\",\"name\":\"NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\",\"app_type\":2},{\"appId\":\"111299001912\",\"name\":\"YouTube\",\"app_type\":2}]},\"event\":\"ed.installedApp.get\",\"from\":\"host\"}",
+      "expect": {
+        "result": "app-list",
+        "apps": [
+          {
+            "appId": "111299001912",
+            "name": "YouTube",
+            "launchType": "DEEP_LINK"
+          }
+        ]
+      }
+    },
+    {
+      "id": "launch-ok-number",
+      "context": "session",
+      "description": "Launch acknowledged with 200",
+      "text": "{\"data\":200,\"event\":\"ed.apps.launch\",\"from\":\"host\"}",
+      "expect": {
+        "result": "launch-ack",
+        "ok": true
+      }
+    },
+    {
+      "id": "launch-ok-string",
+      "context": "session",
+      "description": "Launch acknowledged with \"200\"",
+      "text": "{\"data\":\"200\",\"event\":\"ed.apps.launch\",\"from\":\"host\"}",
+      "expect": {
+        "result": "launch-ack",
+        "ok": true
+      },
+      "note": "openHAB compares the data as a string."
+    },
+    {
+      "id": "launch-404",
+      "context": "session",
+      "description": "Launch answered with 404",
+      "text": "{\"data\":404,\"event\":\"ed.apps.launch\",\"from\":\"host\"}",
+      "expect": {
+        "result": "launch-ack",
+        "ok": false
+      }
+    },
+    {
+      "id": "launch-no-data",
+      "context": "session",
+      "description": "Launch reply without data",
+      "text": "{\"event\":\"ed.apps.launch\"}",
+      "expect": {
+        "result": "launch-ack",
+        "ok": false
+      }
+    },
+    {
+      "id": "launch-number-overflow",
+      "context": "session",
+      "description": "data is 1e400",
+      "text": "{\"data\":1e400,\"event\":\"ed.apps.launch\"}",
+      "expect": {
+        "result": "any"
+      },
+      "note": "Some parsers reject the number, others read infinity; either way it is not a success."
+    },
+    {
+      "id": "error-message",
+      "context": "session",
+      "description": "ms.error with a message",
+      "text": "{\"data\":{\"message\":\"unrecognized method value : x\"},\"event\":\"ms.error\"}",
+      "expect": {
+        "result": "error",
+        "message": "unrecognized method value : x"
+      }
+    },
+    {
+      "id": "error-message-number",
+      "context": "session",
+      "description": "ms.error message is a number",
+      "text": "{\"data\":{\"message\":42},\"event\":\"ms.error\"}",
+      "expect": {
+        "result": "error",
+        "message": null
+      }
+    },
+    {
+      "id": "error-no-data",
+      "context": "session",
+      "description": "ms.error without data",
+      "text": "{\"event\":\"ms.error\"}",
+      "expect": {
+        "result": "error",
+        "message": null
+      }
+    },
+    {
+      "id": "ime-update",
+      "context": "session",
+      "description": "Current field text",
+      "text": "{\"data\":\"SGVsbG8=\",\"event\":\"ms.remote.imeUpdate\"}",
+      "expect": {
+        "result": "ime-update",
+        "text": "Hello"
+      }
+    },
+    {
+      "id": "ime-update-unicode",
+      "context": "session",
+      "description": "Turkish text",
+      "text": "{\"data\":\"xLBzdGFuYnVs4oCZZGEga2FodmU=\",\"event\":\"ms.remote.imeUpdate\"}",
+      "expect": {
+        "result": "ime-update",
+        "text": "İstanbul’da kahve"
+      }
+    },
+    {
+      "id": "ime-update-empty",
+      "context": "session",
+      "description": "Empty field",
+      "text": "{\"data\":\"\",\"event\":\"ms.remote.imeUpdate\"}",
+      "expect": {
+        "result": "ime-update",
+        "text": ""
+      }
+    },
+    {
+      "id": "ime-update-not-base64",
+      "context": "session",
+      "description": "Not base64",
+      "text": "{\"data\":\"%%%\",\"event\":\"ms.remote.imeUpdate\"}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "ime-update-invalid-utf8",
+      "context": "session",
+      "description": "Base64 of the bytes FF FE FD (not UTF-8)",
+      "text": "{\"data\":\"//79\",\"event\":\"ms.remote.imeUpdate\"}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "ime-update-number",
+      "context": "session",
+      "description": "data is a number",
+      "text": "{\"data\":12,\"event\":\"ms.remote.imeUpdate\"}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "ime-update-no-padding",
+      "context": "session",
+      "description": "Base64 without padding",
+      "text": "{\"data\":\"SGVsbG8\",\"event\":\"ms.remote.imeUpdate\"}",
+      "expect": {
+        "result": "any"
+      },
+      "note": "Some decoders accept missing padding (java.util.Base64), others do not."
+    },
+    {
+      "id": "connect-in-session",
+      "context": "session",
+      "description": "A second ms.channel.connect after the handshake",
+      "text": "{\"data\":{\"token\":\"99990000\"},\"event\":\"ms.channel.connect\"}",
+      "expect": {
+        "result": "ignore"
+      },
+      "note": "Never replace the stored token outside the handshake [M]."
+    },
+    {
+      "id": "unauthorized-in-session",
+      "context": "session",
+      "description": "unauthorized after the handshake",
+      "text": "{\"event\":\"ms.channel.unauthorized\"}",
+      "expect": {
+        "result": "ignore"
+      },
+      "note": "If the TV revokes access it also drops the socket; the next handshake reports it [M]."
+    },
+    {
+      "id": "unknown-event",
+      "context": "session",
+      "description": "Unknown event",
+      "text": "{\"data\":{\"a\":1},\"event\":\"ms.future.event\"}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "no-event",
+      "context": "session",
+      "description": "Message without event",
+      "text": "{\"data\":200}",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "max-size",
+      "context": "session",
+      "description": "Exactly 1 MiB (1048576 bytes): accepted",
+      "generate": {
+        "totalBytes": 1048576,
+        "parts": [
+          {
+            "text": "{\"data\":{\"pad\":\""
+          },
+          {
+            "text": "a",
+            "fill": true
+          },
+          {
+            "text": "\"},\"event\":\"ms.channel.ready\"}"
+          }
+        ]
+      },
+      "expect": {
+        "result": "ignore"
+      },
+      "expectedBytes": 1048576
+    },
+    {
+      "id": "oversized",
+      "context": "session",
+      "description": "1 MiB + 1 byte: rejected",
+      "generate": {
+        "totalBytes": 1048577,
+        "parts": [
+          {
+            "text": "{\"data\":{\"pad\":\""
+          },
+          {
+            "text": "a",
+            "fill": true
+          },
+          {
+            "text": "\"},\"event\":\"ms.channel.ready\"}"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject-oversized"
+      },
+      "expectedBytes": 1048577
+    },
+    {
+      "id": "oversized-multibyte",
+      "context": "session",
+      "description": "Over 1 MiB in UTF-8 bytes although under 1 Mi characters",
+      "generate": {
+        "totalBytes": 1048579,
+        "parts": [
+          {
+            "text": "{\"data\":{\"pad\":\""
+          },
+          {
+            "text": "é",
+            "fill": true
+          },
+          {
+            "text": "\"},\"event\":\"ms.channel.ready\"}"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject-oversized"
+      },
+      "expectedBytes": 1048578
+    }
+  ]
+}

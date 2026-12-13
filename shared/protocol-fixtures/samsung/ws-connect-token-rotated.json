@@ -1,0 +1,93 @@
+{
+  "fixture": "ws-connect-token-rotated",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Reconnect with a stored token, and the TV hands out a different one: persist the new token.",
+  "status": "verified-single",
+  "doc": "docs/protocols/samsung.md#42-pairing-token-and-the-allow-prompt",
+  "sources": [
+    "ha-bridge-newtoken"
+  ],
+  "notes": [
+    "The echo of the old token in attributes is a modelling choice [M]."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ],
+    "rotateToken": true,
+    "tokens": [
+      "73920516"
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+          "token": "73920516"
+        },
+        "event": "ms.channel.connect"
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "token": {
+      "action": "replace",
+      "value": "73920516"
+    },
+    "promptShown": false,
+    "mockState": {
+      "paired": [
+        {
+          "name": "Telemote",
+          "token": "73920516"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "fixture": "ws-ping",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "The TV pings the client and expects a pong with the same payload; it does not answer the client's own pings.",
+  "status": "verified-single",
+  "doc": "docs/protocols/samsung.md#43-liveness-and-pacing",
+  "sources": [
+    "smart-ws-ping",
+    "hb-ws"
+  ],
+  "notes": [
+    "Ping interval and payload are unknown [U]; the mock pings every pingIntervalMs with a 4-byte counter.",
+    "Use a 10-12 s silence watchdog instead of client pings."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ],
+    "pingIntervalMs": 1000
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "tv",
+      "ping": "00000001",
+      "evidence": "M"
+    },
+    {
+      "from": "app",
+      "pong": "00000001"
+    },
+    {
+      "from": "app",
+      "ping": "6170702d70696e67"
+    },
+    {
+      "from": "tv",
+      "none": true,
+      "forMs": 300,
+      "note": "No pong for the client's ping."
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "mockState": {
+      "pongs": [
+        "00000001"
+      ],
+      "clientPings": 1
+    }
+  }
+}

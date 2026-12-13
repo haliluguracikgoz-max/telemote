@@ -1,0 +1,193 @@
+{
+  "fixture": "ws-unsolicited-events",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Events the TV may send at any time; the adapter ignores (or uses) them and the session keeps working.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#45-tv---app-events",
+  "sources": [
+    "stws-events",
+    "oh-wsremote",
+    "stws-fx-eden",
+    "stws-fx-ready"
+  ],
+  "notes": [
+    "Per-frame evidence: ed.edenTV.update [V2], ms.voiceApp.hide [V1], ms.channel.ready [V1], clientConnect/clientDisconnect payload [U], unknown event [M].",
+    "ed.edenTV.update means the installed apps changed: refresh the app list."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "update_type": "ed.edenApp.update"
+        },
+        "event": "ed.edenTV.update"
+      },
+      "via": "inject",
+      "evidence": "V2"
+    },
+    {
+      "from": "tv",
+      "json": {
+        "event": "ms.voiceApp.hide"
+      },
+      "via": "inject",
+      "evidence": "V1"
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {},
+        "event": "ms.channel.ready"
+      },
+      "via": "inject",
+      "evidence": "V1"
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "attributes": {
+            "name": "U21hcnQgVmlldw=="
+          },
+          "connectTime": 1797152405000,
+          "deviceName": "U21hcnQgVmlldw==",
+          "id": "42b7fac5-4bed-4e2f-8b74-772adbdb5b8",
+          "isHost": false
+        },
+        "event": "ms.channel.clientConnect"
+      },
+      "via": "inject",
+      "evidence": "U"
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "attributes": {
+            "name": "U21hcnQgVmlldw=="
+          },
+          "connectTime": 1797152405000,
+          "deviceName": "U21hcnQgVmlldw==",
+          "id": "42b7fac5-4bed-4e2f-8b74-772adbdb5b8",
+          "isHost": false
+        },
+        "event": "ms.channel.clientDisconnect"
+      },
+      "via": "inject",
+      "evidence": "U"
+    },
+    {
+      "from": "tv",
+      "json": {
+        "event": "ms.remote.touchDisable"
+      },
+      "via": "inject",
+      "evidence": "V2"
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "anything": [
+            1,
+            2,
+            3
+          ]
+        },
+        "event": "ms.example.futureEvent",
+        "from": "host"
+      },
+      "via": "inject",
+      "evidence": "M"
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Click",
+          "DataOfCmd": "KEY_HOME",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "none": true,
+      "forMs": 100
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "mockState": {
+      "keys": [
+        {
+          "cmd": "Click",
+          "key": "KEY_HOME"
+        }
+      ]
+    },
+    "adapter": [
+      "Unknown events are logged (redacted) and ignored."
+    ]
+  }
+}

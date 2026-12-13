@@ -1,0 +1,93 @@
+{
+  "fixture": "wol-magic-packet",
+  "schemaVersion": 1,
+  "kind": "wol",
+  "summary": "Wake-on-LAN magic packet for the MAC from device.wifiMac, how to send it, and MAC parsing cases.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#6-power",
+  "sources": [
+    "hb-wol",
+    "tox-samsung",
+    "oh-readme-wol",
+    "samsung-power-on"
+  ],
+  "notes": [
+    "Needs \"Power On with Mobile\" on the TV; may fail with a wired TV and an ARC/eARC soundbar; up to a minute after power-off the TV may ignore it ([oh-readme-wol]).",
+    "iOS: broadcast needs the multicast entitlement; without it only the unicast send is possible."
+  ],
+  "packet": {
+    "lengthBytes": 102,
+    "layout": "6 bytes 0xFF, then the 6-byte MAC 16 times"
+  },
+  "send": {
+    "udpPort": 9,
+    "targets": [
+      "the directed broadcast address of each IPv4 interface",
+      "unicast to the TV's last known IP"
+    ],
+    "repeat": 3,
+    "intervalMs": 100,
+    "evidence": "V1",
+    "note": "homebridge sends to broadcast and unicast, 3 times 100 ms apart ([hb-wol]); samsung-tv-control sends 30 packets."
+  },
+  "mock": {
+    "udpPort": 40009,
+    "note": "The mock listens on UDP 40009 (port 9 needs privileges on some systems) and wakes when the packet matches --mac."
+  },
+  "cases": [
+    {
+      "id": "colon-lowercase",
+      "mac": "02:00:00:12:34:56",
+      "canonical": "02:00:00:12:34:56",
+      "packetHex": "ffffffffffff020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456"
+    },
+    {
+      "id": "colon-uppercase",
+      "mac": "02:00:00:AB:CD:EF",
+      "canonical": "02:00:00:ab:cd:ef",
+      "packetHex": "ffffffffffff020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef020000abcdef"
+    },
+    {
+      "id": "dash",
+      "mac": "02-00-00-12-34-56",
+      "canonical": "02:00:00:12:34:56",
+      "packetHex": "ffffffffffff020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456"
+    },
+    {
+      "id": "bare",
+      "mac": "020000123456",
+      "canonical": "02:00:00:12:34:56",
+      "packetHex": "ffffffffffff020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456020000123456"
+    },
+    {
+      "id": "too-short",
+      "mac": "02:00:00:12:34",
+      "error": "invalid-mac"
+    },
+    {
+      "id": "bad-hex",
+      "mac": "02:00:00:12:34:zz",
+      "error": "invalid-mac"
+    },
+    {
+      "id": "mixed-separators",
+      "mac": "02:00-00:12-34:56",
+      "error": "invalid-mac"
+    },
+    {
+      "id": "empty",
+      "mac": "",
+      "error": "invalid-mac"
+    },
+    {
+      "id": "all-zero",
+      "mac": "00:00:00:00:00:00",
+      "error": "invalid-mac"
+    },
+    {
+      "id": "broadcast",
+      "mac": "ff:ff:ff:ff:ff:ff",
+      "error": "invalid-mac"
+    }
+  ]
+}

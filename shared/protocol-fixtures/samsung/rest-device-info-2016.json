@@ -1,0 +1,140 @@
+{
+  "fixture": "rest-device-info-2016",
+  "schemaVersion": 1,
+  "kind": "rest",
+  "summary": "2016 K-series: no TokenAuthSupport and no PowerState, so the remote channel is plain ws on 8001 without a token.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#3-device-info-endpoint",
+  "sources": [
+    "ha-fx-2016",
+    "stws-conn-url",
+    "hoang-samsung"
+  ],
+  "notes": [
+    "isSupport is absent on 2016 samples.",
+    "Wired set: ssid is empty."
+  ],
+  "mock": {
+    "profile": "2016",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "power": "on"
+  },
+  "exchanges": [
+    {
+      "id": "info-http",
+      "request": {
+        "method": "GET",
+        "scheme": "http",
+        "port": 8001,
+        "path": "/api/v2/"
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "device": {
+            "countryCode": "GB",
+            "description": "Samsung DTV RCR",
+            "developerIP": "0.0.0.0",
+            "developerMode": "0",
+            "duid": "uuid:d1c2402e-83c1-483c-8867-f6bc90bd5d00",
+            "firmwareVersion": "Unknown",
+            "id": "uuid:d1c2402e-83c1-483c-8867-f6bc90bd5d00",
+            "ip": "192.168.1.20",
+            "model": "16_JAZZM_UHD_BASIC",
+            "modelName": "UE49KU6400",
+            "msfVersion": "2.1.0",
+            "name": "[TV] Samsung 6 Series (49)",
+            "networkType": "wired",
+            "resolution": "3840x2160",
+            "smartHubAgreement": "true",
+            "ssid": "",
+            "type": "Samsung SmartTV",
+            "udn": "uuid:d1c2402e-83c1-483c-8867-f6bc90bd5d00",
+            "wifiMac": "02:00:00:12:34:56"
+          },
+          "id": "uuid:d1c2402e-83c1-483c-8867-f6bc90bd5d00",
+          "name": "[TV] Samsung 6 Series (49)",
+          "remote": "1.0",
+          "type": "Samsung SmartTV",
+          "uri": "http://192.168.1.20:8001/api/v2/",
+          "version": "2.1.0"
+        }
+      }
+    },
+    {
+      "id": "info-https",
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "port": 8002,
+        "path": "/api/v2/"
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "device": {
+            "countryCode": "GB",
+            "description": "Samsung DTV RCR",
+            "developerIP": "0.0.0.0",
+            "developerMode": "0",
+            "duid": "uuid:d1c2402e-83c1-483c-8867-f6bc90bd5d00",
+            "firmwareVersion": "Unknown",
+            "id": "uuid:d1c2402e-83c1-483c-8867-f6bc90bd5d00",
+            "ip": "192.168.1.20",
+            "model": "16_JAZZM_UHD_BASIC",
+            "modelName": "UE49KU6400",
+            "msfVersion": "2.1.0",
+            "name": "[TV] Samsung 6 Series (49)",
+            "networkType": "wired",
+            "resolution": "3840x2160",
+            "smartHubAgreement": "true",
+            "ssid": "",
+            "type": "Samsung SmartTV",
+            "udn": "uuid:d1c2402e-83c1-483c-8867-f6bc90bd5d00",
+            "wifiMac": "02:00:00:12:34:56"
+          },
+          "id": "uuid:d1c2402e-83c1-483c-8867-f6bc90bd5d00",
+          "name": "[TV] Samsung 6 Series (49)",
+          "remote": "1.0",
+          "type": "Samsung SmartTV",
+          "uri": "https://192.168.1.20:8002/api/v2/",
+          "version": "2.1.0"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "isSamsungTv": true,
+    "supported": true,
+    "modelYear": 2016,
+    "tokenAuth": false,
+    "remote": {
+      "scheme": "ws",
+      "port": 8001,
+      "useToken": false
+    },
+    "powerState": null,
+    "frameTV": null,
+    "touchPad": null,
+    "wolMac": "02:00:00:12:34:56",
+    "isSupport": null,
+    "displayName": "[TV] Samsung 6 Series (49)",
+    "deviceId": "uuid:d1c2402e-83c1-483c-8867-f6bc90bd5d00",
+    "privateFields": [
+      "device.ip",
+      "device.wifiMac",
+      "device.ssid",
+      "device.name",
+      "device.id",
+      "device.duid",
+      "device.udn",
+      "id",
+      "name",
+      "uri"
+    ]
+  }
+}

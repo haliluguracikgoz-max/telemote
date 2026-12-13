@@ -1,0 +1,126 @@
+{
+  "fixture": "ws-app-launch-no-ack",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Newer TVs may not acknowledge ed.apps.launch: report the launch as sent after 3 s.",
+  "status": "verified-single",
+  "doc": "docs/protocols/samsung.md#44-app---tv-messages",
+  "sources": [
+    "oh-wsremote"
+  ],
+  "notes": [
+    "Real timeout: 3 s; the mock check waits 300 ms."
+  ],
+  "mock": {
+    "profile": "frame-2022",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "event": "ms.remote.touchEnable"
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "event": "ms.remote.touchEnable"
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "event": "ms.remote.touchDisable"
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.channel.emit",
+        "params": {
+          "data": {
+            "action_type": "DEEP_LINK",
+            "appId": "111299001912",
+            "metaTag": ""
+          },
+          "event": "ed.apps.launch",
+          "to": "host"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "none": true,
+      "forMs": 300,
+      "note": "No acknowledgement."
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "launch": {
+      "ok": null,
+      "assumeSentAfterMs": 3000
+    },
+    "mockState": {
+      "launches": [
+        {
+          "appId": "111299001912",
+          "ok": true
+        }
+      ]
+    }
+  }
+}

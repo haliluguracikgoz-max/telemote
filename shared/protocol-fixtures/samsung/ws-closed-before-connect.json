@@ -1,0 +1,56 @@
+{
+  "fixture": "ws-closed-before-connect",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "The TV closes the connection right after the upgrade, without any event.",
+  "status": "verified-single",
+  "doc": "docs/protocols/samsung.md#42-pairing-token-and-the-allow-prompt",
+  "sources": [
+    "ha-bridge-denied"
+  ],
+  "notes": [
+    "The mock ends the TCP connection without a close frame (abnormal closure, 1006)."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "prompt": "close"
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "eof": true
+    }
+  ],
+  "expect": {
+    "outcome": "closed-before-connect",
+    "token": {
+      "action": "none",
+      "value": null
+    },
+    "adapter": [
+      "Show the \"access denied? check the Device Connection Manager\" guidance."
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "fixture": "ws-connect-token-new",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "First connection on 8002 without a token: the TV shows the Allow prompt, the user accepts, ms.channel.connect carries a new token.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#42-pairing-token-and-the-allow-prompt",
+  "sources": [
+    "stws-conn-open",
+    "hb-ws",
+    "ape-114",
+    "ha-bridge-auth"
+  ],
+  "notes": [
+    "Real TVs keep the prompt up for about 30 s; wait up to 35 s.",
+    "Client ids look like UUIDs but were captured with a shortened last group: treat them as opaque strings."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "tokens": [
+      "48213750"
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "none": true,
+      "forMs": 20,
+      "note": "The Allow prompt is on screen; nothing arrives until the user answers."
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU="
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+          "token": "48213750"
+        },
+        "event": "ms.channel.connect"
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "token": {
+      "action": "store",
+      "value": "48213750"
+    },
+    "promptShown": true,
+    "mockState": {
+      "promptsShown": 1,
+      "paired": [
+        {
+          "name": "Telemote",
+          "token": "48213750"
+        }
+      ]
+    }
+  }
+}

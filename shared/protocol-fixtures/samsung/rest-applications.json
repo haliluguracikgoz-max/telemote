@@ -1,0 +1,175 @@
+{
+  "fixture": "rest-applications",
+  "schemaVersion": 1,
+  "kind": "rest",
+  "summary": "App status, launch and close over REST; 404 for an app that is not installed.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#5-rest-application-endpoints",
+  "sources": [
+    "stws-rest",
+    "stws-fx-appstatus",
+    "hb-ctrl",
+    "stws-200"
+  ],
+  "notes": [
+    "Bodies of POST/DELETE/PUT replies are not documented anywhere: adapters must check the HTTP status only (the mock answers `true`).",
+    "The 404 body shape was reported in [stws-200], not captured.",
+    "homebridge polls GET with an 800 ms timeout and allows 10 s for the launch POST."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    }
+  },
+  "exchanges": [
+    {
+      "id": "status-installed",
+      "request": {
+        "method": "GET",
+        "scheme": "http",
+        "port": 8001,
+        "path": "/api/v2/applications/111299001912"
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "id": "111299001912",
+          "name": "YouTube",
+          "running": false,
+          "version": "2.4.1",
+          "visible": false
+        }
+      },
+      "evidence": "V2"
+    },
+    {
+      "id": "launch",
+      "request": {
+        "method": "POST",
+        "scheme": "http",
+        "port": 8001,
+        "path": "/api/v2/applications/111299001912",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{}"
+      },
+      "response": {
+        "status": 200,
+        "json": true
+      },
+      "evidence": "V2",
+      "note": "Send an empty JSON object: some TVs answer a zero-length POST with a malformed response ([hb-ctrl] L184). Response body [U]."
+    },
+    {
+      "id": "status-running",
+      "request": {
+        "method": "GET",
+        "scheme": "http",
+        "port": 8001,
+        "path": "/api/v2/applications/111299001912"
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "id": "111299001912",
+          "name": "YouTube",
+          "running": true,
+          "version": "2.4.1",
+          "visible": true
+        }
+      },
+      "evidence": "V2"
+    },
+    {
+      "id": "close",
+      "request": {
+        "method": "DELETE",
+        "scheme": "http",
+        "port": 8001,
+        "path": "/api/v2/applications/111299001912"
+      },
+      "response": {
+        "status": 200,
+        "json": true
+      },
+      "evidence": "V1",
+      "note": "Response body [U]."
+    },
+    {
+      "id": "status-closed",
+      "request": {
+        "method": "GET",
+        "scheme": "http",
+        "port": 8001,
+        "path": "/api/v2/applications/111299001912"
+      },
+      "response": {
+        "status": 200,
+        "json": {
+          "id": "111299001912",
+          "name": "YouTube",
+          "running": false,
+          "version": "2.4.1",
+          "visible": false
+        }
+      },
+      "evidence": "V1"
+    },
+    {
+      "id": "status-not-installed",
+      "request": {
+        "method": "GET",
+        "scheme": "http",
+        "port": 8001,
+        "path": "/api/v2/applications/3201901017640"
+      },
+      "response": {
+        "status": 404,
+        "json": {
+          "code": 404,
+          "message": "Not found error.",
+          "status": 404
+        }
+      },
+      "evidence": "V1"
+    },
+    {
+      "id": "launch-not-installed",
+      "request": {
+        "method": "POST",
+        "scheme": "http",
+        "port": 8001,
+        "path": "/api/v2/applications/3201901017640",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{}"
+      },
+      "response": {
+        "status": 404,
+        "json": {
+          "code": 404,
+          "message": "Not found error.",
+          "status": 404
+        }
+      },
+      "evidence": "U"
+    }
+  ],
+  "expect": {
+    "installedApps": [
+      "111299001912"
+    ],
+    "notInstalledApps": [
+      "3201901017640"
+    ],
+    "adapter": [
+      "Treat HTTP 200 as success and 404 as \"not installed\"; ignore the body of POST/DELETE/PUT replies.",
+      "Use GET applications/<id> to probe candidate app ids when ed.installedApp.get is not answered."
+    ]
+  }
+}

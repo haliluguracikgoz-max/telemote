@@ -1,0 +1,98 @@
+{
+  "fixture": "ws-connect-pre-event-flood",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Forty non-terminal events and no terminal one: give up after 32 instead of waiting forever.",
+  "status": "modelled",
+  "doc": "docs/protocols/samsung.md#42-pairing-token-and-the-allow-prompt",
+  "sources": [
+    "smart-444"
+  ],
+  "notes": [
+    "The cap of 32 is Telemote's choice, not TV behaviour."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "preEvents": [
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable",
+      "ms.remote.touchEnable"
+    ],
+    "prompt": "silent"
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "event": "ms.remote.touchEnable"
+      },
+      "repeat": 40
+    }
+  ],
+  "expect": {
+    "outcome": "failed",
+    "reason": "too-many-events-before-connect",
+    "adapter": [
+      "Close the socket after the 32nd non-terminal event and report an unexpected response."
+    ]
+  }
+}

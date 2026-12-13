@@ -1,0 +1,152 @@
+{
+  "fixture": "ws-app-list",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "App list over the channel (2017 set): ed.installedApp.get and its reply.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#44-app---tv-messages",
+  "sources": [
+    "stws-remote-emit",
+    "tox-helpers",
+    "hb-ws",
+    "ha-mp",
+    "stws-fx-apps",
+    "ha-fx-apps"
+  ],
+  "notes": [
+    "app_type 2 = web app (launch with DEEP_LINK), 4 = native (NATIVE_LAUNCH).",
+    "App ids are real store ids (identifiers); names and versions are sample values."
+  ],
+  "mock": {
+    "profile": "2017",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.channel.emit",
+        "params": {
+          "event": "ed.installedApp.get",
+          "to": "host"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "data": [
+            {
+              "appId": "111299001912",
+              "app_type": 2,
+              "icon": "/opt/share/webappservice/apps_icon/FirstScreen/111299001912/250x250.png",
+              "is_lock": 0,
+              "name": "YouTube"
+            },
+            {
+              "appId": "11101200001",
+              "app_type": 2,
+              "icon": "/opt/share/webappservice/apps_icon/FirstScreen/11101200001/250x250.png",
+              "is_lock": 0,
+              "name": "Netflix"
+            },
+            {
+              "appId": "3201512006785",
+              "app_type": 2,
+              "icon": "/opt/share/webappservice/apps_icon/FirstScreen/3201512006785/250x250.png",
+              "is_lock": 0,
+              "name": "Prime Video"
+            },
+            {
+              "appId": "org.tizen.browser",
+              "app_type": 4,
+              "icon": "/opt/share/webappservice/apps_icon/FirstScreen/org.tizen.browser/250x250.png",
+              "is_lock": 0,
+              "name": "Internet"
+            }
+          ]
+        },
+        "event": "ed.installedApp.get",
+        "from": "host"
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "apps": [
+      {
+        "appId": "111299001912",
+        "name": "YouTube",
+        "launchType": "DEEP_LINK"
+      },
+      {
+        "appId": "11101200001",
+        "name": "Netflix",
+        "launchType": "DEEP_LINK"
+      },
+      {
+        "appId": "3201512006785",
+        "name": "Prime Video",
+        "launchType": "DEEP_LINK"
+      },
+      {
+        "appId": "org.tizen.browser",
+        "name": "Internet",
+        "launchType": "NATIVE_LAUNCH"
+      }
+    ]
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "fixture": "ws-connect-port8001",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "2016 set without token support: ws on 8001 with the name only; the prompt is answered and ms.channel.connect has no token.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#41-connection-url-and-port-choice",
+  "sources": [
+    "stws-conn-url",
+    "hoang-samsung",
+    "tox-samsung",
+    "ha-fx-2016"
+  ],
+  "notes": [
+    "The TV remembers the client by name; a later connect with the same name gets no prompt."
+  ],
+  "mock": {
+    "profile": "2016",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150
+  },
+  "connection": {
+    "scheme": "ws",
+    "port": 8001,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ]
+    ],
+    "url": "ws://{host}:8001/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "none": true,
+      "forMs": 20
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU="
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "token": {
+      "action": "none",
+      "value": null
+    },
+    "promptShown": true,
+    "mockState": {
+      "paired": [
+        {
+          "name": "Telemote",
+          "token": null
+        }
+      ]
+    }
+  }
+}

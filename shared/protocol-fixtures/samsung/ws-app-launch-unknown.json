@@ -1,0 +1,105 @@
+{
+  "fixture": "ws-app-launch-unknown",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Launch of an app that is not installed. The failure reply is unverified; the mock answers data 404.",
+  "status": "modelled",
+  "doc": "docs/protocols/samsung.md#44-app---tv-messages",
+  "sources": [
+    "oh-wsremote"
+  ],
+  "notes": [
+    "openHAB treats any data other than \"200\" as failure; the real failure shape is unknown."
+  ],
+  "mock": {
+    "profile": "2017",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.channel.emit",
+        "params": {
+          "data": {
+            "action_type": "DEEP_LINK",
+            "appId": "3201901017640",
+            "metaTag": ""
+          },
+          "event": "ed.apps.launch",
+          "to": "host"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": 404,
+        "event": "ed.apps.launch",
+        "from": "host"
+      },
+      "evidence": "M"
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "launch": {
+      "ok": false
+    },
+    "adapter": [
+      "Report \"app not available\" with an error haptic; do not retry."
+    ]
+  }
+}

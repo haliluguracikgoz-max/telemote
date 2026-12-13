@@ -1,0 +1,61 @@
+{
+  "fixture": "ws-timeout-instant",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Instant ms.channel.timeOut without a prompt: phone in another subnet/VLAN, TV asleep, or blocked firmware.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#42-pairing-token-and-the-allow-prompt",
+  "sources": [
+    "smart-444",
+    "samstream-38",
+    "stws-184",
+    "ha-bridge-asleep"
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "prompt": "timeout",
+    "promptTimeoutMs": 0
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "event": "ms.channel.timeOut"
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "prompt-timeout",
+    "instant": true,
+    "token": {
+      "action": "none",
+      "value": null
+    },
+    "promptShown": false,
+    "adapter": [
+      "A timeout in under 2 s means no prompt was shown: show the same-subnet troubleshooting text."
+    ]
+  }
+}

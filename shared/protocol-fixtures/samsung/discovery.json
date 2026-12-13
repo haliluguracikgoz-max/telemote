@@ -1,0 +1,147 @@
+{
+  "fixture": "discovery",
+  "schemaVersion": 1,
+  "kind": "discovery",
+  "summary": "Bonjour and SSDP records that point to a Samsung Tizen TV, and what to extract from them.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#2-discovery",
+  "sources": [
+    "kodi-tizen",
+    "iobroker-samsung",
+    "ha-manifest",
+    "ha-fx-ssdp",
+    "tox-autosearch",
+    "hb-ssdp"
+  ],
+  "notes": [
+    "Every candidate must be confirmed with GET /api/v2/ (rest-device-info-*).",
+    "Values are synthetic; record shapes follow the sources."
+  ],
+  "bonjour": [
+    {
+      "id": "samsungmsf",
+      "status": "verified-multiple",
+      "serviceType": "_samsungmsf._tcp",
+      "domain": "local.",
+      "instanceName": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+      "txt": {
+        "se": "http://192.168.1.20:8001/api/v2/"
+      },
+      "expect": {
+        "samsungCandidate": true,
+        "infoUrl": "http://192.168.1.20:8001/api/v2/",
+        "deviceId": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee"
+      },
+      "notes": [
+        "Only the `se` TXT key is documented; other TXT keys must be ignored.",
+        "The SRV port was not captured: use the URL in `se`, else probe 8001."
+      ]
+    },
+    {
+      "id": "airplay",
+      "status": "verified-single",
+      "serviceType": "_airplay._tcp",
+      "domain": "local.",
+      "instanceName": "[TV] Samsung Q80 Series (55)",
+      "txt": {
+        "manufacturer": "Samsung",
+        "model": "QE55Q80TATXXU"
+      },
+      "expect": {
+        "samsungCandidate": true,
+        "rule": "TXT manufacturer starts with \"samsung\", case-insensitive"
+      }
+    },
+    {
+      "id": "airplay-other-vendor",
+      "status": "modelled",
+      "serviceType": "_airplay._tcp",
+      "domain": "local.",
+      "instanceName": "Living Room",
+      "txt": {
+        "manufacturer": "Example Corp",
+        "model": "X1"
+      },
+      "expect": {
+        "samsungCandidate": false
+      }
+    },
+    {
+      "id": "other-service-types",
+      "status": "unverified",
+      "serviceTypes": [
+        "_samsungmsf2._tcp",
+        "_samsungtv._tcp",
+        "_samsung._tcp"
+      ],
+      "notes": [
+        "Probed by ioBroker; no capture. Browse them only if cheap."
+      ]
+    }
+  ],
+  "ssdp": {
+    "searchTargets": [
+      {
+        "st": "urn:samsung.com:device:RemoteControlReceiver:1",
+        "status": "verified-multiple"
+      },
+      {
+        "st": "urn:samsung.com:service:MainTVAgent2:1",
+        "status": "verified-single"
+      },
+      {
+        "st": "urn:schemas-upnp-org:service:RenderingControl:1",
+        "status": "verified-single",
+        "note": "Only with manufacturer \"Samsung Electronics\" in the description."
+      }
+    ],
+    "msearch": "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: urn:samsung.com:device:RemoteControlReceiver:1\r\n\r\n",
+    "msearchNotes": [
+      "Send every M-SEARCH twice: TVs skip searches now and then ([hb-ssdp]).",
+      "Without the multicast entitlement, send the same request unicast to <ip>:1900."
+    ],
+    "responses": [
+      {
+        "id": "colon-max-age",
+        "status": "verified-single",
+        "raw": "HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age:1800\r\nDATE: Sun, 13 Dec 2026 09:00:00 GMT\r\nEXT:\r\nLOCATION: http://192.168.1.20:7676/smp_15_\r\nSERVER: SHP, UPnP/1.0, Samsung UPnP SDK/1.0\r\nST: urn:samsung.com:device:RemoteControlReceiver:1\r\nUSN: uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee::urn:samsung.com:device:RemoteControlReceiver:1\r\nContent-Length: 0\r\n\r\n",
+        "expect": {
+          "samsungCandidate": true,
+          "maxAgeSeconds": 1800,
+          "host": "192.168.1.20",
+          "location": "http://192.168.1.20:7676/smp_15_",
+          "deviceId": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+          "st": "urn:samsung.com:device:RemoteControlReceiver:1"
+        },
+        "notes": [
+          "Samsung writes \"max-age:1800\" (colon) where UPnP says \"max-age=1800\" ([ha-fx-ssdp]).",
+          "The LOCATION path is an example; only the host matters."
+        ]
+      },
+      {
+        "id": "equals-max-age",
+        "status": "modelled",
+        "raw": "HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nDATE: Sun, 13 Dec 2026 09:00:00 GMT\r\nEXT:\r\nLOCATION: http://192.168.1.20:7676/smp_15_\r\nSERVER: SHP, UPnP/1.0, Samsung UPnP SDK/1.0\r\nST: urn:samsung.com:device:RemoteControlReceiver:1\r\nUSN: uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee::urn:samsung.com:device:RemoteControlReceiver:1\r\nContent-Length: 0\r\n\r\n",
+        "expect": {
+          "samsungCandidate": true,
+          "maxAgeSeconds": 1800,
+          "host": "192.168.1.20",
+          "location": "http://192.168.1.20:7676/smp_15_",
+          "deviceId": "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee",
+          "st": "urn:samsung.com:device:RemoteControlReceiver:1"
+        }
+      }
+    ],
+    "descriptionHints": {
+      "status": "verified-single",
+      "service": "urn:samsung.com:service:MultiScreenService:1",
+      "capability": {
+        "name": "samsung:multiscreen:1",
+        "port": "8001"
+      },
+      "notes": [
+        "Seen in the RemoteControlReceiver description of a 2014 set with location \"/ms/1.0/\"; Tizen sets are expected to use \"/api/v2/\" [U]."
+      ]
+    }
+  }
+}

@@ -1,0 +1,2992 @@
+{
+  "fixture": "keys",
+  "schemaVersion": 1,
+  "kind": "keys",
+  "summary": "Key names for ms.remote.control: the canonical RemoteKey mapping and the complete name list with per-key evidence.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#46-keys",
+  "sources": [
+    "tox-keys",
+    "kd-keymap",
+    "stws-remote-keys",
+    "hb-remote-defaults",
+    "hb-keys",
+    "hb-ctrl",
+    "ha-mp",
+    "ha-bridge-frame",
+    "hoang-samsung",
+    "oh-readme-delay",
+    "oh-readme-orientation"
+  ],
+  "notes": [
+    "`evidence`: V2 = used by two or more Tizen-era projects, V1 = one project, list-only = only in the MIT key lists (mostly pre-Tizen names), never-send = service or factory code.",
+    "Capability rule: show a control only for a V2 key, or after a device test confirms it.",
+    "License: the names come from the MIT lists of samsung-tv-control ((c) 2020 Anton Palgunov) and samsungctl ((c) 2014 Lauri Niskanen). This file reproduces those lists, so THIRD_PARTY_NOTICES.md carries both MIT notices (and the in-app licenses screen once the app embeds the list)."
+  ],
+  "messageTemplate": {
+    "method": "ms.remote.control",
+    "params": {
+      "Cmd": "{Click|Press|Release}",
+      "DataOfCmd": "{key}",
+      "Option": "false",
+      "TypeOfRemote": "SendRemoteKey"
+    }
+  },
+  "commands": [
+    {
+      "cmd": "Click",
+      "use": "a single press"
+    },
+    {
+      "cmd": "Press",
+      "use": "start of a hold; follow with Release"
+    },
+    {
+      "cmd": "Release",
+      "use": "end of a hold"
+    }
+  ],
+  "canonical": [
+    {
+      "remoteKey": "up",
+      "key": "KEY_UP",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "down",
+      "key": "KEY_DOWN",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung",
+        "oh-readme-delay"
+      ]
+    },
+    {
+      "remoteKey": "left",
+      "key": "KEY_LEFT",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "right",
+      "key": "KEY_RIGHT",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "ok",
+      "key": "KEY_ENTER",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung",
+        "oh-readme-delay"
+      ]
+    },
+    {
+      "remoteKey": "back",
+      "key": "KEY_RETURN",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung",
+        "oh-readme-delay"
+      ]
+    },
+    {
+      "remoteKey": "exit",
+      "key": "KEY_EXIT",
+      "evidence": "V1",
+      "sources": [
+        "oh-readme-delay"
+      ]
+    },
+    {
+      "remoteKey": "home",
+      "key": "KEY_HOME",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hoang-samsung",
+        "oh-readme-orientation"
+      ]
+    },
+    {
+      "remoteKey": "menu",
+      "key": "KEY_MENU",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hoang-samsung",
+        "oh-readme-delay"
+      ]
+    },
+    {
+      "remoteKey": "options",
+      "key": "KEY_TOOLS",
+      "evidence": "V1",
+      "sources": [
+        "stws-remote-keys"
+      ]
+    },
+    {
+      "remoteKey": "info",
+      "key": "KEY_INFO",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "guide",
+      "key": "KEY_GUIDE",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "source",
+      "key": "KEY_SOURCE",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "volumeUp",
+      "key": "KEY_VOLUP",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "volumeDown",
+      "key": "KEY_VOLDOWN",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "mute",
+      "key": "KEY_MUTE",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "channelUp",
+      "key": "KEY_CHUP",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "channelDown",
+      "key": "KEY_CHDOWN",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "channelList",
+      "key": "KEY_CH_LIST",
+      "evidence": "V1",
+      "sources": [
+        "stws-remote-keys"
+      ]
+    },
+    {
+      "remoteKey": "previousChannel",
+      "key": "KEY_PRECH",
+      "evidence": "list-only",
+      "sources": [
+        "tox-keys",
+        "kd-keymap"
+      ]
+    },
+    {
+      "remoteKey": "digit0",
+      "key": "KEY_0",
+      "evidence": "V2",
+      "sources": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "digit1",
+      "key": "KEY_1",
+      "evidence": "V2",
+      "sources": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "digit2",
+      "key": "KEY_2",
+      "evidence": "V2",
+      "sources": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "digit3",
+      "key": "KEY_3",
+      "evidence": "V2",
+      "sources": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "digit4",
+      "key": "KEY_4",
+      "evidence": "V2",
+      "sources": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "digit5",
+      "key": "KEY_5",
+      "evidence": "V2",
+      "sources": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "digit6",
+      "key": "KEY_6",
+      "evidence": "V2",
+      "sources": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "digit7",
+      "key": "KEY_7",
+      "evidence": "V2",
+      "sources": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "digit8",
+      "key": "KEY_8",
+      "evidence": "V2",
+      "sources": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "digit9",
+      "key": "KEY_9",
+      "evidence": "V2",
+      "sources": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "power",
+      "key": "KEY_POWER",
+      "evidence": "V2",
+      "sources": [
+        "stws-remote-keys",
+        "hb-ctrl",
+        "ha-bridge-frame",
+        "hoang-samsung",
+        "oh-readme-delay"
+      ]
+    },
+    {
+      "remoteKey": "play",
+      "key": "KEY_PLAY",
+      "evidence": "V2",
+      "sources": [
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "pause",
+      "key": "KEY_PAUSE",
+      "evidence": "V2",
+      "sources": [
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "playPause",
+      "key": "KEY_PLAY_BACK",
+      "evidence": "V1",
+      "sources": [
+        "hb-remote-defaults",
+        "hb-keys"
+      ],
+      "note": "[hoang-samsung] alternates KEY_PLAY and KEY_PAUSE instead because it found no toggle."
+    },
+    {
+      "remoteKey": "stop",
+      "key": "KEY_STOP",
+      "evidence": "V1",
+      "sources": [
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "rewind",
+      "key": "KEY_REWIND",
+      "evidence": "V2",
+      "sources": [
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "fastForward",
+      "key": "KEY_FF",
+      "evidence": "V2",
+      "sources": [
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "record",
+      "key": "KEY_REC",
+      "evidence": "list-only",
+      "sources": [
+        "tox-keys",
+        "kd-keymap"
+      ]
+    },
+    {
+      "remoteKey": "red",
+      "key": "KEY_RED",
+      "evidence": "V1",
+      "sources": [
+        "stws-remote-keys"
+      ]
+    },
+    {
+      "remoteKey": "green",
+      "key": "KEY_GREEN",
+      "evidence": "V1",
+      "sources": [
+        "stws-remote-keys"
+      ]
+    },
+    {
+      "remoteKey": "yellow",
+      "key": "KEY_YELLOW",
+      "evidence": "V1",
+      "sources": [
+        "stws-remote-keys"
+      ]
+    },
+    {
+      "remoteKey": "blue",
+      "key": "KEY_CYAN",
+      "evidence": "U",
+      "sources": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "alternatives": [
+        "KEY_BLUE"
+      ],
+      "note": "Which of KEY_CYAN and KEY_BLUE a Tizen TV accepts is unverified."
+    },
+    {
+      "remoteKey": "captions",
+      "key": "KEY_CAPTION",
+      "evidence": "V1",
+      "sources": [
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "tv",
+      "key": "KEY_TV",
+      "evidence": "V2",
+      "sources": [
+        "ha-mp",
+        "hoang-samsung"
+      ]
+    },
+    {
+      "remoteKey": "hdmi",
+      "key": "KEY_HDMI",
+      "evidence": "V1",
+      "sources": [
+        "ha-mp"
+      ],
+      "note": "Cycles inputs; direct input selection is reliable only through IP Remote (docs §6)."
+    },
+    {
+      "remoteKey": "hdmi1",
+      "key": "KEY_HDMI1",
+      "evidence": "list-only",
+      "sources": [
+        "tox-keys",
+        "kd-keymap"
+      ]
+    },
+    {
+      "remoteKey": "hdmi2",
+      "key": "KEY_HDMI2",
+      "evidence": "list-only",
+      "sources": [
+        "tox-keys",
+        "kd-keymap"
+      ]
+    },
+    {
+      "remoteKey": "hdmi3",
+      "key": "KEY_HDMI3",
+      "evidence": "list-only",
+      "sources": [
+        "tox-keys",
+        "kd-keymap"
+      ]
+    },
+    {
+      "remoteKey": "hdmi4",
+      "key": "KEY_HDMI4",
+      "evidence": "list-only",
+      "sources": [
+        "tox-keys",
+        "kd-keymap"
+      ]
+    },
+    {
+      "remoteKey": "ambient",
+      "key": "KEY_AMBIENT",
+      "evidence": "list-only",
+      "sources": [
+        "tox-keys"
+      ]
+    },
+    {
+      "remoteKey": "multiView",
+      "key": "KEY_MULTI_VIEW",
+      "evidence": "U",
+      "sources": [
+        "oh-readme-orientation"
+      ],
+      "note": "The only Tizen-era use is a 4 s hold that rotates The Frame ([oh-readme-orientation]); a Multi View press is unverified."
+    }
+  ],
+  "keys": [
+    {
+      "key": "KEY_0",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_1",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_2",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_3",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_3SPEED",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_4",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_4_3",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_5",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_6",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_7",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_8",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_9",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_11",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_12",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_16_9",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_AD",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ADDDEL",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ALT_MHP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_AMBIENT",
+      "lists": [
+        "tox-keys"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ANGLE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ANTENA",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ANYNET",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ANYVIEW",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_APP_LIST",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ASPECT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_AUTO_ARC_ANTENNA_AIR",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_ANTENNA_CABLE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_ANTENNA_SATELLITE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_ANYNET_AUTO_START",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_ANYNET_MODE_OK",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_AUTOCOLOR_FAIL",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_AUTOCOLOR_SUCCESS",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_C_FORCE_AGING",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_CAPTION_ENG",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_CAPTION_KOR",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_CAPTION_OFF",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_CAPTION_ON",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_JACK_IDENT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_LNA_OFF",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_LNA_ON",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_PIP_CH_CHANGE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_PIP_DOUBLE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_PIP_LARGE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_PIP_LEFT_BOTTOM",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_PIP_LEFT_TOP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_PIP_RIGHT_BOTTOM",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_PIP_RIGHT_TOP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_PIP_SMALL",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_PIP_SOURCE_CHANGE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_PIP_WIDE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_RESET",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_ARC_USBJACK_INSPECT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_AUTO_FORMAT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_AUTO_PROGRAM",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_AV1",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_AV2",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_AV3",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_BACK_MHP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_BLUE",
+      "lists": [],
+      "tizenUse": [
+        "stws-remote-keys"
+      ],
+      "evidence": "V1",
+      "note": "samsungtvws name for the blue key; the MIT lists use KEY_CYAN."
+    },
+    {
+      "key": "KEY_BOOKMARK",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_CALLER_ID",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_CAPTION",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hoang-samsung"
+      ],
+      "evidence": "V1"
+    },
+    {
+      "key": "KEY_CATV_MODE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_CH_LIST",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys"
+      ],
+      "evidence": "V1"
+    },
+    {
+      "key": "KEY_CHDOWN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_CHUP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_CLEAR",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_CLOCK_DISPLAY",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_COMPONENT1",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_COMPONENT2",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_CONTENTS",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_CONVERGENCE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_CONVERT_AUDIO_MAINSUB",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_CUSTOM",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_CYAN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DEL",
+      "lists": [],
+      "tizenUse": [
+        "hoang-samsung"
+      ],
+      "evidence": "V1",
+      "note": "Mapped from the Android DEL key code in [hoang-samsung]; not in the MIT key lists."
+    },
+    {
+      "key": "KEY_DEVICE_CONNECT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DISC_MENU",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DMA",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DNET",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DNIe",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DNSe",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DOOR",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DOWN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung",
+        "oh-readme-delay"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_DSS_MODE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DTV",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DTV_LINK",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DTV_SIGNAL",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DVD_MODE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DVI",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DVR",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DVR_MENU",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_DYNAMIC",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ENTER",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hb-ctrl",
+        "ha-mp",
+        "hoang-samsung",
+        "oh-readme-delay"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_ENTERTAINMENT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ESAVING",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_EXIT",
+      "lists": [
+        "tox-keys"
+      ],
+      "tizenUse": [
+        "oh-readme-delay"
+      ],
+      "evidence": "V1"
+    },
+    {
+      "key": "KEY_EXT1",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT2",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT3",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT4",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT5",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT6",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT7",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT8",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT9",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT10",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT11",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT12",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT13",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT14",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT15",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT16",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT17",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT18",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT19",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT20",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT21",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT22",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT23",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT24",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT25",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT26",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT27",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT28",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT29",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT30",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT31",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT32",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT33",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT34",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT35",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT36",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT37",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT38",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT39",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT40",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_EXT41",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_FACTORY",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Opens a service menu; samsungtvws exposes it, Telemote must never send it."
+    },
+    {
+      "key": "KEY_FAVCH",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_FF",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_FF_",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_FM_RADIO",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_GAME",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_GREEN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys"
+      ],
+      "evidence": "V1"
+    },
+    {
+      "key": "KEY_GUIDE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_HDMI",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "ha-mp"
+      ],
+      "evidence": "V1"
+    },
+    {
+      "key": "KEY_HDMI1",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_HDMI2",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_HDMI3",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_HDMI4",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_HELP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_HOME",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hoang-samsung",
+        "oh-readme-orientation"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_ID_INPUT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_ID_SETUP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_INFO",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_INSTANT_REPLAY",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_LEFT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_LINK",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_LIVE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_MAGIC_BRIGHT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_MAGIC_CHANNEL",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_MDC",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_MENU",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hoang-samsung",
+        "oh-readme-delay"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_MIC",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_MORE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_MOVIE1",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_MS",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_MTS",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_MULTI_VIEW",
+      "lists": [
+        "tox-keys"
+      ],
+      "tizenUse": [
+        "oh-readme-orientation"
+      ],
+      "evidence": "V1",
+      "note": "openHAB holds it for 4 s to rotate The Frame on its rotating mount (2023 and older; 2024+ use KEY_HOME); what a short press does is unverified."
+    },
+    {
+      "key": "KEY_MUTE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_NINE_SEPERATE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_OPEN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PANNEL_CHDOWN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PANNEL_CHUP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PANNEL_ENTER",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PANNEL_MENU",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PANNEL_POWER",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PANNEL_SOURCE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PANNEL_VOLDOW",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PANNEL_VOLUP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PANORAMA",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PAUSE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_PCMODE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PERPECT_FOCUS",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PICTURE_SIZE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PIP_CHDOWN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PIP_CHUP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PIP_ONOFF",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PIP_SCAN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PIP_SIZE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PIP_SWAP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PLAY",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_PLAY_BACK",
+      "lists": [],
+      "tizenUse": [
+        "hb-remote-defaults",
+        "hb-keys"
+      ],
+      "evidence": "V1",
+      "note": "homebridge default for play/pause toggle; not in the MIT key lists."
+    },
+    {
+      "key": "KEY_PLUS100",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PMODE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_POWER",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hb-ctrl",
+        "ha-bridge-frame",
+        "hoang-samsung",
+        "oh-readme-delay"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_POWEROFF",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only",
+      "note": "Used by Home Assistant only for legacy and encrypted models; effect on Tizen unverified."
+    },
+    {
+      "key": "KEY_POWERON",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PRECH",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PRINT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_PROGRAM",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_QUICK_REPLAY",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_REC",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_RED",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys"
+      ],
+      "evidence": "V1"
+    },
+    {
+      "key": "KEY_REPEAT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_RESERVED1",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "never-send",
+      "note": "Factory, test or extension code from older models; never send."
+    },
+    {
+      "key": "KEY_RETURN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung",
+        "oh-readme-delay"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_REWIND",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_REWIND_",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_RIGHT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_RSS",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_RSURF",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_SCALE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_SEFFECT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_SETUP_CLOCK_TIMER",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_SLEEP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_SOURCE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_SRS",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_STANDARD",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_STB_MODE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_STILL_PICTURE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_STOP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "hoang-samsung"
+      ],
+      "evidence": "V1"
+    },
+    {
+      "key": "KEY_SUB_TITLE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_SVIDEO1",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_SVIDEO2",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_SVIDEO3",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_TOOLS",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys"
+      ],
+      "evidence": "V1"
+    },
+    {
+      "key": "KEY_TOPMENU",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_TTX_MIX",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_TTX_SUBFACE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_TURBO",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_TV",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_TV_MODE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_UP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "hb-remote-defaults",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_VCHIP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_VCR_MODE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_VOLDOWN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_VOLUP",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys",
+        "ha-mp",
+        "hoang-samsung"
+      ],
+      "evidence": "V2"
+    },
+    {
+      "key": "KEY_W_LINK",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_WHEEL_LEFT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_WHEEL_RIGHT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_YELLOW",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [
+        "stws-remote-keys"
+      ],
+      "evidence": "V1"
+    },
+    {
+      "key": "KEY_ZOOM_IN",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ZOOM_MOVE",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ZOOM_OUT",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ZOOM1",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    },
+    {
+      "key": "KEY_ZOOM2",
+      "lists": [
+        "tox-keys",
+        "kd-keymap"
+      ],
+      "tizenUse": [],
+      "evidence": "list-only"
+    }
+  ]
+}

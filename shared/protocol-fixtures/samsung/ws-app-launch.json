@@ -1,0 +1,144 @@
+{
+  "fixture": "ws-app-launch",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Launch a web app (DEEP_LINK) and the browser with a URL (NATIVE_LAUNCH); the TV acknowledges with data 200.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#44-app---tv-messages",
+  "sources": [
+    "stws-remote-emit",
+    "stws-remote-browser",
+    "tox-helpers",
+    "hoang-samsung",
+    "oh-wsremote",
+    "stws-fx-launch"
+  ],
+  "notes": [
+    "TVs newer than 2016 may open the browser but ignore the URL ([oh-readme-url])."
+  ],
+  "mock": {
+    "profile": "2017",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.channel.emit",
+        "params": {
+          "data": {
+            "action_type": "DEEP_LINK",
+            "appId": "111299001912",
+            "metaTag": ""
+          },
+          "event": "ed.apps.launch",
+          "to": "host"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": 200,
+        "event": "ed.apps.launch",
+        "from": "host"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.channel.emit",
+        "params": {
+          "data": {
+            "action_type": "NATIVE_LAUNCH",
+            "appId": "org.tizen.browser",
+            "metaTag": "https://example.com/"
+          },
+          "event": "ed.apps.launch",
+          "to": "host"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "json": {
+        "data": 200,
+        "event": "ed.apps.launch",
+        "from": "host"
+      }
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "mockState": {
+      "launches": [
+        {
+          "appId": "111299001912",
+          "via": "channel",
+          "actionType": "DEEP_LINK",
+          "metaTag": "",
+          "ok": true
+        },
+        {
+          "appId": "org.tizen.browser",
+          "via": "channel",
+          "actionType": "NATIVE_LAUNCH",
+          "metaTag": "https://example.com/",
+          "ok": true
+        }
+      ]
+    }
+  }
+}

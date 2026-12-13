@@ -1,0 +1,97 @@
+{
+  "fixture": "ws-app-list-ignored",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Many 2020+ TVs never answer ed.installedApp.get: time out and fall back to REST probes of known app ids.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#44-app---tv-messages",
+  "sources": [
+    "stws-23",
+    "oh-readme-apps",
+    "ha-mp"
+  ],
+  "notes": [
+    "Real timeout: 4 s; the mock check waits 300 ms."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.channel.emit",
+        "params": {
+          "event": "ed.installedApp.get",
+          "to": "host"
+        }
+      }
+    },
+    {
+      "from": "tv",
+      "none": true,
+      "forMs": 300,
+      "note": "No reply."
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "apps": null,
+    "adapter": [
+      "After 4 s without a reply, probe candidate ids from remote config with GET /api/v2/applications/<id> (see rest-applications)."
+    ]
+  }
+}

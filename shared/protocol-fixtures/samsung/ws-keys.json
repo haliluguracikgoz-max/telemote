@@ -1,0 +1,223 @@
+{
+  "fixture": "ws-keys",
+  "schemaVersion": 1,
+  "kind": "ws-session",
+  "summary": "Key presses: Click, a held key (Press, Release) and a digit sequence. The TV sends nothing back.",
+  "status": "verified-multiple",
+  "doc": "docs/protocols/samsung.md#44-app---tv-messages",
+  "sources": [
+    "stws-remote-keys",
+    "hb-ws",
+    "tox-helpers",
+    "oh-wsremote",
+    "oh-readme-delay"
+  ],
+  "notes": [
+    "`minGapMs` is the pacing the adapter must keep before that frame (macros and digit sequences: at least 300 ms).",
+    "`delayMs` is how long the harness waits before sending the frame (here: holding a key)."
+  ],
+  "mock": {
+    "profile": "2020",
+    "advertise": {
+      "host": "192.168.1.20",
+      "httpPort": 8001,
+      "httpsPort": 8002
+    },
+    "clockMs": 1797152400000,
+    "clientIds": [
+      "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+    ],
+    "promptDelayMs": 150,
+    "paired": [
+      {
+        "name": "Telemote",
+        "token": "48213750"
+      }
+    ]
+  },
+  "connection": {
+    "scheme": "wss",
+    "port": 8002,
+    "path": "/api/v2/channels/samsung.remote.control",
+    "query": [
+      [
+        "name",
+        "VGVsZW1vdGU="
+      ],
+      [
+        "token",
+        "48213750"
+      ]
+    ],
+    "url": "wss://{host}:8002/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D&token=48213750"
+  },
+  "frames": [
+    {
+      "from": "tv",
+      "json": {
+        "data": {
+          "clients": [
+            {
+              "attributes": {
+                "name": "VGVsZW1vdGU=",
+                "token": "48213750"
+              },
+              "connectTime": 1797152400000,
+              "deviceName": "VGVsZW1vdGU=",
+              "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a",
+              "isHost": false
+            }
+          ],
+          "id": "5dab82a8-7742-46e0-9cca-421c81d8e8a"
+        },
+        "event": "ms.channel.connect"
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Click",
+          "DataOfCmd": "KEY_VOLUP",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Click",
+          "DataOfCmd": "KEY_VOLUP",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Press",
+          "DataOfCmd": "KEY_RIGHT",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      }
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Release",
+          "DataOfCmd": "KEY_RIGHT",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      },
+      "delayMs": 300
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Click",
+          "DataOfCmd": "KEY_1",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      },
+      "minGapMs": 300
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Click",
+          "DataOfCmd": "KEY_0",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      },
+      "minGapMs": 300
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Click",
+          "DataOfCmd": "KEY_1",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      },
+      "minGapMs": 300
+    },
+    {
+      "from": "app",
+      "json": {
+        "method": "ms.remote.control",
+        "params": {
+          "Cmd": "Click",
+          "DataOfCmd": "KEY_ENTER",
+          "Option": "false",
+          "TypeOfRemote": "SendRemoteKey"
+        }
+      },
+      "minGapMs": 300
+    },
+    {
+      "from": "tv",
+      "none": true,
+      "forMs": 100,
+      "note": "Keys are not acknowledged."
+    }
+  ],
+  "expect": {
+    "outcome": "connected",
+    "mockState": {
+      "keys": [
+        {
+          "cmd": "Click",
+          "key": "KEY_VOLUP"
+        },
+        {
+          "cmd": "Click",
+          "key": "KEY_VOLUP"
+        },
+        {
+          "cmd": "Press",
+          "key": "KEY_RIGHT"
+        },
+        {
+          "cmd": "Release",
+          "key": "KEY_RIGHT"
+        },
+        {
+          "cmd": "Click",
+          "key": "KEY_1"
+        },
+        {
+          "cmd": "Click",
+          "key": "KEY_0"
+        },
+        {
+          "cmd": "Click",
+          "key": "KEY_1"
+        },
+        {
+          "cmd": "Click",
+          "key": "KEY_ENTER"
+        }
+      ]
+    }
+  }
+}

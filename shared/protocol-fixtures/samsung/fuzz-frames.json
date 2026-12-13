@@ -1,0 +1,429 @@
+{
+  "fixture": "fuzz-frames",
+  "schemaVersion": 1,
+  "kind": "fuzz-frames",
+  "summary": "Raw TV -> app WebSocket frames (malformed, truncated, oversized) and how an RFC 6455 client must react.",
+  "status": "modelled",
+  "doc": "docs/protocols/samsung.md#8-errors-timeouts-and-recommended-adapter-behaviour",
+  "sources": [
+    "stws-events"
+  ],
+  "notes": [
+    "These test the transport, not Samsung behaviour: expectations follow RFC 6455 §5 and §7 with a 1 MiB message limit.",
+    "Adapter-level rule for every \"fail\": the session ends with a transport error, the adapter reports the disconnect and reconnects with backoff; it never crashes.",
+    "Clients built on a platform WebSocket (NWProtocolWebSocket, OkHttp) may surface \"fail\" as a generic error instead of sending the exact close code.",
+    "Generated cases: concatenate `parts` (`hex` repeated `times`)."
+  ],
+  "maxMessageBytes": 1048576,
+  "cases": [
+    {
+      "id": "text",
+      "description": "Unmasked text frame \"Hello\"",
+      "hex": "810548656c6c6f",
+      "expect": {
+        "result": "deliver-text",
+        "text": "Hello"
+      }
+    },
+    {
+      "id": "text-fragmented",
+      "description": "Text in two fragments",
+      "hex": "010348656c80026c6f",
+      "expect": {
+        "result": "deliver-text",
+        "text": "Hello"
+      }
+    },
+    {
+      "id": "ping",
+      "description": "Ping with a 4-byte payload",
+      "hex": "890401020304",
+      "expect": {
+        "result": "pong",
+        "payloadHex": "01020304"
+      }
+    },
+    {
+      "id": "ping-between-fragments",
+      "description": "Ping between two text fragments",
+      "hex": "010348656c890080026c6f",
+      "expect": {
+        "result": "deliver-text",
+        "text": "Hello",
+        "alsoPong": true
+      }
+    },
+    {
+      "id": "close-1000",
+      "description": "Close 1000",
+      "hex": "880203e8",
+      "expect": {
+        "result": "close",
+        "code": 1000
+      }
+    },
+    {
+      "id": "close-empty",
+      "description": "Close without a status code",
+      "hex": "8800",
+      "expect": {
+        "result": "close",
+        "code": 1005
+      }
+    },
+    {
+      "id": "close-4000-reason",
+      "description": "Close 4000 with reason \"Bye\"",
+      "hex": "88050fa0427965",
+      "expect": {
+        "result": "close",
+        "code": 4000,
+        "reason": "Bye"
+      }
+    },
+    {
+      "id": "pong-unsolicited",
+      "description": "Unsolicited pong",
+      "hex": "8a00",
+      "expect": {
+        "result": "ignore"
+      }
+    },
+    {
+      "id": "binary",
+      "description": "Binary frame (Samsung sends text only)",
+      "hex": "8203010203",
+      "expect": {
+        "result": "deliver-binary",
+        "adapter": "ignore"
+      }
+    },
+    {
+      "id": "text-empty",
+      "description": "Empty text frame",
+      "hex": "8100",
+      "expect": {
+        "result": "deliver-text",
+        "text": ""
+      }
+    },
+    {
+      "id": "masked-server-frame",
+      "description": "Masked frame from the server (RFC 6455 §5.1 example bytes)",
+      "hex": "818537fa213d7f9f4d5158",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "rsv1",
+      "description": "RSV1 set without an extension",
+      "hex": "c10548656c6c6f",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "rsv2",
+      "description": "RSV2 set",
+      "hex": "a10548656c6c6f",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "rsv3",
+      "description": "RSV3 set",
+      "hex": "910548656c6c6f",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "opcode-3",
+      "description": "Reserved data opcode 0x3",
+      "hex": "8300",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "opcode-b",
+      "description": "Reserved control opcode 0xB",
+      "hex": "8b00",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "control-too-long",
+      "description": "Ping with a 126-byte payload",
+      "generate": {
+        "parts": [
+          {
+            "hex": "897e007e"
+          },
+          {
+            "hex": "00",
+            "times": 126
+          }
+        ]
+      },
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "control-fragmented",
+      "description": "Ping with FIN = 0",
+      "hex": "0900",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "continuation-without-start",
+      "description": "Continuation frame first",
+      "hex": "8003616263",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "text-inside-fragmented",
+      "description": "New text frame while a fragmented message is open",
+      "hex": "010161010162",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "invalid-utf8",
+      "description": "Text with C3 28",
+      "hex": "8102c328",
+      "expect": {
+        "result": "fail",
+        "code": 1007
+      }
+    },
+    {
+      "id": "overlong-utf8",
+      "description": "Overlong encoding C0 AF",
+      "hex": "8102c0af",
+      "expect": {
+        "result": "fail",
+        "code": 1007
+      }
+    },
+    {
+      "id": "surrogate-utf8",
+      "description": "UTF-8 encoded surrogate ED A0 80",
+      "hex": "8103eda080",
+      "expect": {
+        "result": "fail",
+        "code": 1007
+      }
+    },
+    {
+      "id": "truncated-utf8",
+      "description": "Text ending inside a multibyte sequence (E2 82)",
+      "hex": "8102e282",
+      "expect": {
+        "result": "fail",
+        "code": 1007
+      }
+    },
+    {
+      "id": "invalid-utf8-across-fragments",
+      "description": "C3 28 split across two fragments",
+      "hex": "0101c3800128",
+      "expect": {
+        "result": "fail",
+        "code": 1007
+      }
+    },
+    {
+      "id": "truncated-payload",
+      "description": "Header announces 5 bytes, 3 arrive",
+      "hex": "810548656c",
+      "expect": {
+        "result": "incomplete"
+      },
+      "note": "Nothing is delivered; when the TCP connection then ends, the close is abnormal (1006)."
+    },
+    {
+      "id": "truncated-length",
+      "description": "Extended 16-bit length cut short",
+      "hex": "817e00",
+      "expect": {
+        "result": "incomplete"
+      }
+    },
+    {
+      "id": "non-minimal-length",
+      "description": "16-bit length used for 5 bytes",
+      "hex": "817e000548656c6c6f",
+      "expect": {
+        "result": "implementation-defined",
+        "mockClient": "deliver-text"
+      },
+      "note": "RFC 6455 §5.2 requires minimal lengths from senders; receivers differ."
+    },
+    {
+      "id": "length-msb-set",
+      "description": "64-bit length with the most significant bit set",
+      "hex": "817f8000000000000000",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "length-huge",
+      "description": "64-bit length of 2^40 bytes, no payload",
+      "hex": "817f0000010000000000",
+      "expect": {
+        "result": "fail",
+        "code": 1009
+      },
+      "note": "Reject from the header alone; never allocate the announced size."
+    },
+    {
+      "id": "oversized-text",
+      "description": "Text of 1 MiB + 1 byte",
+      "generate": {
+        "parts": [
+          {
+            "hex": "817f0000000000100001"
+          },
+          {
+            "hex": "61",
+            "times": 1048577
+          }
+        ]
+      },
+      "expect": {
+        "result": "fail",
+        "code": 1009
+      }
+    },
+    {
+      "id": "oversized-fragmented",
+      "description": "Two fragments totalling 1 MiB + 1 byte",
+      "generate": {
+        "parts": [
+          {
+            "hex": "017f0000000000080000"
+          },
+          {
+            "hex": "61",
+            "times": 524288
+          },
+          {
+            "hex": "807f0000000000080001"
+          },
+          {
+            "hex": "61",
+            "times": 524289
+          }
+        ]
+      },
+      "expect": {
+        "result": "fail",
+        "code": 1009
+      }
+    },
+    {
+      "id": "max-size-text",
+      "description": "Text of exactly 1 MiB",
+      "generate": {
+        "parts": [
+          {
+            "hex": "817f0000000000100000"
+          },
+          {
+            "hex": "61",
+            "times": 1048576
+          }
+        ]
+      },
+      "expect": {
+        "result": "deliver-text",
+        "textBytes": 1048576
+      }
+    },
+    {
+      "id": "close-1-byte",
+      "description": "Close with a 1-byte payload",
+      "hex": "880103",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "close-code-999",
+      "description": "Close code 999",
+      "hex": "880203e7",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "close-code-1005",
+      "description": "Close code 1005 (must not be sent)",
+      "hex": "880203ed",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "close-code-1006",
+      "description": "Close code 1006 (must not be sent)",
+      "hex": "880203ee",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "close-code-1015",
+      "description": "Close code 1015 (must not be sent)",
+      "hex": "880203f7",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "close-code-5000",
+      "description": "Close code 5000 (undefined range)",
+      "hex": "88021388",
+      "expect": {
+        "result": "fail",
+        "code": 1002
+      }
+    },
+    {
+      "id": "close-invalid-utf8-reason",
+      "description": "Close reason with C3 28",
+      "hex": "880403e8c328",
+      "expect": {
+        "result": "fail",
+        "code": 1007
+      }
+    }
+  ]
+}
