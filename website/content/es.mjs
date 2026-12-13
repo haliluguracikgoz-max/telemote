@@ -247,7 +247,7 @@ export default {
           {
             q: '¿Qué datos recopila Telemote?',
             a:
-              'Muy pocos: tu dirección de correo electrónico para tu cuenta, el estado de tu suscripción y, si la medición de Apple Ads está activada, si instalaste la app desde un anuncio de Apple Ads. No hay anuncios ni rastreo, y los datos de tus televisores se quedan en tu iPhone. Encontrarás todos los detalles en la [política de privacidad](page:privacy).',
+              'Muy pocos: tu dirección de correo electrónico para tu cuenta, el estado de tu suscripción y, si la medición de Apple Ads está activada, si instalaste la app desde un anuncio de Apple Ads. Si aceptas, la app también nos envía datos de uso y diagnóstico que no están vinculados a tu cuenta. No hay anuncios ni rastreo, y los datos de tus televisores se quedan en tu iPhone. Encontrarás todos los detalles en la [política de privacidad](page:privacy).',
           },
           {
             q: '¿Telemote es de alguna marca de televisores?',
@@ -505,8 +505,18 @@ export default {
             'Cuando la medición de Apple Ads está activada, la app obtiene un token del framework AdServices de Apple, y RevenueCat lo envía a Apple. Apple responde si instalaste Telemote desde un anuncio de Apple Ads y, en ese caso, aporta datos de ese anuncio, como los identificadores de su campaña, su grupo de anuncios y su palabra clave. RevenueCat conserva esa respuesta junto con tus registros de compra, asociada a tu identificador de cuenta aleatorio. La app no usa el identificador de publicidad de tu dispositivo (IDFA), no te rastrea en otras apps ni sitios web y no muestra anuncios.',
             '**Finalidad:** saber si nuestros anuncios en el App Store funcionan. **Base jurídica:** en el Espacio Económico Europeo, el Reino Unido y Suiza, tu consentimiento (artículo 6, apartado 1, letra a), del RGPD); en los demás países, nuestro interés legítimo en medir nuestro propio marketing (artículo 6, apartado 1, letra f), del RGPD).',
             '**Tu elección:** si el país de tu cuenta del App Store está en el Espacio Económico Europeo, el Reino Unido o Suiza, o si la app no puede determinarlo, la app te pide tu consentimiento una sola vez y no mide nada sin él. En los demás países, la medición está activada salvo que la desactives. Para cambiar tu elección en cualquier momento, abre Ajustes en Telemote y activa o desactiva **Medición de Apple Ads** en la sección Privacidad. Si la desactivas, se detiene a partir de ese momento; un token que ya se haya enviado no se puede recuperar.',
-            { h3: 'Analítica y diagnóstico' },
-            'Aparte de la medición de instalaciones de Apple Ads descrita más arriba, Telemote no contiene software publicitario ni de analítica de terceros, y no nos envía datos analíticos de uso ni informes de fallos. Si activas en los ajustes de tu iPhone la opción de compartir datos con los desarrolladores de apps, Apple puede compartir con nosotros informes de fallos y estadísticas de uso conforme a su propia política de privacidad. Si algún día agregamos otra analítica opcional, la app te pedirá antes tu consentimiento, esa analítica nunca incluirá direcciones IP, direcciones MAC, nombres de dispositivos, nombres de redes Wi-Fi ni identificadores de televisores, y actualizaremos esta política antes de que se ponga en marcha.',
+            { h3: 'Datos de uso y diagnóstico' },
+            'La app te pregunta una sola vez, mientras la configuras, si quieres compartir con nosotros datos de uso y diagnóstico. Lo pregunta en todos los países, y la opción está desactivada hasta que aceptes: antes de que respondas, y si no aceptas, la app no registra ni envía ningún dato de uso ni de diagnóstico. Si aceptas, envía a nuestro servidor lo siguiente:',
+            {
+              list: [
+                '**Eventos de uso:** registros breves de lo que ocurre en la app, como el éxito o el fallo de una vinculación con un televisor (con la marca del televisor y cuánto tardó o el tipo de error), el fallo de un comando, la aparición de la pantalla de suscripción o la finalización de una compra. También incluyen la versión de la app, la versión de iOS y el idioma de la app.',
+                '**Informes de diagnóstico:** informes sobre fallos, bloqueos y rendimiento que iOS prepara para la app (MetricKit). Incluyen datos técnicos como la versión de la app, la versión de iOS, el modelo de iPhone y el punto del código de la app en el que se produjo un problema. Antes de enviar un informe, la app elimina de él el texto de los mensajes de error.',
+              ],
+            },
+            'Estos datos nunca incluyen tu dirección de correo electrónico, direcciones IP o MAC, nombres de redes Wi-Fi o de dispositivos, ni los nombres, modelos o identificadores de tus televisores. Nuestro servidor los guarda sin tu identificador de cuenta, sin tu dirección IP y sin ningún identificador de dispositivo, así que no están vinculados a ti.',
+            '**Finalidad:** detectar y corregir fallos, y hacer que la vinculación y las conexiones sean más fiables. **Base jurídica:** tu consentimiento (artículo 6, apartado 1, letra a), del RGPD). **Plazo de conservación:** los eventos de uso se eliminan automáticamente 12 meses después de llegar a nuestro servidor, y los informes de diagnóstico, pasados 90 días.',
+            '**Tu elección:** puedes cambiar tu respuesta en cualquier momento en los Ajustes de Telemote. Si desactivas la opción, se deja de compartir a partir de ese momento y se eliminan los eventos de uso que aún estén pendientes de envío en tu iPhone. Los datos que ya nos han llegado no están vinculados a ti, así que no podemos distinguir los tuyos para eliminarlos; se eliminan según los plazos indicados arriba. Esta elección es independiente de la medición de Apple Ads.',
+            'Aparte de la medición de instalaciones de Apple Ads descrita más arriba, Telemote no contiene software publicitario ni de analítica de terceros: los eventos de uso y los informes de diagnóstico solo se envían a nuestro propio servidor. Por otra parte, si activas en los ajustes de tu iPhone la opción de compartir datos con los desarrolladores de apps, Apple puede compartir con nosotros informes de fallos y estadísticas de uso conforme a su propia política de privacidad.',
           ],
         },
         {
@@ -539,7 +549,7 @@ export default {
               table: {
                 head: ['Proveedor', 'Función', 'Datos', 'Ubicación'],
                 rows: [
-                  ['Railway', 'Aloja nuestro servidor, nuestra base de datos y este sitio web', 'Datos de cuenta, de sesión y de suscripción; registros de solicitudes', 'Estados Unidos (región US West)'],
+                  ['Railway', 'Aloja nuestro servidor, nuestra base de datos y este sitio web', 'Datos de cuenta, de sesión y de suscripción; eventos de uso e informes de diagnóstico; registros de solicitudes', 'Estados Unidos (región US West)'],
                   ['Resend', 'Envía los correos con tus códigos de inicio de sesión y de eliminación, y recibe los correos enviados a soporte', 'Dirección de correo electrónico, correos con tus códigos, correos enviados a soporte y registros de entrega', 'Unión Europea (Irlanda)'],
                   ['RevenueCat', 'Gestiona el estado de las suscripciones y mide las instalaciones de Apple Ads', 'Identificador de cuenta aleatorio, registros de compra, información básica de la app y del dispositivo, token e información de instalación de Apple Ads', 'Estados Unidos'],
                 ],
@@ -566,6 +576,7 @@ export default {
                 '**Códigos de inicio de sesión y de eliminación:** válidos durante 10 minutos; los registros se eliminan pasadas 24 horas.',
                 '**Sesiones:** una sesión caduca tras 90 días sin uso; los tokens caducados se eliminan, y los registros de las sesiones finalizadas, pasados 30 días.',
                 '**Estado de la suscripción:** hasta que elimines tu cuenta. Los registros de los eventos de suscripción procesados se conservan durante 180 días y dejan de estar vinculados a ti cuando eliminas tu cuenta.',
+                '**Eventos de uso e informes de diagnóstico:** los eventos de uso se eliminan automáticamente 12 meses después de llegar a nuestro servidor, y los informes de diagnóstico, pasados 90 días.',
                 '**Copias de seguridad:** realizamos copias de seguridad automáticas de nuestra base de datos. Los datos eliminados pueden permanecer en ellas hasta que caduquen, como máximo tres meses después.',
               ],
             },

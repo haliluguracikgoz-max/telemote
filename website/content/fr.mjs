@@ -247,7 +247,7 @@ export default {
           {
             q: 'Quelles données Telemote collecte-t-il ?',
             a:
-              'Très peu de données : votre adresse e-mail pour votre compte, le statut de votre abonnement et, lorsque la mesure Apple Ads est activée, l’éventuelle annonce Apple Ads à l’origine de votre installation. Aucune publicité, aucun pistage, et les données de vos téléviseurs restent sur votre iPhone. Tous les détails figurent dans la [politique de confidentialité](page:privacy).',
+              'Très peu de données : votre adresse e-mail pour votre compte, le statut de votre abonnement et, lorsque la mesure Apple Ads est activée, l’éventuelle annonce Apple Ads à l’origine de votre installation. Si vous l’acceptez, l’application nous envoie aussi des données d’utilisation et de diagnostic qui ne sont pas liées à votre compte. Aucune publicité, aucun pistage, et les données de vos téléviseurs restent sur votre iPhone. Tous les détails figurent dans la [politique de confidentialité](page:privacy).',
           },
           {
             q: 'Telemote est-il conçu par une marque de téléviseurs ?',
@@ -505,8 +505,18 @@ export default {
             'Lorsque la mesure Apple Ads est activée, l’application obtient un jeton du framework AdServices d’Apple, et RevenueCat transmet ce jeton à Apple. Apple indique alors si vous avez installé Telemote à partir d’une annonce Apple Ads et, le cas échéant, fournit des informations sur cette annonce, comme les identifiants de sa campagne, de son groupe d’annonces et de son mot-clé. RevenueCat conserve cette réponse avec vos données d’achat, sous votre identifiant de compte aléatoire. L’application n’utilise pas l’identifiant publicitaire de votre appareil (IDFA), ne vous suit pas à travers d’autres applications ou sites web et n’affiche aucune publicité.',
             '**Finalités :** savoir si nos annonces sur l’App Store sont efficaces. **Base légale :** dans l’Espace économique européen, au Royaume-Uni et en Suisse, votre consentement (article 6, paragraphe 1, point a), du RGPD) ; ailleurs, notre intérêt légitime à mesurer l’efficacité de notre propre marketing (article 6, paragraphe 1, point f), du RGPD).',
             '**Votre choix :** si le pays de votre compte App Store se trouve dans l’Espace économique européen, au Royaume-Uni ou en Suisse, ou si l’application ne peut pas déterminer ce pays, l’application vous demande une seule fois votre consentement et ne mesure rien sans lui. Ailleurs, la mesure est activée, sauf si vous la désactivez. Pour modifier votre choix à tout moment, ouvrez Réglages dans Telemote et activez ou désactivez **Mesure Apple Ads** dans la section Confidentialité. Si vous la désactivez, la mesure s’arrête pour la suite ; un jeton déjà transmis ne peut pas être récupéré.',
-            { h3: 'Statistiques et diagnostics' },
-            'Hormis la mesure des installations via Apple Ads décrite ci-dessus, Telemote ne contient aucun logiciel publicitaire ni aucun logiciel d’analyse tiers, et ne nous envoie ni statistiques d’utilisation ni rapports de plantage. Si vous activez le partage avec les développeurs d’apps dans les réglages de votre iPhone, Apple peut partager avec nous des rapports de plantage et des statistiques d’utilisation, conformément à sa propre politique de confidentialité. Si nous ajoutons un jour d’autres statistiques facultatives, l’application vous demandera d’abord votre consentement ; elles n’incluront jamais d’adresses IP, d’adresses MAC, de noms d’appareils, de noms de réseaux Wi-Fi ni d’identifiants de téléviseurs, et nous mettrons à jour la présente politique avant leur mise en place.',
+            { h3: 'Données d’utilisation et de diagnostic' },
+            'L’application vous demande une seule fois, lors de sa configuration, si vous souhaitez partager avec nous des données d’utilisation et de diagnostic. Elle pose la question dans tous les pays, et le partage reste désactivé tant que vous ne l’avez pas accepté : avant votre réponse, et si vous refusez, l’application n’enregistre et n’envoie aucune donnée d’utilisation ni de diagnostic. Si vous acceptez, elle envoie à notre serveur :',
+            {
+              list: [
+                '**Événements d’utilisation :** de brefs enregistrements de ce qui se passe dans l’application, par exemple la réussite ou l’échec d’une association avec un téléviseur (avec la marque du téléviseur et la durée de l’association ou le type d’erreur), l’échec d’une commande, l’affichage de l’écran d’abonnement ou la finalisation d’un achat. Ils contiennent aussi la version de l’application, la version d’iOS et la langue de l’application.',
+                '**Rapports de diagnostic :** des rapports sur les plantages, les blocages et les performances, qu’iOS prépare pour l’application (MetricKit). Ils contiennent des informations techniques comme la version de l’application, la version d’iOS, le modèle d’iPhone et l’endroit du code de l’application où un problème est survenu. Avant d’envoyer un rapport, l’application en supprime le texte des éventuels messages d’erreur.',
+              ],
+            },
+            'Ces données ne contiennent jamais votre adresse e-mail, ni adresse IP ou MAC, ni nom de réseau Wi-Fi ou d’appareil, ni le nom, le modèle ou l’identifiant de vos téléviseurs. Notre serveur les enregistre sans votre identifiant de compte, sans adresse IP et sans aucun identifiant d’appareil : elles ne sont donc pas liées à vous.',
+            '**Finalités :** détecter et corriger les plantages, et rendre l’association et les connexions plus fiables. **Base légale :** votre consentement (article 6, paragraphe 1, point a), du RGPD). **Durée de conservation :** les événements d’utilisation sont supprimés automatiquement 12 mois après leur réception, les rapports de diagnostic au bout de 90 jours.',
+            '**Votre choix :** vous pouvez modifier votre réponse à tout moment dans les Réglages de Telemote. Si vous désactivez le partage, il cesse à partir de ce moment, et les événements d’utilisation encore en attente sur votre iPhone sont supprimés. Les données qui nous sont déjà parvenues ne sont pas liées à vous : nous ne pouvons donc pas isoler les vôtres pour les supprimer ; elles sont supprimées selon les durées indiquées ci-dessus. Ce choix est indépendant de la mesure Apple Ads.',
+            'Hormis la mesure des installations via Apple Ads décrite ci-dessus, Telemote ne contient aucun logiciel publicitaire ni aucun logiciel d’analyse tiers : les événements d’utilisation et les rapports de diagnostic sont envoyés uniquement à notre propre serveur. Par ailleurs, si vous activez le partage avec les développeurs d’apps dans les réglages de votre iPhone, Apple peut partager avec nous des rapports de plantage et des statistiques d’utilisation, conformément à sa propre politique de confidentialité.',
           ],
         },
         {
@@ -539,7 +549,7 @@ export default {
               table: {
                 head: ['Prestataire', 'Rôle', 'Données', 'Localisation'],
                 rows: [
-                  ['Railway', 'Héberge notre serveur, notre base de données et ce site web', 'Données de compte, de session et d’abonnement ; journaux de requêtes', 'États-Unis (US West)'],
+                  ['Railway', 'Héberge notre serveur, notre base de données et ce site web', 'Données de compte, de session et d’abonnement ; événements d’utilisation et rapports de diagnostic ; journaux de requêtes', 'États-Unis (US West)'],
                   ['Resend', 'Envoie les e-mails contenant vos codes de connexion et de suppression, et reçoit les e-mails adressés à l’assistance', 'Adresse e-mail, e-mails contenant vos codes, e-mails adressés à l’assistance et journaux de distribution', 'Union européenne (Irlande)'],
                   ['RevenueCat', 'Gère le statut des abonnements et mesure les installations via Apple Ads', 'Identifiant de compte aléatoire, données d’achat, informations de base sur l’application et l’appareil, jeton et informations d’installation Apple Ads', 'États-Unis'],
                 ],
@@ -566,6 +576,7 @@ export default {
                 '**Codes de connexion et de suppression :** valables 10 minutes ; les enregistrements sont supprimés au bout de 24 heures.',
                 '**Sessions :** une session expire après 90 jours sans utilisation ; les jetons expirés sont supprimés, et les enregistrements des sessions terminées le sont au bout de 30 jours.',
                 '**Statut de l’abonnement :** jusqu’à la suppression de votre compte. Les enregistrements des événements d’abonnement traités sont conservés 180 jours et perdent tout lien avec vous lorsque vous supprimez votre compte.',
+                '**Événements d’utilisation et rapports de diagnostic :** les événements d’utilisation sont supprimés automatiquement 12 mois après leur réception, les rapports de diagnostic au bout de 90 jours.',
                 '**Sauvegardes :** notre base de données est sauvegardée automatiquement. Les données supprimées peuvent subsister dans les sauvegardes jusqu’à leur expiration, soit au plus tard trois mois après.',
               ],
             },
@@ -767,7 +778,7 @@ export default {
               ],
             },
             'Pour que la suppression de votre compte ne donne pas droit à de nouvelles heures gratuites, nous conservons pendant 12 mois, sans lien avec aucune autre donnée, un hachage à clé non réversible de votre adresse e-mail et la date de fin de vos heures gratuites, puis nous les supprimons automatiquement.',
-            'Les enregistrements des événements d’abonnement traités sont conservés jusqu’à 180 jours sans aucun lien avec vous, et les données supprimées peuvent subsister dans les sauvegardes de notre base de données jusqu’à leur expiration, soit au plus tard trois mois après. Apple conserve ses propres données d’achat.',
+            'Les enregistrements des événements d’abonnement traités sont conservés jusqu’à 180 jours sans aucun lien avec vous, et les données supprimées peuvent subsister dans les sauvegardes de notre base de données jusqu’à leur expiration, soit au plus tard trois mois après. Apple conserve ses propres données d’achat.',
           ],
         },
         {

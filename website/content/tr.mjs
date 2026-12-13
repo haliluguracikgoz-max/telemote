@@ -247,7 +247,7 @@ export default {
           {
             q: 'Telemote hangi verileri topluyor?',
             a:
-              'Çok az veri toplar: hesabınız için e-posta adresinizi, aboneliğinizin durumunu ve Apple Ads ölçümü açıksa Telemote’u bir Apple Ads reklamından yükleyip yüklemediğinizi. Reklam ve takip yoktur; TV bilgileriniz iPhone’unuzda kalır. Ayrıntılar [gizlilik politikasında](page:privacy) yer alır.',
+              'Çok az veri toplar: hesabınız için e-posta adresinizi, aboneliğinizin durumunu ve Apple Ads ölçümü açıksa Telemote’u bir Apple Ads reklamından yükleyip yüklemediğinizi. Kabul ederseniz uygulama, hesabınızla ilişkilendirilmeyen kullanım ve tanılama verilerini de bize gönderir. Reklam ve takip yoktur; TV bilgileriniz iPhone’unuzda kalır. Ayrıntılar [gizlilik politikasında](page:privacy) yer alır.',
           },
           {
             q: 'Telemote bir TV markasının ürünü mü?',
@@ -505,8 +505,18 @@ export default {
             'Apple Ads ölçümü açıkken uygulama, Apple’ın AdServices çerçevesinden bir belirteç alır ve RevenueCat bu belirteci Apple’a gönderir. Apple, Telemote’u bir Apple Ads reklamından yükleyip yüklemediğinizi ve yüklediyseniz o reklama ait kampanya, reklam grubu ve anahtar kelime kimlikleri gibi bilgileri bildirir. RevenueCat bu yanıtı satın alma kayıtlarınızla birlikte, rastgele hesap kimliğiniz altında saklar. Uygulama, cihazınızın reklam tanımlayıcısını (IDFA) kullanmaz, sizi başka uygulamalarda veya web sitelerinde izlemez ve reklam göstermez.',
             '**Amaç:** App Store’daki reklamlarımızın işe yarayıp yaramadığını görmek. **Hukuki dayanak:** Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre’de rızanız (GDPR madde 6(1)(a)); diğer ülkelerde kendi pazarlamamızı ölçme konusundaki meşru menfaatimiz (GDPR madde 6(1)(f)).',
             '**Tercihiniz:** App Store hesabınızın ülkesi Avrupa Ekonomik Alanı’nda, Birleşik Krallık’ta veya İsviçre’deyse ya da uygulama bu ülkeyi belirleyemiyorsa uygulama rızanızı bir kez sorar ve rızanız olmadan hiçbir ölçüm yapmaz. Diğer ülkelerde ölçüm, siz kapatmadığınız sürece açıktır. Tercihinizi istediğiniz zaman değiştirmek için Telemote’ta Ayarlar’ı açın ve Gizlilik bölümündeki **Apple Ads ölçümü** seçeneğini açın veya kapatın. Kapattığınızda ölçüm o andan itibaren durur; daha önce gönderilmiş bir belirteç geri alınamaz.',
-            { h3: 'Analiz ve tanılama' },
-            'Yukarıda açıklanan Apple Ads yükleme ölçümü dışında Telemote reklam veya üçüncü taraf analiz yazılımı içermez ve bize kullanım analizi ya da çökme raporu göndermez. iPhone’unuzun ayarlarında uygulama geliştiricileriyle paylaşımı açarsanız Apple, kendi gizlilik politikası kapsamında çökme raporlarını ve kullanım istatistiklerini bizimle paylaşabilir. İleride başka isteğe bağlı analizler eklersek uygulama önce rızanızı isteyecek; bu analizler hiçbir zaman IP adreslerini, MAC adreslerini, cihaz adlarını, Wi-Fi ağ adlarını veya TV tanımlayıcılarını içermeyecek ve analizler başlamadan önce bu politikayı güncelleyeceğiz.',
+            { h3: 'Kullanım ve tanılama verileri' },
+            'Uygulama, ilk kurulum sırasında kullanım ve tanılama verilerini bizimle paylaşmak isteyip istemediğinizi bir kez sorar. Bu soruyu her ülkede sorar ve siz kabul edene kadar paylaşım kapalı kalır: siz yanıt vermeden önce ve reddederseniz uygulama hiçbir kullanım veya tanılama verisi kaydetmez ve göndermez. Kabul ederseniz sunucumuza şunları gönderir:',
+            {
+              list: [
+                '**Kullanım olayları:** uygulamada olanlara dair kısa kayıtlar; örneğin bir TV eşleştirmesinin başarılı ya da başarısız olması (TV markası ve eşleştirmenin ne kadar sürdüğü ya da hata türüyle birlikte), bir komutun başarısız olması, abonelik ekranının gösterilmesi veya bir satın alma işleminin tamamlanması. Bu kayıtlar ayrıca uygulama sürümünü, iOS sürümünü ve uygulamanın dilini içerir.',
+                '**Tanılama raporları:** uygulama için iOS tarafından hazırlanan çökme, donma ve performans raporları (MetricKit). Bu raporlar uygulama sürümü, iOS sürümü, iPhone modeli ve sorunun uygulama kodunun neresinde oluştuğu gibi teknik bilgiler içerir. Uygulama, bir raporu göndermeden önce içindeki hata mesajlarının metnini siler.',
+              ],
+            },
+            'Bu veriler hiçbir zaman e-posta adresinizi, IP veya MAC adreslerini, Wi-Fi ağ adlarını, cihaz adlarını ya da TV’lerinizin adlarını, modellerini veya tanımlayıcılarını içermez. Sunucumuz bu verileri hesap kimliğiniz, IP adresiniz veya herhangi bir cihaz tanımlayıcısı olmadan saklar; bu nedenle veriler sizinle ilişkilendirilmez.',
+            '**Amaç:** çökmeleri bulup düzeltmek, eşleştirmeyi ve bağlantıları daha güvenilir hâle getirmek. **Hukuki dayanak:** rızanız (GDPR madde 6(1)(a)). **Saklama süresi:** kullanım olayları bize ulaştıktan 12 ay sonra, tanılama raporları ise 90 gün sonra otomatik olarak silinir.',
+            '**Tercihiniz:** yanıtınızı istediğiniz zaman Telemote’ta Ayarlar’dan değiştirebilirsiniz. Paylaşımı kapattığınızda veri gönderimi o andan itibaren durur ve iPhone’unuzda gönderilmeyi bekleyen kullanım olayları silinir. Bize daha önce ulaşmış veriler sizinle ilişkilendirilmediği için size ait olanları ayırt edip silemeyiz; bu veriler yukarıdaki sürelerin sonunda silinir. Bu tercih, Apple Ads ölçümünden bağımsızdır.',
+            'Yukarıda açıklanan Apple Ads yükleme ölçümü dışında Telemote reklam veya üçüncü taraf analiz yazılımı içermez: kullanım olayları ve tanılama raporları yalnızca kendi sunucumuza gönderilir. Bundan ayrı olarak, iPhone’unuzun ayarlarında uygulama geliştiricileriyle paylaşımı açarsanız Apple, kendi gizlilik politikası kapsamında çökme raporlarını ve kullanım istatistiklerini bizimle paylaşabilir.',
           ],
         },
         {
@@ -539,7 +549,7 @@ export default {
               table: {
                 head: ['Sağlayıcı', 'Hizmet', 'Veriler', 'Konum'],
                 rows: [
-                  ['Railway', 'Sunucumuzu, veritabanımızı ve bu web sitesini barındırır', 'Hesap, oturum ve abonelik verileri; istek log kayıtları', 'Amerika Birleşik Devletleri (ABD Batı bölgesi)'],
+                  ['Railway', 'Sunucumuzu, veritabanımızı ve bu web sitesini barındırır', 'Hesap, oturum ve abonelik verileri; kullanım olayları ve tanılama raporları; istek log kayıtları', 'Amerika Birleşik Devletleri (ABD Batı bölgesi)'],
                   ['Resend', 'Giriş ve hesap silme kodlarınızı içeren e-postaları gönderir ve desteğe gönderilen e-postaları alır', 'E-posta adresi, kodlarınızı içeren e-postalar, desteğe gönderilen e-postalar ve teslim kayıtları', 'Avrupa Birliği (İrlanda)'],
                   ['RevenueCat', 'Abonelik durumunu yönetir ve Apple Ads yüklemelerini ölçer', 'Rastgele hesap kimliği, satın alma kayıtları, temel uygulama ve cihaz bilgileri, Apple Ads belirteci ve yükleme bilgileri', 'Amerika Birleşik Devletleri'],
                 ],
@@ -566,6 +576,7 @@ export default {
                 '**Giriş ve silme kodları:** 10 dakika geçerlidir; kayıtlar 24 saat sonra silinir.',
                 '**Oturumlar:** Bir oturum 90 gün kullanılmazsa sona erer; süresi dolan belirteçler silinir, sona eren oturumların kayıtları ise 30 gün sonra silinir.',
                 '**Abonelik durumu:** hesabınızı silene kadar. İşlenen abonelik olaylarının kayıtları 180 gün saklanır ve hesabınızı sildiğinizde sizinle bağlantıları kesilir.',
+                '**Kullanım olayları ve tanılama raporları:** kullanım olayları bize ulaştıktan 12 ay sonra, tanılama raporları ise 90 gün sonra otomatik olarak silinir.',
                 '**Yedekler:** Veritabanımız otomatik olarak yedeklenir. Silinen veriler, yedeklerin süresi dolana kadar (en geç üç ay sonra) yedeklerde kalabilir.',
               ],
             },

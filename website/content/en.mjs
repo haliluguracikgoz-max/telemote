@@ -250,7 +250,7 @@ export default {
           {
             q: 'What data does Telemote collect?',
             a:
-              'Very little: your email address for your account, the status of your subscription and, if Apple Ads measurement is on, whether an Apple Ads ad led to your install. There are no ads and no tracking, and your TV details stay on your iPhone. The [privacy policy](page:privacy) has the details.',
+              'Very little: your email address for your account, the status of your subscription and, if Apple Ads measurement is on, whether an Apple Ads ad led to your install. If you agree, the app also sends us usage and diagnostic data that isn’t linked to your account. There are no ads and no tracking, and your TV details stay on your iPhone. The [privacy policy](page:privacy) has the details.',
           },
           {
             q: 'Is Telemote made by a TV brand?',
@@ -508,8 +508,18 @@ export default {
             'When Apple Ads measurement is on, the app gets a token from Apple’s AdServices framework, and RevenueCat sends it to Apple. Apple answers whether you installed Telemote from an Apple Ads ad and, if so, gives details of that ad, such as the IDs of its campaign, ad group and keyword. RevenueCat keeps the answer with your purchase records, under your random account ID. The app doesn’t use your device’s advertising identifier (IDFA), doesn’t track you across other apps or websites and shows no ads.',
             '**Why:** to see whether our ads in the App Store work. **Legal basis:** in the European Economic Area, the United Kingdom and Switzerland, your consent (Article 6(1)(a) GDPR); elsewhere, our legitimate interest in measuring our own marketing (Article 6(1)(f) GDPR).',
             '**Your choice:** if your App Store country is in the European Economic Area, the United Kingdom or Switzerland, or the app can’t tell the country, the app asks once for your consent and measures nothing without it. Elsewhere, it is on unless you turn it off. To change your choice at any time, open Settings in Telemote and turn **Apple Ads Measurement** on or off in the Privacy section. Turning it off stops it from then on; a token that was already sent can’t be taken back.',
-            { h3: 'Analytics and diagnostics' },
-            'Apart from the Apple Ads install measurement above, Telemote contains no advertising or third-party analytics software, and it does not send us usage analytics or crash reports. If you turn on sharing with app developers in your iPhone’s settings, Apple may share crash reports and usage statistics with us under Apple’s own privacy policy. If we ever add other optional analytics, the app will ask for your consent first, they will never include IP addresses, MAC addresses, device names, Wi-Fi network names or TV identifiers, and we will update this policy before they start.',
+            { h3: 'Usage and diagnostics' },
+            'The app asks you once, while you set it up, whether you want to share usage and diagnostics with us. It asks in every country, and sharing stays off until you agree: before you answer, and if you say no, the app records and sends no usage or diagnostic data. If you agree, it sends the following to our server:',
+            {
+              list: [
+                '**Usage events:** short records of what happens in the app, such as a successful or failed TV pairing (with the TV brand and how long it took or the type of error), a failed command, the subscription screen being shown or a completed purchase. They also contain the app version, the iOS version and the app’s language.',
+                '**Diagnostic reports:** reports on crashes, hangs and performance that iOS prepares for the app (MetricKit). They contain technical details such as the app version, the iOS version, the iPhone model and where in the app’s code a problem occurred. Before sending a report, the app removes the text of any error messages from it.',
+              ],
+            },
+            'This data never contains your email address, IP or MAC addresses, Wi-Fi network names, device names, or the names, models or identifiers of your TVs. Our server stores it without your account ID, IP address or any device identifier, so it isn’t linked to you.',
+            '**Why:** to find and fix crashes and to make pairing and connections more reliable. **Legal basis:** your consent (Article 6(1)(a) GDPR). **How long:** usage events are deleted automatically 12 months after they reach us, diagnostic reports after 90 days.',
+            '**Your choice:** you can change your answer at any time in Telemote’s Settings. Turning sharing off stops it from then on and deletes the usage events still waiting on your iPhone. Data that has already reached us isn’t linked to you, so we can’t single out yours to delete it; it is deleted on the schedule above. This choice is separate from Apple Ads measurement.',
+            'Apart from the Apple Ads install measurement above, Telemote contains no advertising or third-party analytics software: usage events and diagnostic reports go only to our own server. Separately, if you turn on sharing with app developers in your iPhone’s settings, Apple may share crash reports and usage statistics with us under Apple’s own privacy policy.',
           ],
         },
         {
@@ -542,7 +552,7 @@ export default {
               table: {
                 head: ['Provider', 'What it does', 'Data', 'Where'],
                 rows: [
-                  ['Railway', 'Hosts our server, database and this website', 'Account, session and subscription data; request logs', 'United States (US West)'],
+                  ['Railway', 'Hosts our server, database and this website', 'Account, session and subscription data; usage events and diagnostic reports; request logs', 'United States (US West)'],
                   ['Resend', 'Sends the emails with your sign-in and deletion codes, and receives emails to support', 'Email address, the emails with your codes, emails to support and delivery records', 'European Union (Ireland)'],
                   ['RevenueCat', 'Manages subscription status and measures Apple Ads installs', 'Random account ID, purchase records, basic app and device information, the Apple Ads token and install details', 'United States'],
                 ],
@@ -569,6 +579,7 @@ export default {
                 '**Sign-in and deletion codes:** valid for 10 minutes; records are deleted after 24 hours.',
                 '**Sessions:** a session expires after 90 days without use; expired tokens are deleted, and records of ended sessions after 30 days.',
                 '**Subscription status:** until you delete your account. Records of processed subscription events are kept for 180 days and lose their link to you when you delete your account.',
+                '**Usage events and diagnostic reports:** usage events are deleted automatically 12 months after they reach us, diagnostic reports after 90 days.',
                 '**Backups:** our database is backed up automatically. Deleted data can remain in backups until they expire, at most three months later.',
               ],
             },
