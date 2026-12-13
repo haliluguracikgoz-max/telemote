@@ -1,0 +1,85 @@
+import Foundation
+import ProtocolSupport
+import RemoteCore
+
+/// Apps from `listLaunchPoints` (docs/protocols/lg.md section 7.2).
+enum LGLaunchPoints {
+    /// A TV shows a few dozen apps; longer lists are cut.
+    static let maximumCount = 512
+
+    /// A later update of the subscription: one launch point with `change`.
+    enum Change: Hashable, Sendable {
+        case upsert(TVApp)
+        case remove(id: String)
+    }
+
+    /// The full list from the first reply; nil when the payload has none (an update).
+    static func apps(from payload: [String: JSONValue], tvHost: String) -> [TVApp]? {
+        guard let points = payload["launchPoints"]?.arrayValue else { return nil }
+        var apps: [TVApp] = []
+        var seen: Set<String> = []
+        for point in points.prefix(maximumCount) {
+            guard let app = Self.app(from: point, tvHost: tvHost), seen.insert(app.id).inserted else { continue }
+            apps.append(app)
+        }
+        return apps
+    }
+
+    /// An update: `"change":"removed"` deletes the app, any other change adds or replaces it
+    /// (aiowebostv's rule).
+    static func change(from payload: [String: JSONValue], tvHost: String) -> Change? {
+        guard let change = payload["change"] else { return nil }
+        if change.stringValue == "removed" {
+            return LGText.identifier(payload["id"]?.stringValue).map { Change.remove(id: $0) }
+        }
+        return app(from: .object(payload), tvHost: tvHost).map { Change.upsert($0) }
+    }
+
+    static func app(from point: JSONValue, tvHost: String) -> TVApp? {
+        guard let id = LGText.identifier(point["id"]?.stringValue) else { return nil }
+        let name = LGText.displayName(point["title"]?.stringValue) ?? id
+        let largeIcon = LGIcons.url(point["largeIcon"]?.stringValue, tvHost: tvHost)
+        let icon = largeIcon ?? LGIcons.url(point["icon"]?.stringValue, tvHost: tvHost)
+        return TVApp(id: id, name: name, iconURL: icon)
+    }
+}
+
+/// Inputs from `getExternalInputList` (docs/protocols/lg.md section 7.3). The label is the name the
+/// user gave the input on the TV.
+enum LGInputs {
+    static let maximumCount = 64
+
+    static func inputs(from payload: [String: JSONValue]) -> [TVInput]? {
+        guard let devices = payload["devices"]?.arrayValue else { return nil }
+        var inputs: [TVInput] = []
+        var seen: Set<String> = []
+        for device in devices.prefix(maximumCount) {
+            guard let id = LGText.identifier(device["id"]?.stringValue), seen.insert(id).inserted else { continue }
+            let name = LGText.displayName(device["label"]?.stringValue) ?? id
+            inputs.append(TVInput(id: id, name: name))
+        }
+        return inputs
+    }
+}
+
+/// Channels from `getChannelList` (docs/protocols/lg.md section 7.3). Hidden and skipped channels
+/// are left out.
+enum LGChannels {
+    static let maximumCount = 10_000
+
+    static func channels(from payload: [String: JSONValue]) -> [TVChannel]? {
+        guard let list = payload["channelList"]?.arrayValue else { return nil }
+        var channels: [TVChannel] = []
+        var seen: Set<String> = []
+        for item in list.prefix(maximumCount) {
+            guard let id = LGText.identifier(item["channelId"]?.stringValue),
+                item["isInvisible"]?.boolValue != true, item["isSkipped"]?.boolValue != true,
+                seen.insert(id).inserted
+            else { continue }
+            let number = LGText.displayName(item["channelNumber"]?.stringValue)
+            let name = LGText.displayName(item["channelName"]?.stringValue)
+            channels.append(TVChannel(id: id, number: number, name: name))
+        }
+        return channels
+    }
+}
