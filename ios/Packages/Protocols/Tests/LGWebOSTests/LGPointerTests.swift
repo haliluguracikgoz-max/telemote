@@ -7,7 +7,7 @@ import TransportTesting
 
 @testable import LGWebOS
 
-@Suite("LG pointer socket")
+@Suite("LG pointer socket", .timeLimit(.minutes(1)))
 struct LGPointerTests {
     static let token = "0123456789abcdef0123456789abcdef01234567"
     static let socketPath = "wss://192.168.1.50:3001/resources/\(token)/netinput.pointer.sock"
@@ -93,7 +93,7 @@ struct LGPointerTests {
     }
 }
 
-@Suite("LG keys and capabilities")
+@Suite("LG keys and capabilities", .timeLimit(.minutes(1)))
 struct LGKeyMapTests {
     static let services: Set<String> = ["tv", "media.controls"]
 

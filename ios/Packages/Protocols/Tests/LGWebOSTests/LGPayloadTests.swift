@@ -20,7 +20,7 @@ extension Volume {
     }
 }
 
-@Suite("LG payloads")
+@Suite("LG payloads", .timeLimit(.minutes(1)))
 struct LGPayloadTests {
     @Test func readsBothVolumeShapes() throws {
         let webOS5 = try LGFixtures.replyPayload("ssap-audio.json", "getVolume.webos5")

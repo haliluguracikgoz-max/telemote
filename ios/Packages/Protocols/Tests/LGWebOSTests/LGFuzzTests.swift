@@ -30,9 +30,10 @@ struct FuzzMessage: Sendable {
     }
 }
 
-/// Serialized, with a bounded number of rounds that yield now and then: on a small CI runner
-/// several CPU-bound fuzz loops at once leave the controller tests (5 s timeouts) without a thread.
-@Suite("LG fuzzing", .serialized)
+/// Serialized, a minute per test at most, with a bounded number of rounds that yield now and then:
+/// on a small CI runner several CPU-bound fuzz loops at once leave the controller tests (5 s
+/// timeouts) without a thread.
+@Suite("LG fuzzing", .serialized, .timeLimit(.minutes(1)))
 struct LGFuzzTests {
     static let main = LGEndpoint(usesTLS: true, port: 3_001)
     /// Rounds of each generated fuzz test (fixed seeds, so every run sees the same inputs).
@@ -117,8 +118,7 @@ struct LGFuzzTests {
         #expect(escapes.isEmpty, "\(escapes.prefix(5))")
     }
 
-    @Test(.timeLimit(.minutes(1)))
-    func theControllerSurvivesTheCorpus() async throws {
+    @Test func theControllerSurvivesTheCorpus() async throws {
         let (tv, controller) = try await FakeLGTV.connected()
         for message in try FuzzMessage.corpus() {
             tv.core.send(message.text)
@@ -130,8 +130,7 @@ struct LGFuzzTests {
         #expect(tv.core.latestMain?.closed == false)
     }
 
-    @Test(.timeLimit(.minutes(1)))
-    func anUnusableReplyFailsTheRequest() async throws {
+    @Test func anUnusableReplyFailsTheRequest() async throws {
         let (tv, controller) = try await FakeLGTV.connected()
         let unusable: FixtureJSON = ["type": "response", "id": "0", "payload": "yes"]
         tv.core.update { $0.replies[LGURI.setMute] = unusable }

@@ -6,7 +6,7 @@ import TransportTesting
 
 @testable import LGWebOS
 
-@Suite("SSAP codec")
+@Suite("SSAP codec", .timeLimit(.minutes(1)))
 struct SSAPCodecTests {
     /// Fixture files with frames on the main socket.
     static let frameFiles = [
