@@ -1,5 +1,6 @@
 import AuthFeature
 import BackendClient
+import Entitlements
 import Foundation
 import OnboardingFeature
 import RemoteCore
@@ -8,12 +9,15 @@ import Testing
 
 @testable import Telemote
 
-/// The app model on the UI-test composition root: the in-process stub backend, with the session and
-/// the first-run progress in memory. Each test has a data directory of its own.
+/// The app model on the UI-test composition root: the in-process stub backend and store, with the
+/// session and the first-run progress in memory. Each test has a data directory of its own.
 @MainActor
 @Suite("App model")
-struct AppModelTests {
+struct AppModelTests: AppModelTesting {
     private let demo = TVDevice(tvProtocol: .demo, name: "Demo TV", host: "demo")
+    private let livingRoom = TVDevice(tvProtocol: .samsungTizen, name: "Living room", host: "192.168.1.20")
+    /// Signed in, past the value screen and the explainer, no TV paired yet.
+    private let explained = OnboardingProgress(hasSeenWelcome: true, hasSeenLocalNetworkExplainer: true)
 
     // MARK: - Launch
 
@@ -23,6 +27,8 @@ struct AppModelTests {
         let model = AppModel(environment: environment, lastDevice: nil)
         #expect(!model.session.isSignedIn)
         #expect(model.screen == .onboarding)
+        #expect(model.onboarding?.step == .welcome)
+        #expect(model.setupList == nil)
     }
 
     @Test func aReturningUserGoesStraightToTheRemote() {
@@ -35,20 +41,23 @@ struct AppModelTests {
 
     // MARK: - Session
 
-    @Test func signingInDuringOnboardingLetsOnboardingGoOn() async {
+    @Test func signingInDuringOnboardingMovesItToTheExplainer() async throws {
         let environment = makeEnvironment()
         defer { remove(environment) }
         let model = AppModel(environment: environment, lastDevice: nil)
-        let signIn = SignInModel(session: model.session, locale: "en")
-        signIn.email = AppEnvironment.stubEmail
-        await signIn.submitEmail()
-        signIn.code = StubBackend.code
-        await signIn.submitCode()
-        #expect(model.session.isSignedIn)
+        let onboarding = try #require(model.onboarding)
+        onboarding.continueFromWelcome()
+        #expect(onboarding.step == .signIn)
 
-        model.sessionDidChange()
+        await signIn(model)
+        #expect(model.session.isSignedIn)
+        await model.sessionDidChange()
         #expect(model.flow.isSignedIn)
         #expect(model.screen == .onboarding)
+        #expect(model.onboarding === onboarding)
+        #expect(onboarding.step == .localNetwork)
+        #expect(environment.access.userID == model.session.user?.id)
+        #expect(AccessGate(environment.access.state) == .allowed)
     }
 
     @Test func signingOutKeepsTheTVsAndAsksForSignIn() async {
@@ -56,10 +65,11 @@ struct AppModelTests {
         defer { remove(environment) }
         let model = AppModel(environment: environment, lastDevice: demo)
         await model.session.signOut()
-        model.sessionDidChange()
+        await model.sessionDidChange()
         #expect(model.screen == .signIn)
         #expect(model.flow.lastDevice == demo)
         #expect(environment.backend.storedUser() == nil)
+        #expect(environment.access.userID == nil)
     }
 
     @Test func deletingTheAccountWipesThePhoneAndStartsOver() async throws {
@@ -72,19 +82,20 @@ struct AppModelTests {
         model.session.requestAccountDeletion()
         await model.session.confirmAccountDeletion()
         #expect(model.session.signOutReason == .accountDeleted)
-        model.sessionDidChange()
+        await model.sessionDidChange()
         #expect(model.screen == .onboarding)
         #expect(model.flow.lastDevice == nil)
         #expect(!FileManager.default.fileExists(atPath: savedTVs.path(percentEncoded: false)))
         #expect(environment.onboardingProgress.load() == OnboardingProgress())
+        #expect(environment.access.userID == nil)
     }
 
-    @Test func aSessionChangeThatChangesNothingKeepsTheScreen() {
+    @Test func aSessionChangeThatChangesNothingKeepsTheScreen() async {
         let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
         defer { remove(environment) }
         let model = AppModel(environment: environment, lastDevice: demo)
         model.handle(.addTV)
-        model.sessionDidChange()
+        await model.sessionDidChange()
         #expect(model.screen == .setup)
     }
 
@@ -106,6 +117,74 @@ struct AppModelTests {
         #expect(settings.links.support == URL(string: "mailto:help@example.com"))
     }
 
+    // MARK: - First run and adding a TV
+
+    @Test func theFirstPairingFinishesOnboarding() throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        environment.onboardingProgress.save(explained)
+        let model = AppModel(environment: environment, lastDevice: nil)
+        let onboarding = try #require(model.onboarding)
+        #expect(onboarding.step == .discovery)
+
+        model.handle(.deviceChosen(livingRoom))
+        #expect(model.screen == .pairing(livingRoom))
+        #expect(model.onboarding === onboarding)
+        model.handle(.pairingCancelled)
+        #expect(model.screen == .onboarding)
+        #expect(model.onboarding === onboarding)
+
+        model.handle(.deviceChosen(livingRoom))
+        model.handle(.paired(livingRoom))
+        #expect(model.screen == .remote(livingRoom))
+        #expect(model.onboarding == nil)
+        #expect(environment.onboardingProgress.load().isCompleted)
+    }
+
+    @Test func pairingFromTheAddATVListFinishesAnOpenOnboarding() {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        environment.onboardingProgress.save(explained)
+        let model = AppModel(environment: environment, lastDevice: demo)
+        #expect(model.onboarding == nil)
+
+        model.handle(.addTV)
+        let list = model.setupList
+        #expect(list != nil)
+        model.handle(.deviceChosen(livingRoom))
+        #expect(model.setupList === list)
+        model.handle(.paired(livingRoom))
+        #expect(model.setupList == nil)
+        #expect(environment.onboardingProgress.load().isCompleted)
+    }
+
+    @Test func theAddATVListLivesWhileItShows() {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let model = AppModel(environment: environment, lastDevice: demo)
+        #expect(model.setupList == nil)
+        model.handle(.addTV)
+        #expect(model.setupList != nil)
+        model.handle(.setupCancelled)
+        #expect(model.setupList == nil)
+        #expect(model.screen == .remote(demo))
+    }
+
+    @Test func signingOutRestartsAnUnfinishedOnboardingAtSignIn() async throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        environment.onboardingProgress.save(explained)
+        let model = AppModel(environment: environment, lastDevice: nil)
+        let before = try #require(model.onboarding)
+        #expect(before.step == .discovery)
+
+        await model.session.signOut()
+        await model.sessionDidChange()
+        let after = try #require(model.onboarding)
+        #expect(after !== before)
+        #expect(after.step == .signIn)
+    }
+
     // MARK: - Foreground
 
     @Test func comingBackAppliesTheServersKillSwitches() async {
@@ -115,27 +194,5 @@ struct AppModelTests {
         #expect(environment.remoteConfig.isDisabledNow(.rokuECP) == false)
         await model.didBecomeActive()
         #expect(environment.remoteConfig.isDisabledNow(.rokuECP))
-    }
-
-    // MARK: - Helpers
-
-    private func makeEnvironment(
-        _ arguments: [String] = [],
-        configuration: AppConfiguration = .main
-    ) -> AppEnvironment {
-        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        let storage = StorageLocation(directory: directory, isShared: false)
-        try? storage.prepare()
-        var launchArguments = ["Telemote", LaunchOptions.Argument.uiTesting, LaunchOptions.Argument.stubBackend]
-        launchArguments += arguments
-        return AppEnvironment.uiTesting(
-            configuration: configuration,
-            options: LaunchOptions(arguments: launchArguments),
-            storage: storage
-        )
-    }
-
-    private func remove(_ environment: AppEnvironment) {
-        try? FileManager.default.removeItem(at: environment.storage.directory)
     }
 }

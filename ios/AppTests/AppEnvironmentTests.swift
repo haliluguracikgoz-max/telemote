@@ -1,6 +1,8 @@
 import BackendClient
+import Entitlements
 import Foundation
 import OnboardingFeature
+import ProtocolSupport
 import RemoteCore
 import Testing
 import Transport
@@ -42,6 +44,13 @@ struct AppEnvironmentTests {
         let endedEnd = try #require(ended.trialEndsAt)
         #expect(endedEnd < now)
         #expect(ended.firstLoginAt != nil)
+    }
+
+    @Test func theLaunchSessionKnowsTheServerClock() throws {
+        let backend = launch([LaunchOptions.Argument.signedIn]).backend
+        let observation = try #require(backend.storedServerTime())
+        #expect(abs(observation.serverTime.timeIntervalSinceNow) < 60)
+        #expect(launch([]).backend.storedServerTime() == nil)
     }
 
     @Test func aResetStartsLikeAFreshInstall() throws {
@@ -90,6 +99,48 @@ struct AppEnvironmentTests {
         #expect(try tokenStore.load() != nil)
     }
 
+    @Test func discoveryOffersTheRegisteredBrandsThatAreNotSwitchedOff() {
+        let adapters: [any TVAdapter.Type] = [FakeSamsungAdapter.self, FakeDemoAdapter.self]
+        let offered = AppEnvironment.supportedProtocols(of: adapters) { _ in false }
+        #expect(offered == [.samsungTizen])
+        let switchedOff = AppEnvironment.supportedProtocols(of: adapters) { $0 == .samsungTizen }
+        #expect(switchedOff.isEmpty)
+        let unregistered = AppEnvironment.supportedProtocols(of: []) { _ in false }
+        #expect(unregistered.isEmpty)
+    }
+
+    @Test func uiTestsOfferNoBrandsAndNoDemoTVUntilTheirAdaptersLand() {
+        let environment = launch([])
+        #expect(environment.supportedProtocols.isEmpty)
+        #expect(!environment.isDemoAvailable)
+        #expect(environment.discoveryDependencies.allowsLoopbackAddresses)
+    }
+
+    // MARK: - Access
+
+    @Test func uiTestsUseTheStubStore() {
+        #expect(launch([]).purchases is StubPurchaseProvider)
+    }
+
+    @Test func aSignedOutLaunchHasNoAccount() {
+        let access = launch([]).access
+        #expect(access.userID == nil)
+        #expect(access.state == .unknown)
+    }
+
+    @Test func theLaunchSessionOpensItsFreeWindowWithoutTheNetwork() throws {
+        let environment = launch([LaunchOptions.Argument.signedIn])
+        let user = try #require(environment.backend.storedUser())
+        let endsAt = try #require(user.trialEndsAt)
+        #expect(environment.access.userID == user.id)
+        #expect(environment.access.state == .freeWindow(endsAt: endsAt))
+    }
+
+    @Test func anEndedFreeWindowLocksTheAppWithoutTheNetwork() {
+        let arguments = [LaunchOptions.Argument.signedIn, LaunchOptions.Argument.stubFreeWindowEnded]
+        #expect(launch(arguments).access.state == .locked(.freeWindowEnded))
+    }
+
     @Test func aBuildWithoutABackendAddressStillLaunches() {
         let configuration = AppEnvironment.backendConfiguration(for: AppConfiguration(infoDictionary: [:]))
         #expect(configuration.baseURL.host() == "backend.invalid")
@@ -104,7 +155,11 @@ struct AppEnvironmentTests {
         return AppEnvironment.launch(
             configuration: .main,
             options: LaunchOptions(arguments: arguments),
-            liveHTTP: { UnusedTransport() }
+            live: LiveServices(
+                http: { UnusedTransport() },
+                discovery: { StaticTVDiscovery(devices: []) },
+                purchases: { _ in UnavailablePurchases() }
+            )
         )
     }
 

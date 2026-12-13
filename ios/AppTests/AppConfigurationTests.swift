@@ -58,7 +58,7 @@ struct AppConfigurationTests {
     }
 
     @Test(arguments: [
-        ("support@telemote.app", true),
+        ("support@example.com", true),
         ("first.last+tv@example.co.uk", true),
         ("", false),
         ("support", false),

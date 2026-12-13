@@ -1,6 +1,9 @@
 import BackendClient
+import Entitlements
 import Foundation
 import OnboardingFeature
+import ProtocolSupport
+import RemoteCore
 import Transport
 
 /// The composition root: every long-lived dependency, built once at launch on the main actor.
@@ -19,26 +22,57 @@ final class AppEnvironment {
     let remoteConfig: RemoteConfigStore
     /// How far the first run got (onboarding's store): user defaults, or memory in UI tests.
     let onboardingProgress: any OnboardingProgressStore
+    /// Finds TVs on the local network for onboarding and the add-a-TV list.
+    let discovery: any TVDiscovering
+    /// The brand adapters this build registers (and the Demo TV's), one per protocol.
+    let adapters: [any TVAdapter.Type]
+    /// The store: RevenueCat, the in-process stub in UI tests, or none when the build has no usable
+    /// key (the paywall then says purchases are unavailable).
+    let purchases: any PurchaseProviding
+    /// The signed-in account's access (ADR 0002): the free window and the subscription. It starts
+    /// from its cache and the stored session, so a cold start knows the gate without the network.
+    let access: AccessService
 
+    /// - Parameter makePurchases: builds the store for the signed-in backend user id (nil when
+    ///   signed out), once, before anything else touches purchases.
     init(
         configuration: AppConfiguration,
         options: LaunchOptions,
         storage: StorageLocation,
         tokenStore: any TokenStore,
         onboardingProgress: any OnboardingProgressStore,
-        http: any HTTPClient
+        discovery: any TVDiscovering,
+        adapters: [any TVAdapter.Type],
+        http: any HTTPClient,
+        purchases makePurchases: @MainActor (_ appUserID: String?) -> any PurchaseProviding
     ) {
         self.configuration = configuration
         self.options = options
         self.storage = storage
         self.tokenStore = tokenStore
         self.onboardingProgress = onboardingProgress
-        backend = BackendClient(
+        self.discovery = discovery
+        self.adapters = adapters
+        let backend = BackendClient(
             configuration: AppEnvironment.backendConfiguration(for: configuration),
             http: http,
             tokenStore: tokenStore
         )
+        self.backend = backend
         remoteConfig = RemoteConfigStore(fileURL: storage.directory.appending(path: "remote-config.json"))
+        let storedUser = backend.storedUser()
+        let purchases = makePurchases(storedUser?.id)
+        self.purchases = purchases
+        let access = PurchaseServices.makeAccessService(
+            purchases: purchases,
+            directory: storage.directory,
+            signedInUserID: storedUser?.id
+        )
+        if let storedUser {
+            // The stored session's free window and server clock: known offline, even without a cache.
+            access.sync(user: storedUser, serverTime: backend.storedServerTime())
+        }
+        self.access = access
     }
 
     /// Removes everything the app keeps on this phone after the account was deleted: saved TVs,
@@ -49,6 +83,35 @@ final class AppEnvironment {
         try? storage.prepare()
         _ = InstallMarker(directory: storage.directory).recordLaunch()
         onboardingProgress.save(OnboardingProgress())
+    }
+
+    /// The brands discovery offers: the registered adapters' protocols that the remote
+    /// configuration does not switch off. The Demo TV is offered on its own.
+    var supportedProtocols: Set<TVProtocol> {
+        AppEnvironment.supportedProtocols(of: adapters) { remoteConfig.isDisabledNow($0) }
+    }
+
+    /// True when the Demo TV can be opened (its adapter is registered).
+    var isDemoAvailable: Bool {
+        adapters.contains { $0.tvProtocol == .demo }
+    }
+
+    /// What discovery needs: the TVs it finds, the brands it offers and the Demo TV. UI tests may
+    /// reach mock TVs on the loopback address (DEBUG builds only).
+    var discoveryDependencies: DiscoveryDependencies {
+        DiscoveryDependencies(
+            discovery: discovery,
+            supportedProtocols: supportedProtocols,
+            isDemoAvailable: isDemoAvailable,
+            allowsLoopbackAddresses: options.isUITesting
+        )
+    }
+
+    nonisolated static func supportedProtocols(
+        of adapters: [any TVAdapter.Type],
+        isDisabled: (TVProtocol) -> Bool
+    ) -> Set<TVProtocol> {
+        Set(adapters.map { $0.tvProtocol }.filter { $0 != .demo && !isDisabled($0) })
     }
 
     /// The backend for `configuration`. A build without a usable base URL gets an address that
@@ -65,13 +128,21 @@ final class AppEnvironment {
 
 // MARK: - Launch
 
+/// The parts of a live launch that reach outside the app: the backend's HTTP client, TV discovery
+/// on the local network, and the store for the signed-in backend user id (nil when signed out).
+struct LiveServices {
+    var http: @MainActor () -> any HTTPClient
+    var discovery: @MainActor () -> any TVDiscovering
+    var purchases: @MainActor (_ appUserID: String?) -> any PurchaseProviding
+}
+
 extension AppEnvironment {
-    /// Prepares local storage for this launch and builds the environment. `liveHTTP` makes the
-    /// HTTP client for the real backend; UI tests (DEBUG builds only) use the in-process stub.
+    /// Prepares local storage for this launch and builds the environment with `live`. UI tests
+    /// (DEBUG builds only) use the in-process stub backend, a fixed TV list and the stub store instead.
     static func launch(
         configuration: AppConfiguration,
         options: LaunchOptions,
-        liveHTTP: () -> any HTTPClient
+        live: LiveServices
     ) -> AppEnvironment {
         let storage = StorageLocation.resolve(appGroupID: configuration.appGroupID, isUITesting: options.isUITesting)
         if options.isUITesting, options.resetsState {
@@ -92,9 +163,15 @@ extension AppEnvironment {
             storage: storage,
             tokenStore: tokenStore,
             onboardingProgress: UserDefaultsOnboardingProgressStore(),
-            http: liveHTTP()
+            discovery: live.discovery(),
+            adapters: liveAdapters,
+            http: live.http(),
+            purchases: live.purchases
         )
     }
+
+    /// The adapters of the shipping app, registered as each brand lands.
+    static let liveAdapters: [any TVAdapter.Type] = []
 
     /// On the first launch of an installation, removes the session an earlier installation left
     /// in the Keychain: its local state (saved TVs, cached access) went with the old app, so the
@@ -132,11 +209,16 @@ extension AppEnvironment {
             storage: storage,
             tokenStore: tokenStore,
             onboardingProgress: InMemoryOnboardingProgressStore(progress),
-            http: stub
+            discovery: StaticTVDiscovery(devices: []),
+            adapters: [],
+            http: stub,
+            // Made-up stub accounts never reach RevenueCat or the App Store.
+            purchases: { _ in StubPurchaseProvider() }
         )
     }
 
-    /// The token store's form of the stub's launch session.
+    /// The token store's form of the stub's launch session, with the free window and the server
+    /// clock of its sign-in, so a launch knows the account's access offline as in production.
     static func storedSession(_ seed: StubBackend.SeededSession) -> StoredSession {
         StoredSession(
             accessToken: seed.accessToken,
@@ -149,7 +231,8 @@ extension AppEnvironment {
                 createdAt: seed.account.createdAt,
                 firstLoginAt: seed.account.firstLoginAt,
                 trialEndsAt: seed.account.trialEndsAt
-            )
+            ),
+            serverTime: ServerTimeObservation(serverTime: seed.issuedAt, receivedAt: seed.issuedAt)
         )
     }
     #endif

@@ -1,0 +1,42 @@
+import AuthFeature
+import Foundation
+
+@testable import Telemote
+
+/// What the app model suites share: the UI-test composition root (the in-process stub backend and
+/// store, with the session and the first-run progress in memory) on a data directory of its own,
+/// and a sign-in made the way the sign-in screen makes it.
+@MainActor
+protocol AppModelTesting {}
+
+@MainActor
+extension AppModelTesting {
+    func makeEnvironment(
+        _ arguments: [String] = [],
+        configuration: AppConfiguration = .main
+    ) -> AppEnvironment {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let storage = StorageLocation(directory: directory, isShared: false)
+        try? storage.prepare()
+        var launchArguments = ["Telemote", LaunchOptions.Argument.uiTesting, LaunchOptions.Argument.stubBackend]
+        launchArguments += arguments
+        return AppEnvironment.uiTesting(
+            configuration: configuration,
+            options: LaunchOptions(arguments: launchArguments),
+            storage: storage
+        )
+    }
+
+    func remove(_ environment: AppEnvironment) {
+        try? FileManager.default.removeItem(at: environment.storage.directory)
+    }
+
+    /// Signs in through auth's sign-in model, as the sign-in screen does, against the stub.
+    func signIn(_ model: AppModel) async {
+        let signIn = SignInModel(session: model.session, locale: "en")
+        signIn.email = AppEnvironment.stubEmail
+        await signIn.submitEmail()
+        signIn.code = StubBackend.code
+        await signIn.submitCode()
+    }
+}
