@@ -82,7 +82,8 @@ except the two `.proto` files (§12). None of the sources is GPL, LGPL or AGPL.
 | [Aymkdn wiki: Google TV (aka Android TV) Remote Control (v2)][wiki] | prose | none stated | read 2026-12-13 | (wiki) | Byte captures. Cited as facts; no text copied. |
 | [Home Assistant `androidtv_remote` docs][ha-docs] | prose | CC BY-NC-SA 4.0 | read 2026-12-13 | (site) | Device quirks. Cited only, never copied. |
 | [Home Assistant core `androidtv_remote`][ha-flow] | Python | Apache-2.0 | `dev`, read 2026-12-13 | (branch) | How discovery results are handled |
-| tronikos issues and PRs | — | — | — | — | [#5][t-i5], [#7][t-i7], [#11][t-i11], [#12][t-i12], [#16][t-i16], [#22][t-i22], [#28][t-i28], [#29][t-i29], [#32][t-i32], [#34][t-i34], [PR #35][t-pr35], [#46][t-i46], [#49][t-i49], [#51][t-i51], [discussion #31][t-d31] |
+| tronikos issues and PRs | — | — | — | — | [#5][t-i5], [#7][t-i7], [#11][t-i11], [#12][t-i12], [#16][t-i16], [#22][t-i22], [#28][t-i28], [#29][t-i29], [#32][t-i32], [#34][t-i34], [PR #35][t-pr35], [#46][t-i46], [#49][t-i49], [#51][t-i51], [discussion #10][t-d10], [discussion #31][t-d31] |
+| Input switching reports (§7.9) | — | — | read 2026-12-13 | (see links) | Cited only: [Unfolded Circle #128][uc-128]; [Home Assistant forum, "Android TV HDMI"][ha-hdmi] posts [#51][ha-hdmi-51], [#56][ha-hdmi-56], [#78][ha-hdmi-78], [#87][ha-hdmi-87], [#91][ha-hdmi-91], [#92][ha-hdmi-92], [#107][ha-hdmi-107]; [AOSP Live TV][a-livetv-inputs] (Apache-2.0); [ha-philipsjs][philipsjs-sources] (MIT); [Google-TV-Remote-for-Windows][gtvw-inputs] (MIT) |
 
 ## 2. Scope and requirements
 
@@ -404,6 +405,9 @@ The frames below come from `control/messages.json`. Values marked "example" are 
   buttons exist only in `GamepadKeys.h` ([source][aosp-gamepad]), which the uinput bridge uses for its
   separate game pad device ([TvUinputBridge.cpp L408-L414][aosp-uinput-send]). Nothing in the
   references sends keys to that device over Remote v2 (*unverified* whether any message does).
+  One report does not fit: tronikos saw TV_INPUT_HDMI_1 act while the TV's own input menu was open
+  ([discussion #10][t-d10]), so some Remote Service versions may pass on keys outside the table.
+  Outside that menu, the input keys did nothing in every report (§7.9).
 - **Mute.** For the TV's sound use VOLUME_MUTE (164). MUTE (91) is the microphone mute key in Android.
 - **Power.** POWER toggles. A TV that is fully off leaves the network, and neither WAKEUP nor POWER can
   turn it on ([#29][t-i29], [HA docs: Xiaomi, TCL][ha-docs-limits]). The workarounds raise standby
@@ -534,6 +538,44 @@ code points), is *unverified*. Test with emoji (fixture `c2tv_ime_batch_edit_uni
     because a length-delimited stream cannot resynchronise. The controller reports
     `.failed(.protocolViolation)`.
   - Pairing port: any malformed message ends the pairing attempt.
+
+### 7.9 Inputs (Source button)
+
+Re-checked on 2026-12-13 for [issue #27][tm-27]. **Result:** Telemote shows no Source button and no
+input list for Android TV: `.input`, `.inputList` and `.inputSwitch` stay off. No route works on every
+TV, and the one route that works on some TVs needs input ids that Remote v2 cannot read.
+
+| Route | Finding |
+| --- | --- |
+| Key TV_INPUT (178), the Input key of TV remotes | Not in `TvKeys.h` (§7.4). Users report that it does nothing, on Google TV among others ([discussion #10][t-d10]). |
+| Keys TV_INPUT_HDMI_1 to _4 (243-246) | Not in `TvKeys.h`. Nothing happened on two Sony sets (KD-65XF9005, XE9005 with Android TV 9), a Philips set and others ([Unfolded Circle #128][uc-128], closed on 2026-12-08 as unsupported by most makers), or on a TCL 65C845 ([HA forum #91][ha-hdmi-91]). tronikos saw HDMI_1 act only while the TV's own input menu was open ([discussion #10][t-d10]). |
+| App link `content://android.media.tv/passthrough/<input id>` | **Works on some TVs.** It is the TV input framework's URI for a hardware input ([`TvContract.buildChannelUriForPassthroughInput`][a-passthrough]). The app link launch (§7.6) opens it, and the TV app switches to that input. Reports over Remote v2, all on TCL Google TVs: a 65C645 ([HA forum #92][ha-hdmi-92]), a C7K ([#107][ha-hdmi-107]) and a "Smart TV Pro" ([Google-TV-Remote-for-Windows][gtvw-inputs]). Home Assistant sends these links unchanged as app links ([remote.py L95-L109][ha-remote-turnon], [media_player.py L204-L206][ha-mp-play], [androidtv_remote.py L434-L445][t-applink2]). |
+| An app link that opens the TV's input menu | None found. AOSP Live TV opens its input menu only for the action `com.android.tv.action.VIEW_INPUTS` ([manifest L139-L149][a-livetv-inputs]), which a URI cannot carry. No reference shows the Remote Service accepting `intent:` links, and TV makers ship their own TV apps. |
+| Key F3 | One TCL 65QM850G owner opens the input menu with F3 from the home screen ([HA forum #87][ha-hdmi-87]). No other report confirms it, on TCL or elsewhere. |
+| Long press HOME | Google TV Help ties it to the quick settings dashboard and the home panel ([Google TV Help][gtv-dashboard]). It is not the input menu. |
+
+**Why Telemote does not use the passthrough link.**
+- The input id is the maker's input service plus a hardware id. It differs by maker, chipset and model,
+  even within one maker:
+
+  | TV | HDMI 1 id (HDMI 2-4) | Sent through | Source |
+  | --- | --- | --- | --- |
+  | TCL C805, C7K | `com.tcl.tvinput/.TvPassThroughService/HW15` (HW16-HW18) | ADB; Remote v2 | [#78][ha-hdmi-78], [#107][ha-hdmi-107] |
+  | TCL 65C645 | `com.tcl.tvinput/.passthroughinput.TvPassThroughService/HW1413744128` | Remote v2 | [#92][ha-hdmi-92] |
+  | Philips 55PUS7406 | `com.mediatek.tvinput/.hdmi.HDMIInputService/HDMI100004` (HW6-HW8) | ADB | [#51][ha-hdmi-51] |
+  | Philips, through its own JointSpace API | `com.mediatek.tvinput/.hdmi.HDMIInputService/HW5` (HW6-HW8) | JointSpace | [ha-philipsjs][philipsjs-sources] |
+  | Hisense 65A65K | `com.hisense.tv.hitvinput/.hdmi.HdmiTvInputService/HW4` | ADB | [#56][ha-hdmi-56] |
+
+- Remote v2 has no message that lists inputs (§7.6). Telemote cannot learn a TV's ids, the inputs'
+  names or the current input. The TV's `device_info` (§7.1) gives only a model and a vendor string, and
+  no report says which strings tell these schemes apart.
+- No report says what a TV does with an id it does not have. A list built from guessed ids would show
+  inputs that do nothing: a fake button.
+- **To revisit:** a test on a real TCL or Philips Android TV (the passthrough link and F3 over
+  Remote v2, and what a wrong id does), or a way to read a TV's inputs without ADB. Makers' own LAN APIs
+  can switch inputs: Sony's REST API (Home Assistant's Bravia integration lists and switches inputs with
+  it, [#128][uc-128]) and Philips JointSpace (ha-philipsjs sends the passthrough links above through it).
+  They are separate protocols with their own setup on the TV, outside this adapter.
 
 ## 8. Voice
 
@@ -811,7 +853,7 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 | §6.4 | Voice only if confirmed in the references | **Confirmed in the references** (tronikos PR #35, user reports on Sharp and Sony); not yet tested by us. 8 kHz, 16-bit mono, 20480-byte chunks, end-of-speech handling (§8). |
 | §6.4 | Covers Sony, Philips, TCL, Hisense and Xiaomi sets | Android 9 Sony, Philips and TCL sets can fail at the TLS stage (open issue); Xiaomi is unreachable when off (§10). |
 | §6.4 | Port the `.proto` files after a license check | Done: Apache-2.0 and MIT, attribution in §12. |
-| §4 (`Capability` enum) | `appList`, `channelList`, `inputList`, `inputSwitch` | **Not available** through Remote v2 for Android TV: no list APIs, and TV_INPUT and the HDMI keys are not in the TvKeys table (§7.4, §7.6). |
+| §4 (`Capability` enum) | `appList`, `channelList`, `inputList`, `inputSwitch` | **Not available** through Remote v2 for Android TV: no list APIs, and TV_INPUT and the HDMI keys are not in the TvKeys table (§7.4, §7.6). A passthrough app link switches inputs on some TCL sets, but the ids differ by model and cannot be read from the TV, so Telemote shows no Source button (§7.9, issue #27). |
 | §5 item 3 | Fingerprint with each brand's info endpoint | Android TV has **no HTTP info endpoint**. Identify by the TLS certificate on port 6467 (needs a client certificate; fails on some Android 9 sets) (§3). |
 | §5 item 1 | mDNS `_androidtvremote2._tcp` | Correct. `_androidtvremote._tcp` marks the old v1 Remote Service, which we do not support (§2). |
 | §5 item 6 | "Android TV expose[s] [the MAC] via their info APIs" | There is no info API. A MAC appears only in some server certificate subjects, and the TXT `bt` value is probably Bluetooth. Wake-on-LAN for Android TV is unreliable; many sets cannot be woken over the network at all (§3, §7.4). |
@@ -940,6 +982,7 @@ hold the TV's MAC address, and this repository is public.
 [t-i46]: https://github.com/tronikos/androidtvremote2/issues/46
 [t-i49]: https://github.com/tronikos/androidtvremote2/issues/49
 [t-i51]: https://github.com/tronikos/androidtvremote2/issues/51
+[t-d10]: https://github.com/tronikos/androidtvremote2/discussions/10
 [t-d31]: https://github.com/tronikos/androidtvremote2/discussions/31
 [louis49]: https://github.com/louis49/androidtv-remote
 [l-secret]: https://github.com/louis49/androidtv-remote/blob/0e82d72ec067b6452e0e2266720ba5e023821bf6/src/pairing/PairingManager.js#L24-L35
@@ -983,3 +1026,20 @@ hold the TV's MAC address, and this repository is public.
 [ha-107649]: https://github.com/home-assistant/core/issues/107649
 [play-service]: https://play.google.com/store/apps/details?id=com.google.android.tv.remote.service
 [kodi-pr]: https://github.com/xbmc/xbmc/pull/29072
+[tm-27]: https://github.com/haliluguracikgoz-max/telemote/issues/27
+[uc-128]: https://github.com/unfoldedcircle/feature-and-bug-tracker/issues/128
+[ha-hdmi]: https://community.home-assistant.io/t/android-tv-hdmi/234411
+[ha-hdmi-51]: https://community.home-assistant.io/t/android-tv-hdmi/234411/51
+[ha-hdmi-56]: https://community.home-assistant.io/t/android-tv-hdmi/234411/56
+[ha-hdmi-78]: https://community.home-assistant.io/t/android-tv-hdmi/234411/78
+[ha-hdmi-87]: https://community.home-assistant.io/t/android-tv-hdmi/234411/87
+[ha-hdmi-91]: https://community.home-assistant.io/t/android-tv-hdmi/234411/91
+[ha-hdmi-92]: https://community.home-assistant.io/t/android-tv-hdmi/234411/92
+[ha-hdmi-107]: https://community.home-assistant.io/t/android-tv-hdmi/234411/107
+[a-passthrough]: https://developer.android.com/reference/android/media/tv/TvContract#buildChannelUriForPassthroughInput(java.lang.String)
+[a-livetv-inputs]: https://android.googlesource.com/platform/packages/apps/TV/+/4e256ebdeb1333af4f2b9832d61078965e4a672f/AndroidManifest_common.xml#139
+[ha-remote-turnon]: https://github.com/home-assistant/core/blob/cb3a9c93afeb59d5f39e2d148c6e0b8b8085dbff/homeassistant/components/androidtv_remote/remote.py#L95-L109
+[ha-mp-play]: https://github.com/home-assistant/core/blob/cb3a9c93afeb59d5f39e2d148c6e0b8b8085dbff/homeassistant/components/androidtv_remote/media_player.py#L204-L206
+[philipsjs-sources]: https://github.com/danielperna84/ha-philipsjs/blob/ade6feb9c792d25e82083f68cf783391f7fe5150/haphilipsjs/__init__.py#L1026-L1042
+[gtvw-inputs]: https://github.com/falghamdi125/Google-TV-Remote-for-Windows/blob/a4d6609dc2afa6295a97ef61151504fd002d32cd/gtvremote/inputs.py#L34-L44
+[gtv-dashboard]: https://support.google.com/googletv/answer/15158065
