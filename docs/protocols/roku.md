@@ -640,9 +640,11 @@ expected name; unknown elements ignored; the first occurrence of a repeated elem
 trimmed, empty text is null; booleans `true`/`false` in any case. Roku's examples and client test
 fixtures are indented with spaces, some by hand ([ECP doc][ecp-doc], [rokuecp][rokuecp]):
 whitespace between elements is never significant. The
-reference rules are in `tools/mock-tvs/roku/lib/reference.mjs`; the Swift parser (FoundationXML's
-`XMLParser` behind these pre-checks, or a small hand-written parser) must give the same result for
-all 45 `parsing` fixtures, and they are its fuzz seeds.
+reference rules are in `tools/mock-tvs/roku/lib/reference.mjs`. The Swift parser (`ECPXML`) is a
+small hand-written iterative parser: FoundationXML's `XMLParser` sits on libxml2 on Linux and on
+Apple's parser elsewhere, so it treats DOCTYPE, entities and broken input differently on each. It
+gives the same result as the reference for all 45 `parsing` fixtures, and they are its fuzz seeds
+(section 16).
 
 ## 10. Firmware timeline and quirks
 
@@ -794,9 +796,21 @@ Behaviour:
   the interface in use and the hardware id `uuid:roku:ecp:<serial>` (as in the SSDP `USN`).
 
 Tests in [`ios/Packages/Protocols/Tests/RokuECPTests/`](../../ios/Packages/Protocols/Tests/RokuECPTests/):
-every fixture case replayed through the `TransportTesting` fake, controller flows against a
-fixture-backed fake TV, fixed-seed fuzzing of the parsers and encoders, and end-to-end tests
-against the mock TV, on macOS only:
+- Fixture replay: every fixture case goes through the `TransportTesting` fake.
+- Controller flows against a fake TV that answers with the fixtures.
+- Fixed-seed fuzzing of every parser that reads TV data (`ECPXML`, the `ECPParser` answers,
+  `ECPValue`, `ECPOutcome.classify`, `ECPImage.isImage`) and of the encoders. Each parser must
+  accept the input or throw `TVError.protocolViolation`, never crash, and finish in linear time.
+  - `ECPFuzzTests`: mutations of every accepted answer, random bytes and XML token soup through
+    every parser; text and deep-link encoding.
+  - `ECPTruncationTests`: every cut of an answer is refused, or read exactly like the whole answer.
+  - `ECPWrongTypeTests`: values of the wrong type in typed fields read as missing, checked against
+    independent oracles.
+  - `ECPLargeAnswerTests`: hostile shapes near 1 MiB are read or refused quickly. The Limited marker
+    and the icon signatures are checked against byte-level oracles.
+  - `RokuECPHostileAnswerTests`: the controller gets hostile answers while connecting and while
+    connected.
+- End-to-end tests against the mock TV, on macOS only:
 
 ```sh
 node tools/mock-tvs/roku/server.mjs --port 8060 --ssdp-port off --quiet
