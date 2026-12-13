@@ -161,7 +161,10 @@ ws://<ip>:8001/api/v2/channels/samsung.remote.control?name=<base64(name)>
 - Port choice: `TokenAuthSupport == "true"` means 8002 with a token; without it (2016) use 8001.
   Home Assistant tries 8002, then 8001 [V1, [ha-const] L38]. On a 2022 Frame, 8001 answered
   `ms.channel.unauthorized` [V1, [smart-444]]; homebridge v6 dropped 8001 entirely and supports only
-  token TVs [V1, [hb-changelog]].
+  token TVs [V1, [hb-changelog]]. Telemote uses 8002 only on a token TV, also when 8002 fails during
+  a first pairing: 8001 takes no token, so a token TV paired there has nothing to show at its next
+  connection. On 8002 it asks again, and on 8001 it may ask again or refuse. A paired TV must never
+  ask again (§14, #21).
 - IPv6 hosts go in brackets [V1, [stws-url-test]].
 
 ### 4.2 Pairing, token and the Allow prompt
@@ -228,6 +231,15 @@ After the WebSocket upgrade the TV sends events; the client waits for one of thr
   Device List, then Allow or delete the entry; "Access Notification" controls when the prompt
   appears [V2, [samsung-manual-dcm], [hb-changelog] L89]. Menu names differ by year: show them as
   guidance, not as exact strings.
+- **A prompt on every connection is a TV setting, not the client.** "Access Notification" (next to
+  Device List) sets whether the TV asks when a device connects [V1, [samsung-manual-dcm]]. Set to
+  ask every time ("Always On" on some models [U]), the TV asks on each connection, also for a device
+  it knows; set to ask the first time only ("First Time Only" [U]), it asks once per new device
+  [V1, [samsung-community-once]]. Whether a valid token skips the "every time" prompt is unknown
+  [U] (§12 item 12). Other causes on the TV's side: a factory reset, or this phone deleted from
+  Device List; the TV may then ask again or refuse the token (§12 item 9). A client cannot change
+  any of these, so troubleshooting must name the setting, and a reconnect that meets such a prompt
+  shows "Choose Allow on your TV" and waits for the answer (§8, §14).
 - Same subnet: two independent 2026 reports show an instant `ms.channel.timeOut` without a prompt
   when the client is in another subnet/VLAN [V2, [smart-444], [samstream-38]]. Troubleshooting must
   say so.
@@ -512,6 +524,8 @@ Base `http://<ip>:8001/api/v2/` (or `https://<ip>:8002/api/v2/`), no token
 | Info endpoint not JSON / missing `device` | parse failure | not a Samsung Tizen TV; try other brands |
 | Denied | `ms.channel.unauthorized` | stop retrying; show Device Connection Manager steps. With a stored token: the TV revoked the pairing (pair again) |
 | Prompt not answered | `ms.channel.timeOut` after ~30 s | offer retry |
+| No answer at all | nothing, not even `ms.channel.timeOut`, until the 35 s limit | first pairing: as "prompt not answered". With a stored token: a silent TV (for example in standby with the socket accepted), since a TV ends its own prompt; treat as unreachable and retry |
+| Prompt on a reconnect | no result a few seconds after a valid token; the TV shows Allow | "Access Notification" asks every time, or the TV forgot us (§4.2): show "Choose Allow on your TV", wait up to 35 s, keep the token; troubleshooting names the setting |
 | Instant timeout | `ms.channel.timeOut` < 2 s, no prompt | same-subnet troubleshooting (§4.2). With a stored token: no lost pairing, treat as unreachable and retry |
 | Closed after upgrade, no event | close/EOF | first pairing: "access denied?" guidance ([ha-bridge-denied]). With a stored token: retry, never "pair again" |
 | No result after many events | more than 32 non-terminal events before the pairing result | close; report an unexpected response |
@@ -539,6 +553,7 @@ info GET 2 s; app list 4 s; icon 4 s; launch ack 3 s; REST launch POST 10 s. Max
 | 2025 Frame | `PowerState: "standby"` in Art Mode | [V1] [stws-185] |
 | Odyssey OLED G8 monitor, firmware T-RSPDWWC-0090-2115 (2026) | remote channel answers only `ms.channel.timeOut`, REST still works | [V1] [stws-184] |
 | any | client in another subnet: instant `ms.channel.timeOut`, no prompt | [V2] [smart-444], [samstream-38] |
+| any | "Access Notification" set to ask every time: the Allow prompt on every connection, also for a known device (with a valid token too: [U]) | [V1] [samsung-community-once], [samsung-manual-dcm] |
 | any | ~50 repeated token requests: TV stopped issuing tokens | [V1] [vrachieru-1] |
 
 ## 10. How the fixtures and the mock map to this document
@@ -580,6 +595,7 @@ Last activity = last push or commit seen on 2026-12-13.
 | [ioBroker/ioBroker.discovery](https://github.com/ioBroker/ioBroker.discovery) | MIT | 2026-12-12 | mDNS service names |
 | [xbmc/xbmc docs/README.Tizen.md][kodi-tizen] | **GPL-2.0** | 2026 | mDNS behaviour only |
 | Samsung [Smart View SDK][samsung-sdk], support pages, [IP Control PDF][samsung-ip-control] | vendor docs | n/a | behaviour |
+| Samsung Community [thread on the connect prompt][samsung-community-once] | user posts | about 2022-2023 | TV settings only |
 
 No code has been ported. `shared/protocol-fixtures/samsung/keys.json` reproduces the key-name lists
 of samsung-tv-control and samsungctl (both MIT), so `THIRD_PARTY_NOTICES.md` needs both MIT notices,
@@ -602,7 +618,8 @@ and the in-app licenses screen too once the app embeds the list.
 11. Does every TV omit `data.token` when the client connects with a valid token (one 2021 capture,
     §4.2), and is the token then always echoed in `attributes.token`?
 12. How long does a 2023+ set take to answer a valid token with `ms.channel.connect`, and does it
-    ever show the Allow prompt for one (for example with "Access Notification" set to always ask)?
+    ever show the Allow prompt for one? In particular: does "Access Notification" set to ask every
+    time (§4.2) prompt for a valid token too, and does "First Time Only" never prompt for it?
     Telemote waits for the answer (§14); the owner's next test (§14.1) should tell.
 
 ## 13. Spec corrections
@@ -617,7 +634,8 @@ Spec §6.1, §5 and §12 compared with the sources above:
    `DataOfCmd: "base64"`, a focused field (`ms.remote.imeStart`), the `custom.remote.textReceived`
    broadcast, `SendInputEnd`, and it replaces the whole field (§4.4).
 4. §6.1 "fallback `ws://:8001` on older models": correct for 2016, but 8001 never carries a token and
-   at least one 2020+ TV answers `ms.channel.unauthorized` on it (§4.1).
+   at least one 2020+ TV answers `ms.channel.unauthorized` on it (§4.1). Telemote uses 8001 only on
+   sets without token pairing and never as a fallback (§14).
 5. §6.1 "The first connection triggers an Allow prompt": also requires the phone to be in the TV's
    subnet; a remembered Deny returns `ms.channel.unauthorized` without a prompt; the token can change
    later (§4.2).
@@ -642,22 +660,30 @@ Spec §6.1, §5 and §12 compared with the sources above:
 implements this document as follows.
 
 - **Connect** (§3, §4.1, §4.2): the device info first (2 s, one retry); encrypted-pairing sets (§1)
-  and TVs in standby stop there. Then port 8002 with the stored token, the certificate pinned on first
-  use; port 8001 for sets without `TokenAuthSupport`, or when 8002 fails at the transport level and no
-  token is stored (never after a changed certificate or an answer from the TV): a TV paired on 8002
-  never falls back, because a token-less 8001 connection shows the prompt (#21). No result 1.5 s
-  after the upgrade means the Allow prompt is up (`PairingPrompt.acceptOnTV`); 5 s for a TV we paired
-  with (stored credentials). The state is published even without a pairing screen, and the attempt
-  waits for the result for up to 35 s.
+  and TVs in standby stop there. Then one channel, and no second one after a failure: on a token TV
+  port 8002 with the stored token and the certificate pinned on first use, on sets without
+  `TokenAuthSupport` (2016) port 8001. A token TV never uses 8001, first pairing included: paired
+  there, it would have no token to show at its next connection (§4.1, #21). A token TV that a build
+  before #21 paired on 8001 (no token stored) asks once more on 8002 and keeps its token from then
+  on. No result 1.5 s after the upgrade means the Allow prompt is up (`PairingPrompt.acceptOnTV`); 5 s
+  for a TV we paired with (stored credentials). The state is published even without a pairing
+  screen, and the attempt waits for the result for up to 35 s.
 - **Pair once** (#21): without stored credentials and without a pairing screen, `connect` throws
-  `.pairingRequired` before any network access. For a TV we paired with, only the TV's own answer
-  ends the pairing: `ms.channel.unauthorized` is `.unauthorized`, `ms.channel.timeOut` after the
-  prompt time is `.pairingTimedOut`. An instant `ms.channel.timeOut` is `.timedOut` (asleep or
-  another subnet) and a close without a result is `.protocolViolation("Closed before the pairing
-  result")`: both are worth another attempt. A first pairing keeps `.pairingRejected` and
-  `.pairingTimedOut`. The adapter never deletes credentials. Token, pin and MAC go to the credential
-  store (`extras`: `paired`, `mac`) before the connection counts as made; a failed write or read
-  throws `.protocolViolation("Credentials unavailable")`, never the store's error text or a token.
+  `.pairingRequired` before any network access. After the first pairing the adapter never brings up
+  the prompt itself: a reconnect sends the stored token to 8002 and nothing token-less to 8001. The
+  TV may still ask when "Access Notification" is set to ask every time, after a factory reset, or
+  when this phone was deleted from Device List (§4.2). That is outside our control: the adapter shows
+  `.acceptOnTV` and waits as above. For a TV we paired with, only the TV's own answer ends the
+  pairing: `ms.channel.unauthorized` is `.unauthorized`. `ms.channel.timeOut` after the prompt time
+  is `.pairingTimedOut`, which the session does not retry, since a retry would bring the prompt back.
+  An instant `ms.channel.timeOut` is `.timedOut` (asleep or another subnet), and so is silence until
+  the 35 s limit: the TV ends a real prompt itself, so a TV that says nothing is asleep (for example
+  in standby with the socket accepted). A close without a result is `.protocolViolation("Closed
+  before the pairing result")`. These last three are worth another attempt. A first pairing keeps
+  `.pairingRejected` and `.pairingTimedOut`. The adapter never deletes credentials. Token, pin and
+  MAC go to the credential store (`extras`: `paired`, `mac`) before the connection counts as made; a
+  failed write or read throws `.protocolViolation("Credentials unavailable")`, never the store's
+  error text or a token.
 - **Device report**: once the device info has answered, `refreshedDevice()` returns the device with
   the TV's name, model, MAC address and UPnP UUID (`uuid:<id>`, as discovery records it), for the
   session manager to save.
@@ -694,9 +720,10 @@ implements this document as follows.
   for Allow again. Likely causes in build 2: the 12 s silence watchdog closed a healthy channel
   (§4.3); the reconnect, which has no pairing screen, gave up after 1.5 s without a result with
   `.pairingRequired` (§4.2); a token-less 8001 fallback could bring up the prompt (§4.1); Pair again
-  deleted the token first (app side). The adapter changes for #21 remove the first three. Not settled
-  yet: whether this set sends pings at all, and how long it takes to answer a valid token (§12
-  items 2 and 12).
+  deleted the token first (app side). The adapter changes for #21 remove the first three, and a token
+  TV no longer uses 8001 at all. If this set still asks on reconnects, its "Access Notification"
+  setting is the next suspect (§4.2). Not settled yet: whether this set sends pings at all, and how
+  long it takes to answer a valid token (§12 items 2 and 12).
 
 <!-- Reference links (pinned to the commits read on 2026-12-13) -->
 
@@ -786,5 +813,6 @@ implements this document as follows.
 [iobroker-samsung]: https://github.com/ioBroker/ioBroker.discovery/blob/63702eaadecd50766a5d3b29d9fee75b235a055d/src/lib/adapters/samsungtv.ts#L6-L8
 [samsung-power-on]: https://www.samsung.com/au/support/tv-audio-video/power-on-tv-smartthings-app/
 [samsung-manual-dcm]: https://www.manualslib.com/manual/2441222/Samsung-Q60a.html?page=130
+[samsung-community-once]: https://community.samsung.com/us/conversations/LED-and-OLED-TVs/Samsung-7-Series-65-Inch-TV-How-to-Disable-Pop-Up-to-Connect/us_2385020
 [samsung-sdk]: https://developer.samsung.com/smarttv/develop/extension-libraries/smart-view-sdk/getting-started.html
 [samsung-ip-control]: https://image-us.samsung.com/SamsungUS/samsungbusiness/tv-ci-resources/Samsung-IP-Control.pdf

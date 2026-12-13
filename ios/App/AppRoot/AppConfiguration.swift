@@ -16,6 +16,9 @@ struct AppConfiguration: Hashable, Sendable {
     /// RevenueCat's public SDK key (`appl_...`). nil when the build has none: purchases are then
     /// unavailable and the paywall says so instead of crashing.
     var revenueCatAPIKey: String?
+    /// The app's App Store id (App Store Connect's Apple ID, digits only), for the "Rate Telemote"
+    /// link. nil when the build has none.
+    var appStoreID: String?
     /// The name under the Home Screen icon.
     var appName: String
     /// `CFBundleShortVersionString`, for example "0.1.0".
@@ -44,6 +47,7 @@ extension AppConfiguration {
             privacyURL: url("TMPrivacyURL"),
             termsURL: url("TMTermsURL"),
             revenueCatAPIKey: string("TMRevenueCatAPIKey"),
+            appStoreID: string("TMAppStoreID").flatMap(Self.validAppStoreID),
             appName: string("CFBundleDisplayName") ?? string("CFBundleName") ?? string("CFBundleExecutable") ?? "",
             appVersion: string("CFBundleShortVersionString") ?? "0",
             buildNumber: string("CFBundleVersion") ?? "0"
@@ -60,6 +64,19 @@ extension AppConfiguration {
     var supportMailURL: URL? {
         guard let address = supportEmail, Self.isPlainEmailAddress(address) else { return nil }
         return URL(string: "mailto:\(address)")
+    }
+
+    /// The App Store page that opens the review sheet ("Rate Telemote" in Settings); nil without an
+    /// App Store id.
+    var writeReviewURL: URL? {
+        guard let appStoreID else { return nil }
+        return URL(string: "https://apps.apple.com/app/id\(appStoreID)?action=write-review")
+    }
+
+    /// `text` when it can be an App Store id: 1 to 15 ASCII digits.
+    static func validAppStoreID(_ text: String) -> String? {
+        let digits = Set("0123456789")
+        return (1...15).contains(text.count) && text.allSatisfy(digits.contains) ? text : nil
     }
 
     /// One `@`, a non-empty name, a dotted domain, and only characters that need no escaping in a

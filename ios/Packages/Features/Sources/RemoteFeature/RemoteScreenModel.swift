@@ -7,8 +7,9 @@ import RemoteCore
 ///
 /// Wire each key's button to `press(_:isPressed:)` (finger down and up) and `activate(_:)` (the
 /// button's action, which VoiceOver, Switch Control and keyboards trigger too). Call
-/// `releaseAll()` when the screen disappears or the app moves to the background. Commands reach
-/// the `RemoteCommandSink` one at a time, in the order they were pressed.
+/// `releaseAll()` when the screen disappears or the app moves to the background, and
+/// `didEnterBackground()` once it is in the background. Commands reach the `RemoteCommandSink`
+/// one at a time, in the order they were pressed.
 @MainActor
 @Observable
 public final class RemoteScreenModel {
@@ -26,6 +27,9 @@ public final class RemoteScreenModel {
     public private(set) var failureCount = 0
     /// Goes up by one when a held key becomes a long press: play a firm haptic when it changes.
     public internal(set) var longPressCount = 0
+    /// Goes up by one each time the remote should ask for an App Store rating: call SwiftUI's
+    /// `requestReview` when it changes (`ReviewPrompter` decides when).
+    public internal(set) var reviewRequestCount = 0
     /// A wake the user asked for is in progress.
     public private(set) var isWaking = false
     /// A reconnect the user asked for is in progress.
@@ -42,6 +46,9 @@ public final class RemoteScreenModel {
     let sink: any RemoteCommandSink
     let scheduler: any RemoteScheduler
     let timing: RemoteTiming
+    /// Counts commands for the rating prompt; nil for the Demo TV, whose commands reach no real TV.
+    let reviewPrompter: ReviewPrompter?
+    @ObservationIgnored var reviewPause: RemoteScheduledWork?
     @ObservationIgnored var cycles: [RemoteKey: PressCycle] = [:]
     @ObservationIgnored var nextCycleID = 0
     @ObservationIgnored private var reportedKeys: Set<RemoteKey>
@@ -54,18 +61,21 @@ public final class RemoteScreenModel {
     /// - Parameters:
     ///   - state: the TV's current snapshot; later ones come through `apply(_:)` or `follow(_:)`.
     ///   - scheduler: nil schedules with the continuous clock.
+    ///   - reviewPrompter: the app's rating prompt (#23); the Demo TV never counts toward it.
     public init(
         device: TVDevice,
         state: ControllerState = ControllerState(),
         sink: any RemoteCommandSink,
         timing: RemoteTiming = RemoteTiming(),
-        scheduler: (any RemoteScheduler)? = nil
+        scheduler: (any RemoteScheduler)? = nil,
+        reviewPrompter: ReviewPrompter? = nil
     ) {
         self.device = device
         self.state = state
         self.sink = sink
         self.timing = timing
         self.scheduler = scheduler ?? ClockScheduler()
+        self.reviewPrompter = device.tvProtocol == .demo ? nil : reviewPrompter
         reportedKeys = state.supportedKeys
         reportedCapabilities = state.capabilities
         controls = Self.makeControls(for: device, reportedKeys: state.supportedKeys)
@@ -107,6 +117,7 @@ public final class RemoteScreenModel {
     /// Applies a new snapshot from the TV.
     public func apply(_ newState: ControllerState) {
         state = newState
+        reviewPrompter?.connectionChanged(newState.connection)
         if !newState.supportedKeys.isEmpty {
             reportedKeys = newState.supportedKeys
         }
@@ -237,6 +248,9 @@ public final class RemoteScreenModel {
             let command = pending.removeFirst()
             do {
                 try await command.send(to: sink)
+                if !command.isRelease {
+                    reviewPrompter?.commandSucceeded()
+                }
             } catch {
                 report(.fromSink(error))
             }
@@ -268,6 +282,7 @@ public final class RemoteScreenModel {
     private func report(_ error: TVError) {
         guard let issue = RemoteIssue(error) else { return }
         failureCount += 1
+        reviewPrompter?.commandFailed()
         if issue.dropsQueuedCommands {
             pending.removeAll { !$0.isRelease }
         }

@@ -70,6 +70,14 @@ struct SamsungHandshake {
     static func closedBeforeResult(paired: Bool) -> TVError {
         paired ? TVError.protocolViolation("Closed before the pairing result") : TVError.pairingRejected
     }
+
+    /// No result within `SamsungTiming.pairing`. A TV that shows its prompt ends it itself with
+    /// `ms.channel.timeOut` after about 30 s (`token(from:)`), so a TV we paired with that said
+    /// nothing at all is silent, not waiting for the user: in standby with the socket still
+    /// accepted, for example. That is asleep and worth another attempt, never a stop (#21).
+    static func expired(paired: Bool) -> TVError {
+        paired ? TVError.timedOut : TVError.pairingTimedOut
+    }
 }
 
 /// What the handshake waits for, in arrival order.
@@ -126,25 +134,13 @@ enum SamsungChannel: Hashable, Sendable {
     /// `ws://<ip>:8001`, name only.
     case plain
 
-    /// The channels to try, in order: 8002 first when the TV supports token pairing, then 8001 when
-    /// `allowsPlainFallback` says so; 8001 only otherwise. Empty for unsupported sets.
-    static func candidates(for info: SamsungDeviceInfo) -> [SamsungChannel] {
-        guard info.isSupported else { return [] }
-        return info.supportsTokenAuth ? [.secure, .plain] : [.plain]
-    }
-
-    /// Whether a failure on 8002 lets the adapter try 8001: only a transport failure, and only
-    /// without a stored token. Port 8001 takes no token, so a 2018+ set shows its prompt there or
-    /// refuses (§4.1): a TV paired on 8002 stays on 8002 (#21). A changed certificate, a host that
-    /// may not use trust on first use, or any answer from the TV never fall back either.
-    static func allowsPlainFallback(after error: TVError, hasStoredToken: Bool) -> Bool {
-        guard !hasStoredToken else { return false }
-        switch error {
-        case .unreachable, .connectionRefused, .timedOut, .protocolViolation("TLS handshake failed"):
-            return true
-        default:
-            return false
-        }
+    /// The one channel for this TV: 8002 when it supports token pairing, else 8001 (2016 sets); nil
+    /// for unsupported sets. A token TV never uses 8001, not even when 8002 fails during a first
+    /// pairing: 8001 takes no token, so a TV paired there would ask again at its next connection or
+    /// refuse 8001 altogether (§4.1), and a paired TV must never ask again (#21).
+    static func channel(for info: SamsungDeviceInfo) -> SamsungChannel? {
+        guard info.isSupported else { return nil }
+        return info.supportsTokenAuth ? .secure : .plain
     }
 }
 

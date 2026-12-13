@@ -13,6 +13,7 @@ struct AppConfigurationTests {
         "TMPrivacyURL": "https://example.com/privacy",
         "TMTermsURL": "https://example.com/terms",
         "TMRevenueCatAPIKey": "public-sdk-key-for-tests",
+        "TMAppStoreID": "1234567890",
         "CFBundleDisplayName": "Telemote",
         "CFBundleName": "TelemoteBundle",
         "CFBundleShortVersionString": "0.1.0",
@@ -29,6 +30,9 @@ struct AppConfigurationTests {
         #expect(configuration.termsURL == URL(string: "https://example.com/terms"))
         #expect(configuration.revenueCatAPIKey == "public-sdk-key-for-tests")
         #expect(configuration.supportMailURL == URL(string: "mailto:support@example.com"))
+        #expect(configuration.appStoreID == "1234567890")
+        let review = URL(string: "https://apps.apple.com/app/id1234567890?action=write-review")
+        #expect(configuration.writeReviewURL == review)
         #expect(configuration.appName == "Telemote")
         #expect(configuration.appVersion == "0.1.0")
         #expect(configuration.buildNumber == "7")
@@ -40,13 +44,32 @@ struct AppConfigurationTests {
         info["TMKeychainGroup"] = "   "
         info["TMAPIBaseURL"] = "$(API_BASE_URL)"
         info["TMRevenueCatAPIKey"] = "$(REVENUECAT_IOS_KEY)"
+        info["TMAppStoreID"] = "$(APP_STORE_ID)"
         info["CFBundleDisplayName"] = ""
         let configuration = AppConfiguration(infoDictionary: info)
         #expect(configuration.appGroupID == nil)
         #expect(configuration.keychainGroup == nil)
         #expect(configuration.apiBaseURL == nil)
         #expect(configuration.revenueCatAPIKey == nil)
+        #expect(configuration.appStoreID == nil)
+        #expect(configuration.writeReviewURL == nil)
         #expect(configuration.appName == "TelemoteBundle")
+    }
+
+    @Test(arguments: [
+        ("6846630111", true),
+        ("1", true),
+        ("123456789012345", true),
+        ("1234567890123456", false),
+        ("id6846630111", false),
+        ("6846 630111", false),
+        ("-6846630111", false),
+        ("６８４６", false),
+    ])
+    func linksToTheAppStoreOnlyWithANumericID(text: String, linked: Bool) {
+        let configuration = AppConfiguration(infoDictionary: ["TMAppStoreID": text])
+        #expect((configuration.appStoreID != nil) == linked)
+        #expect((configuration.writeReviewURL != nil) == linked)
     }
 
     @Test func anEmptyRevenueCatKeyMeansNoPurchases() {
@@ -101,5 +124,7 @@ struct AppConfigurationTests {
         // Telemote.xcconfig sets API_BASE_URL; a broken value would make sign-in impossible.
         #expect(AppConfiguration.main.apiBaseURL != nil)
         #expect(!AppConfiguration.main.appName.isEmpty)
+        // APP_STORE_ID: without it, Settings has no "Rate Telemote" row.
+        #expect(AppConfiguration.main.writeReviewURL != nil)
     }
 }

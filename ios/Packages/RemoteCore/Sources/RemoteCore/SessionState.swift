@@ -25,16 +25,30 @@ public struct SessionState: Hashable, Sendable {
 
     public var isConnected: Bool { controller.connection == .connected }
 
-    /// The TV refused the stored pairing, or there is none: only pairing again helps, so this is
-    /// the one state that offers "Pair again". Every other failure is retried by the session, and
-    /// the session never deletes stored secrets.
+    /// The session stopped because the TV refused the stored pairing, or there is none
+    /// (`TVError.needsPairing`): the one state that offers "Pair again" (#21). The session never
+    /// deletes stored secrets.
     public var needsPairing: Bool {
         guard case .failed(let error) = controller.connection else { return false }
-        return error == .unauthorized || error == .pairingRequired || error == .pairingRejected
+        return error.needsPairing
     }
 
     /// No TV selected.
     public static let idle = SessionState()
+}
+
+extension TVError {
+    /// The TV refused the stored pairing (`.unauthorized`, `.pairingRejected`), or there is none
+    /// (`.pairingRequired`): only pairing again helps, so these are the errors that offer "Pair
+    /// again" (#21). A command sent while the session is stopped on one fails with it.
+    public var needsPairing: Bool {
+        switch self {
+        case .unauthorized, .pairingRequired, .pairingRejected:
+            true
+        default:
+            false
+        }
+    }
 }
 
 /// What a power command asks for.

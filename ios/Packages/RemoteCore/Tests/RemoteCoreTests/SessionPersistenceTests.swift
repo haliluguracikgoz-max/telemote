@@ -9,22 +9,6 @@ import Testing
 /// when the TV refuses the stored pairing, and never deletes stored secrets.
 @Suite("Session: a paired TV stays paired", .timeLimit(.minutes(1)))
 struct SessionPersistenceTests {
-    /// What makes the session try again at once.
-    enum Nudge: CaseIterable, Sendable {
-        case foreground
-        case networkChange
-
-        func apply(to manager: SessionManager) async {
-            switch self {
-            case .foreground:
-                await manager.enterBackground()
-                await manager.enterForeground()
-            case .networkChange:
-                await manager.networkDidChange()
-            }
-        }
-    }
-
     let harness = SessionHarness()
 
     private var clock: ManualClock { harness.clock }
@@ -40,6 +24,15 @@ struct SessionPersistenceTests {
         let configuration = SessionManager.Configuration()
         #expect(configuration.keepsTrying)
         #expect(configuration.backoff.maximum == .seconds(30))
+    }
+
+    @Test func onlyARefusalOrAMissingPairingNeedsPairing() {
+        let errors: [TVError] = [
+            .unreachable, .connectionRefused, .timedOut, .pairingRequired, .pairingRejected, .pairingTimedOut,
+            .invalidPairingCode, .unauthorized, .unsupported, .limitedMode, .certificateChanged, .untrustedHost,
+            .protocolViolation("x"), .disabledRemotely, .cancelled,
+        ]
+        #expect(errors.filter(\.needsPairing) == [.pairingRequired, .pairingRejected, .unauthorized])
     }
 
     // MARK: - A TV that does not answer
@@ -67,7 +60,7 @@ struct SessionPersistenceTests {
     @Test func aFailureThatMayPassNeverNeedsPairing() async throws {
         let (manager, fake) = try await harness.connected(configuration: .testing(attempts: 2, keepsTrying: true))
         let badFrame = TVError.protocolViolation("bad frame")
-        await fake.script([.fail(badFrame), .fail(badFrame), .fail(.pairingTimedOut), .succeed])
+        await fake.script([.fail(badFrame), .fail(badFrame), .fail(badFrame), .succeed])
         await fake.simulateDrop()
         await expectPause(.seconds(1))
         await expectPause(.seconds(2))
@@ -75,12 +68,29 @@ struct SessionPersistenceTests {
         let failed = await waitForState(of: manager) { $0.connection == .failed(badFrame) }
         #expect(!failed.needsPairing)
         await expectPause(.seconds(4))
-        // Nobody chose Allow on the TV in time: a later attempt asks again.
-        let unanswered = await waitForState(of: manager) { $0.connection == .failed(.pairingTimedOut) }
-        #expect(!unanswered.needsPairing)
+        await fake.connects.wait(for: 4)
         await expectPause(.seconds(8))
         await waitForState(of: manager) { $0.isConnected }
         #expect(fake.connects.value == 5)
+    }
+
+    @Test func anUnansweredPromptOnTheTVIsNotAskedAgain() async throws {
+        let (manager, fake) = try await harness.connected(configuration: Self.keepsTrying)
+        await fake.script([.fail(.pairingTimedOut), .succeed])
+        await fake.simulateDrop()
+        await expectPause(.seconds(1))
+        let unanswered = await waitForState(of: manager) { $0.connection == .failed(.pairingTimedOut) }
+        // The TV did not refuse, so the pairing is not lost. But another attempt would make the TV
+        // ask again, which the app never does by itself: it waits for the user.
+        #expect(!unanswered.needsPairing)
+        #expect(clock.sleeperCount == 0)
+        await Nudge.foreground.apply(to: manager)
+        await Nudge.networkChange.apply(to: manager)
+        #expect(fake.connects.value == 2)
+        // Try again.
+        try await manager.reconnect()
+        #expect(manager.state.isConnected)
+        #expect(fake.connects.value == 3)
     }
 
     @Test(arguments: [TVError.unauthorized, .pairingRejected, .pairingRequired])
@@ -238,7 +248,7 @@ struct SessionPersistenceTests {
         )
         let fake = FakeTVController(
             device: device,
-            steps: [.succeed, .fail(.unreachable), .fail(.pairingTimedOut), .fail(.unauthorized)]
+            steps: [.succeed, .fail(.unreachable), .fail(.timedOut), .fail(.pairingTimedOut), .fail(.unauthorized)]
         )
         harness.factory.register(fake)
         let manager = harness.makeManager(.testing(attempts: 2, keepsTrying: true), devices: devices)
@@ -247,13 +257,35 @@ struct SessionPersistenceTests {
         await expectPause(.seconds(1))
         await expectPause(.seconds(2))
         await expectPause(.seconds(4))
-        let lost = await waitForState(of: manager) { $0.connection == .failed(.unauthorized) }
-        #expect(lost.needsPairing)
+        await waitForState(of: manager) { $0.connection == .failed(.pairingTimedOut) }
+        // Try again: the TV refuses the stored pairing.
+        await #expect(throws: TVError.unauthorized) {
+            try await manager.reconnect()
+        }
+        #expect(manager.state.needsPairing)
         // Only the user removes a TV's secrets, by removing the TV.
         #expect(try await credentials.credentials(for: device.id) == secrets)
     }
+}
 
-    // MARK: - Helpers
+// MARK: - Helpers
+
+extension SessionPersistenceTests {
+    /// What makes the session try again at once.
+    enum Nudge: CaseIterable, Sendable {
+        case foreground
+        case networkChange
+
+        func apply(to manager: SessionManager) async {
+            switch self {
+            case .foreground:
+                await manager.enterBackground()
+                await manager.enterForeground()
+            case .networkChange:
+                await manager.networkDidChange()
+            }
+        }
+    }
 
     /// Waits for the session's next pause, checks that it does not end before `delay`, and lets
     /// `delay` pass. A longer pause shows as the next attempt never starting.

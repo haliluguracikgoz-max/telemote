@@ -33,6 +33,12 @@ struct AppEnvironmentTests {
         #expect(environment.onboardingProgress.load().isCompleted)
     }
 
+    @Test func aUITestCanResumeTheFirstRunAfterSignIn() {
+        let environment = launch([LaunchOptions.Argument.resumeFirstRun])
+        #expect(environment.backend.storedUser() != nil)
+        #expect(environment.onboardingProgress.load() == OnboardingProgress(hasSeenWelcome: true))
+    }
+
     @Test func theLaunchSessionKnowsTheFreeWindow() throws {
         let now = Date()
         let open = try #require(launch([LaunchOptions.Argument.signedIn]).backend.storedUser())
@@ -207,6 +213,23 @@ struct AppEnvironmentTests {
         #expect(configuration.appVersion == "0")
     }
 
+    // MARK: - Apple Ads measurement
+
+    @Test func uiTestsMeasureAsOutsideTheConsentRegionsByDefault() {
+        let measurement = launch([]).measurement
+        #expect(measurement.storefrontCountry == "USA")
+        #expect(measurement.choice == .notAsked)
+        #expect(!measurement.needsPrompt)
+        #expect(measurement.mayCollect)
+    }
+
+    @Test func aUITestCanStartInAConsentRegion() {
+        let measurement = launch([LaunchOptions.Argument.stubStorefrontPrefix + "FRA"]).measurement
+        #expect(measurement.storefrontCountry == "FRA")
+        #expect(measurement.needsPrompt)
+        #expect(!measurement.mayCollect)
+    }
+
     // MARK: - Helpers
 
     private func launch(_ extraArguments: [String]) -> AppEnvironment {
@@ -218,7 +241,7 @@ struct AppEnvironmentTests {
             live: LiveServices(
                 http: { UnusedTransport() },
                 discovery: { _ in StaticTVDiscovery(devices: []) },
-                purchases: { _ in UnavailablePurchases() }
+                purchases: { _, _ in UnavailablePurchases() }
             )
         )
     }

@@ -322,6 +322,11 @@ extension L10n {
                 LocalizedStringResource("troubleshooting.tv_settings.samsung", defaultValue: "On the TV, open Settings > General > External Device Manager > Device Connection Manager and make sure this phone is allowed in Device List. On newer models, External Device Manager is under Settings > All Settings > Connection.", table: "Troubleshooting")
             }
 
+            /// If the TV asks to allow this phone every time, open Access Notification in the same menu and set it to ask only the first time.
+            static var samsungAccessNotification: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.tv_settings.samsung_access_notification", defaultValue: "If the TV asks to allow this phone every time, open Access Notification in the same menu and set it to ask only the first time.", table: "Troubleshooting")
+            }
+
             /// Allow phone control on the TV
             static var title: LocalizedStringResource {
                 LocalizedStringResource("troubleshooting.tv_settings.title", defaultValue: "Allow phone control on the TV", table: "Troubleshooting")

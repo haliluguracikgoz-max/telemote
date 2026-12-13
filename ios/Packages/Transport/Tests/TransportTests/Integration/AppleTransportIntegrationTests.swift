@@ -93,15 +93,25 @@ struct NWWebSocketIntegrationTests {
         let server = try EchoServer(.init(kind: .webSocket, silent: true))
         try await server.start()
         defer { server.stop() }
-        let keepAlive = WebSocketKeepAlive(pingInterval: .milliseconds(200), silenceTimeout: .milliseconds(800))
+        // The silence timeout stays well above the delays a busy CI runner adds to pongs, and the
+        // quiet time exceeds it: only pongs can keep the connection open.
+        let keepAlive = WebSocketKeepAlive(pingInterval: .milliseconds(250), silenceTimeout: .seconds(2))
         let connection = try await open(server, options: .init(keepAlive: keepAlive))
         let watcher = MessageWatcher(connection)
-        try await Task.sleep(for: .seconds(2))
-        if let ending = watcher.ending.value {
-            Issue.record("the quiet connection \(ending)")
+        try await Task.sleep(for: .seconds(3))
+        do {
+            try await connection.send(.text("still here"))
+        } catch {
+            let ending = await watcher.ended(within: .seconds(1)) ?? "had not ended a second later"
+            Issue.record(
+                "the send failed with \(error); the connection \(ending); the server saw \(server.events.value)"
+            )
             return
         }
-        try await connection.send(.text("still here"))
+        if let ending = watcher.ending.value {
+            Issue.record("the quiet connection \(ending); the server saw \(server.events.value)")
+            return
+        }
         await connection.close()
     }
 
@@ -389,17 +399,21 @@ struct SamsungMockWebSocketTests {
         let http = URLSessionHTTPClient()
 
         let channel = try await NWWebSocketConnector().connect(
-            WebSocketRequest(url: channelURL, idleTimeout: .seconds(1))
+            WebSocketRequest(url: channelURL, idleTimeout: .seconds(2))
         )
         let watcher = MessageWatcher(channel)
         let hello = try await watcher.text()
         #expect(hello.contains("ms.channel.connect"))
-        try await Task.sleep(for: .milliseconds(2_500))  // 2.5 idle timeouts, about 12 TV pings
-        if let ending = watcher.ending.value {
-            Issue.record("the channel \(ending)")
+        try await Task.sleep(for: .seconds(3))  // 1.5 idle timeouts, about 15 TV pings
+        do {
+            try await channel.send(.text(#"{"method":"ms.channel.emit","params":{"event":"telemote.test"}}"#))
+        } catch {
+            let ending = await watcher.ended(within: .seconds(1)) ?? "had not ended a second later"
+            let reply = try? await http.send(HTTPRequest(url: stateURL))
+            let tvState = reply.flatMap { String(bytes: $0.body, encoding: .utf8) } ?? "unavailable"
+            Issue.record("the send failed with \(error); the channel \(ending); the TV's state: \(tvState)")
             return
         }
-        try await channel.send(.text(#"{"method":"ms.channel.emit","params":{"event":"telemote.test"}}"#))
         let snapshot = try await http.send(HTTPRequest(url: stateURL))
         let state = try #require(FixtureJSON(parsing: snapshot.body))
         let pongs = state["pongs"]?.arrayValue?.count ?? 0

@@ -27,10 +27,15 @@ enum LaunchArgument {
     static let uiTesting = "--ui-testing"
     static let resetState = "--reset-state"
     static let signedIn = "--signed-in"
+    /// Signed in, with the first run past the value screen: the steps after sign-in come next.
+    static let resumeFirstRun = "--resume-first-run"
     static let demoTV = "--demo-tv"
     static let stubEmailUnavailable = "--stub-email-unavailable"
     static let stubFreeWindowEnded = "--stub-free-window-ended"
     static let stubPurchases = "--stub-purchases"
+    /// Followed by an ISO 3166-1 alpha-3 country: the App Store storefront that Apple Ads
+    /// measurement sees. Without it the stub's storefront is "USA", where nothing is asked.
+    static let stubStorefrontPrefix = "--stub-storefront="
 
     /// A fresh install talking to the stub backend: what most flows start from.
     static let freshInstall = [uiTesting, stubBackend, resetState]
@@ -39,6 +44,8 @@ enum LaunchArgument {
     /// A signed-in user whose free window ended, with the fixed offer instead of the App Store:
     /// the hard paywall, with no network and no StoreKit.
     static let lockedUser = freshInstall + [signedIn, demoTV, stubFreeWindowEnded, stubPurchases]
+    /// Signed in in France, where Apple Ads measurement needs consent: the first run asks next.
+    static let firstRunInConsentRegion = freshInstall + [resumeFirstRun, stubStorefrontPrefix + "FRA"]
 }
 
 /// Test data for the DEBUG stub backend; not real accounts or secrets.
@@ -89,6 +96,19 @@ extension XCTestCase {
     @MainActor
     func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[identifier].firstMatch
+    }
+
+    /// Swipes up through a list until the element with `identifier` can be tapped (at most six
+    /// swipes) and returns it.
+    @MainActor
+    func scrollTo(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let target = element(identifier, in: app)
+        var swipes = 0
+        while !(target.exists && target.isHittable), swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        return target
     }
 
     /// Waits until the label of the element with `identifier` is `expected`; false on timeout.

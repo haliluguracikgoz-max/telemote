@@ -37,8 +37,9 @@ public enum TroubleshootingTopic: Hashable, Sendable {
     /// The TV is on, or stays reachable in network standby (Samsung "Power On with Mobile", LG
     /// "Mobile TV On", Roku "Fast TV start", Android TV "Remote start" / "Network standby").
     case tvPower(TVBrandFamily?)
-    /// Settings on the TV that allow control from phone apps (Samsung Device Connection Manager,
-    /// LG Connect Apps, Roku "Control by mobile apps", Android TV Remote Service).
+    /// Settings on the TV that allow control from phone apps (Samsung Device Connection Manager and
+    /// its Access Notification, LG Connect Apps, Roku "Control by mobile apps", Android TV Remote
+    /// Service).
     case tvSettings(TVBrandFamily?)
     /// Router client (AP) isolation.
     case clientIsolation
@@ -73,6 +74,10 @@ public enum TroubleshootingTopic: Hashable, Sendable {
             ordered = [settings, .pairAgain, .sameNetwork]
         case .unauthorized, .certificateChanged, .invalidPairingCode:
             ordered = [.pairAgain, settings]
+        case .pairingTimedOut where context.entryPoint == .remote:
+            // A paired TV showed its own prompt and nobody answered it: most likely the TV asks every
+            // time (Samsung Access Notification), which its settings fix.
+            ordered = [settings, .pairAgain, .sameNetwork, power, .clientIsolation, .vpn]
         case .pairingTimedOut:
             // Samsung answers at once, without a prompt, when the phone is in another subnet.
             ordered = [.sameNetwork, .pairAgain, power, .clientIsolation, .vpn]

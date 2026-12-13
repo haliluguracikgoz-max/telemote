@@ -5,9 +5,8 @@ import Transport
 
 /// Drives one Samsung Tizen TV (docs/protocols/samsung.md). `connect` reads the device info, then
 /// opens `wss://<ip>:8002` with the stored token, pinning the TV's self-signed certificate on first
-/// use, or `ws://<ip>:8001` on sets without token pairing and when 8002 fails at the transport
-/// level. A new client makes the TV show an Allow prompt; the token it hands out is kept in the
-/// `CredentialStore` with the certificate pin.
+/// use, or `ws://<ip>:8001` on sets without token pairing (2016). A new client makes the TV show an
+/// Allow prompt; the token it hands out is kept in the `CredentialStore` with the certificate pin.
 public actor SamsungTizenController: TVController {
     /// `DeviceCredentials.extras` keys.
     static let pairedKey = "paired"
@@ -169,40 +168,12 @@ extension SamsungTizenController {
         if wakeOnLANAddress == nil {
             wakeOnLANAddress = info.wakeOnLANAddress
         }
-        guard info.isSupported else { throw .unsupported }
+        guard let channel = SamsungChannel.channel(for: info) else { throw .unsupported }
         // A TV in network standby counts as off; opening its channel may switch some sets on.
         guard info.powerState != .standby || allowingStandby else { throw .unreachable }
-        try await openFirstChannel(info: info, stored: stored, pairing: pairing)
-    }
-
-    /// Port 8002, then port 8001 when the TV has no token flow, or when 8002 failed at the transport
-    /// level and no token is stored (`SamsungChannel.allowsPlainFallback`).
-    private func openFirstChannel(
-        info: SamsungDeviceInfo,
-        stored: DeviceCredentials?,
-        pairing: (any PairingInteraction)?
-    ) async throws(TVError) {
-        var firstFailure: TVError?
-        for channel in SamsungChannel.candidates(for: info) {
-            do {
-                try await open(channel, info: info, stored: stored, pairing: pairing)
-                return
-            } catch {
-                let failure = TVError(mapping: error)
-                if failure == .cancelled {
-                    throw failure
-                }
-                // Port 8001 is a last resort: report why 8002, the TV's real channel, failed.
-                if let firstFailure {
-                    throw firstFailure
-                }
-                let hasToken = stored?.token != nil
-                let fallsBack = SamsungChannel.allowsPlainFallback(after: failure, hasStoredToken: hasToken)
-                guard channel == .secure, fallsBack else { throw failure }
-                firstFailure = failure
-            }
-        }
-        throw firstFailure ?? .unsupported
+        // One channel per TV, never a second one after a failure: a reconnect sends the stored token
+        // to 8002 and nothing token-less to 8001 (`SamsungChannel.channel(for:)`, #21).
+        try await open(channel, info: info, stored: stored, pairing: pairing)
     }
 
     private func open(
@@ -304,7 +275,7 @@ extension SamsungTizenController {
                 update { $0.connection = .pairing(.acceptOnTV) }
                 await pairing?.show(.acceptOnTV)
             case .expired:
-                throw .pairingTimedOut
+                throw SamsungHandshake.expired(paired: paired)
             case .closed(let error):
                 throw error ?? SamsungHandshake.closedBeforeResult(paired: paired)
             case .finished(let outcome):

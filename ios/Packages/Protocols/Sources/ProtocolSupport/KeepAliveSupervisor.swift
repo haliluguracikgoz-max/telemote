@@ -12,7 +12,10 @@ import Synchronization
 /// - We ping the TV (LG every 10 s): `ping` sends a cheap request, `timeout` about 15 s.
 ///
 /// The silence check runs once per `interval`, so a dead connection is noticed between `timeout`
-/// and `timeout + interval` after the last message.
+/// and `timeout + interval` after the last message. Time this process spent not running (busy, or
+/// suspended in the background) is not held against the TV: a check that comes more than two
+/// intervals after the previous one waits one more interval before it judges silence, so messages
+/// queued meanwhile count first (#21).
 public final class KeepAliveSupervisor: Sendable {
     public typealias Ping = @Sendable () async throws -> Void
     public typealias TimeoutHandler = @Sendable () async -> Void
@@ -90,13 +93,18 @@ public final class KeepAliveSupervisor: Sendable {
     }
 
     private static func watch(_ config: Watch, activity: Activity, onTimeout: TimeoutHandler) async {
+        let stopwatch = Stopwatch(clock: config.clock)
+        var lastCheck = Duration.zero
         while true {
             do {
                 try await config.clock.sleep(for: config.interval)
             } catch {
                 return
             }
-            if activity.silence >= config.timeout {
+            let now = stopwatch.elapsed
+            let isLate = now - lastCheck > config.interval * 2
+            lastCheck = now
+            if !isLate, activity.silence >= config.timeout {
                 if !Task.isCancelled {
                     await onTimeout()
                 }

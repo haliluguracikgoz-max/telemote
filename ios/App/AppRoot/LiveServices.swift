@@ -11,7 +11,8 @@ struct LiveServices {
     /// Discovery that knows the saved TVs in `devices`: found again, they keep their id, so their
     /// stored secrets apply, and the user's names for them.
     var discovery: @MainActor (_ devices: DeviceRepository) -> any TVDiscovering
-    var purchases: @MainActor (_ appUserID: String?) -> any PurchaseProviding
+    /// The store; RevenueCat collects the Apple Ads attribution token while `measurement` allows it.
+    var purchases: @MainActor (_ appUserID: String?, _ measurement: MeasurementConsent) -> any PurchaseProviding
 
     /// The services of a real launch: URLSession for the backend; Bonjour, SSDP and unicast probes
     /// for TVs; RevenueCat with the build's key (the stub store for `--stub-purchases` in DEBUG
@@ -32,11 +33,12 @@ struct LiveServices {
                 )
                 return LiveTVDiscovery(service: service) { devices.saved.devices }
             },
-            purchases: { appUserID in
+            purchases: { appUserID, measurement in
                 PurchaseServices.make(
                     apiKey: configuration.revenueCatAPIKey,
                     appUserID: appUserID,
-                    usesStub: options.usesStubPurchases
+                    usesStub: options.usesStubPurchases,
+                    measurement: measurement
                 )
             }
         )

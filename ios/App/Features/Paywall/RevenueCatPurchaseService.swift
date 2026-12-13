@@ -46,6 +46,25 @@ struct RevenueCatPurchaseService: PurchaseProviding {
         return nil
     }
 
+    // MARK: - Apple Ads measurement
+
+    /// Has RevenueCat collect the Apple Ads attribution token (AdServices) while `consent` allows it
+    /// (#23): right away if it does, and again each time it starts to. RevenueCat sends the token at
+    /// most once per installation, for the current RevenueCat user (the backend user id once signed
+    /// in). No advertising identifier is read and no tracking prompt is shown.
+    ///
+    /// RevenueCat has no call to stop collecting. Once started, it stays on for the rest of the run,
+    /// so a later "off" takes effect at the next launch. The token normally goes out as soon as
+    /// collection starts, and a token already sent cannot be recalled.
+    @MainActor
+    static func collectAttribution(following consent: MeasurementConsent) {
+        Task { @MainActor in
+            for await mayCollect in consent.mayCollectUpdates() where mayCollect && Purchases.isConfigured {
+                Purchases.shared.attribution.enableAdServicesAttributionTokenCollection()
+            }
+        }
+    }
+
     // MARK: - PurchaseProviding
 
     func logIn(appUserID: String) async throws(PurchaseError) -> PremiumStatus {

@@ -57,7 +57,8 @@ struct TVSecretsTests {
                 configuration: .main
             ),
             http: UnusedTransport(),
-            purchases: { _ in UnavailablePurchases() }
+            measurement: MeasurementConsent(store: InMemoryMeasurementChoiceStore()),
+            purchases: { _, _ in UnavailablePurchases() }
         )
         try await body(environment, identities)
     }

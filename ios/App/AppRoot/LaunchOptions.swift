@@ -12,6 +12,10 @@ struct LaunchOptions: Hashable, Sendable {
     var resetsState = false
     /// Start signed in to the stub backend (skips the sign-in screens).
     var startsSignedIn = false
+    /// Start signed in with the first run not finished: past the value screen, with the steps after
+    /// sign-in (the measurement consent, the local network explainer) still ahead. Implies
+    /// `startsSignedIn`.
+    var resumesFirstRun = false
     /// Start with the Demo TV saved and selected (the returning-user path).
     var startsWithDemoTV = false
     /// Stub backend only: sign-in emails cannot be sent (`503 email_unavailable`).
@@ -20,6 +24,9 @@ struct LaunchOptions: Hashable, Sendable {
     var stubKillSwitches: Set<String> = []
     /// Stub backend only: accounts get a free window that has already ended (the hard paywall).
     var stubFreeWindowEnded = false
+    /// Stub backend only: the App Store storefront's country (ISO 3166-1 alpha-3) that Apple Ads
+    /// measurement sees instead of StoreKit's. nil means "USA", where no consent step is needed.
+    var stubStorefront: String?
     /// Purchases go to a fixed in-process offer instead of RevenueCat and the App Store. Always on
     /// with the stub backend: its made-up user ids must never reach RevenueCat.
     var usesStubPurchases = false
@@ -33,12 +40,15 @@ struct LaunchOptions: Hashable, Sendable {
         static let uiTesting = "--ui-testing"
         static let resetState = "--reset-state"
         static let signedIn = "--signed-in"
+        static let resumeFirstRun = "--resume-first-run"
         static let demoTV = "--demo-tv"
         static let stubEmailUnavailable = "--stub-email-unavailable"
         static let stubFreeWindowEnded = "--stub-free-window-ended"
         static let stubPurchases = "--stub-purchases"
         /// Followed by `=<protocol>`, for example `--stub-kill-switch=samsung`; repeatable.
         static let stubKillSwitchPrefix = "--stub-kill-switch="
+        /// Followed by `=<country>`, ISO 3166-1 alpha-3, for example `--stub-storefront=FRA`.
+        static let stubStorefrontPrefix = "--stub-storefront="
     }
 }
 
@@ -51,7 +61,8 @@ extension LaunchOptions {
         usesStubBackend = flags.contains(Argument.stubBackend)
         isUITesting = flags.contains(Argument.uiTesting)
         resetsState = flags.contains(Argument.resetState)
-        startsSignedIn = flags.contains(Argument.signedIn)
+        resumesFirstRun = flags.contains(Argument.resumeFirstRun)
+        startsSignedIn = flags.contains(Argument.signedIn) || resumesFirstRun
         startsWithDemoTV = flags.contains(Argument.demoTV)
         stubEmailUnavailable = flags.contains(Argument.stubEmailUnavailable)
         stubFreeWindowEnded = flags.contains(Argument.stubFreeWindowEnded)
@@ -61,6 +72,10 @@ extension LaunchOptions {
             if !value.isEmpty {
                 stubKillSwitches.insert(String(value))
             }
+        }
+        for argument in arguments where argument.hasPrefix(Argument.stubStorefrontPrefix) {
+            let value = argument.dropFirst(Argument.stubStorefrontPrefix.count)
+            stubStorefront = value.isEmpty ? nil : String(value)
         }
         #endif
     }

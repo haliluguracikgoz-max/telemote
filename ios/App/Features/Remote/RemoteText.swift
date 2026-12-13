@@ -140,6 +140,7 @@ extension RemoteIssue {
     var message: LocalizedStringResource {
         switch self {
         case .unreachable: L10n.Remote.Issue.unreachable
+        case .unansweredPrompt: L10n.Remote.Issue.unansweredPrompt
         case .pairingLost: L10n.Remote.Issue.pairingLost
         case .unsupported: L10n.Remote.Issue.unsupported
         case .limitedMode: L10n.Remote.Issue.limitedMode
@@ -169,6 +170,7 @@ extension RemotePanel {
         case .pairingLost: L10n.Remote.Panel.pairingTitle
         case .paused: L10n.Remote.Panel.pausedTitle
         case .unreachable: L10n.Remote.Panel.failedTitle
+        case .unansweredPrompt: L10n.Remote.Panel.unansweredTitle
         case .problem: L10n.Remote.Panel.problemTitle
         }
     }
@@ -177,10 +179,12 @@ extension RemotePanel {
         switch self {
         case .connecting: nil
         case .asleep(let canWake): canWake ? L10n.Remote.Panel.asleepWakeBody : L10n.Remote.Panel.asleepBody
-        case .acceptOnTV(let button): button == .allow ? L10n.Remote.Panel.allowBody : L10n.Remote.Panel.acceptBody
+        case .acceptOnTV: L10n.Remote.Panel.promptBody
         case .pairingLost: L10n.Remote.Issue.pairingLost
         case .paused: L10n.Remote.Issue.pausedRemotely
         case .unreachable: L10n.Remote.Issue.unreachable
+        case .unansweredPrompt(let button):
+            button == .allow ? L10n.Remote.Panel.unansweredAllowBody : L10n.Remote.Panel.unansweredAcceptBody
         case .problem(let issue): issue.message
         }
     }
@@ -194,6 +198,7 @@ extension RemotePanel {
         case .pairingLost: "link"
         case .paused: "pause.circle"
         case .unreachable: "wifi.exclamationmark"
+        case .unansweredPrompt: "hourglass"
         case .problem: "exclamationmark.triangle"
         }
     }

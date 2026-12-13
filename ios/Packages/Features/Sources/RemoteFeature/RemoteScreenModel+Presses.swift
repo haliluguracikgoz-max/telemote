@@ -28,6 +28,7 @@ extension RemoteScreenModel {
     /// The finger landed on (`true`) or left (`false`) a key. Repeating keys start at once; keys
     /// the TV holds natively become a long press after `RemoteTiming.longPressDelay`.
     public func press(_ key: RemoteKey, isPressed: Bool) {
+        restartReviewPause()
         if isPressed {
             pressBegan(key)
         } else {
@@ -38,6 +39,7 @@ extension RemoteScreenModel {
     /// The key's button was activated: the finger lifted on it, or VoiceOver, Switch Control or a
     /// keyboard pressed it. Sends a tap, unless the press itself already sent the key.
     public func activate(_ key: RemoteKey) {
+        restartReviewPause()
         guard canPress(key) else { return }
         guard var cycle = cycles[key], !cycle.isActivated else {
             enqueue(.tap(key))
@@ -57,9 +59,10 @@ extension RemoteScreenModel {
         }
     }
 
-    /// Ends every press in progress, so no key stays held: call it when the screen disappears or
-    /// the app moves to the background.
+    /// Ends every press in progress, so no key stays held, and stops waiting for a pause: call it
+    /// when the screen disappears or the app moves to the background.
     public func releaseAll() {
+        cancelReviewPause()
         for key in Array(cycles.keys) {
             endCycle(key)
         }

@@ -11,8 +11,8 @@ private let everyError: [TVError] = [
     .protocolViolation("Bad frame"), .disabledRemotely, .cancelled,
 ]
 
-/// The errors that mean the TV refused this phone's stored pairing, or there is none
-/// (`SessionState.needsPairing`).
+/// The errors that mean the TV refused this phone's stored pairing, or there is none: core's
+/// `TVError.needsPairing`, which `SessionState.needsPairing` reports (checked below).
 private let lostPairing: Set<TVError> = [.unauthorized, .pairingRequired, .pairingRejected]
 
 /// Pairing errors that are not an explicit refusal of the stored pairing.
@@ -49,14 +49,45 @@ struct RemotePairingTests: RemoteModelTesting {
         #expect((connected.toast?.action == .pairAgain) == isLost)
     }
 
+    /// The remote offers Pair Again for exactly the errors core stops the session on (#21).
+    @Test(arguments: everyError)
+    func pairAgainFollowsTheSessionsNeedsPairing(error: TVError) {
+        let session = SessionState(device: Fixtures.device, controller: ControllerState(connection: .failed(error)))
+        #expect(lostPairing.contains(error) == error.needsPairing)
+        #expect((RemoteIssue(error) == .pairingLost) == session.needsPairing)
+    }
+
     @Test(arguments: otherPairingErrors)
     func otherPairingErrorsKeepThePairingAndOfferToReconnect(error: TVError) {
         let model = makeModel(connection: .failed(error))
-        #expect(RemoteIssue(error) == .unreachable)
-        #expect(model.panel == .unreachable)
+        #expect(RemoteIssue(error)?.action != .pairAgain)
         #expect(model.panel?.action == .reconnect)
         #expect(model.panel?.offersHelp == true)
         #expect(model.chip.action == .reconnect)
+    }
+
+    /// The session stops when no one answers the TV's prompt and does not ask again by itself: the
+    /// panel says so and names the button to choose on the TV after Try Again.
+    @Test func anUnansweredPromptNamesTheButtonToChooseAfterTryAgain() {
+        let samsung = makeModel(connection: .failed(.pairingTimedOut), device: tv(.samsungTizen))
+        #expect(samsung.panel == .unansweredPrompt(.allow))
+        #expect(samsung.panel?.action == .reconnect)
+        #expect(samsung.panel?.offersHelp == true)
+        #expect(samsung.chip.status == .failed)
+        #expect(samsung.chip.action == .reconnect)
+
+        let lg = makeModel(connection: .failed(.pairingTimedOut), device: tv(.lgWebOS))
+        #expect(lg.panel == .unansweredPrompt(.accept))
+    }
+
+    @Test func aTryAgainThatGoesUnansweredSaysSoInTheToast() async {
+        await sink.fail(.reconnect, with: .pairingTimedOut)
+        let model = makeModel(connection: .failed(.pairingTimedOut))
+        model.performPanelAction()
+        await model.waitUntilIdle()
+        #expect(await sink.calls == [.reconnect])
+        #expect(model.toast?.issue == .unansweredPrompt)
+        #expect(model.toast?.action == .troubleshoot)
     }
 
     @Test func aLostPairingAlsoOffersHelp() {

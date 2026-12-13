@@ -127,13 +127,27 @@ struct MeasurementConsentTests {
         #expect(third.step == .localNetwork)
     }
 
-    @Test func aRelaunchAfterTheExplainerGoesOnToTheList() {
+    @Test func aRelaunchPastTheExplainerNeverAsks() {
+        // At launch the storefront may not be known yet, which counts as a consent region.
         let progress = OnboardingProgress(hasSeenWelcome: true, hasSeenLocalNetworkExplainer: true)
         let store = InMemoryOnboardingProgressStore(progress)
-        let model = makeModel(store: store, session: SessionFlag(true), choices: FakeMeasurementChoices(isNeeded: true))
-        #expect(model.step == .measurementConsent)
-        model.answerMeasurementConsent(isAllowed: true)
+        let choices = FakeMeasurementChoices(isNeeded: true)
+        let model = makeModel(store: store, session: SessionFlag(true), choices: choices)
         #expect(model.step == .discovery)
+        #expect(choices.reads == 0)
+    }
+
+    @Test func signingInAgainPastTheExplainerDoesNotAsk() {
+        let progress = OnboardingProgress(hasSeenWelcome: true, hasSeenLocalNetworkExplainer: true)
+        let session = SessionFlag(false)
+        let choices = FakeMeasurementChoices(isNeeded: true)
+        let model = makeModel(store: InMemoryOnboardingProgressStore(progress), session: session, choices: choices)
+        #expect(model.step == .signIn)
+
+        session.isSignedIn = true
+        model.signInCompleted()
+        #expect(model.step == .discovery)
+        #expect(choices.reads == 0)
     }
 
     @Test func signedOutLaunchesDoNotAskYet() {
@@ -155,14 +169,17 @@ struct MeasurementConsentTests {
         #expect(model.step == .localNetwork)
     }
 
-    @Test func theConsentNeverComesBeforeSignIn() {
+    @Test func theConsentComesAfterSignInAndBeforeTheExplainer() {
         let welcomed = OnboardingProgress(hasSeenWelcome: true)
         let fresh = OnboardingProgress()
+        let pastExplainer = OnboardingProgress(hasSeenWelcome: true, hasSeenLocalNetworkExplainer: true)
         let signedOut = OnboardingModel.firstStep(for: welcomed, isSignedIn: false, needsMeasurementConsent: true)
         let signedIn = OnboardingModel.firstStep(for: welcomed, isSignedIn: true, needsMeasurementConsent: true)
         let firstLaunch = OnboardingModel.firstStep(for: fresh, isSignedIn: true, needsMeasurementConsent: true)
+        let resumed = OnboardingModel.firstStep(for: pastExplainer, isSignedIn: true, needsMeasurementConsent: true)
         #expect(signedOut == .signIn)
         #expect(signedIn == .measurementConsent)
         #expect(firstLaunch == .welcome)
+        #expect(resumed == .discovery)
     }
 }

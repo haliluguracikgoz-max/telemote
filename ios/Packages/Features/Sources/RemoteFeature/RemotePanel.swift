@@ -20,8 +20,9 @@ public enum RemotePanel: Hashable, Sendable {
     case connecting
     /// The TV is off or asleep. `canWake`: this phone can turn it on.
     case asleep(canWake: Bool)
-    /// The TV shows its own prompt asking whether to allow this phone (during a reconnect, for
-    /// example). Once the user chooses this button on the TV, the connection completes.
+    /// Reconnecting and waiting for the TV to answer: it may show its own prompt asking whether to
+    /// allow this phone, or nothing at all while it is slow. The text names the button to choose if
+    /// it asks; once the user chooses it on the TV, the connection completes (#21).
     case acceptOnTV(TVPromptButton)
     /// The TV explicitly refused this phone's stored pairing: pair again.
     case pairingLost
@@ -29,6 +30,9 @@ public enum RemotePanel: Hashable, Sendable {
     case paused
     /// The TV does not answer.
     case unreachable
+    /// No one answered the TV's prompt in time (`.pairingTimedOut`): Try Again makes the TV ask once
+    /// more, and the text names the button to choose on it.
+    case unansweredPrompt(TVPromptButton)
     /// Another problem: its explanation, then the troubleshooting center, or Try Again when trying
     /// again may work.
     case problem(RemoteIssue)
@@ -39,7 +43,7 @@ public enum RemotePanel: Hashable, Sendable {
         case .connecting, .acceptOnTV, .paused: nil
         case .asleep(let canWake): canWake ? .wake : .reconnect
         case .pairingLost: .pairAgain
-        case .unreachable: .reconnect
+        case .unreachable, .unansweredPrompt: .reconnect
         case .problem(let issue): issue.retries ? .reconnect : .troubleshoot
         }
     }
@@ -47,7 +51,7 @@ public enum RemotePanel: Hashable, Sendable {
     /// The panel also offers the troubleshooting center (`RemoteScreenModel.troubleshoot()`).
     public var offersHelp: Bool {
         switch self {
-        case .asleep, .acceptOnTV, .pairingLost, .unreachable: true
+        case .asleep, .acceptOnTV, .pairingLost, .unreachable, .unansweredPrompt: true
         case .problem(let issue): issue.retries
         case .connecting, .paused: false
         }
@@ -67,6 +71,8 @@ extension RemoteScreenModel {
         case .pairing:
             // A code typed on the pairing screen, which is in front of the remote meanwhile.
             .connecting
+        case .failed(.pairingTimedOut):
+            .unansweredPrompt(TVPromptButton(device.tvProtocol))
         case .failed(let error):
             Self.panel(for: error)
         }

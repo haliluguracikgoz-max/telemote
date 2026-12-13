@@ -50,4 +50,18 @@ struct LaunchOptionsTests {
         let arguments = [prefix + "samsung", prefix + "lg", prefix, "--stub-kill-switch"]
         #expect(LaunchOptions(arguments: arguments).stubKillSwitches == ["samsung", "lg"])
     }
+
+    @Test func resumingTheFirstRunStartsSignedIn() {
+        let options = LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.resumeFirstRun])
+        #expect(options.resumesFirstRun)
+        #expect(options.startsSignedIn)
+        #expect(!LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.signedIn]).resumesFirstRun)
+    }
+
+    @Test func readsTheStubStorefront() {
+        let prefix = LaunchOptions.Argument.stubStorefrontPrefix
+        #expect(LaunchOptions(arguments: ["Telemote"]).stubStorefront == nil)
+        #expect(LaunchOptions(arguments: ["Telemote", prefix + "FRA"]).stubStorefront == "FRA")
+        #expect(LaunchOptions(arguments: ["Telemote", prefix]).stubStorefront == nil)
+    }
 }

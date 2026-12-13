@@ -7,5 +7,7 @@
 // - `AccessService`: the app's observable access state, cached for offline launches.
 // - `PaywallModel`: the paywall's state machine (offer, purchase, restore).
 // - `PurchaseProviding`: what the app implements with RevenueCat (ios/App/Features/Paywall).
+// - `MeasurementPolicy`, `MeasurementConsent`: Apple Ads measurement (issue #23), whether the
+//   attribution token may be collected, from the storefront country and the user's choice.
 //
 // Foundation + Observation only, so it builds and is unit tested on Linux.
