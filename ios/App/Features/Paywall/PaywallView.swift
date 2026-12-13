@@ -3,8 +3,8 @@ import Entitlements
 import SwiftUI
 
 /// The paywall (ADR 0002, App Store Guideline 3.1.2): what the subscription includes, the yearly
-/// price from the App Store, Subscribe with the renewal terms right under it, Restore Purchases,
-/// the Terms of Use and Privacy Policy links and support.
+/// price from the App Store, Subscribe with the Terms of Use and Privacy Policy links and the
+/// renewal terms right under it, Restore Purchases, and support.
 ///
 /// - `.locked`: the hard paywall after the free window or a subscription ended. There is no close
 ///   button; sign out and account deletion stay reachable. After a purchase or a restore the access
@@ -26,6 +26,7 @@ struct PaywallView: View {
     @State private var model: PaywallModel
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @ScaledMetric(relativeTo: .largeTitle) private var iconDiameter: CGFloat = 76
 
     /// The widest the content gets on iPad and in landscape.
@@ -89,10 +90,11 @@ struct PaywallView: View {
         .accessibilityIdentifier("paywall.screen")
     }
 
-    /// The purchase section stays pinned above the home indicator, except at accessibility text sizes
-    /// where it scrolls with the rest so that nothing is cut off.
+    /// The purchase section stays pinned above the home indicator, except where it would take most of
+    /// the screen: at accessibility text sizes and on a phone in landscape (compact height). There it
+    /// scrolls with the rest, so the price and the renewal terms are never cut off.
     private var pinsPurchaseBar: Bool {
-        !dynamicTypeSize.isAccessibilitySize
+        !dynamicTypeSize.isAccessibilitySize && verticalSizeClass != .compact
     }
 
     /// After a purchase on the hard paywall the app unlocks by itself: nothing is left to tap.
@@ -270,16 +272,26 @@ extension PaywallView {
                 proceedButton
             } else {
                 price
-                subscribeButton
-                Text(L10n.Paywall.Offer.renewalTerms)
-                    .font(Tokens.Typography.footnote.font)
-                    .foregroundStyle(Tokens.Color.textSecondary.color)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("paywall.screen.renewalTerms")
+                // Guideline 3.1.2: Terms and Privacy right under Subscribe, next to the price and the
+                // renewal terms, so the pinned bar shows them without scrolling. The links' 44-point
+                // row already spaces the button from the terms.
+                VStack(spacing: links.hasLegalLinks ? 0 : CGFloat(Tokens.Spacing.sm)) {
+                    subscribeButton
+                    legalLinksRow
+                    renewalTerms
+                }
                 restoreButton
             }
         }
+    }
+
+    private var renewalTerms: some View {
+        Text(L10n.Paywall.Offer.renewalTerms)
+            .font(Tokens.Typography.footnote.font)
+            .foregroundStyle(Tokens.Color.textSecondary.color)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("paywall.screen.renewalTerms")
     }
 
     @ViewBuilder
@@ -379,13 +391,10 @@ extension PaywallView {
 extension PaywallView {
     private var footer: some View {
         VStack(spacing: Tokens.Spacing.xs) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Tokens.Spacing.lg) {
-                    legalLinks
-                }
-                VStack(spacing: Tokens.Spacing.xs) {
-                    legalLinks
-                }
+            // Until a purchase succeeds the purchase section shows Terms and Privacy under Subscribe;
+            // after it, that section no longer does, so the links move here.
+            if model.isSucceeded {
+                legalLinksRow
             }
             if let support = links.support {
                 linkButton(L10n.Paywall.Link.support, destination: support, identifier: "paywall.screen.support")
@@ -414,10 +423,33 @@ extension PaywallView {
         .disabled(model.isTransacting)
     }
 
+    /// Terms of Use and Privacy Policy side by side, Terms first (on the leading side, so on the right
+    /// in Arabic), stacked when larger text no longer fits them on one line.
     @ViewBuilder
-    private var legalLinks: some View {
+    private var legalLinksRow: some View {
+        if links.hasLegalLinks {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Tokens.Spacing.sm) {
+                    legalLinks(separated: true)
+                }
+                VStack(spacing: 0) {
+                    legalLinks(separated: false)
+                }
+            }
+            .disabled(model.isTransacting)
+        }
+    }
+
+    @ViewBuilder
+    private func legalLinks(separated: Bool) -> some View {
         if let terms = links.terms {
             linkButton(L10n.Paywall.Link.terms, destination: terms, identifier: "paywall.screen.terms")
+        }
+        if separated, links.terms != nil, links.privacy != nil {
+            Circle()
+                .fill(Tokens.Color.textSecondary.color)
+                .frame(width: Tokens.Spacing.xs, height: Tokens.Spacing.xs)
+                .accessibilityHidden(true)
         }
         if let privacy = links.privacy {
             linkButton(L10n.Paywall.Link.privacy, destination: privacy, identifier: "paywall.screen.privacy")
@@ -484,6 +516,11 @@ struct PaywallLinks: Hashable, Sendable {
     var terms: URL?
     var privacy: URL?
     var support: URL?
+
+    /// Whether the Terms of Use or the Privacy Policy link is set.
+    var hasLegalLinks: Bool {
+        terms != nil || privacy != nil
+    }
 }
 
 extension PaywallLinks {
