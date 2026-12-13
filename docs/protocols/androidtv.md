@@ -20,8 +20,8 @@ in §1.
 ## 0. Summary for the adapter
 
 1. **Find the TV.** Browse `_androidtvremote2._tcp`, or let the user enter an IP address. The TV's
-   identity is its server certificate (pin its SPKI after pairing), not its IP address and not its
-   mDNS name. (§3)
+   identity is its server certificate (pinned after pairing), not its IP address and not its
+   mDNS name. (§3, §9)
 2. **Client identity.** Create one RSA-2048 key and self-signed certificate per install and keep
    them in the Keychain. The TV remembers this certificate. A new certificate means pairing again. (§5)
 3. **Pairing** runs over TLS on port 6467 and needs the client certificate. Any server certificate is
@@ -57,7 +57,7 @@ in §1.
 
    (§7.2)
 7. **Reconnecting.** Retry quickly with backoff. If the connection fails at the TLS stage, or closes
-   before the first `remote_start`, the TV may have forgotten us: offer to pair again. (§9)
+   before the TV sends anything (twice in a row), the TV may have forgotten us: offer to pair again. (§9)
 
 ## 1. Sources
 
@@ -521,7 +521,13 @@ code points), is *unverified*. Test with emoji (fixture `c2tv_ime_batch_edit_uni
 - **Decoding depth.** Because of this nesting, decoders need a depth limit (SwiftProtobuf
   `BinaryDecodingOptions.messageDepthLimit`). Fixture: `remote_error_nesting_bomb` in `fuzz/malformed.json`.
 - **Undecodable messages.** No reference documents how a TV reacts to a message it cannot decode.
-  Telemote closes the connection and reconnects (our choice).
+  Telemote's choices:
+  - Control port: a payload that does not decode is skipped. The framing stays in sync, so the
+    session goes on (a newer TV may send a known field with another wire type).
+  - A framing error (a length prefix over 5 bytes, or a frame over 64 KiB) closes the connection,
+    because a length-delimited stream cannot resynchronise. The controller reports
+    `.failed(.protocolViolation)`.
+  - Pairing port: any malformed message ends the pairing attempt.
 
 ## 8. Voice
 
@@ -600,9 +606,29 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 ([HA docs][ha-docs-limits], [tronikos hint][t-errmsg]). Put this step in the troubleshooting center.
 
 **Server identity.**
-- The TV's SPKI is pinned at pairing.
-- A different key at the same address means another device, or a TV that was reset. Ask the user to pair
-  again; never connect silently. Whether a factory reset creates a new TV key is *unverified*.
+- Telemote pins the SHA-256 of the control port's certificate (`pinnedCertificateSHA256`, trust on
+  first use, private addresses only). The pin is taken on the first control connection after pairing.
+- The pairing port is not pinned: the code's check byte already proves that the phone and the TV
+  agree on the server key (§6.3).
+- A different certificate at the same address means another device, or a TV that was reset. The
+  connection fails with `certificateChanged` and the user must pair again; never connect silently.
+- *Unverified:* whether a factory reset creates a new TV key, and whether a TV ever renews its
+  certificate with the same key (a certificate pin, unlike an SPKI pin, would then ask to pair again).
+
+**Telemote's controller** (`ios/Packages/Protocols/Sources/AndroidTVRemote`):
+- One client certificate per install (Keychain label `androidtv`), shared by every Android TV and
+  kept when one TV is forgotten. After `SecretAck` the controller stores
+  `extras["androidtv.pairing"] = "polo-v2"`, then opens the control port.
+- A wrong code (wrong length, not hexadecimal, or a check byte that does not match) is asked again on
+  the same connection. `STATUS_BAD_SECRET`, or the TV closing its dialog, starts a new pairing
+  connection, which shows a new code. Limits per pairing: 10 codes, 5 connections, 10 s per TV reply.
+- Control: ready at the first `remote_start`, within 10 s. With PING negotiated, 16 s of silence
+  closes the connection (checked every 2 s).
+- The controller never reconnects on its own. On a drop it publishes `.disconnected` (after a framing
+  error, `.failed(.protocolViolation)`), and the session manager reconnects.
+- Pairing lost: a failed TLS handshake on port 6466, or two connections in a row that close before
+  the TV sends anything. Without a pairing screen this is `.pairingRequired`; with one, the
+  controller pairs again.
 
 ## 10. Device and firmware differences
 
@@ -695,6 +721,14 @@ If a device asks to pair again and again, clear the Remote Service storage on th
   pairing secrets with Python's standard library, the way tronikos does. It agreed on 2026-12-13.
 - **Suggested CI** (in `ci.yml`, which the CEO owns): the self-test, the cross-check and
   `node tools/mock-tvs/androidtv/gen-fixtures.mjs --check`.
+- **Swift tests** (Linux CI): `swift test --package-path ios/Packages/Protocols --filter AndroidTVRemoteTests`.
+  They cover the wire codec and framing, every fixture, fuzzing with fixed seeds, the pairing and
+  control state machines, and the controller against a scripted fake TV.
+- **Integration with the mock** (macOS only): start
+  `node tools/mock-tvs/androidtv/server.mjs --nonce a1b2`, then run
+  `TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter MockTVIntegrationTests`.
+  The test pairs with a Keychain certificate over Network.framework TLS, sends commands, and
+  reconnects with the stored pin.
 - **Committed test keys.** These private keys are in the repository on purpose:
   - `tools/mock-tvs/androidtv/certs/*.TEST-ONLY.key.pem`
   - the PKCS#1 key inside `client-certificate-vector.json`

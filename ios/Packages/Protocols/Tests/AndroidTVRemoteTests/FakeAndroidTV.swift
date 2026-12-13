@@ -1,0 +1,216 @@
+import Foundation
+import ProtocolSupport
+import RemoteCore
+import Synchronization
+import Testing
+import Transport
+import TransportTesting
+
+@testable import AndroidTVRemote
+
+/// A scripted Android TV on top of `FakeStreamConnection`: pairing on 6467, control on 6466. It
+/// answers like the mock TV, with the certificates and code of a pairing-secret vector.
+final class FakeAndroidTV: Sendable {
+    enum SecretReply: Sendable {
+        case accept
+        case badSecret
+    }
+
+    struct Script: Sendable {
+        /// Whether the control port accepts this client's certificate (it does once paired).
+        var knowsClient = false
+        var pairingRequestStatus = PoloStatus.ok
+        /// How each pairing connection answers a correct secret; missing entries accept.
+        var secretReplies: [SecretReply] = []
+        /// Control connections that fail before the TV says anything.
+        var silentControlCloses = 0
+        var features: Int32 = 639
+    }
+
+    private struct State {
+        var script: Script
+        var requests: [StreamRequest] = []
+        var pairing: [FakeStreamConnection] = []
+        var control: [FakeStreamConnection] = []
+    }
+
+    let certificate: PeerCertificate
+    private let expectedSecret: [UInt8]
+    private let state: Mutex<State>
+
+    init(vector: SecretVector, script: Script = Script()) throws {
+        certificate = PeerCertificate(der: try vector.serverCertificate, sha256: Data(repeating: 0x5A, count: 32))
+        expectedSecret = try Hex.bytes(vector.secretHex)
+        state = Mutex(State(script: script))
+    }
+
+    var requests: [StreamRequest] { state.withLock { $0.requests } }
+    var ports: [UInt16] { requests.map(\.port) }
+    var pairingConnections: [FakeStreamConnection] { state.withLock { $0.pairing } }
+    var controlConnections: [FakeStreamConnection] { state.withLock { $0.control } }
+
+    func connect(_ request: StreamRequest) throws -> any StreamConnection {
+        let script = state.withLock { state -> Script in
+            state.requests.append(request)
+            return state.script
+        }
+        switch request.port {
+        case 6_467:
+            return pairingConnection()
+        case 6_466:
+            guard script.knowsClient else { throw TransportError.tlsHandshakeFailed }
+            return controlConnection()
+        default:
+            throw TransportError.connectionRefused
+        }
+    }
+
+    /// Sends frames from the TV on the latest control connection.
+    func send(_ messages: RemoteMessage...) throws {
+        let connection = try #require(controlConnections.last)
+        connection.receive(Framing.frames(messages.map(\.serialized)))
+    }
+
+    private func pairingConnection() -> FakeStreamConnection {
+        let index = state.withLock { $0.pairing.count }
+        let connection = FakeStreamConnection(peerCertificate: certificate) { [weak self] data in
+            self?.answerPairing(data, connection: index) ?? []
+        }
+        state.withLock { $0.pairing.append(connection) }
+        return connection
+    }
+
+    private func answerPairing(_ data: Data, connection index: Int) -> [Data] {
+        var decoder = FrameDecoder()
+        guard let payloads = try? decoder.append(data) else { return [] }
+        let script = state.withLock { $0.script }
+        var replies: [PoloOuterMessage] = []
+        for payload in payloads {
+            guard let message = try? PoloOuterMessage(serialized: payload) else { continue }
+            var reply = PoloOuterMessage(protocolVersion: 2, status: .ok)
+            if message.pairingRequest != nil {
+                reply.status = script.pairingRequestStatus
+                reply.pairingRequestAck = script.pairingRequestStatus == .ok ? PoloPairingRequestAck() : nil
+            } else if message.options != nil {
+                reply.options = PoloOptions(outputEncodings: [PoloOuterMessage.hexadecimalCode], preferredRole: .input)
+            } else if message.configuration != nil {
+                reply.configurationAck = PoloConfigurationAck()
+            } else if let secret = message.secret?.secret {
+                let accepts = index >= script.secretReplies.count || script.secretReplies[index] == .accept
+                if accepts, secret == expectedSecret {
+                    reply.secretAck = PoloSecretAck(secret: secret)
+                    state.withLock { $0.script.knowsClient = true }
+                } else {
+                    reply.status = .badSecret
+                }
+            }
+            replies.append(reply)
+        }
+        return replies.map { Framing.frame($0.serialized) }
+    }
+
+    private func controlConnection() -> FakeStreamConnection {
+        let (features, isSilent) = state.withLock { state -> (Int32, Bool) in
+            guard state.script.silentControlCloses > 0 else { return (state.script.features, false) }
+            state.script.silentControlCloses -= 1
+            return (state.script.features, true)
+        }
+        let connection = FakeStreamConnection(peerCertificate: certificate) { data in
+            FakeAndroidTV.answerControl(data)
+        }
+        state.withLock { $0.control.append(connection) }
+        if isSilent {
+            connection.fail(TransportError.closed)
+        } else {
+            let info = RemoteDeviceInfo(model: "Fake TV", vendor: "Telemote", unknown1: 1, unknown2: "1")
+            let configure = RemoteMessage(configure: RemoteConfigure(code1: features, deviceInfo: info))
+            connection.receive(Framing.frame(configure.serialized))
+        }
+        return connection
+    }
+
+    /// The TV's side of the handshake: set active after configure, then ready after set active.
+    private static func answerControl(_ data: Data) -> [Data] {
+        var decoder = FrameDecoder()
+        guard let payloads = try? decoder.append(data) else { return [] }
+        var replies: [RemoteMessage] = []
+        for payload in payloads {
+            guard let message = try? RemoteMessage(serialized: payload) else { continue }
+            if message.configure != nil {
+                replies.append(RemoteMessage(setActive: RemoteSetActive()))
+            }
+            if message.setActive != nil {
+                replies.append(RemoteMessage(start: RemoteStart(started: true)))
+                replies.append(RemoteMessage(setVolumeLevel: RemoteSetVolumeLevel(volumeMax: 100, volumeLevel: 10)))
+            }
+        }
+        return replies.isEmpty ? [] : [Framing.frames(replies.map(\.serialized))]
+    }
+}
+
+/// A pairing screen where the test types the code whenever it wants.
+final class ManualPairing: PairingInteraction {
+    private struct Pending {
+        let id: Int
+        let attempt: Int
+        let continuation: CheckedContinuation<String, any Error>
+    }
+
+    private struct State {
+        var pending: Pending?
+        var cancelled: Set<Int> = []
+        var nextID = 0
+        var finishCount = 0
+    }
+
+    private let state = Mutex(State())
+
+    /// The attempt of the code request that waits for the user, if any.
+    var pendingAttempt: Int? { state.withLock { $0.pending?.attempt } }
+    var finishCount: Int { state.withLock { $0.finishCount } }
+
+    func show(_ prompt: PairingPrompt) async {}
+
+    func finish() async {
+        state.withLock { $0.finishCount += 1 }
+    }
+
+    func submit(_ code: String) {
+        let pending = state.withLock { state -> Pending? in
+            defer { state.pending = nil }
+            return state.pending
+        }
+        pending?.continuation.resume(returning: code)
+    }
+
+    func requestCode(_ format: CodeFormat, attempt: Int) async throws -> String {
+        let id = state.withLock { state -> Int in
+            state.nextID += 1
+            return state.nextID
+        }
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, any Error>) in
+                let cancelled = state.withLock { state -> Bool in
+                    if state.cancelled.remove(id) != nil {
+                        return true
+                    }
+                    state.pending = Pending(id: id, attempt: attempt, continuation: continuation)
+                    return false
+                }
+                if cancelled {
+                    continuation.resume(throwing: TVError.cancelled)
+                }
+            }
+        } onCancel: {
+            let pending = state.withLock { state -> Pending? in
+                guard let pending = state.pending, pending.id == id else {
+                    state.cancelled.insert(id)
+                    return nil
+                }
+                state.pending = nil
+                return pending
+            }
+            pending?.continuation.resume(throwing: TVError.cancelled)
+        }
+    }
+}
