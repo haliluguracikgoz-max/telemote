@@ -7,6 +7,8 @@ import Transport
 enum LGHandshakeError: Error {
     /// `400 prevent registering your device with TV`: the TV is still booting.
     case booting
+    /// The TV answered the stored key with `401` while the user pairs: pair again without it.
+    case keyRefused
 }
 
 extension LGWebOSController {
@@ -15,11 +17,16 @@ extension LGWebOSController {
         let credentials = try await dependencies.credentials.credentials(for: device.id) ?? DeviceCredentials()
         try checkTicket(ticket)
         var retries = 0
+        var skipStoredKey = false
         while true {
             try await openMainSocket(credentials: credentials, ticket: ticket)
             do {
-                try await handshake(pairing: pairing, ticket: ticket)
+                try await handshake(pairing: pairing, skipStoredKey: skipStoredKey, ticket: ticket)
                 break
+            } catch LGHandshakeError.keyRefused {
+                // The refused key stays stored until the new pairing replaces it (issue #21).
+                skipStoredKey = true
+                await tearDown()
             } catch LGHandshakeError.booting {
                 guard retries < timing.bootRetries else {
                     throw TVError.connectionRefused
@@ -207,19 +214,13 @@ extension LGWebOSController {
         }
     }
 
-    /// The error for a failed request. When the TV no longer knows our key, the connection ends
-    /// and the key is deleted: the user pairs again.
+    /// The error for a failed request. `401 … (not registered)` after the TV accepted our key is no
+    /// refusal of it: the link ends like a drop and the key stays. The session manager reconnects,
+    /// and `register` then shows whether the TV still knows the key (issue #21).
     func failure(_ error: SSAPError) async -> TVError {
-        guard error.isNotRegistered, state.connection == .connected else {
-            return error.requestFailure
+        if error.isNotRegistered, state.connection == .connected, let id = link?.id {
+            await linkEnded(id)
         }
-        epoch &+= 1
-        let ticket = epoch
-        await tearDown()
-        await forgetKey()
-        if ticket == epoch {
-            state = ControllerState(connection: .failed(.unauthorized))
-        }
-        return .unauthorized
+        return error.requestFailure
     }
 }

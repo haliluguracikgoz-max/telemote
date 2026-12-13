@@ -683,8 +683,8 @@ not on version numbers, wherever possible.
 | `403 cancelled` | prompt declined or timed out | pairing screen: "Accept the request on your TV", retry button |
 | `403 Pairing rejected: blacklisted certificate detected` | signed manifest (should never happen for us) | log a diagnostic (no key, no ids), treat as pairing failure |
 | `400 prevent registering your device with TV` | TV booting | retry after 2 s, up to 5 times |
-| `401 insufficient permissions` | permission missing | hide the feature; on the pointer socket, re-pair (manifest changed) |
-| `401 insufficient permissions (not registered)` | key rejected / not registered | drop the key and pair again |
+| `401 insufficient permissions` | permission missing | hide the feature; without the pointer socket, keys that have an SSAP request use it |
+| `401 insufficient permissions (not registered)` | to `register`: key rejected; to a request after registering: the session lost its registration | `register`: "pair again", the key stays stored until a new pairing replaces it; a request: reconnect like a drop, the next `register` decides (issue #21) |
 | `404 no such service or method` | URI not on this firmware | capability off (screen-off fallback, section 7.4) |
 | `500 Application error` | service not running / not applicable (for example channel APIs outside Live TV); the payload carries the service's `errorCode` / `errorText` | feature unavailable right now; no retry loop. Exceptions that mean success: screen-on answers with `errorCode` `-102` (screen already on) or `POWER_ERROR_0005` (section 7.4) |
 | socket closed by TV | turnOff, standby, getChannelList without channels, network | reconnect with backoff; WOL if the user asks for power |
@@ -769,6 +769,16 @@ not on version numbers, wherever possible.
   - `connect` returns only once connected. Task cancellation or `disconnect()` ends a running
     connect, the TV prompt included, with `.cancelled`.
   - Without a connection, `perform` throws `.unreachable`.
+- Pair once (issue #21): a reconnect without a pairing screen (`pairing: nil`) ends in a pairing
+  error only when the TV itself refuses the stored key. The TV answers it with its prompt (it no
+  longer knows the key) → `.pairingRequired`; `401` to `register` → `.unauthorized`; `403` →
+  `.pairingRejected`. A timeout, a closed socket, silence or a booting TV stays transient. The
+  adapter never deletes or clears the stored key: only a new pairing replaces it. If the TV
+  refuses the key while the user pairs, the adapter registers again without it and the TV
+  prompts. A key is never sent to a TV with another `deviceUUID`, so such a TV at the paired TV's
+  address makes the reconnect fail with `.unreachable`. When the TV no longer knows the key, its
+  prompt appears once while the reconnect fails; the session manager does not retry after a
+  pairing error.
 - Decisions where this document left a choice:
   - wss:3001 first. Plain ws:3000 only when wss cannot connect and the TV never registered over TLS
     (no stored pin, no `lg.transport = wss`).
@@ -776,11 +786,19 @@ not on version numbers, wherever possible.
     subscriptions, the pointer socket and `getinfo`. The TV answers it either way (section 5.2).
   - Keep-alive: a `getPowerState` request every 10 s; 15 s without any frame ends the link. The
     transport contract has no client ping, and no source shows the TV pinging, so
-    `WebSocketRequest.idleTimeout` stays nil.
-  - A request answered with `401 … (not registered)` deletes the key and ends the session with
-    `.unauthorized`. Any other `401`/`403`/`404` means `.unsupported`; any other code is
-    `.protocolViolation`, so launching an app that is not installed (`500`) is a protocol violation
-    for now.
+    `WebSocketRequest.idleTimeout` stays nil. Our requests make the TV answer, so a quiet TV
+    cannot trip the watchdog:
+    - The references ping every 10 s and the TV answers WebSocket pings (section 3.3, [verified]).
+    - Every SSAP request gets an answer, an error included (`404 no such service or method` on
+      firmware without the service; `getPowerState` itself is [verified] with our unsigned
+      manifest, section 6.2).
+    - Any frame counts as activity, and a reply may take up to 10 s. aiowebostv notes "a busy TV
+      can take over 3s to answer"; lgtv2 allows 5 s.
+  - A request answered with `401 … (not registered)` after registering ends the link like a drop
+    (`.disconnected`; the request throws `.unreachable`) and keeps the key: the reconnect's
+    `register` shows whether the TV still knows it. Any other `401`/`403`/`404` means
+    `.unsupported`. Any other code is `.protocolViolation`, so for now launching an app that is
+    not installed (`500`) is a protocol violation.
   - `holdableKeys` is empty: the pointer socket has no key down/up.
   - `refreshedDevice()` reports the model, the capabilities and one MAC for `TVDevice.macAddress`
     (wired first; one chosen before stays). All known MACs stay with the credentials

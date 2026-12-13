@@ -140,7 +140,7 @@ struct SSAPCodecTests {
         #expect(permissions.requestFailure == .unsupported)
         let notRegistered = try error("401.not-registered")
         #expect(notRegistered.isNotRegistered)
-        #expect(notRegistered.requestFailure == .unauthorized)
+        #expect(notRegistered.requestFailure == .unreachable)
         #expect(try error("403.cancelled").message == "cancelled")
         #expect(try error("403.blacklisted").code == 403)
         #expect(try error("404.no-such-service").requestFailure == .unsupported)

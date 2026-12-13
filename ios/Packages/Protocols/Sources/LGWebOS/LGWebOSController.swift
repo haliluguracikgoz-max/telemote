@@ -14,8 +14,9 @@ import Transport
 ///   apps, opens the pointer input socket (buttons and the pointer) and learns the MAC addresses.
 ///   Capabilities and keys follow what the TV answered.
 /// - A request every 10 s keeps the socket alive; 15 s of silence closes it. A drop publishes
-///   `.disconnected` (the session manager reconnects); a revoked key publishes
-///   `.failed(.unauthorized)` and deletes the key.
+///   `.disconnected` (the session manager reconnects).
+/// - Pair once (issue #21): a reconnect without a pairing screen fails with a pairing error only
+///   when the TV refuses the stored key, and the key is never deleted: a new pairing replaces it.
 /// - `perform` needs a connection: without one it throws `TVError.unreachable`.
 public actor LGWebOSController: TVController {
     public nonisolated let device: TVDevice

@@ -145,10 +145,12 @@ struct LGPairingTests {
         credentials.extras[LGCredentialKey.deviceUUID] = "c0ffee00-0000-4000-8000-000000000002"
         let tv = try FakeLGTV(credentials: credentials)
         let controller = tv.controller()
-        await #expect(throws: TVError.pairingRequired) {
+        // Another TV at the paired TV's address: not reachable as the paired TV, no lost pairing.
+        await #expect(throws: TVError.unreachable) {
             try await controller.connect(pairing: nil)
         }
         #expect(tv.core.frames(ofType: "register").isEmpty)
+        #expect(await tv.credentials == credentials)
         // With a pairing screen the TV prompts, and its key replaces the other TV's.
         try await controller.connect(pairing: RecordingPairing())
         let register = try #require(tv.core.frames(ofType: "register").first)
@@ -167,6 +169,46 @@ struct LGPairingTests {
         let register = try #require(tv.core.frames(ofType: "register").first)
         #expect(register["payload"]?["client-key"]?.stringValue == LGFixtures.unknownKey)
         #expect(tv.core.latestMain?.closed == true)
+        // The refused key stays stored until a new pairing replaces it.
+        #expect(await tv.credentials == FakeLGTV.paired(key: LGFixtures.unknownKey))
+    }
+
+    @Test func aKeyRefusedAtRegistrationStaysStored() async throws {
+        var options = try FakeLGTV.Options.webOS26()
+        options.refusedKeys = [LGFixtures.clientKey]
+        let tv = try FakeLGTV(options, credentials: FakeLGTV.paired())
+        let controller = tv.controller()
+        await #expect(throws: TVError.unauthorized) {
+            try await controller.connect(pairing: nil)
+        }
+        #expect(await controller.state.connection == .failed(.unauthorized))
+        #expect(await tv.credentials == FakeLGTV.paired())
+    }
+
+    @Test func aKeyRefusedWhileTheUserPairsIsReplaced() async throws {
+        var options = try FakeLGTV.Options.webOS26()
+        options.refusedKeys = [LGFixtures.clientKey]
+        let tv = try FakeLGTV(options, credentials: FakeLGTV.paired())
+        let pairing = RecordingPairing()
+        try await tv.controller().connect(pairing: pairing)
+        #expect(pairing.events == ["show", "finish"])
+        let sentKeys = tv.core.frames(ofType: "register").map { $0["payload"]?["client-key"]?.stringValue }
+        #expect(sentKeys == [LGFixtures.clientKey, nil])
+        #expect(await tv.credentials?.clientKey == FakeLGTV.issuedKey)
+    }
+
+    @Test func aTVThatDoesNotAnswerIsNoPairingProblem() async throws {
+        var options = try FakeLGTV.Options.webOS26()
+        options.ignoresRegister = true
+        var timing = LGTiming()
+        timing.handshakeTimeout = .milliseconds(100)
+        let tv = try FakeLGTV(options, credentials: FakeLGTV.paired())
+        let controller = tv.controller(timing: timing)
+        await #expect(throws: TVError.timedOut) {
+            try await controller.connect(pairing: nil)
+        }
+        #expect(await controller.state.connection == .failed(.timedOut))
+        #expect(await tv.credentials == FakeLGTV.paired())
     }
 
     @Test func anUnknownKeyIsReplacedAfterTheUserAccepts() async throws {

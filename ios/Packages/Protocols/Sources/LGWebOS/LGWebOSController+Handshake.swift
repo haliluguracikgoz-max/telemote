@@ -5,8 +5,12 @@ import Transport
 
 extension LGWebOSController {
     /// `hello`, then `register` with the stored key, or with the prompt on the TV when there is
-    /// none (docs/protocols/lg.md section 5).
-    func handshake(pairing: (any PairingInteraction)?, ticket: Int) async throws {
+    /// none (docs/protocols/lg.md section 5). `skipStoredKey` pairs anew after the TV refused the
+    /// stored key while the user pairs.
+    ///
+    /// Pair once (issue #21): without a pairing screen, only the TV's own answer to the stored key
+    /// ends in a pairing error, and the key is never deleted here; a new pairing replaces it.
+    func handshake(pairing: (any PairingInteraction)?, skipStoredKey: Bool, ticket: Int) async throws {
         let helloFrame = try SSAPCodec.hello(id: LGLink.helloID)
         let reply = try await exchange(LGLink.helloID, frame: helloFrame, timeout: timing.handshakeTimeout)
         guard case .hello(let payload) = reply else {
@@ -18,16 +22,17 @@ extension LGWebOSController {
         guard let credentials = link?.credentials else {
             throw TVError.unreachable
         }
-        let storedKey = Self.usableKey(in: credentials, for: hello)
+        let storedKey = skipStoredKey ? nil : Self.usableKey(in: credentials, for: hello)
         guard storedKey != nil || pairing != nil else {
-            throw TVError.pairingRequired
+            // A key goes only to the TV that issued it. Another TV answering at the paired TV's
+            // address is not the paired TV: unreachable for now, not a lost pairing.
+            throw Self.keyIssuedElsewhere(credentials, hello: hello) ? TVError.unreachable : TVError.pairingRequired
         }
         let registered: [String: JSONValue]
         do {
             registered = try await register(clientKey: storedKey, pairing: pairing)
-        } catch TVError.unauthorized {
-            await forgetKey()
-            throw TVError.unauthorized
+        } catch TVError.unauthorized where storedKey != nil && pairing != nil {
+            throw LGHandshakeError.keyRefused
         }
         try checkTicket(ticket)
         try await saveRegistration(registered, sentKey: storedKey, hello: hello)
@@ -43,18 +48,18 @@ extension LGWebOSController {
         return issuer == current ? key : nil
     }
 
-    /// Deletes the client key (the TV revoked it). The pin stays: the certificate did not change.
-    func forgetKey() async {
-        let store = dependencies.credentials
-        guard var stored = try? await store.credentials(for: device.id), stored.clientKey != nil else { return }
-        stored.clientKey = nil
-        stored.extras[LGCredentialKey.deviceUUID] = nil
-        try? await store.setCredentials(stored, for: device.id)
-        link?.credentials = stored
+    /// Whether a usable key is stored but was issued by a TV with another `deviceUUID`.
+    static func keyIssuedElsewhere(_ credentials: DeviceCredentials, hello: LGHelloInfo) -> Bool {
+        guard let key = credentials.clientKey, LGClientKey.isUsable(key),
+            let issuer = credentials.extras[LGCredentialKey.deviceUUID], let current = hello.deviceUUID
+        else { return false }
+        return issuer != current
     }
 
     /// The TV's first answer to `register`. A PROMPT acknowledgement means the prompt is now on the
-    /// screen; anything else is already the outcome, which also resolved the result waiter.
+    /// screen; anything else is already the outcome, which also resolved the result waiter. Without
+    /// a pairing screen a key was sent, so the prompt is the TV's refusal of it: the TV no longer
+    /// knows the key (reset, or removed in its settings).
     func registrationAnswered(_ first: SSAPInbound, pairing: (any PairingInteraction)?) async throws {
         guard case .response = first else { return }
         guard case .success = first.outcome else {
@@ -70,7 +75,8 @@ extension LGWebOSController {
     }
 
     /// `400` while the TV boots; `401` for a key the TV rejects; `403 cancelled` when the user
-    /// declined, or when the TV gave up on its prompt after about 120 s (section 5.3).
+    /// declined, or when the TV gave up on its prompt after about 120 s (section 5.3). Anything that
+    /// is not the TV's answer (a timeout, a closed socket) stays transient in `register`.
     static func registrationFailure(_ error: SSAPError, promptShownFor: Duration?, expiry: Duration) -> any Error {
         switch error.code {
         case 400?:

@@ -51,10 +51,11 @@ struct SSAPError: Hashable, Sendable {
     }
 
     /// The error a failed command or query reports: a missing permission or service means the TV
-    /// does not offer it to us.
+    /// does not offer it to us. `not registered` ends the session (`failure(_:)`), but it is no
+    /// refusal of the key, which the TV accepted when registering.
     var requestFailure: TVError {
         if isNotRegistered {
-            return .unauthorized
+            return .unreachable
         }
         switch code {
         case 401?, 403?, 404?:

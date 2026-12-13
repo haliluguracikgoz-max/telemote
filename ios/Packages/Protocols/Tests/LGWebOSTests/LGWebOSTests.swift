@@ -155,6 +155,7 @@ struct LGConnectionTests {
             try await controller.connect(pairing: nil)
         }
         #expect(tv.core.mainCount == 3)
+        #expect(await tv.credentials == FakeLGTV.paired())
     }
 }
 
@@ -226,19 +227,22 @@ struct LGLifecycleTests {
         #expect(tv.core.latestMain?.closed == true)
     }
 
-    @Test func forgetsARevokedKey() async throws {
+    /// The TV accepted the key when registering, so a later "not registered" is no refusal of it:
+    /// the link ends like a drop, the key stays, and the reconnect's `register` decides.
+    @Test func aRequestThatIsNotRegisteredKeepsTheKey() async throws {
         let (tv, controller) = try await FakeLGTV.connected()
-        let revoked = try LGFixtures.reply("errors.json", "401.not-registered")
-        tv.core.update { $0.replies[LGURI.volumeUp] = revoked }
-        await #expect(throws: TVError.unauthorized) {
+        let before = await tv.credentials
+        let notRegistered = try LGFixtures.reply("errors.json", "401.not-registered")
+        tv.core.update { $0.replies[LGURI.volumeUp] = notRegistered }
+        await #expect(throws: TVError.unreachable) {
             try await controller.perform(.key(.volumeUp, .tap))
         }
-        #expect(await controller.state.connection == .failed(.unauthorized))
-        let credentials = try #require(await tv.credentials)
-        #expect(credentials.clientKey == nil)
-        #expect(credentials.extras[LGCredentialKey.deviceUUID] == nil)
-        #expect(credentials.pinnedCertificateSHA256 == FakeLGTV.pin)
+        #expect(await controller.state.connection == .disconnected)
         #expect(tv.core.latestMain?.closed == true)
+        #expect(await tv.credentials == before)
+        try await controller.connect(pairing: nil)
+        #expect(await controller.state.connection == .connected)
+        #expect(await tv.credentials == before)
     }
 
     @Test func needsAConnectionForCommands() async throws {

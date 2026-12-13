@@ -206,6 +206,10 @@ final class FakeLGTV: Sendable {
         var promptAnswer: PromptAnswer = .accept
         /// Registrations answered with `400 prevent registering` first.
         var booting = 0
+        /// Keys answered with `401 … (not registered)` at `register` (seen with the signed manifest).
+        var refusedKeys: Set<String> = []
+        /// `register` gets no answer at all.
+        var ignoresRegister = false
         var refusesSecurePort = false
         var certificateSHA256 = Data(repeating: 0xAB, count: 32)
         /// URIs the TV records but never answers.
@@ -504,7 +508,14 @@ final class FakeLGTVCore: Sendable {
             state.bootingLeft -= 1
             return [error(id, "400 prevent registering your device with TV")]
         }
-        if let key = frame["payload"]?["client-key"]?.stringValue, state.options.knownKeys.contains(key) {
+        if state.options.ignoresRegister {
+            return []
+        }
+        let key = frame["payload"]?["client-key"]?.stringValue
+        if let key, state.options.refusedKeys.contains(key) {
+            return [error(id, "401 insufficient permissions (not registered)")]
+        }
+        if let key, state.options.knownKeys.contains(key) {
             state.registered = true
             return [registered(id, key: key)]
         }
