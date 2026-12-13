@@ -3,8 +3,9 @@ import SettingsFeature
 import SwiftUI
 
 /// The settings screen: the subscription (when the app passes a plan source), the account (email,
-/// sign out, delete account), the app language, help and legal links (rows without a configured
-/// link are hidden), the app version and the open-source licenses. Push it inside a navigation
+/// sign out, delete account), the app language, the Apple Ads measurement switch (when the app
+/// passes its store), help and legal links (rows without a configured link are hidden), the App
+/// Store review page, the app version and the open-source licenses. Push it inside a navigation
 /// stack; pass `onDone` when it is shown as a sheet.
 struct SettingsView: View {
     let model: SettingsModel
@@ -17,6 +18,9 @@ struct SettingsView: View {
             }
             accountSection
             languageSection
+            if model.showsMeasurement {
+                privacySection
+            }
             if model.links.hasAny {
                 helpSection
             }
@@ -106,6 +110,22 @@ struct SettingsView: View {
         .listRowBackground(Tokens.Color.surface.color)
     }
 
+    /// The Apple Ads measurement switch (#23). It shows the choice that onboarding's consent step
+    /// stored, or the storefront's default.
+    private var privacySection: some View {
+        Section {
+            Toggle(isOn: Bindable(model).isMeasurementOn) {
+                Text(L10n.Settings.Privacy.appleAds)
+            }
+            .accessibilityIdentifier("settings.privacy.appleAds")
+        } header: {
+            Text(L10n.Settings.Privacy.header)
+        } footer: {
+            Text(L10n.Settings.Privacy.appleAdsFooter)
+        }
+        .listRowBackground(Tokens.Color.surface.color)
+    }
+
     private var helpSection: some View {
         Section {
             if let support = model.links.support {
@@ -134,6 +154,12 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section {
+            if let writeReview = model.writeReviewURL {
+                Link(destination: writeReview) {
+                    Text(L10n.Settings.About.rate(model.appVersion.name))
+                }
+                .accessibilityIdentifier("settings.about.rate")
+            }
             LabeledContent {
                 Text(verbatim: model.appVersion.version)
             } label: {

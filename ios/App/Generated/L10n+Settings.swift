@@ -40,6 +40,11 @@ extension L10n {
                 LocalizedStringResource("settings.about.header", defaultValue: "About", table: "Settings")
             }
 
+            /// Rate {app}
+            static func rate(_ app: String) -> LocalizedStringResource {
+                LocalizedStringResource("settings.about.rate", defaultValue: "Rate \(app)", table: "Settings")
+            }
+
             /// Version
             static var version: LocalizedStringResource {
                 LocalizedStringResource("settings.about.version", defaultValue: "Version", table: "Settings")
@@ -235,6 +240,23 @@ extension L10n {
             /// Subscribe
             static var subscribe: LocalizedStringResource {
                 LocalizedStringResource("settings.plan.subscribe", defaultValue: "Subscribe", table: "Settings")
+            }
+        }
+
+        nonisolated enum Privacy {
+            /// Apple Ads Measurement
+            static var appleAds: LocalizedStringResource {
+                LocalizedStringResource("settings.privacy.apple_ads", defaultValue: "Apple Ads Measurement", table: "Settings")
+            }
+
+            /// If an ad on Apple Ads led you to the app, Apple tells us which campaign it belonged to, with no advertising identifier and no tracking across apps.
+            static var appleAdsFooter: LocalizedStringResource {
+                LocalizedStringResource("settings.privacy.apple_ads_footer", defaultValue: "If an ad on Apple Ads led you to the app, Apple tells us which campaign it belonged to, with no advertising identifier and no tracking across apps.", table: "Settings")
+            }
+
+            /// Privacy
+            static var header: LocalizedStringResource {
+                LocalizedStringResource("settings.privacy.header", defaultValue: "Privacy", table: "Settings")
             }
         }
     }

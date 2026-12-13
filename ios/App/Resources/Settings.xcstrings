@@ -73,6 +73,42 @@
         }
       }
     },
+    "settings.about.rate" : {
+      "comment" : "Settings screen, About section: a row that opens the App Store page where the user rates and reviews the app. {app} is the app's name as shown under its Home Screen icon, for example \"Telemote\"; it is not translated, so avoid grammar that would change its ending.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تقييم %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calificar %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noter %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ uygulamasını değerlendir"
+          }
+        }
+      }
+    },
     "settings.about.version" : {
       "comment" : "Settings screen, about section: label of the row showing the app version (for example 1.0.0).",
       "extractionState" : "manual",
@@ -1545,6 +1581,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abone ol"
+          }
+        }
+      }
+    },
+    "settings.privacy.apple_ads" : {
+      "comment" : "Settings screen, Privacy section: label of an on/off switch. While it is on and the user installed the app from an ad on Apple Ads (Apple's advertising service in the App Store), Apple tells us which ad campaign led to the install. \"Apple Ads\" is a product name: keep it in Latin letters, untranslated.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قياس Apple Ads"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Ads Measurement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medición de Apple Ads"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesure Apple Ads"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Ads ölçümü"
+          }
+        }
+      }
+    },
+    "settings.privacy.apple_ads_footer" : {
+      "comment" : "Settings screen, Privacy section: one sentence under the Apple Ads measurement switch. Apple Ads is Apple's advertising service in the App Store (a product name: keep it in Latin letters, untranslated). While the switch is on and the user installed the app from such an ad, Apple reports which campaign (with its ad group and keyword) the ad belonged to. No advertising identifier (IDFA) is used and nothing tracks the user across other companies' apps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا وصلت إلى التطبيق من خلال إعلان على Apple Ads، فإن Apple تُخبرنا بالحملة التي ينتمي إليها هذا الإعلان، دون معرّف إعلاني ودون تتبّع عبر التطبيقات."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If an ad on Apple Ads led you to the app, Apple tells us which campaign it belonged to, with no advertising identifier and no tracking across apps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si llegaste a la app por un anuncio de Apple Ads, Apple nos indica a qué campaña pertenece ese anuncio, sin identificador publicitario ni seguimiento entre apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si une annonce Apple Ads vous a fait découvrir l’app, Apple nous indique la campagne dont elle provient, sans identifiant publicitaire ni suivi d’une app à l’autre."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulamayı bir Apple Ads reklamı aracılığıyla bulduysanız Apple, reklamın hangi kampanyaya ait olduğunu bize bildirir; reklam kimliği kullanılmaz, uygulamalar arası takip yapılmaz."
+          }
+        }
+      }
+    },
+    "settings.privacy.header" : {
+      "comment" : "Settings screen: header of the section with privacy choices, such as the Apple Ads measurement switch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخصوصية"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confidentialité"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizlilik"
           }
         }
       }

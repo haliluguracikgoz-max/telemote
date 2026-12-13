@@ -3,39 +3,56 @@ import BackendClient
 import Foundation
 import Observation
 
-/// The app version as the about section shows it.
+/// The app's name and version as the about section shows them.
 public struct AppVersionInfo: Hashable, Sendable {
+    /// The name under the Home Screen icon, e.g. `Telemote`, for the "Rate <app>" row. Empty hides
+    /// that row.
+    public var name: String
     /// `CFBundleShortVersionString`, e.g. `1.0.0`.
     public var version: String
     /// `CFBundleVersion`, e.g. `42`.
     public var build: String
 
-    public init(version: String, build: String) {
+    public init(name: String = "", version: String, build: String) {
+        self.name = name
         self.version = version
         self.build = build
     }
 }
 
-/// Links for help and legal text. A row shows only when its link is configured.
+/// Links for help and legal text, and the App Store review page. A row shows only when its link
+/// is configured.
 public struct SettingsLinks: Hashable, Sendable {
     public var privacyPolicy: URL?
     public var termsOfUse: URL?
     /// A `mailto:` URL for the support address.
     public var support: URL?
+    /// The App Store page where the user rates and reviews the app
+    /// (`https://apps.apple.com/app/id<id>?action=write-review`), for the about section's
+    /// "Rate <app>" row.
+    public var writeReview: URL?
 
-    public init(privacyPolicy: URL? = nil, termsOfUse: URL? = nil, support: URL? = nil) {
+    public init(
+        privacyPolicy: URL? = nil,
+        termsOfUse: URL? = nil,
+        support: URL? = nil,
+        writeReview: URL? = nil
+    ) {
         self.privacyPolicy = privacyPolicy
         self.termsOfUse = termsOfUse
         self.support = support
+        self.writeReview = writeReview
     }
 
-    /// True when at least one link is configured.
+    /// True when at least one help or legal link is configured. The review page is not one: its
+    /// row is in the about section.
     public var hasAny: Bool { privacyPolicy != nil || termsOfUse != nil || support != nil }
 }
 
 /// The settings screen: the plan (ADR 0002: free window, subscription or locked, with Subscribe,
 /// Restore purchases and Manage subscription), the account (email, sign out, delete account), the
-/// app language (the system's per-app language page), help and legal links, and the app version.
+/// app language (the system's per-app language page), the Apple Ads measurement switch, help and
+/// legal links, the App Store review page, and the app version.
 ///
 /// Account actions go through the `SessionModel`, so the whole app sees them. The `is...`
 /// properties are settable for alert bindings: setting one to false dismisses that alert. The
@@ -57,15 +74,23 @@ public final class SettingsModel {
     let planSource: (any PlanStatusSource)?
     /// Subscribe, Restore purchases and Manage subscription; nil hides them.
     let subscription: SubscriptionActions?
+    /// The Apple Ads measurement switch; nil hides it.
+    let measurement: MeasurementSetting?
+    /// Counts the switch changes made on this screen, so that SwiftUI reads `isMeasurementOn`
+    /// again. The value itself always comes from the shared store.
+    private var measurementChanges = 0
     private let session: SessionModel
     private let openLanguageSettings: @MainActor () -> Void
 
     /// - Parameters:
     ///   - session: the app's session.
-    ///   - appVersion: version and build for the about section.
-    ///   - links: privacy policy, terms of use and support; rows without a link are hidden.
+    ///   - appVersion: name, version and build for the about section.
+    ///   - links: privacy policy, terms of use, support and the App Store review page; rows
+    ///     without a link are hidden.
     ///   - plan: the access service (`AccessService`), for the plan section; nil hides it.
     ///   - subscription: the store actions of the plan section; nil hides them.
+    ///   - measurement: the Apple Ads measurement switch, backed by the choice store that
+    ///     onboarding's consent step writes; nil hides it.
     ///   - openLanguageSettings: opens the system settings page of this app, where iOS lets the
     ///     user pick the app's language.
     public init(
@@ -74,6 +99,7 @@ public final class SettingsModel {
         links: SettingsLinks = SettingsLinks(),
         plan: (any PlanStatusSource)? = nil,
         subscription: SubscriptionActions? = nil,
+        measurement: MeasurementSetting? = nil,
         openLanguageSettings: @escaping @MainActor () -> Void
     ) {
         self.session = session
@@ -81,6 +107,7 @@ public final class SettingsModel {
         self.links = links
         self.planSource = plan
         self.subscription = subscription
+        self.measurement = measurement
         self.openLanguageSettings = openLanguageSettings
     }
 
@@ -151,5 +178,33 @@ public final class SettingsModel {
     /// Opens the system page where the user picks the app's language.
     public func openLanguage() {
         openLanguageSettings()
+    }
+
+    // MARK: - Privacy
+
+    /// The Apple Ads measurement switch shows.
+    public var showsMeasurement: Bool { measurement != nil }
+
+    /// Apple Ads measurement is on: the switch's binding. It is read from the shared choice store
+    /// each time, so it always matches what onboarding's consent step stored. Setting it stores the
+    /// choice: on is granted, off is declined. False while the switch is hidden.
+    public var isMeasurementOn: Bool {
+        get {
+            _ = measurementChanges
+            return measurement?.isOn() ?? false
+        }
+        set {
+            guard let measurement, newValue != measurement.isOn() else { return }
+            measurement.record(newValue)
+            measurementChanges += 1
+        }
+    }
+
+    // MARK: - About
+
+    /// The App Store review page, for the "Rate <app>" row. nil hides the row: the build has no
+    /// App Store id, or there is no app name for the row's text.
+    public var writeReviewURL: URL? {
+        appVersion.name.isEmpty ? nil : links.writeReview
     }
 }
