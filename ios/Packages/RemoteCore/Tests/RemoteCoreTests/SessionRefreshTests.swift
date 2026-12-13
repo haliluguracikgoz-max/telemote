@@ -117,7 +117,7 @@ struct SessionRefreshTests {
         try await fake.connect(pairing: FakePairing())
         let manager = harness.makeManager(devices: DeviceRepository.inMemory())
         try await manager.adopt(fake)
-        #expect(manager.state.device == device)
+        #expect(manager.state.device == device.withFakeKeys())
     }
 
     @Test func anEditKeepsTheMACAddressTheTVReported() async throws {
@@ -132,11 +132,11 @@ struct SessionRefreshTests {
         #expect(manager.state.device?.macAddress == mac)
     }
 
-    @Test func withoutAReportTheDeviceStaysAsItWas() async throws {
+    @Test func withoutADescriptionOnlyTheKeysAreRecorded() async throws {
         var device = TVDevice.sample()
         device.customName = "Den"
         let (manager, _) = try await harness.connected(device)
-        #expect(manager.state.device == device)
+        #expect(manager.state.device == device.withFakeKeys())
     }
 
     @Test func aReportAboutAnotherTVIsIgnored() async throws {
@@ -146,6 +146,48 @@ struct SessionRefreshTests {
         harness.factory.register(fake)
         let manager = harness.makeManager()
         try await manager.connect(to: device)
-        #expect(manager.state.device == device)
+        #expect(manager.state.device == device.withFakeKeys())
+    }
+
+    // MARK: - Supported keys
+
+    @Test func theKeysOfAConnectedTVAreSaved() async throws {
+        let device = TVDevice.sample()
+        let repository = DeviceRepository.inMemory(store: InMemoryDeviceStore(SavedDevices(devices: [device])))
+        harness.factory.register(FakeTVController(device: device))
+        let manager = harness.makeManager(devices: repository)
+        try await manager.connect(to: device)
+
+        let keys = ControllerState.connectedFake.supportedKeys
+        #expect(manager.state.device?.supportedKeys == keys)
+        let stored = await saved(device.id, in: repository) { $0.supportedKeys == keys }
+        #expect(stored?.displayName == device.displayName)
+    }
+
+    @Test func noReportedKeysKeepTheSavedOnes() async throws {
+        var device = TVDevice.sample()
+        device.supportedKeys = [.up, .down, .select]
+        let fake = FakeTVController(device: device, connectedState: ControllerState(connection: .connected))
+        harness.factory.register(fake)
+        let manager = harness.makeManager()
+        try await manager.connect(to: device)
+        #expect(manager.state.controller.supportedKeys.isEmpty)
+        #expect(manager.state.device?.supportedKeys == [.up, .down, .select])
+    }
+
+    @Test func theSavedKeysShowBeforeTheTVConnects() async throws {
+        var device = TVDevice.sample()
+        device.supportedKeys = [.up, .down, .select]
+        let fake = FakeTVController(device: device, steps: [.hang])
+        harness.factory.register(fake)
+        let manager = harness.makeManager()
+        let connecting: Task<Void, any Error> = Task { try await manager.connect(to: device) }
+        await fake.connects.wait(for: 1)
+        let state = await waitForState(of: manager) { $0.device?.id == device.id }
+        #expect(!state.isConnected)
+        #expect(state.controller.supportedKeys.isEmpty)
+        #expect(state.device?.supportedKeys == [.up, .down, .select])
+        connecting.cancel()
+        _ = try? await connecting.value
     }
 }

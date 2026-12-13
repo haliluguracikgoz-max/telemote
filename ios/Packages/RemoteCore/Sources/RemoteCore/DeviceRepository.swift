@@ -112,17 +112,39 @@ public actor DeviceRepository {
 
     /// Saves what a TV reported about itself while connecting (see
     /// `TVController.refreshedDevice()`): its own name, manufacturer, model, MAC address,
-    /// capabilities and hardware ids. The user's name and room, the address and the order stay.
-    /// A TV that is not saved is not added.
+    /// capabilities, supported keys and hardware ids. The user's name and room, the address and
+    /// the order stay. A TV that is not saved is not added; nothing is written when nothing
+    /// changes.
     /// - Returns: The TV as saved, or nil when it is not saved.
     @discardableResult
     public func refresh(_ reported: TVDevice) async throws -> TVDevice? {
+        try await updateSaved(reported.id) { DeviceMatching.refreshed($0, with: reported) }
+    }
+
+    /// Saves the keys a TV reported at a successful connection (`ControllerState.supportedKeys`),
+    /// so its remote can show them at the next launch before it connects. An empty set never
+    /// replaces saved keys, and nothing is written when the keys are the same. A TV that is not
+    /// saved is not added.
+    /// - Returns: The TV as saved, or nil when it is not saved.
+    @discardableResult
+    public func saveSupportedKeys(_ keys: Set<RemoteKey>, for id: DeviceID) async throws -> TVDevice? {
+        try await updateSaved(id) { device in
+            var result = device
+            if !keys.isEmpty {
+                result.supportedKeys = keys
+            }
+            return result
+        }
+    }
+
+    /// Replaces the saved TV `id` with `transform` of it; written only when that changes it.
+    private func updateSaved(_ id: DeviceID, _ transform: (TVDevice) -> TVDevice) async throws -> TVDevice? {
         var result: TVDevice?
         try await change { saved in
-            guard let index = saved.devices.firstIndex(where: { $0.id == reported.id }) else { return }
-            let refreshed = DeviceMatching.refreshed(saved.devices[index], with: reported)
-            saved.devices[index] = refreshed
-            result = refreshed
+            guard let index = saved.devices.firstIndex(where: { $0.id == id }) else { return }
+            let updated = transform(saved.devices[index])
+            saved.devices[index] = updated
+            result = updated
         }
         return result
     }

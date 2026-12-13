@@ -20,6 +20,9 @@ public struct TVDevice: Identifiable, Hashable, Codable, Sendable {
     public var room: String?
     /// Capabilities seen at the last successful connection (the live ones come from the controller).
     public var capabilities: Set<Capability>
+    /// Keys the TV reported at the last successful connection (the live set is
+    /// `ControllerState.supportedKeys`).
+    public var supportedKeys: Set<RemoteKey>
     public var lastSeen: Date?
     /// Hardware identifiers (UPnP UUID, serial) used only to de-duplicate discovery results.
     public var hardwareIDs: Set<String>
@@ -36,6 +39,7 @@ public struct TVDevice: Identifiable, Hashable, Codable, Sendable {
         macAddress: MACAddress? = nil,
         room: String? = nil,
         capabilities: Set<Capability> = [],
+        supportedKeys: Set<RemoteKey> = [],
         lastSeen: Date? = nil,
         hardwareIDs: Set<String> = []
     ) {
@@ -50,12 +54,46 @@ public struct TVDevice: Identifiable, Hashable, Codable, Sendable {
         self.macAddress = macAddress
         self.room = room
         self.capabilities = capabilities
+        self.supportedKeys = supportedKeys
         self.lastSeen = lastSeen
         self.hardwareIDs = hardwareIDs
     }
 
     /// The name to show: the user's own name, else the TV's.
     public var displayName: String { customName ?? name }
+}
+
+extension TVDevice {
+    /// Decodes like the synthesized conformance, except `supportedKeys`: when it is missing (a TV
+    /// saved before the field existed) or damaged it decodes as no keys, and keys this version
+    /// does not know are dropped, so the saved TV is never lost over them.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(DeviceID.self, forKey: .id)
+        tvProtocol = try container.decode(TVProtocol.self, forKey: .tvProtocol)
+        manufacturer = try container.decodeIfPresent(String.self, forKey: .manufacturer)
+        model = try container.decodeIfPresent(String.self, forKey: .model)
+        name = try container.decode(String.self, forKey: .name)
+        customName = try container.decodeIfPresent(String.self, forKey: .customName)
+        host = try container.decode(String.self, forKey: .host)
+        port = try container.decodeIfPresent(Int.self, forKey: .port)
+        macAddress = try container.decodeIfPresent(MACAddress.self, forKey: .macAddress)
+        room = try container.decodeIfPresent(String.self, forKey: .room)
+        capabilities = try container.decode(Set<Capability>.self, forKey: .capabilities)
+        let keys = (try? container.decodeIfPresent([StoredKey].self, forKey: .supportedKeys)) ?? []
+        supportedKeys = Set(keys.compactMap(\.key))
+        lastSeen = try container.decodeIfPresent(Date.self, forKey: .lastSeen)
+        hardwareIDs = try container.decode(Set<String>.self, forKey: .hardwareIDs)
+    }
+}
+
+/// A saved key: nil instead of an error when this version does not know it.
+private struct StoredKey: Decodable {
+    let key: RemoteKey?
+
+    init(from decoder: any Decoder) {
+        key = try? RemoteKey(from: decoder)
+    }
 }
 
 /// A feature a connected TV supports. The UI shows a control only when the active TV reports the

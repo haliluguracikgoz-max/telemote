@@ -24,6 +24,7 @@ struct DeviceRefreshTests {
         reported.model = "4850X"
         reported.macAddress = mac
         reported.capabilities = [.dpad, .volume]
+        reported.supportedKeys = [.up, .select]
         reported.hardwareIDs = ["uuid:roku:ecp:X1"]
         reported.customName = "Stale"
         reported.room = nil
@@ -37,6 +38,7 @@ struct DeviceRefreshTests {
         #expect(saved.model == "4850X")
         #expect(saved.macAddress == mac)
         #expect(saved.capabilities == [.dpad, .volume])
+        #expect(saved.supportedKeys == [.up, .select])
         #expect(saved.hardwareIDs == ["serial:a", "uuid:roku:ecp:X1"])
         #expect(saved.customName == "Kids")
         #expect(saved.room == "Upstairs")
@@ -67,7 +69,9 @@ struct DeviceRefreshTests {
     @Test func reportedTextIsCleanedAndBounded() {
         var known = TVDevice.sample()
         known.hardwareIDs = Set((0..<30).map { "serial:\($0)" })
+        known.supportedKeys = [.up]
         var reported = known
+        reported.supportedKeys = []
         reported.name = "  Living\u{0007}Room  "
         reported.model = String(repeating: "M", count: 200)
         reported.manufacturer = "   "
@@ -77,6 +81,7 @@ struct DeviceRefreshTests {
         #expect(result.name == "Living Room")
         #expect(result.model?.count == DeviceRepository.maximumNameLength)
         #expect(result.manufacturer == known.manufacturer)
+        #expect(result.supportedKeys == [.up])
         #expect(result.hardwareIDs.count == DeviceMatching.maximumHardwareIDs)
         #expect(result.hardwareIDs.isSuperset(of: known.hardwareIDs))
         #expect(result.hardwareIDs.contains("uuid:a"))
@@ -88,12 +93,14 @@ struct DeviceRefreshTests {
         var known = TVDevice.sample(mac: mac)
         known.model = "4850X"
         known.capabilities = [.dpad]
+        known.supportedKeys = [.up]
         known.hardwareIDs = ["uuid:roku:ecp:X1"]
         var edit = known
         edit.customName = "Den"
         edit.macAddress = nil
         edit.model = nil
         edit.capabilities = []
+        edit.supportedKeys = []
         edit.hardwareIDs = []
 
         let result = DeviceMatching.filling(edit, from: known)
@@ -101,6 +108,46 @@ struct DeviceRefreshTests {
         #expect(result.macAddress == mac)
         #expect(result.model == "4850X")
         #expect(result.capabilities == [.dpad])
+        #expect(result.supportedKeys == [.up])
         #expect(result.hardwareIDs == ["uuid:roku:ecp:X1"])
+    }
+
+    // MARK: - Supported keys
+
+    @Test func reportedKeysAreSavedButNeverEmptied() async throws {
+        let device = TVDevice.sample()
+        let store = FlakyDeviceStore()
+        let repository = DeviceRepository.inMemory(store: store)
+        _ = try await repository.save(device)
+        let saved = try await repository.saveSupportedKeys([.up, .select], for: device.id)
+        #expect(saved?.supportedKeys == [.up, .select])
+        #expect(repository.saved.device(device.id)?.supportedKeys == [.up, .select])
+
+        await store.setFailsSaves(true)
+        // A write would fail now: an empty set and the same keys write nothing.
+        let afterEmpty = try await repository.saveSupportedKeys([], for: device.id)
+        #expect(afterEmpty?.supportedKeys == [.up, .select])
+        let afterSame = try await repository.saveSupportedKeys([.select, .up], for: device.id)
+        #expect(afterSame?.supportedKeys == [.up, .select])
+    }
+
+    @Test func keysForATVThatIsNotSavedAreNotAdded() async throws {
+        let repository = DeviceRepository.inMemory()
+        let result = try await repository.saveSupportedKeys([.up], for: TVDevice.sample().id)
+        #expect(result == nil)
+        #expect(repository.saved.devices.isEmpty)
+    }
+
+    @Test func savingADiscoveredCopyKeepsTheKeys() async throws {
+        var device = TVDevice.sample()
+        device.supportedKeys = [.up, .select]
+        let repository = DeviceRepository.inMemory()
+        _ = try await repository.save(device)
+        var discovered = device
+        discovered.supportedKeys = []
+        discovered.name = "Living Room TV"
+        let saved = try await repository.save(discovered)
+        #expect(saved.supportedKeys == [.up, .select])
+        #expect(saved.name == "Living Room TV")
     }
 }

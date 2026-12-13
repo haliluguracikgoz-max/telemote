@@ -80,6 +80,14 @@ extension TVDevice {
     ) -> TVDevice {
         TVDevice(tvProtocol: .lgWebOS, name: name, host: host, macAddress: mac)
     }
+
+    /// The device as a session shows it once a fake TV connected: with the keys the fake reported
+    /// (`ControllerState.connectedFake`).
+    func withFakeKeys() -> TVDevice {
+        var device = self
+        device.supportedKeys = ControllerState.connectedFake.supportedKeys
+        return device
+    }
 }
 
 /// Returns the first published session state that matches.

@@ -43,8 +43,8 @@ enum DeviceMatching {
     }
 
     /// `fresh` merged into `saved`. Fresh data wins and the result keeps `fresh.id`, but the
-    /// user's name and room, a known MAC address, port, model details and capabilities survive
-    /// when fresh data lacks them, and hardware ids accumulate.
+    /// user's name and room, a known MAC address, port, model details, capabilities and supported
+    /// keys survive when fresh data lacks them, and hardware ids accumulate.
     static func merge(_ fresh: TVDevice, into saved: TVDevice) -> TVDevice {
         var result = fresh
         if fresh.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -59,6 +59,9 @@ enum DeviceMatching {
         if fresh.capabilities.isEmpty {
             result.capabilities = saved.capabilities
         }
+        if fresh.supportedKeys.isEmpty {
+            result.supportedKeys = saved.supportedKeys
+        }
         result.lastSeen = [fresh.lastSeen, saved.lastSeen].compactMap { $0 }.max()
         result.hardwareIDs = fresh.hardwareIDs.union(saved.hardwareIDs)
         return normalized(result)
@@ -70,9 +73,10 @@ enum DeviceMatching {
     static let maximumHardwareIDLength = 128
 
     /// `known` updated with what the TV reported about itself while connecting: its own name,
-    /// manufacturer, model, MAC address, capabilities and hardware ids. What the user chose (a
-    /// custom name, the room) and the address stay as they are. Reported text is cleaned like a
-    /// name, and too long or too many hardware ids are dropped.
+    /// manufacturer, model, MAC address, capabilities, supported keys and hardware ids. What the
+    /// user chose (a custom name, the room) and the address stay as they are. Reported text is
+    /// cleaned like a name, too long or too many hardware ids are dropped, and empty sets keep
+    /// the known ones.
     static func refreshed(_ known: TVDevice, with reported: TVDevice) -> TVDevice {
         var result = known
         result.name = cleanName(reported.name) ?? known.name
@@ -81,6 +85,9 @@ enum DeviceMatching {
         result.macAddress = reported.macAddress ?? known.macAddress
         if !reported.capabilities.isEmpty {
             result.capabilities = reported.capabilities
+        }
+        if !reported.supportedKeys.isEmpty {
+            result.supportedKeys = reported.supportedKeys
         }
         result.lastSeen = [reported.lastSeen, known.lastSeen].compactMap { $0 }.max()
         let capacity = max(0, maximumHardwareIDs - known.hardwareIDs.count)
@@ -102,6 +109,9 @@ enum DeviceMatching {
         result.macAddress = device.macAddress ?? known.macAddress
         if device.capabilities.isEmpty {
             result.capabilities = known.capabilities
+        }
+        if device.supportedKeys.isEmpty {
+            result.supportedKeys = known.supportedKeys
         }
         result.hardwareIDs = device.hardwareIDs.union(known.hardwareIDs)
         return result

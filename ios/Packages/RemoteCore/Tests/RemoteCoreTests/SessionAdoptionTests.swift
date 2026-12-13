@@ -32,7 +32,7 @@ struct SessionAdoptionTests {
         let manager = harness.makeManager()
         try await manager.adopt(fake)
         let state = manager.state
-        #expect(state.device == device)
+        #expect(state.device == device.withFakeKeys())
         #expect(state.isConnected)
         #expect(state.controller.capabilities == ControllerState.connectedFake.capabilities)
         #expect(fake.connects.value == 1)
@@ -57,7 +57,7 @@ struct SessionAdoptionTests {
         let (manager, oldTV) = try await harness.connected(first)
         let newTV = try await paired(second)
         try await manager.adopt(newTV)
-        #expect(manager.state.device == second)
+        #expect(manager.state.device == second.withFakeKeys())
         #expect(manager.state.isConnected)
         #expect(oldTV.disconnects.value >= 1)
         try await manager.send(.key(.select, .tap))

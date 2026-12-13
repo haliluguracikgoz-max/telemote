@@ -12,7 +12,7 @@ struct SessionConnectionTests {
         let device = TVDevice.sample()
         let (manager, fake) = try await harness.connected(device)
         let state = manager.state
-        #expect(state.device == device)
+        #expect(state.device == device.withFakeKeys())
         #expect(state.isConnected)
         #expect(state.controller.capabilities == ControllerState.connectedFake.capabilities)
         #expect(await fake.pairingFlags == [false])
@@ -98,7 +98,7 @@ struct SessionConnectionTests {
         let newTV = FakeTVController(device: second)
         harness.factory.register(newTV)
         try await manager.connect(to: second)
-        #expect(manager.state.device == second)
+        #expect(manager.state.device == second.withFakeKeys())
         #expect(manager.state.isConnected)
         #expect(oldTV.disconnects.value >= 1)
         try await manager.send(.key(.select, .tap))

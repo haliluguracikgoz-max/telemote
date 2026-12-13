@@ -230,7 +230,7 @@ extension SessionManager {
         session = current
         current.engine.setHoldableKeys(snapshot.holdableKeys)
         publish()
-        await recordReport(of: before.controller, id, runID)
+        await recordReport(of: before.controller, keys: snapshot.supportedKeys, id, runID)
         return true
     }
 
@@ -291,23 +291,41 @@ extension SessionManager {
         await connectionDropped(session: id, error: now.connection.failure)
     }
 
-    /// Saves what the TV reported about itself while connecting (`refreshedDevice()`): into the
-    /// session's device at once, so Wake TV can use a MAC address the TV reported, and into the
-    /// repository in the background, so the connection never waits for a file write.
-    private func recordReport(of controller: any TVController, _ id: Int, _ runID: Int) async {
-        guard let reported = await controller.refreshedDevice() else { return }
-        guard isSameRun(id, runID), var current = session, current.phase == .connected,
-            reported.id == current.device.id
-        else { return }
-        let refreshed = DeviceMatching.refreshed(current.device, with: reported)
+    /// Saves what the TV reported while connecting: its description of itself
+    /// (`refreshedDevice()`) and the keys it supports (`keys`; an empty set keeps the saved ones).
+    /// They go into the session's device at once, so Wake TV can use a MAC address the TV
+    /// reported, and into the repository in the background, so the connection never waits for a
+    /// file write. A description of another TV is ignored.
+    private func recordReport(
+        of controller: any TVController,
+        keys: Set<RemoteKey>,
+        _ id: Int,
+        _ runID: Int
+    ) async {
+        let described = await controller.refreshedDevice()
+        guard isSameRun(id, runID), var current = session, current.phase == .connected else { return }
+        let deviceID = current.device.id
+        var report = described?.id == deviceID ? described : nil
+        var refreshed = current.device
+        if !keys.isEmpty {
+            report?.supportedKeys = keys
+            refreshed.supportedKeys = keys
+        }
+        if let report {
+            refreshed = DeviceMatching.refreshed(refreshed, with: report)
+        }
         if refreshed != current.device {
             current.device = refreshed
             session = current
             publish()
         }
-        guard let devices else { return }
-        Task {
-            _ = try? await devices.refresh(reported)
+        guard let devices, report != nil || !keys.isEmpty else { return }
+        Task { [report] in
+            if let report {
+                _ = try? await devices.refresh(report)
+            } else {
+                _ = try? await devices.saveSupportedKeys(keys, for: deviceID)
+            }
         }
     }
 
