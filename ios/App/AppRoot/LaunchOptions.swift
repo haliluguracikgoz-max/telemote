@@ -33,6 +33,8 @@ struct LaunchOptions: Hashable, Sendable {
     /// Purchases go to a fixed in-process offer instead of RevenueCat and the App Store. Always on
     /// with the stub backend: its made-up user ids must never reach RevenueCat.
     var usesStubPurchases = false
+    /// UI tests only: the user already shares usage and diagnostics, as after a yes in onboarding.
+    var startsSharingUsage = false
 
     /// A normal launch.
     static let standard = LaunchOptions()
@@ -48,6 +50,7 @@ struct LaunchOptions: Hashable, Sendable {
         static let stubEmailUnavailable = "--stub-email-unavailable"
         static let stubFreeWindowEnded = "--stub-free-window-ended"
         static let stubPurchases = "--stub-purchases"
+        static let sharingUsage = "--sharing-usage"
         /// Followed by `=<protocol>`, for example `--stub-kill-switch=samsung`; repeatable.
         static let stubKillSwitchPrefix = "--stub-kill-switch="
         /// Followed by `=<version>`, for example `--stub-minimum-version=99.0`.
@@ -72,6 +75,7 @@ extension LaunchOptions {
         stubEmailUnavailable = flags.contains(Argument.stubEmailUnavailable)
         stubFreeWindowEnded = flags.contains(Argument.stubFreeWindowEnded)
         usesStubPurchases = flags.contains(Argument.stubPurchases) || usesStubBackend
+        startsSharingUsage = flags.contains(Argument.sharingUsage)
         for argument in arguments where argument.hasPrefix(Argument.stubKillSwitchPrefix) {
             let value = argument.dropFirst(Argument.stubKillSwitchPrefix.count)
             if !value.isEmpty {

@@ -19,6 +19,7 @@ struct RootView: View {
         ZStack {
             if model.isUpdateRequired {
                 UpdateRequiredView(appStorePage: model.environment.configuration.appStorePageURL)
+                    .onAppear { model.updateScreenAppeared() }
             } else {
                 app
             }
@@ -44,7 +45,7 @@ struct RootView: View {
         screen
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 FreeWindowBanner(remaining: model.environment.access.freeTimeRemaining) {
-                    model.isPaywallPresented = true
+                    model.openPaywall(from: .banner)
                 }
                 .padding(.horizontal, Tokens.Spacing.lg)
             }
@@ -180,6 +181,7 @@ struct RootView: View {
         }
         .id(remote.device.id)
         .task(id: ObjectIdentifier(remote)) { await model.runRemote(remote) }
+        .onChange(of: remote.failureCount) { model.commandFailed(on: remote) }
     }
 
     /// The hard paywall (ADR 0002): sign out and account deletion stay reachable through its
@@ -188,7 +190,7 @@ struct RootView: View {
     private var lockedPaywall: some View {
         let settings = model.settings
         PaywallView(
-            purchases: model.environment.purchases,
+            purchases: model.paywallPurchases,
             access: model.environment.access,
             presentation: .locked(
                 model.lockReason,
@@ -198,6 +200,7 @@ struct RootView: View {
             links: PaywallLinks(configuration: model.environment.configuration)
         )
         .accountActionDialogs(settings)
+        .onAppear { model.lockedPaywallAppeared() }
     }
 
     /// While the account's access is decided, at most a moment after sign-in.
@@ -226,7 +229,7 @@ struct RootView: View {
 
     private var closablePaywall: some View {
         PaywallView(
-            purchases: model.environment.purchases,
+            purchases: model.paywallPurchases,
             access: model.environment.access,
             presentation: .dismissible(close: { model.isPaywallPresented = false }),
             links: PaywallLinks(configuration: model.environment.configuration)

@@ -118,7 +118,12 @@ extension AppModel {
 
     /// The pairing for `device`, through a controller the session manager makes on the first attempt.
     func makePairing(for device: TVDevice) -> PairingAttempt {
-        PairingAttempt(device: device, sessions: environment.sessions, credentials: environment.credentials)
+        PairingAttempt(
+            device: device,
+            sessions: environment.sessions,
+            credentials: environment.credentials,
+            record: { [weak self] event in self?.analytics.record(event) }
+        )
     }
 
     /// The pairing on screen succeeded: the TV is saved and used last, then the session manager
@@ -157,6 +162,7 @@ extension AppModel {
         let demo = AppEnvironment.demoDevice()
         handle(.demoChosen(demo))
         guard case .remote(let shown) = flow.route, shown.id == demo.id else { return }
+        analytics.record(.demoStarted)
         _ = try? await environment.devices.save(demo)
         try? await environment.devices.markUsed(demo.id)
     }

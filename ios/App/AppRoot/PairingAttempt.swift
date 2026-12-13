@@ -10,15 +10,35 @@ final class PairingAttempt {
     let model: PairingModel
     private let slot: PairingControllerSlot
 
-    init(device: TVDevice, sessions: SessionManager, credentials: any CredentialStore) {
+    /// - Parameter record: takes `pairing_succeeded` (with the attempt's duration, the user's part
+    ///   on the TV included) and `pairing_failed` for each attempt; a cancelled attempt is neither.
+    init(
+        device: TVDevice,
+        sessions: SessionManager,
+        credentials: any CredentialStore,
+        record: @escaping @MainActor @Sendable (UsageEvent) -> Void = { _ in }
+    ) {
         let slot = PairingControllerSlot(device: device, sessions: sessions)
         let deviceID = device.id
+        let tvProtocol = device.tvProtocol
         self.device = device
         self.slot = slot
         model = PairingModel(
             device: device,
             connection: PairingConnection(
-                connect: { pairing in try await slot.connect(pairing: pairing) },
+                connect: { pairing in
+                    let clock = ContinuousClock()
+                    let start = clock.now
+                    do {
+                        try await slot.connect(pairing: pairing)
+                    } catch {
+                        if let failure = PairingFailure(error: error) {
+                            await record(.pairingFailed(tvProtocol, reason: failure.reason))
+                        }
+                        throw error
+                    }
+                    await record(.pairingSucceeded(tvProtocol, duration: clock.now - start))
+                },
                 disconnect: { await slot.disconnect() },
                 // Pairing calls this once the user confirms that the TV's certificate changed: the
                 // next attempt pins the new certificate, and the token and keys stay.

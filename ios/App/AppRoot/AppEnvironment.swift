@@ -54,12 +54,17 @@ final class AppEnvironment {
     /// The App Store rating prompt (#23): what it counted on this device and when it last asked.
     /// Every remote gets this one instance, and the app model tells it what covers the remote.
     let reviewPrompter: ReviewPrompter
+    /// Consented usage events and MetricKit diagnostics (ADR 0004, #25), with the user's answer.
+    /// Onboarding's question, the Settings switch and every event go through this one instance.
+    let analytics: UsageAnalytics
 
     /// - Parameters:
     ///   - makeDiscovery: builds TV discovery, which knows the saved TVs.
     ///   - tv: what the brand adapters use: transports, client identities, TV secrets, client name.
     ///   - measurement: the Apple Ads measurement consent that the whole app shares.
     ///   - reviewRecords: where the rating prompt keeps its record between launches.
+    ///   - usageSharing: where the answer to "Share usage and diagnostics" is kept.
+    ///   - diagnostics: MetricKit, or nil where no payload should be forwarded (tests).
     ///   - makePurchases: builds the store for the signed-in backend user id (nil when signed out)
     ///     and `measurement`, once, before anything else touches purchases. RevenueCat collects the
     ///     Apple Ads attribution token while `measurement` allows it.
@@ -75,6 +80,8 @@ final class AppEnvironment {
         http: any HTTPClient,
         measurement: MeasurementConsent,
         reviewRecords: any ReviewRecordStore,
+        usageSharing: any UsageSharingChoiceStoring = InMemoryUsageSharingChoiceStore(),
+        diagnostics: (any DiagnosticsSource)? = nil,
         purchases makePurchases: @MainActor (String?, MeasurementConsent) -> any PurchaseProviding
     ) {
         self.configuration = configuration
@@ -118,6 +125,24 @@ final class AppEnvironment {
             access.sync(user: storedUser, serverTime: backend.storedServerTime())
         }
         self.access = access
+        analytics = UsageAnalytics(
+            consent: UsageSharingConsent(store: usageSharing),
+            sender: backend,
+            client: backend.telemetryClient(
+                osVersion: AppEnvironment.osVersion,
+                environment: nil,
+                locale: Bundle.main.preferredLocalizations.first
+            ),
+            directory: storage.directory.appending(path: "analytics", directoryHint: .isDirectory),
+            serverNow: { access.serverNow() },
+            diagnosticsSource: diagnostics
+        )
+    }
+
+    /// The system version for usage events and diagnostics, e.g. `26.1.0`.
+    nonisolated static var osVersion: String {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
     }
 
     /// Removes everything the app keeps on this phone after the account was deleted: the connection
@@ -126,8 +151,10 @@ final class AppEnvironment {
     /// after the deletion survives the next launch. The Apple Ads measurement choice and the rating
     /// prompt's record stay too: device records without personal data. Clearing the choice would
     /// turn a "declined" back on outside the consent regions, and clearing the record could ask
-    /// for the same version's rating twice.
+    /// for the same version's rating twice. The usage-sharing answer stays as well; the usage events
+    /// and diagnostics still waiting are deleted.
     func wipeLocalData() async {
+        analytics.discardQueued()
         await sessions.disconnect()
         try? await devices.removeAll()
         await removeTVSecrets()
@@ -244,7 +271,7 @@ extension AppEnvironment {
         )
         let measurement = MeasurementConsent(store: UserDefaultsMeasurementChoiceStore())
         readStorefront(into: measurement)
-        return AppEnvironment(
+        let environment = AppEnvironment(
             configuration: configuration,
             options: options,
             storage: storage,
@@ -256,8 +283,20 @@ extension AppEnvironment {
             http: live.http(),
             measurement: measurement,
             reviewRecords: FileReviewRecordStore(fileURL: storage.reviewRecordFile),
+            usageSharing: UserDefaultsUsageSharingChoiceStore(),
+            diagnostics: MetricKitDiagnostics(),
             purchases: live.purchases
         )
+        readBuildEnvironment(into: environment.analytics)
+        return environment
+    }
+
+    /// Tells usage events and diagnostics where this build comes from (the App Store, TestFlight or
+    /// Xcode) once StoreKit knows; until then they leave it out.
+    static func readBuildEnvironment(into analytics: UsageAnalytics) {
+        Task {
+            analytics.setEnvironment(await BuildEnvironment.current())
+        }
     }
 
     /// Asks StoreKit once for the App Store storefront's country. Until it answers, measurement
@@ -360,9 +399,12 @@ extension AppEnvironment {
             ),
             // A fresh record never asks (it needs days of use), so no UI test meets Apple's prompt.
             reviewRecords: InMemoryReviewRecordStore(),
+            // Unanswered unless the test starts sharing (`--sharing-usage`); events go to the stub.
+            usageSharing: InMemoryUsageSharingChoiceStore(options.startsSharingUsage ? .shared : nil),
             // Made-up stub accounts never reach RevenueCat or the App Store.
             purchases: { _, _ in StubPurchaseProvider() }
         )
+        environment.analytics.setEnvironment(.development)
         if options.startsWithDemoTV, environment.devices.saved.lastUsed == nil {
             // A returning Demo TV user: `launchDevice` opens the Demo TV at once; it is saved too.
             let devices = environment.devices

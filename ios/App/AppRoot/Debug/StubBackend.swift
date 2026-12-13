@@ -64,6 +64,10 @@ actor StubBackend: HTTPClient {
     private var accessTokens: [String: String]
     private var refreshTokens: [String: String]
     private var tokenCounter = 0
+    /// The names of the usage events received, in order (nothing else of them is kept).
+    private(set) var receivedEventNames: [String] = []
+    /// The kinds of the MetricKit payloads received, in order.
+    private(set) var receivedDiagnosticKinds: [String] = []
 
     init(
         behavior: Behavior = Behavior(),
@@ -114,6 +118,10 @@ actor StubBackend: HTTPClient {
             return deleteMe(request)
         case (.get, "/v1/config"):
             return config(request)
+        case (.post, "/v1/events"):
+            return events(request)
+        case (.post, "/v1/diagnostics"):
+            return diagnostics(request)
         case (.get, "/health"):
             return Self.json(200, ["status": "ok", "version": "stub"])
         default:
@@ -206,6 +214,34 @@ actor StubBackend: HTTPClient {
         }
         let headers = ["content-type": "application/json", "etag": etag, "cache-control": "no-cache"]
         return HTTPResponse(status: 200, headers: headers, body: body)
+    }
+
+    // MARK: - Usage events and diagnostics
+
+    /// `POST /v1/events` (ADR 0004): every event with a name is accepted.
+    private func events(_ request: HTTPRequest) -> HTTPResponse {
+        guard authenticatedEmail(request) != nil else { return Self.failure(401, "unauthorized") }
+        let body = Self.object(request.body) ?? [:]
+        guard body["client"] is [String: Any], let events = body["events"] as? [[String: Any]] else {
+            return Self.failure(400, "invalid_request")
+        }
+        let names = events.compactMap { $0["name"] as? String }
+        receivedEventNames += names
+        return Self.json(202, ["accepted": names.count, "rejected": events.count - names.count])
+    }
+
+    /// `POST /v1/diagnostics`: a payload object of a known kind is stored.
+    private func diagnostics(_ request: HTTPRequest) -> HTTPResponse {
+        guard authenticatedEmail(request) != nil else { return Self.failure(401, "unauthorized") }
+        let body = Self.object(request.body) ?? [:]
+        let kinds: Set = ["metrickit_diagnostic", "metrickit_metric"]
+        guard body["client"] is [String: Any], body["payload"] is [String: Any],
+            let kind = body["kind"] as? String, kinds.contains(kind)
+        else {
+            return Self.failure(400, "invalid_request")
+        }
+        receivedDiagnosticKinds.append(kind)
+        return HTTPResponse(status: 204)
     }
 
     // MARK: - State

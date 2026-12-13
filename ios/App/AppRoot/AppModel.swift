@@ -33,6 +33,8 @@ final class AppModel {
     /// The saved TVs, for the remote's TV menu.
     private(set) var savedTVs: [TVDevice]
     @ObservationIgnored private var settingsModel: SettingsModel?
+    /// Times reconnections to the TV for `reconnected` (ADR 0004), leaving out time in the background.
+    @ObservationIgnored var reconnectionTracker = ReconnectionTracker()
     /// The closable paywall (ADR 0002) that the free-window banner or the settings screen opened;
     /// the root view presents it while true. The hard paywall is a screen of its own (`.paywall`).
     var isPaywallPresented = false
@@ -100,8 +102,10 @@ final class AppModel {
         case .signedOut(let reason):
             flow.handle(reason == .accountDeleted ? .accountDeleted : .signedOut)
             if wasSignedIn {
-                // Signed out, the first run starts again from its saved progress.
+                // Signed out, the first run starts again from its saved progress. Usage events of
+                // this account that wait to be sent are deleted: never sent with another account.
                 onboarding = nil
+                analytics.discardQueued()
             }
             updateFeatureModels()
             // The saved TVs stay for the next sign-in; the connection to the TV ends now.
@@ -124,8 +128,9 @@ final class AppModel {
     }
 
     /// The settings screen's model: this session, the account's plan and its store actions, the
-    /// build's name, version and links (the App Store review page for "Rate Telemote"), and the
-    /// Apple Ads measurement switch on the shared consent.
+    /// build's name, version and links (the App Store review page for "Rate Telemote"), the
+    /// usage-sharing switch over the app's one consent (ADR 0004), and the Apple Ads measurement
+    /// switch on the shared consent.
     func makeSettingsModel() -> SettingsModel {
         let configuration = environment.configuration
         let access = environment.access
@@ -146,7 +151,7 @@ final class AppModel {
             ),
             plan: access,
             subscription: SubscriptionActions(
-                openPaywall: { [weak self] in self?.isPaywallPresented = true },
+                openPaywall: { [weak self] in self?.openPaywall(from: .settings) },
                 restorePurchases: {
                     let status = try await purchases.restore()
                     access.apply(status)
@@ -154,6 +159,7 @@ final class AppModel {
                 },
                 manageSubscription: { try await access.showManageSubscriptions() }
             ),
+            usageSharing: analytics.setting,
             measurement: MeasurementSetting(
                 isOn: { measurement.mayCollect },
                 record: { measurement.setAllowed($0) }
@@ -203,6 +209,7 @@ final class AppModel {
 
     /// The first TV is paired: the first run is saved as complete, by its model when it is open.
     private func finishOnboarding() {
+        analytics.record(.onboardingCompleted)
         if let onboarding {
             onboarding.complete()
         } else {
@@ -256,10 +263,13 @@ final class AppModel {
         // Subscribed before the session refresh starts, so its answer is not missed.
         let changes = await environment.backend.sessionChanges()
         let devices = environment.devices
+        let analytics = self.analytics
         async let config: Void = refreshRemoteConfig()
         async let accountUpdates: Void = followAccountUpdates(changes)
         async let savedTVUpdates: Void = followSavedTVs()
         async let networkChanges: Void = followNetworkChanges(NetworkPaths.updates())
+        async let reconnections: Void = followReconnections()
+        async let usage: Void = analytics.send()
         // Finishes TV removals that an earlier run could not complete.
         async let loadedTVs = try? devices.load()
         await session.run()
@@ -268,14 +278,22 @@ final class AppModel {
         _ = await loadedTVs
         await savedTVUpdates
         await networkChanges
+        await reconnections
+        await usage
     }
 
     /// The app is back in the foreground: the TV reconnects, purchases are re-read (and linked if
-    /// that failed before) and the remote configuration revalidated. A build older than the
-    /// minimum version only revalidates the configuration, which may lift the minimum again.
+    /// that failed before), the remote configuration revalidated and waiting usage events sent. A
+    /// build older than the minimum version only revalidates the configuration, which may lift the
+    /// minimum again, and sends usage events.
     func didBecomeActive() async {
+        reconnectionTracker.enterForeground(environment.sessions.state, at: ContinuousClock.now)
+        // Usage events and diagnostics recorded before go out now (while the user shares them).
+        let analytics = self.analytics
+        async let usage: Void = analytics.send()
         guard !isUpdateRequired else {
             await refreshRemoteConfig()
+            await usage
             return
         }
         let sessions = environment.sessions
@@ -284,10 +302,12 @@ final class AppModel {
         await environment.access.refresh()
         await foreground
         await config
+        await usage
     }
 
     /// The app went to the background: the session lets the TV connection go after a grace period.
     func didEnterBackground() async {
+        reconnectionTracker.enterBackground()
         await environment.sessions.enterBackground()
     }
 
