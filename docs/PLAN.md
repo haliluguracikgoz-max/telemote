@@ -17,8 +17,11 @@
 - [ ] RevenueCat public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY`
 - [ ] RevenueCat webhook -> `/v1/webhooks/revenuecat` with the `REVENUECAT_WEBHOOK_AUTH` value (`backend/README.md`)
 - [x] GitHub: Actions budget 50 USD with stop at the limit; the repo is public while the project runs (decision 9), so Actions is free
-- [ ] Domain for email, support, privacy policy and terms: the owner buys it (`telemoteapp.com` is in the GoDaddy cart; `telemote.com` and `telemote.app` are taken)
-- [ ] Resend: once the domain is bought, the CEO adds and verifies it (DNS records at GoDaddy) and sets `RESEND_FROM`; the owner sets `RESEND_API_KEY` (Railway `telemote` project, `api` service)
+- [x] Domain `telemote.help` (GoDaddy, GoDaddy DNS) for email, support, privacy policy and terms (`telemote.com` and `telemote.app` belong to others)
+- [x] Resend: `telemote.help` verified (region eu-west-1, click and open tracking off), DKIM and sending records at GoDaddy (the existing GoDaddy DMARC record stays)
+- [x] Railway `api`: `RESEND_FROM` = `Telemote <login@telemote.help>` (used from the next deploy)
+- [ ] Railway `api`: `RESEND_API_KEY` (owner; a Resend key with sending access, limited to `telemote.help`)
+- [ ] `support@telemote.help` receives mail, and `https://telemote.help/privacy` and `/terms` are hosted (before the first TestFlight build)
 - [ ] Make the repository private again when the whole project (iOS and Android) is complete
 - [ ] Trademark search for "Telemote"
 - [ ] Real-device tests through TestFlight on as many TV brands and model years as possible; fill `docs/COMPATIBILITY.md`
