@@ -80,9 +80,10 @@
 - [ ] BackendClient: start/verify code, Keychain token storage, refresh, logout, account deletion, config fetch
 - [ ] Onboarding: value screen -> email -> code (one-time-code autofill) -> local-network explainer -> live discovery list
 - [x] Pairing flows with illustrated, localized instructions (Samsung Allow, LG prompt, Android TV code, Roku guide)
-- [ ] Free remote: d-pad, OK, Back, Home, Menu, volume, mute, channel, power, media transport, number pad; haptics; error toast; status chip; landscape + iPad layouts
+- [x] Free remote: d-pad, OK, Back, Home, Menu, volume, mute, channel, power, media transport, number pad; haptics; error toast; status chip; landscape + iPad layouts
+  (#13: layouts unit-tested on Linux, views in the green iOS run 49081427798; the iPad and landscape screenshots come with the store screenshots)
 - [x] Troubleshooting center, brand-aware (§8.3)
-- [ ] Demo TV mode reacting to every command (§8.4)
+- [x] Demo TV mode reacting to every command (§8.4) (#13)
 - [ ] Settings: account (email, sign out, delete account), language (system per-app page), about
 - [ ] Done when: adapters pass mock integration tests, latency budget met against mocks, demo mode fully usable, login works against Railway
 
