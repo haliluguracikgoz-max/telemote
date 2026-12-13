@@ -772,13 +772,13 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 - **Swift tests** (Linux CI): `swift test --package-path ios/Packages/Protocols --filter AndroidTVRemoteTests`.
   They cover the wire codec and framing, every fixture, fuzzing with fixed seeds, the pairing and
   control state machines, and the controller against a scripted fake TV, including every way a TV can
-  refuse a forgotten remote (§9). All 92 tests in 12 suites passed on Linux CI on 2026-12-13.
+  refuse a forgotten remote (§9). All 93 tests in 12 suites passed on Linux CI on 2026-12-13.
 - **Integration with the mock** (macOS only): start
   `node tools/mock-tvs/androidtv/server.mjs --nonce a1b2`, then run
   `TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter MockTVIntegrationTests`.
   One test pairs with a Keychain certificate over Network.framework TLS, sends commands, and
   reconnects with the stored pin. Another checks the mock's refusal of an unknown client, a close
-  without an alert: it ends in `.unreachable`, and nothing is deleted. With them, 94 tests in 13 suites
+  without an alert: it ends in `.unreachable`, and nothing is deleted. With them, 95 tests in 13 suites
   passed on macOS CI on 2026-12-13.
 - **Committed test keys.** These private keys are in the repository on purpose:
   - `tools/mock-tvs/androidtv/certs/*.TEST-ONLY.key.pem`
