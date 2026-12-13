@@ -199,7 +199,7 @@ public struct DemoTVState: Hashable, Sendable {
     /// Grows with every command the TV receives, even an ignored one: the standby light
     /// flickers, as on a real TV.
     public internal(set) var receivedCommands = 0
-    public let names: DemoTVNames
+    public internal(set) var names: DemoTVNames
     private var hudCount = 0
 
     public init(names: DemoTVNames) {

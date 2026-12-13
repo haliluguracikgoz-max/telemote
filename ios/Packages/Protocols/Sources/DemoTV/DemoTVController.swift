@@ -6,8 +6,8 @@ import RemoteCore
 /// inputs, apps on a home grid, playback, a quick settings menu and a search field the phone's
 /// keyboard types into. The app draws its screen from `screenUpdates()`.
 ///
-/// Make one per demo device and keep it: the session drives it as a `TVController`, and the
-/// Demo TV view follows the same instance.
+/// Make one per demo device and keep it (`DemoTVStation` does): the session drives it as a
+/// `TVController`, and the Demo TV view follows the same instance.
 public actor DemoTVController: TVController {
     /// The fixed identifier of the Demo TV.
     public static let deviceID = DeviceID(rawValue: "demo-tv")
@@ -137,6 +137,13 @@ public actor DemoTVController: TVController {
     /// Every change to what the Demo TV shows, starting with the current state.
     public nonisolated func screenUpdates() -> AsyncStream<DemoTVState> {
         screens.stream()
+    }
+
+    /// Uses `names` from now on: the app passes them in the user's language.
+    public func setNames(_ names: DemoTVNames) {
+        guard names != tv.names else { return }
+        tv.names = names
+        publish()
     }
 
     // MARK: - Timers

@@ -121,7 +121,7 @@ public struct DemoTVNames: Hashable, Sendable {
     /// Input names: "Live TV" for the tuner, "HDMI 1" and so on.
     public var inputs: [DemoInput: String]
 
-    public init(apps: [DemoApp: String], genres: [DemoGenre: String], inputs: [DemoInput: String]) {
+    public init(apps: [DemoApp: String] = [:], genres: [DemoGenre: String] = [:], inputs: [DemoInput: String] = [:]) {
         self.apps = apps
         self.genres = genres
         self.inputs = inputs
