@@ -52,9 +52,9 @@ extension L10n {
                 LocalizedStringResource("settings.account.delete", defaultValue: "Delete Account", table: "Settings")
             }
 
-            /// Deleting your account removes it and its data from our servers, and removes your saved TVs from this phone.
+            /// Deleting your account removes it and its data from our servers, and removes your saved TVs from this phone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends.
             static var deleteFooter: LocalizedStringResource {
-                LocalizedStringResource("settings.account.delete_footer", defaultValue: "Deleting your account removes it and its data from our servers, and removes your saved TVs from this phone.", table: "Settings")
+                LocalizedStringResource("settings.account.delete_footer", defaultValue: "Deleting your account removes it and its data from our servers, and removes your saved TVs from this phone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends.", table: "Settings")
             }
 
             /// Email
@@ -84,9 +84,9 @@ extension L10n {
         }
 
         nonisolated enum Delete {
-            /// Your account and its data will be deleted permanently. This can’t be undone. A subscription billed by Apple isn’t canceled automatically: cancel it in your Apple Account settings.
+            /// Your account and its data will be deleted permanently. This can’t be undone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends. A subscription billed by Apple isn’t canceled automatically: cancel it in your Apple Account settings.
             static var confirmMessage: LocalizedStringResource {
-                LocalizedStringResource("settings.delete.confirm_message", defaultValue: "Your account and its data will be deleted permanently. This can’t be undone. A subscription billed by Apple isn’t canceled automatically: cancel it in your Apple Account settings.", table: "Settings")
+                LocalizedStringResource("settings.delete.confirm_message", defaultValue: "Your account and its data will be deleted permanently. This can’t be undone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends. A subscription billed by Apple isn’t canceled automatically: cancel it in your Apple Account settings.", table: "Settings")
             }
 
             /// Delete your account?

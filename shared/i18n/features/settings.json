@@ -237,13 +237,13 @@
       }
     },
     "settings.account.delete_footer": {
-      "comment": "Settings screen: footer under the account section explaining what deleting the account does.",
+      "comment": "Settings screen: footer under the account section explaining what deleting the account does. The second sentence says what the server keeps after a deletion and why: free access is given once per email address, so for 12 months it keeps a keyed one-way hash of the email address (say it in plain words) and the date the free access ends, nothing else.",
       "values": {
-        "en": "Deleting your account removes it and its data from our servers, and removes your saved TVs from this phone.",
-        "fr": "La suppression du compte efface celui-ci et ses données de nos serveurs, ainsi que vos téléviseurs enregistrés sur ce téléphone.",
-        "es": "Al eliminar tu cuenta, se borran la cuenta y sus datos de nuestros servidores, y los televisores guardados en este teléfono.",
-        "tr": "Hesabınızı silmek hesabı ve verilerini sunucularımızdan, kayıtlı TV’lerinizi de bu telefondan kaldırır.",
-        "ar": "يؤدي حذف حسابك إلى إزالته هو وبياناته من خوادمنا، وإزالة أجهزة التلفاز المحفوظة من هذا الهاتف."
+        "en": "Deleting your account removes it and its data from our servers, and removes your saved TVs from this phone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends.",
+        "fr": "La suppression du compte efface celui-ci et ses données de nos serveurs, ainsi que vos téléviseurs enregistrés sur ce téléphone. L’accès gratuit n’étant accordé qu’une fois par adresse e‑mail, nous ne conservons que deux éléments pendant 12 mois : un code à sens unique créé à partir de votre adresse e‑mail et la date de fin de votre accès gratuit.",
+        "es": "Al eliminar tu cuenta, se borran la cuenta y sus datos de nuestros servidores, y los televisores guardados en este teléfono. Como el acceso gratis se concede una sola vez por dirección de correo, solo conservamos dos datos durante 12 meses: un código irreversible creado a partir de tu correo electrónico y la fecha de fin de tu acceso gratis.",
+        "tr": "Hesabınızı silmek hesabı ve verilerini sunucularımızdan, kayıtlı TV’lerinizi de bu telefondan kaldırır. Ücretsiz erişim her e‑posta adresine bir kez verildiği için 12 ay boyunca yalnızca iki bilgi saklarız: e‑posta adresinizden üretilen tek yönlü bir kod ve ücretsiz erişiminizin bitiş tarihi.",
+        "ar": "يؤدي حذف حسابك إلى إزالته هو وبياناته من خوادمنا، وإزالة أجهزة التلفاز المحفوظة من هذا الهاتف. ولأن الوصول المجاني لا يُمنح إلا مرة واحدة لكل بريد إلكتروني، لا نحتفظ لمدة اثني عشر شهرًا إلا بمعلومتين: رمز لا يمكن عكسه مشتق من بريدك الإلكتروني، وتاريخ انتهاء وصولك المجاني."
       }
     },
     "settings.delete.confirm_title": {
@@ -257,13 +257,13 @@
       }
     },
     "settings.delete.confirm_message": {
-      "comment": "Text of the question shown before the account is deleted. Mentions that a subscription billed by Apple continues until the user cancels it in their Apple Account settings.",
+      "comment": "Text of the question shown before the account is deleted. Says what the server keeps for 12 months (a one-way code made from the email address and the date the free access ends, because free access is given once per email address), and that a subscription billed by Apple continues until the user cancels it in their Apple Account settings.",
       "values": {
-        "en": "Your account and its data will be deleted permanently. This can’t be undone. A subscription billed by Apple isn’t canceled automatically: cancel it in your Apple Account settings.",
-        "fr": "Votre compte et ses données seront définitivement supprimés. Cette action est irréversible. Un abonnement facturé par Apple n’est pas résilié automatiquement : résiliez-le dans les réglages de votre compte Apple.",
-        "es": "Tu cuenta y sus datos se eliminarán de forma permanente. Esta acción no se puede deshacer. Si tienes una suscripción facturada por Apple, no se cancela automáticamente: cancélala en los ajustes de tu cuenta de Apple.",
-        "tr": "Hesabınız ve verileri kalıcı olarak silinecek. Bu işlem geri alınamaz. Apple tarafından faturalandırılan bir abonelik otomatik olarak iptal edilmez; aboneliği Apple Hesabı ayarlarınızdan iptal edin.",
-        "ar": "سيُحذف حسابك وبياناته نهائيًا، ولا يمكن التراجع عن ذلك. لا يُلغى الاشتراك الذي تحاسبك عليه Apple تلقائيًا، لذا ألغِه من إعدادات حساب Apple."
+        "en": "Your account and its data will be deleted permanently. This can’t be undone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends. A subscription billed by Apple isn’t canceled automatically: cancel it in your Apple Account settings.",
+        "fr": "Votre compte et ses données seront définitivement supprimés. Cette action est irréversible. L’accès gratuit n’étant accordé qu’une fois par adresse e‑mail, nous ne conservons que deux éléments pendant 12 mois : un code à sens unique créé à partir de votre adresse e‑mail et la date de fin de votre accès gratuit. Un abonnement facturé par Apple n’est pas résilié automatiquement : résiliez-le dans les réglages de votre compte Apple.",
+        "es": "Tu cuenta y sus datos se eliminarán de forma permanente. Esta acción no se puede deshacer. Como el acceso gratis se concede una sola vez por dirección de correo, solo conservamos dos datos durante 12 meses: un código irreversible creado a partir de tu correo electrónico y la fecha de fin de tu acceso gratis. Si tienes una suscripción facturada por Apple, no se cancela automáticamente: cancélala en los ajustes de tu cuenta de Apple.",
+        "tr": "Hesabınız ve verileri kalıcı olarak silinecek. Bu işlem geri alınamaz. Ücretsiz erişim her e‑posta adresine bir kez verildiği için 12 ay boyunca yalnızca iki bilgi saklarız: e‑posta adresinizden üretilen tek yönlü bir kod ve ücretsiz erişiminizin bitiş tarihi. Apple tarafından faturalandırılan bir abonelik otomatik olarak iptal edilmez; aboneliği Apple Hesabı ayarlarınızdan iptal edin.",
+        "ar": "سيُحذف حسابك وبياناته نهائيًا، ولا يمكن التراجع عن ذلك. ولأن الوصول المجاني لا يُمنح إلا مرة واحدة لكل بريد إلكتروني، لا نحتفظ لمدة اثني عشر شهرًا إلا بمعلومتين: رمز لا يمكن عكسه مشتق من بريدك الإلكتروني، وتاريخ انتهاء وصولك المجاني. لا يُلغى الاشتراك الذي تحاسبك عليه Apple تلقائيًا، لذا ألغِه من إعدادات حساب Apple."
       }
     },
     "settings.delete.deleting": {
