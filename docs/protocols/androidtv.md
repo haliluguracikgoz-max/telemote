@@ -590,8 +590,11 @@ code points), is *unverified*. Test with emoji (fixture `c2tv_ime_batch_edit_uni
   closes the connection before `remote_start`. Other errors mean "cannot connect"
   ([androidtv_remote.py L239-L292][t-connect]).
 - With TLS 1.3, a server that rejects the client certificate does so after the client already thinks
-  the handshake is done. The rejection then shows up as a reset right after connecting. We saw this with
-  our mock; it is *unverified* on TVs.
+  the handshake is done, so the alert arrives on the first read.
+- Our Node mock sends no alert at all. Node checks client certificates only after the handshake, then
+  closes the socket, so Network.framework sees a close or reset (macOS CI run 49095636878).
+- Real TVs run Java or Conscrypt TLS, which rejects a client certificate with an alert during the
+  handshake. tronikos's "pair again" path depends on that alert. *Likely, unverified*: §16, check 2.
 - Telemote follows tronikos: only a TLS alert means pairing lost. A connection that ends before the
   TV's first message is tried once more, then reported as `.unreachable`, and the session manager keeps
   retrying. This is the owner's decision (issue #21): a paired TV stays paired until the user removes
@@ -660,8 +663,9 @@ If a device asks to pair again and again, clear the Remote Service storage on th
   | shows a certificate that differs from the pin | 1 | `.certificateChanged`, and no pairing until the user decides |
 
   Tests: suite "Android TV reconnects" in `ControllerReconnectTests.swift` (on `FakeAndroidTV`, one
-  case per `FakeAndroidTV.Refusal`), and `MockTVIntegrationTests.anUnknownClientNeedsPairing` against
-  the mock TV with Network.framework TLS.
+  case per `FakeAndroidTV.Refusal`), and `MockTVIntegrationTests.aRefusalWithoutAnAlertIsNotLostPairing`
+  against the mock TV with Network.framework TLS. The mock refuses without an alert, so that test
+  expects `.unreachable`.
 - No result deletes anything: the TV's credentials and the client certificate stay until a new pairing
   succeeds or the user removes the TV. The controller never deletes either.
 - With a pairing screen (`connect(pairing:)`), only `.pairingRequired` (a TLS alert) pairs again in the
@@ -773,8 +777,9 @@ If a device asks to pair again and again, clear the Remote Service storage on th
   `node tools/mock-tvs/androidtv/server.mjs --nonce a1b2`, then run
   `TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter MockTVIntegrationTests`.
   One test pairs with a Keychain certificate over Network.framework TLS, sends commands, and
-  reconnects with the stored pin. Another checks that a client the mock does not know ends in
-  `.pairingRequired`. With them, 94 tests in 13 suites passed on macOS CI on 2026-12-13.
+  reconnects with the stored pin. Another checks the mock's refusal of an unknown client, a close
+  without an alert: it ends in `.unreachable`, and nothing is deleted. With them, 94 tests in 13 suites
+  passed on macOS CI on 2026-12-13.
 - **Committed test keys.** These private keys are in the repository on purpose:
   - `tools/mock-tvs/androidtv/certs/*.TEST-ONLY.key.pem`
   - the PKCS#1 key inside `client-certificate-vector.json`
@@ -850,9 +855,9 @@ hold the TV's MAC address, and this repository is public.
      Telemote reconnects by itself; otherwise open it.
    - Expected: the TV refuses with a TLS alert, and Telemote shows the pairing flow within a few
      seconds.
-   - If Telemote keeps reconnecting instead, the TV only closed or reset the connection. That is a
-     finding: by the owner's rule (issue #21) Telemote then never asks to pair on its own, so the user
-     needs **Pair again** in troubleshooting, or must remove and add the TV.
+   - If Telemote keeps reconnecting instead, the TV only closed or reset the connection, as our Node
+     mock does. That is a finding: by the owner's rule (issue #21) Telemote then never asks to pair on
+     its own, so the user must remove the TV and add it again.
    - Only a packet capture shows which §9 row the TV matched: a TLS alert, a FIN or a RST from port
      6466 (Wireshark on the same network). Note it if one was taken.
    - Also try a factory reset: if the TV gets a new key, Telemote shows `.certificateChanged` (§15,

@@ -104,9 +104,12 @@ struct MockTVIntegrationTests {
         try? await identities.deleteIdentity(label: AndroidTVRemoteAdapter.clientIdentityLabel)
     }
 
-    /// Like a TV that forgot this remote: a certificate the mock never paired with, and credentials
-    /// that say it did. The mock's TLS layer refuses the certificate (§9, §16).
-    @Test func anUnknownClientNeedsPairing() async throws {
+    /// A certificate the mock never paired with, and credentials that say it did. Node's TLS server
+    /// checks client certificates only after the handshake and then closes without an alert, like a
+    /// TV that drops the connection. A paired TV stays paired: the adapter tries once more, then
+    /// reports `.unreachable` and deletes nothing. The TLS alert that tronikos expects from a TV that
+    /// forgot this remote is covered by `ControllerReconnectTests` (§9, §16).
+    @Test func aRefusalWithoutAnAlertIsNotLostPairing() async throws {
         let pin = PeerCertificate(der: try Fixtures.pemCertificate(Self.serverCertificate)).sha256
         let paired = DeviceCredentials(
             pinnedCertificateSHA256: pin,
@@ -115,10 +118,11 @@ struct MockTVIntegrationTests {
         let store = InMemoryCredentialStore([Self.device.id: paired])
         let dependencies = Self.dependencies(labelPrefix: "app.telemote.integration-unknown.", store: store)
         let controller = AndroidTVRemoteAdapter.makeController(for: Self.device, dependencies: dependencies)
-        await #expect(throws: TVError.pairingRequired) {
+        await #expect(throws: TVError.unreachable) {
             try await controller.connect(pairing: nil)
         }
-        #expect(await controller.state.connection == .failed(.pairingRequired))
+        #expect(await controller.state.connection == .failed(.unreachable))
+        #expect(try await store.credentials(for: Self.device.id) == paired)
         try? await dependencies.clientIdentities.deleteIdentity(label: AndroidTVRemoteAdapter.clientIdentityLabel)
     }
 }
