@@ -33,6 +33,8 @@ struct TVMenu: View {
             } header: {
                 Text(L10n.App.TvMenu.title)
             }
+            // No accessibility identifier: while this Button had one, iOS 27.2 gave the row no label,
+            // so VoiceOver and UI tests found an empty row (#14). UI tests find it by its title.
             Button {
                 HapticEngine.shared.play(.keyPress)
                 addTV()
@@ -44,7 +46,6 @@ struct TVMenu: View {
                         .accessibilityHidden(true)
                 }
             }
-            .accessibilityIdentifier("remote.tvMenu.add")
         } label: {
             HStack(spacing: Tokens.Spacing.xs) {
                 Text(verbatim: current.displayName)

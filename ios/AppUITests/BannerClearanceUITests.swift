@@ -3,7 +3,8 @@ import XCTest
 /// The free-window banner never covers a control (#14). At the default text size, in portrait,
 /// with the banner showing: every remote key ends above the banner without scrolling and is at
 /// least 44 x 44 points, and the last control of the TV list (scrolled to its end) and the pairing
-/// screen's actions end above the banner too.
+/// screen's actions end above the banner too. On the way, the TV menu's Add a TV row must have a
+/// title VoiceOver can read.
 ///
 /// Build 5 laid the remote out under the banner: on larger iPhones the banner covered the
 /// transport row. On the CI's iPhone 18 Pro the remote happened to end above it, so here the
@@ -43,7 +44,11 @@ final class BannerClearanceUITests: XCTestCase {
         let app = launchDuringTheFreeWindow()
         waitFor("demo.screen", in: app)
         waitFor("remote.tvMenu", in: app).tap()
-        tapAddATV(in: app)
+        // VoiceOver reads the menu's Add a TV row by its title. While its Button had an accessibility
+        // identifier, iOS 27.2 left the row empty (run 49154760755).
+        let addTV = element("Add a TV", in: app)
+        XCTAssertTrue(addTV.waitForExistence(timeout: 5), "The TV menu's Add a TV row has no title to read")
+        addTV.tap()
 
         waitFor("discovery.list.tv", in: app)
         let banner = waitFor("paywall.banner", in: app)
@@ -87,23 +92,6 @@ final class BannerClearanceUITests: XCTestCase {
             file: file,
             line: line
         )
-    }
-
-    /// Taps the TV menu's Add a TV row: by its identifier or its English title where UI tests get
-    /// them. The menu lists the saved TVs, then Add a TV. On the iOS 27.2 simulator the row shows
-    /// its title but gives UI tests neither (run 49154760755), so then the tap goes to the middle
-    /// of the menu's last row.
-    @MainActor
-    private func tapAddATV(in app: XCUIApplication) {
-        let rows = app.collectionViews.firstMatch.cells
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5), "The TV menu did not open")
-        let named = ["remote.tvMenu.add", "Add a TV"].map { element($0, in: app) }
-        if let item = named.first(where: { $0.exists }) {
-            item.tap()
-            return
-        }
-        let lastRow = rows.element(boundBy: max(rows.count - 1, 0))
-        lastRow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     /// Swipes the list up until `marker` stops moving (at most four swipes): the list's end shows.
