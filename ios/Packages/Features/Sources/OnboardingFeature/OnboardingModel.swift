@@ -103,8 +103,9 @@ public final class OnboardingModel {
 
     /// - Parameters:
     ///   - isSignedIn: Read when the value screen ends; when false the flow stops at `.signIn`.
-    ///   - measurementConsent: Read once the user is signed in, to decide whether the consent
-    ///     step comes before the local network explainer.
+    ///   - measurementConsent: Read once the user is signed in and before the explainer was seen, to
+    ///     decide whether the consent step comes first. A launch reads it only when the first run
+    ///     stopped at or before that step.
     public init(
         store: any OnboardingProgressStore,
         discovery dependencies: DiscoveryDependencies,
@@ -126,11 +127,15 @@ public final class OnboardingModel {
             dependencies: dependencies,
             routes: DiscoveryRoutes(selectTV: routes.selectTV, needHelp: routes.needHelp, tryDemo: routes.tryDemo)
         )
+        // A launch asks only when the first run stopped at or before the consent step: past the
+        // explainer it was answered or not needed, and at launch the storefront may not be known
+        // yet, which would count as a consent region.
+        let resumesBeforeExplainer = progress.hasSeenWelcome && !progress.hasSeenLocalNetworkExplainer
         let signedIn = isSignedIn()
         step = OnboardingModel.firstStep(
             for: progress,
             isSignedIn: signedIn,
-            needsMeasurementConsent: progress.hasSeenWelcome && signedIn && measurementConsent.isNeeded()
+            needsMeasurementConsent: resumesBeforeExplainer && signedIn && measurementConsent.isNeeded()
         )
     }
 
@@ -176,13 +181,10 @@ public final class OnboardingModel {
         routes.finished()
     }
 
-    /// Asks about measurement only once the user is signed in.
+    /// Asks about measurement only once the user is signed in, and only before the explainer.
     private func stepAfterWelcome(isSignedIn: Bool) -> Step {
-        Self.stepAfterWelcome(
-            progress,
-            isSignedIn: isSignedIn,
-            needsMeasurementConsent: isSignedIn && measurementConsent.isNeeded()
-        )
+        let needsConsent = isSignedIn && !progress.hasSeenLocalNetworkExplainer && measurementConsent.isNeeded()
+        return Self.stepAfterWelcome(progress, isSignedIn: isSignedIn, needsMeasurementConsent: needsConsent)
     }
 
     nonisolated static func firstStep(
@@ -200,9 +202,9 @@ public final class OnboardingModel {
         needsMeasurementConsent: Bool = false
     ) -> Step {
         guard isSignedIn else { return .signIn }
-        if needsMeasurementConsent {
-            return .measurementConsent
-        }
-        return progress.hasSeenLocalNetworkExplainer ? .discovery : .localNetwork
+        // The consent step comes before the explainer: once the explainer was seen, the consent was
+        // answered or not needed.
+        guard !progress.hasSeenLocalNetworkExplainer else { return .discovery }
+        return needsMeasurementConsent ? .measurementConsent : .localNetwork
     }
 }

@@ -5,9 +5,9 @@ import Foundation
 /// (Entitlements), the same store the purchase service and Settings use.
 public struct MeasurementConsentPrompt: Sendable {
     /// True while the step should show: the App Store storefront is in a consent region (the EEA,
-    /// the UK or Switzerland, or not known yet) and no choice is stored. Read when the flow picks
-    /// the step after sign-in, including at launch when it resumes there, so it must answer at once
-    /// without waiting on the network.
+    /// the UK or Switzerland, or not known yet) and no choice is stored. Read when the flow reaches
+    /// the step after sign-in, and at a launch that resumes at or before it, so it must answer at
+    /// once without waiting on the network.
     public var isNeeded: @MainActor @Sendable () -> Bool
     /// Stores the answer: true for Allow, false for Don't Allow.
     public var record: @MainActor @Sendable (_ isAllowed: Bool) -> Void
