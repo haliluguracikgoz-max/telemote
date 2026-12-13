@@ -5,33 +5,31 @@
 # automatic signing would need an iOS App Development profile, which Apple only creates for a
 # team with registered devices, and a new development certificate per run.
 #
-# Usage (macOS): adhoc-sign.sh <App.app> <team id> <bundle id> [<project .entitlements>]
+# Usage (macOS): adhoc-sign.sh <App.app> <entitlements.plist>
+#   <entitlements.plist>: the app's entitlements with every build setting expanded, from
+#   `expand_entitlements.py expand`. The export keeps them in the App Store signature.
 set -euo pipefail
 
-app=$1 team=$2 bundle=$3 ent_src=${4:-}
+app=$1 ent=$2
 [ -d "$app" ] || { echo "::error::no app at $app"; exit 1; }
-
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-ent="$tmp/app.entitlements"
-
-# The project's entitlements (none yet in Phase 0), plus the two keys Xcode adds to every signed app.
-if [ -n "$ent_src" ] && [ -f "$ent_src" ]; then
-  plutil -convert xml1 -o "$ent" "$ent_src"
-else
-  plutil -create xml1 "$ent"
+[ -f "$ent" ] || { echo "::error::no entitlements at $ent"; exit 1; }
+if grep -qE '\$[({]' "$ent"; then
+  echo "::error::$ent still names build settings: expand it first"; exit 1
 fi
-/usr/libexec/PlistBuddy -c "Add :application-identifier string $team.$bundle" \
-  -c "Add :com.apple.developer.team-identifier string $team" "$ent"
-echo "entitlements:"
-plutil -p "$ent"
+# An extension needs its own expanded entitlements (App Group, Keychain group): signing it with
+# none here would make the export drop them without a word.
+if [ -n "$(find "$app" -name '*.appex' -print -quit)" ]; then
+  echo "::error::$(basename "$app") has app extensions: give each its expanded entitlements in adhoc-sign.sh first"
+  exit 1
+fi
 
 # Inside out: nested code first (deepest paths first), then the app that holds it.
 while IFS= read -r -d '' code; do
   codesign --force --sign - --timestamp=none "$code"
   echo "signed ${code#"$app"/}"
-done < <(find "$app" -mindepth 1 -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' -o -name '*.app' \) -print0)
+done < <(find "$app" -mindepth 1 -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.app' \) -print0)
 
 codesign --force --sign - --timestamp=none --generate-entitlement-der --entitlements "$ent" "$app"
 codesign --verify --deep --strict "$app"
-echo "ad hoc signed $(basename "$app")"
+echo "ad hoc signed $(basename "$app") with these entitlements:"
+plutil -p "$ent"
