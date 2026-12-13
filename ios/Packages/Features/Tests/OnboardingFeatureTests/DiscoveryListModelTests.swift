@@ -276,7 +276,7 @@ struct DiscoveryListModelTests {
 struct DiscoveryListManualEntryTests {
     @Test func manualEntryStartsPairingOnceTheSheetCloses() async {
         let harness = Harness()
-        harness.discovery.setProbe { _ in Samples.samsung }
+        harness.discovery.setProbe { _ in .found(Samples.samsung) }
         harness.model.showManualEntry()
         #expect(harness.model.isManualEntryPresented)
 
@@ -293,7 +293,7 @@ struct DiscoveryListManualEntryTests {
 
     @Test func manualEntryHelpOpensOnceTheSheetCloses() async {
         let harness = Harness()
-        harness.discovery.setProbe { _ in nil }
+        harness.discovery.setProbe { _ in .notFound }
         harness.model.showManualEntry()
         harness.model.manualEntry.text = "192.168.1.77"
         await harness.model.manualEntry.submit()?.value
@@ -310,7 +310,7 @@ struct DiscoveryListManualEntryTests {
         let harness = Harness()
         harness.discovery.setProbe { _ in
             try await Task.sleep(for: .seconds(60))
-            return Samples.samsung
+            return .found(Samples.samsung)
         }
         harness.model.showManualEntry()
         harness.model.manualEntry.text = "192.168.1.20"

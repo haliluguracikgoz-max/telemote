@@ -27,7 +27,7 @@ private final class EntryHarness {
     func probeNeverAnswers() {
         discovery.setProbe { _ in
             try await Task.sleep(for: .seconds(60))
-            return nil
+            return .notFound
         }
     }
 }
@@ -75,7 +75,7 @@ struct ManualEntryModelTests {
 
     @Test func findsASupportedTVAtTheAddress() async {
         let harness = EntryHarness()
-        harness.discovery.setProbe { _ in Samples.samsung }
+        harness.discovery.setProbe { _ in .found(Samples.samsung) }
         harness.entry.text = " 192,168,1,20 "
         let check = harness.entry.submit()
         #expect(harness.entry.status == .checking(address: "192.168.1.20"))
@@ -91,7 +91,7 @@ struct ManualEntryModelTests {
 
     @Test func explainsWhenTheDeviceIsNotSupported() async {
         let harness = EntryHarness()
-        harness.discovery.setProbe { host in Samples.tv(.fireTV, name: "Fire TV", host: host) }
+        harness.discovery.setProbe { host in .found(Samples.tv(.fireTV, name: "Fire TV", host: host)) }
         harness.entry.text = "192.168.1.60"
         await harness.entry.submit()?.value
         #expect(harness.entry.status == .unsupported(address: "192.168.1.60", tvProtocol: .fireTV))
@@ -103,9 +103,22 @@ struct ManualEntryModelTests {
         #expect(request.issue == .unsupported)
     }
 
+    @Test func explainsATVTheAppCanNeverControl() async {
+        let harness = EntryHarness()
+        harness.discovery.setProbe { host in .unsupported(Samples.tv(.samsungTizen, name: "Bedroom", host: host)) }
+        harness.entry.text = "192.168.1.61"
+        await harness.entry.submit()?.value
+        #expect(harness.entry.status == .unsupported(address: "192.168.1.61", tvProtocol: .samsungTizen))
+        #expect(harness.outcomes.isEmpty)
+
+        harness.entry.needHelpTapped()
+        let request = DiscoveryHelpRequest(reason: .deviceNotSupported, tvProtocol: .samsungTizen)
+        #expect(harness.outcomes == [.needsHelp(request)])
+    }
+
     @Test func reportsWhenNothingAnswers() async {
         let harness = EntryHarness()
-        harness.discovery.setProbe { _ in nil }
+        harness.discovery.setProbe { _ in .notFound }
         harness.entry.text = "192.168.1.77"
         await harness.entry.submit()?.value
         #expect(harness.entry.status == .notFound(address: "192.168.1.77"))
@@ -166,7 +179,7 @@ struct ManualEntryModelTests {
 
     @Test func editingHidesAnOlderResult() async {
         let harness = EntryHarness()
-        harness.discovery.setProbe { _ in nil }
+        harness.discovery.setProbe { _ in .notFound }
         harness.entry.text = "192.168.1.77"
         await harness.entry.submit()?.value
         #expect(harness.entry.visibleStatus == .notFound(address: "192.168.1.77"))

@@ -113,7 +113,7 @@ final class TestClock: Clock, Sendable {
 
 /// A discovery service the test drives: every `scan()` opens a stream the test feeds.
 final class FakeDiscovery: TVDiscovering {
-    typealias Probe = @Sendable (String) async throws -> TVDevice?
+    typealias Probe = @Sendable (String) async throws -> ProbeResult
 
     private struct State {
         var scans: [AsyncStream<DiscoveryUpdate>.Continuation] = []
@@ -163,12 +163,12 @@ final class FakeDiscovery: TVDiscovering {
         state.withLock { $0.probe = probe }
     }
 
-    func probe(host: String) async throws -> TVDevice? {
+    func probe(host: String) async throws -> ProbeResult {
         let probe = state.withLock { state in
             state.probedHosts.append(host)
             return state.probe
         }
-        guard let probe else { return nil }
+        guard let probe else { return .notFound }
         return try await probe(host)
     }
 }

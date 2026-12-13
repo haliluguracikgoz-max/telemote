@@ -139,31 +139,34 @@ public final class ManualEntryModel {
             } catch {
                 return
             }
-            self.finishCheck(nil, attempt: current)
+            self.finishCheck(.notFound, attempt: current)
         }
         let task = Task {
-            let device = try? await discovery.probe(host: address)
-            self.finishCheck(device, attempt: current)
+            let result = (try? await discovery.probe(host: address)) ?? .notFound
+            self.finishCheck(result, attempt: current)
         }
         probeTask = task
         return task
     }
 
-    /// `device` is nil when nothing answered, the check failed or it timed out.
-    private func finishCheck(_ device: TVDevice?, attempt finished: Int) {
+    /// `result` is `.notFound` when nothing answered, the check failed or it timed out.
+    private func finishCheck(_ result: ProbeResult, attempt finished: Int) {
         guard finished == attempt, case .checking(let address) = status else { return }
         attempt += 1
         stopTasks()
-        guard let device else {
+        switch result {
+        case .notFound:
             status = .notFound(address: address)
-            return
-        }
-        guard supportedProtocols.contains(device.tvProtocol) else {
+        case .unsupported(let device):
             status = .unsupported(address: address, tvProtocol: device.tvProtocol)
-            return
+        case .found(let device):
+            guard supportedProtocols.contains(device.tvProtocol) else {
+                status = .unsupported(address: address, tvProtocol: device.tvProtocol)
+                return
+            }
+            status = .found(address: address)
+            onOutcome?(.found(device))
         }
-        status = .found(address: address)
-        onOutcome?(.found(device))
     }
 
     private func stopTasks() {

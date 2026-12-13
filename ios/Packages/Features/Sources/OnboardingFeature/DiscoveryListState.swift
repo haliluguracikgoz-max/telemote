@@ -66,9 +66,9 @@ public struct DiscoveryListState: Hashable, Sendable {
     public let supportedProtocols: Set<TVProtocol>
     /// Supported TVs, in the order they were first found.
     public private(set) var tvs: [DiscoveredTV] = []
-    /// TVs found that this build cannot control (DLNA renderers are not counted: they are not TVs
-    /// to remote-control).
-    public private(set) var unsupportedCount = 0
+    /// TVs found that this build cannot control: protocols it does not control (DLNA renderers are
+    /// not counted: they are not TVs to remote-control) and TVs discovery reports as unsupported.
+    public var unsupportedCount: Int { unsupportedProtocolCount + reportedUnsupportedCount }
     public private(set) var status = ScanStatus.idle
     public private(set) var waitStage = WaitStage.brief
     public private(set) var permission = LocalNetworkPermission()
@@ -76,6 +76,8 @@ public struct DiscoveryListState: Hashable, Sendable {
     /// The list still shows TVs from an earlier scan; they stay until this scan reports TVs, so
     /// the list does not flash empty when scanning restarts.
     public private(set) var isListFromEarlierScan = false
+    private var unsupportedProtocolCount = 0
+    private var reportedUnsupportedCount = 0
 
     public init(supportedProtocols: Set<TVProtocol>) {
         self.supportedProtocols = supportedProtocols.subtracting([.demo, .dlna])
@@ -146,7 +148,8 @@ public struct DiscoveryListState: Hashable, Sendable {
         waitStage = .brief
         if clearingList {
             tvs = []
-            unsupportedCount = 0
+            unsupportedProtocolCount = 0
+            reportedUnsupportedCount = 0
         }
         isListFromEarlierScan = !tvs.isEmpty
         permission.handle(.scanStarted)
@@ -156,10 +159,15 @@ public struct DiscoveryListState: Hashable, Sendable {
         switch update {
         case .devices(let devices):
             receive(devices)
+        case .unsupported(let devices):
+            receiveUnsupported(devices)
         case .access(let access):
             permission.handle(.accessReported(access))
         case .network(let isAvailable):
             isNetworkAvailable = isAvailable
+        case .searchFinished:
+            status = .finished
+            dropEarlierScanList()
         }
     }
 
@@ -170,7 +178,7 @@ public struct DiscoveryListState: Hashable, Sendable {
             permission.handle(.devicesFound)
         }
         let supported = candidates.filter { supportedProtocols.contains($0.tvProtocol) }
-        unsupportedCount = candidates.count { device in
+        unsupportedProtocolCount = candidates.count { device in
             !supportedProtocols.contains(device.tvProtocol) && device.tvProtocol != .dlna
         }
         if supported.isEmpty, isListFromEarlierScan {
@@ -178,6 +186,15 @@ public struct DiscoveryListState: Hashable, Sendable {
         }
         tvs = DiscoveryMerge.rows(for: supported, keeping: tvs)
         isListFromEarlierScan = false
+    }
+
+    private mutating func receiveUnsupported(_ devices: [TVDevice]) {
+        let usable = devices.filter { $0.tvProtocol != .demo && !$0.host.isEmpty }
+        let found = DiscoveryMerge.deduplicated(usable, supported: [])
+        if !found.isEmpty {
+            permission.handle(.devicesFound)
+        }
+        reportedUnsupportedCount = found.count
     }
 
     private mutating func dropEarlierScanList() {

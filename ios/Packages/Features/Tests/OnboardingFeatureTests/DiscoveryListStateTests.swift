@@ -105,6 +105,44 @@ struct DiscoveryListStateTests {
         #expect(state.permission.status == .granted)
     }
 
+    @Test func countsTVsDiscoveryReportsAsUnsupported() {
+        var state = scanning()
+        let oldSamsung = Samples.tv(.samsungTizen, name: "Bedroom TV", host: "192.168.1.62")
+        state.apply(.received(.unsupported([oldSamsung])))
+        #expect(state.tvs.isEmpty)
+        #expect(state.unsupportedCount == 1)
+        #expect(state.permission.status == .granted)
+
+        state.apply(.received(.devices([Samples.tv(.fireTV, name: "Fire TV", host: "192.168.1.60")])))
+        #expect(state.unsupportedCount == 2)
+        state.apply(.received(.unsupported([])))
+        #expect(state.unsupportedCount == 1)
+
+        state.apply(.received(.unsupported([oldSamsung])))
+        state.apply(.scanStarted(clearsList: true))
+        #expect(state.unsupportedCount == 0)
+    }
+
+    @Test func aFinishedSearchStillListsTVsFoundLater() {
+        var state = scanning()
+        state.apply(.received(.searchFinished))
+        #expect(state.status == .finished)
+        #expect(state.phase == .empty)
+
+        state.apply(.received(.devices([Samples.samsung])))
+        #expect(state.phase == .found)
+        #expect(state.tvs.map(\.name) == ["Living Room TV"])
+    }
+
+    @Test func aFinishedSearchDropsTheEarlierList() {
+        var state = scanning()
+        state.apply(.received(.devices([Samples.samsung])))
+        state.apply(.scanStarted(clearsList: false))
+        state.apply(.received(.searchFinished))
+        #expect(state.tvs.isEmpty)
+        #expect(state.phase == .empty)
+    }
+
     @Test func ignoresDevicesWithoutAnAddress() {
         var state = scanning()
         state.apply(.received(.devices([Samples.tv(.samsungTizen, host: "")])))
