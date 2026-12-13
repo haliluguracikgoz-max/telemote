@@ -67,13 +67,17 @@
 ### iOS core
 - [x] RemoteCore: `TVDevice`, `Capability`, `RemoteKey`, `Command`, `CommandPlan`, errors (§4)
 - [x] `TVController` protocol: connect, pair, send key, send text, list apps, launch, set volume, power on, observe state; capability report after connect
-- [ ] Transport: WebSocket (ws + wss), raw TLS with client certificates, HTTP(S), UDP unicast/multicast; keep-alive and backoff
-- [ ] TOFU certificate pinning, only for RFC 1918 / link-local / ULA addresses (§12)
+- [x] Transport: WebSocket (ws + wss), raw TLS with client certificates, HTTP(S), UDP unicast/multicast; keep-alive and backoff
+  (#4: Network.framework and URLSession transports, 120 macOS tests incl. TLS and Keychain integration, 104 on Linux;
+  keep-alive in the adapters, backoff in the session manager)
+- [x] TOFU certificate pinning, only for RFC 1918 / link-local / ULA addresses (§12) (#4: `HostAddress` decides the ranges;
+  host names never qualify; IPv6 groups of 1 to 4 hex digits only, dba12a7)
 - [ ] Credential store in the Keychain with a shared access group
 - [x] Session manager: one foreground session, auto-reconnect, ping replies, close after 5 min in background, wake-and-retry
 - [x] Discovery: Bonjour (`NSBonjourServices`), SSDP gated on the multicast entitlement, unicast TCP probe + unicast M-SEARCH, manual IP; dedupe by MAC/UUID/IP; results in < 3 s (§5)
 - [ ] Local-network pre-permission explainer and denied-permission recovery to Settings
-- [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV
+- [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV (unicast and the stored MAC
+  work: `WakeOnLANSender`, `WakeOnLANWaker`; directed broadcast waits for Apple's multicast entitlement)
 - [ ] Fuzz tests for every parser (malformed JSON, truncated protobuf, oversized frames)
 
 ### Brand adapters (each: verified `docs/protocols/<b>.md`, fixtures, mock server, unit + integration tests)
@@ -198,8 +202,17 @@
 
 ## Phase 10: App Store readiness
 
-- [ ] fastlane metadata: en-US, fr-FR, es-ES, es-MX, tr, ar-SA (name, subtitle, keywords, description, promo text, release notes)
-- [ ] Automated screenshots in Demo TV mode: 5 languages, light/dark, iPhone 6.9" and iPad 13"
+- [ ] Store text in `store/fastlane/metadata` for en-US, fr-FR, es-ES, es-MX, tr, ar-SA: name (<= 30), subtitle (<= 30),
+  keywords (<= 100 bytes; no brand names, nothing already in the name), description (<= 4000: the brand list as plain
+  text with the non-affiliation disclaimer; price, period and auto-renewal terms with Terms and Privacy links for
+  3.1.2), promotional text (<= 170), release notes. Native quality: one review pass per language by a native-level
+  reviewer (grammar, tone, Turkish casing, French spacing, Modern Standard Arabic); a CI script checks the limits
+  and the forbidden terms
+- [ ] Store screenshots from the real app in Demo TV mode (UI tests), never mock-ups: every language, iPhone 6.9" and
+  iPad 13", light and dark; a localized caption on each (Arabic mirrored), no brand logos, no prices, ordered by the
+  main features (up to 10 per device); every set checked by eye before upload
+- [ ] Other store fields: subscription review screenshot and localized subscription description, age rating,
+  category, copyright, review contact; every localization filled in App Store Connect
 - [ ] Review notes: demo login, Demo TV, path to every premium screen, screen-recording script, 4.3 differentiation
 - [ ] `PrivacyInfo.xcprivacy`, App Privacy answers, privacy policy + terms in 5 languages (served by the website, #17)
 - [ ] In-app open-source licenses screen
