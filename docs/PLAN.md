@@ -150,7 +150,8 @@
 - [ ] Hard paywall after the free window: price per year, auto-renewal and cancellation text, restore, terms and privacy links; sign out and account deletion reachable; no dark patterns
 - [ ] Free-window banner with time left; Settings: plan status, subscribe early, Manage subscription
 - [ ] RevenueCat webhook -> backend entitlement mirror (optional)
-- [ ] Per-brand kill switches and minimum version enforced in the app
+- [x] Per-brand kill switches and minimum version enforced in the app (kill switches: iOS runs 49101703567,
+  49104525689; minimum version 4fc59be, UpdateRequiredUITests and update-<lang> screenshots in iOS run 49137592499)
 - [ ] Consent (every storefront, opt-in, ADR 0004) + consented analytics -> `POST /v1/events`; MetricKit diagnostics
   -> `POST /v1/diagnostics` (#25)
 - [x] Apple Ads measurement (#23): AdServices token -> RevenueCat (`enableAdServicesAttributionTokenCollection`), no
@@ -159,7 +160,8 @@
   on the paywall); Settings "Rate Telemote" opens the App Store review page (`APP_STORE_ID`)
   (verified on iOS: run 49101703567 at 71a2141, MeasurementUITests in 5 languages; in TestFlight build 0.1.0 (3))
 - [ ] Design system final: Liquid Glass on iOS 26+, fallback 18-25, components, haptics
-- [ ] All strings native-level in fr, es, tr, ar; RTL QA
+- [ ] All strings native-level in fr, es, tr, ar; RTL QA (RTL QA done: RightToLeftUITests 88da1d4, Arabic
+  screenshots of iOS run 49137592499 reviewed; the full wording review of every language is still open)
 - [ ] Snapshot tests: key screens x 5 languages x light/dark x Dynamic Type sizes (XCUITest references and our own
   image diff, no dependency; `[snapshots]` tag or the ios.yml dispatch input, #26)
 - [ ] Guideline 3.1.2 subscription disclosures verified on the paywall
