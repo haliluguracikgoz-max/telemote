@@ -107,12 +107,14 @@ extension AccessService {
         )
     }
 
-    /// Takes the account's latest values from a backend response (`SessionChange.synced`).
-    func sync(user: BackendUser, serverTime: ServerTimeObservation) {
+    /// Takes the account's latest values: from a backend response (`SessionChange.synced`), or at
+    /// launch from the stored session, so the free window is known offline. Values of an account
+    /// other than the signed-in one are ignored.
+    func sync(user: BackendUser, serverTime: ServerTimeObservation?) {
         updateAccount(
             userID: user.id,
             freeWindow: FreeWindow(user: user),
-            serverTime: ServerTimeSample(serverTime)
+            serverTime: serverTime.map { ServerTimeSample($0) }
         )
     }
 }
