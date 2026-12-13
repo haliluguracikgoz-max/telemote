@@ -152,6 +152,9 @@ final class SamsungTestTV: Sendable {
         var secureFailure: TransportError?
         /// Answers the app's frames on every new socket.
         var responder: @Sendable (WebSocketMessage) -> [WebSocketMessage] = { _ in [] }
+        /// Makes the credential store fail reads or writes (a locked or broken Keychain).
+        var failsCredentialReads = false
+        var failsCredentialWrites = false
     }
 
     static let host = "192.168.1.20"
@@ -234,7 +237,7 @@ final class SamsungTestTV: Sendable {
             streams: FakeStreamConnector { _ in throw TransportError.unsupportedOnThisPlatform },
             datagrams: datagrams,
             clientIdentities: FakeClientIdentityProvider { _, _ in throw TransportError.unsupportedOnThisPlatform },
-            credentials: credentials,
+            credentials: SamsungTestCredentialStore(base: credentials, configuration: configuration),
             clientName: "Telemote",
             clock: clock
         )
@@ -326,4 +329,26 @@ final class SamsungTestTV: Sendable {
 /// A test waited longer than `SamsungTestTV.patience` for the controller.
 struct WaitTimeout: Error, CustomStringConvertible {
     let description: String
+}
+
+/// The test TV's credential store: the in-memory one, failing reads or writes while the
+/// configuration says so.
+struct SamsungTestCredentialStore: CredentialStore {
+    /// Carries a token on purpose: the adapter must never pass the store's error on.
+    struct Failure: Error, CustomStringConvertible {
+        var description: String { "keychain item for token \(SamsungTestTV.token)" }
+    }
+
+    let base: InMemoryCredentialStore
+    let configuration: Locked<SamsungTestTV.Configuration>
+
+    func credentials(for device: DeviceID) async throws -> DeviceCredentials? {
+        guard !configuration.value.failsCredentialReads else { throw Failure() }
+        return try await base.credentials(for: device)
+    }
+
+    func setCredentials(_ credentials: DeviceCredentials?, for device: DeviceID) async throws {
+        guard !configuration.value.failsCredentialWrites else { throw Failure() }
+        try await base.setCredentials(credentials, for: device)
+    }
 }

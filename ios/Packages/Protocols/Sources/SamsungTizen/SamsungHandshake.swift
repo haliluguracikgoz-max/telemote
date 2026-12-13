@@ -44,11 +44,38 @@ struct SamsungHandshake {
         skippedMessages += 1
         return skippedMessages > Self.maximumSkippedMessages ? .gaveUp : nil
     }
+
+    /// The token of a result, or the error it means (docs §4.2, §8). `paired`: we connected to this
+    /// TV before (stored credentials), so it knows us. `promptShown`: the attempt already waited
+    /// long enough to say the TV shows its prompt.
+    static func token(from outcome: Outcome, paired: Bool, promptShown: Bool) throws(TVError) -> String? {
+        switch outcome {
+        case .connected(let token):
+            return token
+        case .denied:
+            // A TV that knew us refuses us: a revoked pairing. Otherwise the user chose Deny.
+            throw paired ? TVError.unauthorized : TVError.pairingRejected
+        case .timedOut:
+            // An instant time-out comes without a prompt: another subnet, or a TV going to sleep.
+            // For a TV we paired with that is no lost pairing (#21).
+            throw paired && !promptShown ? TVError.timedOut : TVError.pairingTimedOut
+        case .gaveUp:
+            throw .protocolViolation("No pairing result")
+        }
+    }
+
+    /// The socket closed after the upgrade without a result. Home Assistant reads that as access
+    /// denied (docs §8), which fits a first pairing. A TV we paired with refuses with
+    /// `ms.channel.unauthorized`, so for it this is a failed attempt to retry (#21).
+    static func closedBeforeResult(paired: Bool) -> TVError {
+        paired ? TVError.protocolViolation("Closed before the pairing result") : TVError.pairingRejected
+    }
 }
 
 /// What the handshake waits for, in arrival order.
 enum SamsungHandshakeSignal: Sendable {
-    /// No result yet after `SamsungTiming.promptShown`: the TV shows its Allow prompt.
+    /// No result yet after `SamsungTiming.promptShown` (`pairedPromptShown` for a TV we paired
+    /// with): the TV shows its Allow prompt.
     case promptDue
     /// No result within `SamsungTiming.pairing`.
     case expired
@@ -100,15 +127,18 @@ enum SamsungChannel: Hashable, Sendable {
     case plain
 
     /// The channels to try, in order: 8002 first when the TV supports token pairing, then 8001 when
-    /// 8002 fails at the transport level; 8001 only otherwise. Empty for unsupported sets.
+    /// `allowsPlainFallback` says so; 8001 only otherwise. Empty for unsupported sets.
     static func candidates(for info: SamsungDeviceInfo) -> [SamsungChannel] {
         guard info.isSupported else { return [] }
         return info.supportsTokenAuth ? [.secure, .plain] : [.plain]
     }
 
-    /// Whether a failure on 8002 lets the adapter try 8001: only transport failures. A changed
-    /// certificate, a host that may not use trust on first use, or any answer from the TV never do.
-    static func allowsPlainFallback(after error: TVError) -> Bool {
+    /// Whether a failure on 8002 lets the adapter try 8001: only a transport failure, and only
+    /// without a stored token. Port 8001 takes no token, so a 2018+ set shows its prompt there or
+    /// refuses (§4.1): a TV paired on 8002 stays on 8002 (#21). A changed certificate, a host that
+    /// may not use trust on first use, or any answer from the TV never fall back either.
+    static func allowsPlainFallback(after error: TVError, hasStoredToken: Bool) -> Bool {
+        guard !hasStoredToken else { return false }
         switch error {
         case .unreachable, .connectionRefused, .timedOut, .protocolViolation("TLS handshake failed"):
             true
@@ -126,14 +156,18 @@ enum SamsungTiming {
     static let connect: Duration = .seconds(5)
     /// No result this long after the upgrade means the TV shows its Allow prompt.
     static let promptShown: Duration = .milliseconds(1_500)
-    /// The prompt stays up about 30 s.
+    /// The same for a TV we paired with. It should answer without a prompt, so a slow answer is no
+    /// reason to say "Choose Allow on your TV" early; the attempt waits for the result (#21).
+    static let pairedPromptShown: Duration = .seconds(5)
+    /// The prompt stays up about 30 s: no result after this long ends the attempt.
     static let pairing: Duration = .seconds(35)
     static let appList: Duration = .seconds(4)
     /// Newer TVs send no launch acknowledgement: after this the launch counts as sent.
     static let launchAcknowledgement: Duration = .seconds(3)
-    /// The TV pings the client but never answers client pings: a socket without any frame for this
-    /// long is dead (`WebSocketRequest.idleTimeout`; references use 8-10 s watchdogs, docs §4.3).
-    static let channelIdle: Duration = .seconds(12)
+    // No silence limit on the channel (`WebSocketRequest.idleTimeout` stays nil): with a 12 s limit
+    // the owner's 2023 set dropped every 30-40 s and each drop looked like a lost pairing (#21).
+    // TCP keep-alive (about 25 s), failed sends and the standby poll find a dead channel (§4.3).
+
     /// How often a connected TV that reports `PowerState` is asked whether it went to standby.
     static let standbyPoll: Duration = .seconds(10)
     /// Between the messages of one command (digits, then Enter).

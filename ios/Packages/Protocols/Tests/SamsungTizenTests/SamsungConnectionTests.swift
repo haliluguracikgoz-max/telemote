@@ -38,7 +38,8 @@ struct SamsungPairingTests {
         let request = try #require(tv.connector.requests.first)
         #expect(request.url.absoluteString == ChannelURL.secure)
         #expect(request.trust == .trustOnFirstUse(pinnedSHA256: nil))
-        #expect(request.idleTimeout == SamsungTiming.channelIdle)
+        // No silence limit: a quiet TV is no dead TV (#21).
+        #expect(request.idleTimeout == nil)
         let probe = try SamsungMessages.installedAppsRequest()
         #expect(socket.sentText == [probe])
     }
@@ -109,9 +110,10 @@ struct SamsungPairingTests {
     }
 
     @Test func aSocketClosedBeforeTheResultMeansAccessDenied() async throws {
-        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        let tv = try SamsungTestTV()
         let controller = tv.controller
-        let task = Task { try await controller.connect(pairing: nil) }
+        let pairing = tv.pairing
+        let task = Task { try await controller.connect(pairing: pairing) }
         try await tv.socket().close()
         await #expect(throws: TVError.pairingRejected) {
             try await tv.finish(task)
@@ -135,16 +137,159 @@ struct SamsungPairingTests {
         #expect(tv.socketCount == 0)
     }
 
-    @Test func aPromptWithoutAScreenNeedsPairing() async throws {
+    @Test func aFailedCredentialWriteFailsThePairing() async throws {
+        let tv = try SamsungTestTV()
+        tv.configuration.update { $0.failsCredentialWrites = true }
+        let controller = tv.controller
+        let pairing = tv.pairing
+        let connect = try SamsungFixtures.tvFrame("ws-connect-token-new", event: "ms.channel.connect")
+        let task = Task { try await controller.connect(pairing: pairing) }
+        let socket = try await tv.socket()
+        socket.receive(.text(connect))
+        // Reported at once, not at the next reconnect, and with a static text: never the token.
+        await #expect(throws: TVError.protocolViolation("Credentials unavailable")) {
+            try await tv.finish(task)
+        }
+        let state = await controller.state
+        #expect(state.connection == .failed(.protocolViolation("Credentials unavailable")))
+        #expect(!String(describing: state).contains(SamsungTestTV.token))
+        #expect(socket.closed)
+        #expect(socket.sentText.isEmpty)
+        #expect(await pairing.finishCount == 1)
+        #expect(try await tv.storedCredentials() == nil)
+    }
+}
+
+/// A TV we paired with stays paired: a reconnect waits for its answer, and only a refusal or an
+/// unanswered prompt ends the pairing; the adapter never deletes what it stored (#21).
+@Suite("Samsung reconnect", .timeLimit(.minutes(1)))
+struct SamsungReconnectTests {
+    @Test func aSlowAnswerToTheStoredTokenIsNoPrompt() async throws {
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        let controller = tv.controller
+        let frames = try SamsungFixtures.handshakeFrames(SamsungFixtures.load("ws-connect-token-reuse"))
+        let task = Task { try await controller.connect(pairing: nil) }
+        let socket = try await tv.socket()
+        try await tv.waitForSleepers(1)
+        // Well past the first-pairing heuristic: still connecting, no prompt, the socket open.
+        tv.clock.advance(by: .seconds(3))
+        // Gives a timer that fired by mistake the time to show it.
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await controller.state.connection == .connecting)
+        #expect(!socket.closed)
+        for frame in frames {
+            socket.receive(.text(frame))
+        }
+        try await tv.finish(task)
+        #expect(await controller.state.connection == .connected)
+        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
+    }
+
+    @Test func aPromptOnReconnectWaitsForTheAnswer() async throws {
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        let controller = tv.controller
+        let connect = try SamsungFixtures.tvFrame("ws-connect-token-rotated", event: "ms.channel.connect")
+        let task = Task { try await controller.connect(pairing: nil) }
+        let socket = try await tv.socket()
+        try await tv.waitForSleepers(1)
+        tv.clock.advance(by: SamsungTiming.pairedPromptShown)
+        // No pairing screen, yet the state says so and the attempt keeps waiting.
+        try await tv.waitForConnection(.pairing(.acceptOnTV))
+        #expect(!socket.closed)
+        socket.receive(.text(connect))
+        try await tv.finish(task)
+        #expect(await controller.state.connection == .connected)
+        #expect(try await tv.storedCredentials()?.token == SamsungTestTV.rotatedToken)
+    }
+
+    @Test func anUnansweredPromptOnReconnectTimesOut() async throws {
         let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
         let controller = tv.controller
         let task = Task { try await controller.connect(pairing: nil) }
         try await tv.waitForSleepers(1)
-        tv.clock.advance(by: SamsungTiming.promptShown)
-        await #expect(throws: TVError.pairingRequired) {
+        tv.clock.advance(by: SamsungTiming.pairedPromptShown)
+        try await tv.waitForConnection(.pairing(.acceptOnTV))
+        try await tv.waitForSleepers(1)
+        tv.clock.advance(by: SamsungTiming.pairing)
+        await #expect(throws: TVError.pairingTimedOut) {
             try await tv.finish(task)
         }
         #expect(try await tv.socket().closed)
+        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
+    }
+
+    @Test func aRefusedTokenMeansThePairingIsRevoked() async throws {
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        let controller = tv.controller
+        let denial = try SamsungFixtures.tvFrame("ws-unauthorized-deny", event: "ms.channel.unauthorized")
+        let task = Task { try await controller.connect(pairing: nil) }
+        try await tv.socket().receive(.text(denial))
+        await #expect(throws: TVError.unauthorized) {
+            try await tv.finish(task)
+        }
+        #expect(await controller.state.connection == .failed(.unauthorized))
+        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
+    }
+
+    @Test func anInstantTimeoutLooksAsleep() async throws {
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        let controller = tv.controller
+        let timeout = try SamsungFixtures.tvFrame("ws-timeout-instant", event: "ms.channel.timeOut")
+        let task = Task { try await controller.connect(pairing: nil) }
+        try await tv.socket().receive(.text(timeout))
+        await #expect(throws: TVError.timedOut) {
+            try await tv.finish(task)
+        }
+        #expect(await controller.state.connection == .asleep)
+    }
+
+    @Test func aSocketClosedBeforeTheResultIsWorthAnotherAttempt() async throws {
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        let controller = tv.controller
+        let task = Task { try await controller.connect(pairing: nil) }
+        try await tv.socket().close()
+        await #expect(throws: TVError.protocolViolation("Closed before the pairing result")) {
+            try await tv.finish(task)
+        }
+        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
+    }
+
+    @Test func aStoredTokenNeverFallsBackToPort8001() async throws {
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        tv.configuration.update { $0.secureFailure = .timedOut }
+        await #expect(throws: TVError.timedOut) {
+            try await tv.controller.connect(pairing: nil)
+        }
+        #expect(tv.connector.requests.map(\.url.absoluteString) == [ChannelURL.secure + "&token=48213750"])
+        #expect(await tv.controller.state.connection == .asleep)
+    }
+
+    @Test func aReconnectWithNothingNewWritesNothing() async throws {
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        tv.configuration.update { $0.failsCredentialWrites = true }
+        try await tv.connectPaired()
+        #expect(await tv.controller.state.connection == .connected)
+    }
+
+    @Test func aFailedWriteOfARotatedTokenFailsTheReconnect() async throws {
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        tv.configuration.update { $0.failsCredentialWrites = true }
+        await #expect(throws: TVError.protocolViolation("Credentials unavailable")) {
+            try await tv.connectPaired(fixture: "ws-connect-token-rotated")
+        }
+        #expect(try await tv.socket().closed)
+        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
+    }
+
+    @Test func aFailedCredentialReadIsReported() async throws {
+        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+        tv.configuration.update { $0.failsCredentialReads = true }
+        await #expect(throws: TVError.protocolViolation("Credentials unavailable")) {
+            try await tv.controller.connect(pairing: nil)
+        }
+        // Neither "never paired" nor "asleep", and nothing reached the network.
+        #expect(await tv.controller.state.connection == .failed(.protocolViolation("Credentials unavailable")))
+        #expect(tv.http.requests.isEmpty)
     }
 }
 
@@ -168,14 +313,23 @@ struct SamsungConnectionTests {
         #expect(stored.extras["paired"] == "1")
     }
 
-    @Test func fallsBackToPort8001WhenPort8002Fails() async throws {
-        let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
+    @Test func aFirstPairingFallsBackToPort8001WhenPort8002Fails() async throws {
+        let tv = try SamsungTestTV()
         tv.configuration.update { $0.secureFailure = .connectionRefused }
-        try await tv.connectPaired(fixture: "ws-connect-port8001")
-        let urls = tv.connector.requests.map(\.url.absoluteString)
-        #expect(urls == [ChannelURL.secure + "&token=48213750", ChannelURL.plain])
-        #expect(await tv.controller.state.connection == .connected)
-        #expect(try await tv.storedCredentials() == SamsungTestTV.pairedCredentials)
+        let controller = tv.controller
+        let pairing = tv.pairing
+        let frames = try SamsungFixtures.handshakeFrames(SamsungFixtures.load("ws-connect-port8001"))
+        let task = Task { try await controller.connect(pairing: pairing) }
+        let socket = try await tv.socket()
+        for frame in frames {
+            socket.receive(.text(frame))
+        }
+        try await tv.finish(task)
+        #expect(tv.connector.requests.map(\.url.absoluteString) == [ChannelURL.secure, ChannelURL.plain])
+        #expect(await controller.state.connection == .connected)
+        let stored = try #require(try await tv.storedCredentials())
+        #expect(stored.token == nil)
+        #expect(stored.pinnedCertificateSHA256 == nil)
     }
 
     @Test func aChangedCertificateStopsTheConnection() async throws {
@@ -272,7 +426,7 @@ struct SamsungConnectionTests {
     @Test func aDroppedChannelDisconnects() async throws {
         let tv = try SamsungTestTV(credentials: SamsungTestTV.pairedCredentials)
         let socket = try await tv.connectPaired()
-        // What the transport reports once `idleTimeout` passes without a frame.
+        // A dead socket: TCP keep-alive gave up.
         socket.fail(TransportError.timedOut)
         try await tv.waitForConnection(.disconnected)
         #expect(await tv.controller.state.capabilities == [.powerOn])

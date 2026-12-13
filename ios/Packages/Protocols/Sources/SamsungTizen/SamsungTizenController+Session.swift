@@ -104,9 +104,10 @@ extension SamsungTizenController {
 
     // MARK: Liveness
 
-    /// A dead socket is the transport's `idleTimeout` (the TV pings every few seconds). A TV
-    /// switched off with its own remote may keep the socket open in network standby: sets that
-    /// report `PowerState` are asked every `SamsungTiming.standbyPoll`.
+    /// There is no silence watchdog (the TV may send nothing for minutes, #21): a dead socket ends
+    /// through TCP keep-alive (about 25 s) or a failed send. A TV switched off with its own remote
+    /// may keep the socket open in network standby: sets that report `PowerState` are asked every
+    /// `SamsungTiming.standbyPoll`.
     func startStandbyWatch(generation: Int) {
         standbyTask?.cancel()
         standbyTask = nil

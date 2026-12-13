@@ -19,11 +19,12 @@ import TransportTesting
 /// already running there (`node tools/mock-tvs/samsung/server.mjs`) is reset and used, otherwise
 /// each test starts its own (`node` must be on the PATH) and stops it at the end. The tests run one
 /// at a time; the last one switches the TV off until it goes dark and wakes it with Wake-on-LAN.
+/// The limit is two minutes because one test keeps a silent channel open for 70 s (#21).
 @Suite(
     "Samsung against the mock TV",
     .serialized,
     .enabled(if: MockSamsungTV.isEnabled, "Needs macOS and TELEMOTE_INTEGRATION=1"),
-    .timeLimit(.minutes(1))
+    .timeLimit(.minutes(2))
 )
 struct SamsungMockIntegrationTests {
     @Test func pairsThroughTheAllowPromptAndReconnectsWithTheToken() async throws {
@@ -144,6 +145,42 @@ struct SamsungMockIntegrationTests {
         try await mock.control("/__mock/config", ["prompt": "deny"])
         try await controller.connect(pairing: nil)
         #expect(await controller.state.connection == .connected)
+        await controller.disconnect()
+    }
+
+    /// A TV that never pings and sends nothing: the channel stays open well past 60 s of silence,
+    /// and a key still reaches the TV afterwards (#21).
+    @Test func staysConnectedThroughLongSilence() async throws {
+        let mock = try await MockSamsungTV.start()
+        defer { mock.stop() }
+        try await mock.control("/__mock/config", ["pingIntervalMs": 0])
+        let controller = try await mock.pairedController()
+        // The adapter never reconnects by itself: a drop now would still show at the end.
+        try await Task.sleep(for: .seconds(70))
+        #expect(await controller.state.connection == .connected)
+        try await controller.perform(.key(.home, .tap))
+        let state = try await mock.state { $0.keys.contains { $0.key == "KEY_HOME" } }
+        #expect(state.keys.map(\.key) == ["KEY_HOME"])
+        await controller.disconnect()
+    }
+
+    /// A TV that answers the stored token only after 3 s: the reconnect waits for it, without a
+    /// pairing screen and without a prompt (#21).
+    @Test func reconnectsWithoutPairingWhenTheTVAnswersLate() async throws {
+        let mock = try await MockSamsungTV.start()
+        defer { mock.stop() }
+        let store = InMemoryCredentialStore()
+        let paired = mock.controller(credentials: store)
+        try await paired.connect(pairing: RecordingPairing())
+        await paired.disconnect()
+        // A prompt would now be denied.
+        try await mock.control("/__mock/config", ["connectDelayMs": 3_000, "prompt": "deny"])
+        let controller = mock.controller(credentials: store)
+        let started = ContinuousClock.now
+        try await controller.connect(pairing: nil)
+        #expect(ContinuousClock.now - started >= .seconds(3))
+        #expect(await controller.state.connection == .connected)
+        #expect(try await mock.state().promptsShown == 1)
         await controller.disconnect()
     }
 
@@ -271,8 +308,8 @@ struct MockSamsungTV {
     /// The runtime options tests change, at the mock's defaults, except for an Allow prompt that the
     /// simulated user accepts at once.
     static let options: JSONValue = [
-        "prompt": "accept", "promptDelayMs": 0, "appList": nil, "launchAck": nil,
-        "standbyWindowMs": 20_000, "bootDelayMs": 3_000, "powerOffDelayMs": 200,
+        "prompt": "accept", "promptDelayMs": 0, "connectDelayMs": 0, "appList": nil, "launchAck": nil,
+        "standbyWindowMs": 20_000, "bootDelayMs": 3_000, "powerOffDelayMs": 200, "pingIntervalMs": 5_000,
     ]
 
     static var isEnabled: Bool {

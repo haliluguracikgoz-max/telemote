@@ -1,7 +1,8 @@
 # Samsung Tizen (2016+) remote protocol
 
 Owner: Samsung brand session. Verified against reference implementations on 2026-12-13.
-**No real TV has been tested yet**: every statement below comes from the cited sources, and the
+**No real TV has been captured yet**: every statement below comes from the cited sources, except
+the owner observations tagged **[O]** (what the product owner saw in the app on a real TV), and the
 real-device matrix (`docs/COMPATIBILITY.md`, human action item) must confirm it.
 
 - Fixtures: [`shared/protocol-fixtures/samsung/`](../../shared/protocol-fixtures/samsung/README.md)
@@ -18,6 +19,7 @@ Evidence tags used below:
 | **[V1]** | Seen in exactly one source |
 | **[U]** | Unverified: inferred, contradictory, or only plausible; do not build UI on it without a device test |
 | **[M]** | Behaviour of our mock only (a modelling choice where no source exists) |
+| **[O]** | Owner-observed: what the product owner saw in the app on a real TV, with date and model. Not a protocol capture: it shows symptoms, never frames |
 
 Several sources are copyleft (LGPL, GPL, EPL). They are cited for observed behaviour only; no code,
 text or data table was copied from them. See [§11](#11-references-and-licenses).
@@ -182,7 +184,10 @@ After the WebSocket upgrade the TV sends events; the client waits for one of thr
   31 s (Home Assistant, [ha-bridge-auth]), 30 s (homebridge, [hb-ws] L9), 40 s ([hoang-samsung] L90).
   Recommendation: 35 s.
 - UX heuristic: when no terminal event arrives within about 1.5 s, the TV is showing the prompt
-  [V1, [hoang-samsung] L94]; show "Choose Allow on your TV" with the pairing illustration.
+  [V1, [hoang-samsung] L94]; show "Choose Allow on your TV" with the pairing illustration. A TV
+  that already allowed us should answer without a prompt, so a late answer to a stored token says
+  nothing about a prompt: never conclude "pairing needed" from the delay alone, wait for the
+  terminal event (Telemote: 5 s before showing the hint, 35 s at most, §14, issue #21).
 - `ms.channel.connect` payload on a first pairing [V2, [ape-114], [vrachieru-1], [smart-check-conn]]
   (shape as captured, values replaced):
 
@@ -234,11 +239,15 @@ After the WebSocket upgrade the TV sends events; the client waits for one of thr
 ### 4.3 Liveness and pacing
 
 - The TV sends WebSocket **ping** frames and expects pongs; it does **not** answer client pings
-  [V1, [smart-ws-ping] (LGPL source, behaviour only)]. Watchdogs in references: no ping or message
-  for 8 s (homebridge, [hb-ws] L8) or 10 s (ha-samsungtv-smart, [smart-ws-ping]) means a dead socket.
-  iOS: set `NWProtocolWebSocket.Options.autoReplyPing = true` and run a 10-12 s silence watchdog; do
-  not depend on client-initiated pings (Telemote: `WebSocketRequest.idleTimeout`, §14). The ping
-  interval itself is **[U]**.
+  [V1, [smart-ws-ping] (LGPL source, behaviour only)]. iOS: set
+  `NWProtocolWebSocket.Options.autoReplyPing = true` and do not depend on client-initiated pings.
+  The ping interval itself is **[U]**, and a TV may send nothing at all for a long time: with a 12 s
+  silence watchdog, a 2023 set (CU7100) dropped every 30-40 s [O, 2026-12-13, §14.1].
+- Watchdogs in references: no ping or message for 8 s (homebridge, [hb-ws] L8) or 10 s
+  (ha-samsungtv-smart, [smart-ws-ping]) means a dead socket. Those clients reconnect at once with the
+  token, so a false alarm costs them a silent reconnect; a client whose reconnect can end in "pair
+  again" must not run one. **Telemote runs no silence watchdog** (§14): TCP keep-alive (idle 10 s,
+  then 3 probes 5 s apart, about 25 s), a failed send and the standby poll find a dead channel.
 - Sending too fast can break the pipe (Home Assistant retries once after reconnecting,
   [ha-bridge-pipe]). Key sequences in references are spaced 300 ms (openHAB, [oh-readme-delay]),
   400 ms (homebridge, [hb-ctrl] L222) or 1 s (samsungtvws default). Recommendation: single taps go
@@ -501,19 +510,19 @@ Base `http://<ip>:8001/api/v2/` (or `https://<ip>:8002/api/v2/`), no token
 | --- | --- | --- |
 | TV off / unreachable | TCP refused or timeout on 8001/8002 | offer WOL (§6); status "TV is off" |
 | Info endpoint not JSON / missing `device` | parse failure | not a Samsung Tizen TV; try other brands |
-| Denied | `ms.channel.unauthorized` | stop retrying; show Device Connection Manager steps |
+| Denied | `ms.channel.unauthorized` | stop retrying; show Device Connection Manager steps. With a stored token: the TV revoked the pairing (pair again) |
 | Prompt not answered | `ms.channel.timeOut` after ~30 s | offer retry |
-| Instant timeout | `ms.channel.timeOut` < 2 s, no prompt | same-subnet troubleshooting (§4.2) |
-| Closed after upgrade, no event | close/EOF | "access denied?" guidance ([ha-bridge-denied]) |
+| Instant timeout | `ms.channel.timeOut` < 2 s, no prompt | same-subnet troubleshooting (§4.2). With a stored token: no lost pairing, treat as unreachable and retry |
+| Closed after upgrade, no event | close/EOF | first pairing: "access denied?" guidance ([ha-bridge-denied]). With a stored token: retry, never "pair again" |
 | No result after many events | more than 32 non-terminal events before the pairing result | close; report an unexpected response |
 | Pre-Tizen TV | `ms.error` "unrecognized method value : ms.remote.control" | on 8001 with `TokenAuthSupport` "true": retry on 8002 with a token; otherwise mark unsupported (§4.4) |
-| Socket drops in session | EOF, watchdog | reconnect with backoff, then wake-and-retry (spec §4) |
+| Socket drops in session | EOF, TCP keep-alive, failed send | reconnect with backoff and the stored token, then wake-and-retry (spec §4) |
 | App list ignored | no reply in 4 s | REST probe of known ids |
 | Launch ack missing | no reply in 3 s | assume sent |
 | Oversized / malformed frame | > 1 MiB, invalid UTF-8, bad JSON | drop the message (close 1009/1007 for transport errors); never crash |
 
-Recommended timeouts: TCP connect 2 s; TLS + upgrade 3 s; pairing 35 s; watchdog 12 s; info GET 2 s;
-app list 4 s; icon 4 s; launch ack 3 s; REST launch POST 10 s. Maximum accepted message size 1 MiB
+Recommended timeouts: TCP connect 2 s; TLS + upgrade 3 s; pairing 35 s; no silence watchdog (§4.3);
+info GET 2 s; app list 4 s; icon 4 s; launch ack 3 s; REST launch POST 10 s. Maximum accepted message size 1 MiB
 (app lists and icons are far smaller [U]).
 
 ## 9. Model-year and firmware quirks
@@ -543,8 +552,8 @@ and checks every decoder expectation.
 | --- | --- | --- |
 | Discovery (§2) | `discovery.json` | none (no mDNS or SSDP responder) |
 | Info endpoint (§3) | `rest-device-info-*.json` | `--profile 2015\|2016\|2017\|2020\|frame-2022`, `--power`, `--mac`, `--tv-name` |
-| Pairing (§4.1, §4.2) | `ws-connect-*.json`, `ws-unauthorized-*.json`, `ws-timeout-*.json`, `ws-closed-before-connect.json` | `--prompt accept\|deny\|timeout\|silent\|close\|manual`, `--pair`, `--deny`, `--rotate-token`, `--token-type`, `--max-token-issues`, `--pre-events`, `POST /__mock/prompt` |
-| Liveness (§4.3) | `ws-ping.json` | `--ping-interval`, `--answer-client-pings`, `--require-pong` |
+| Pairing (§4.1, §4.2) | `ws-connect-*.json`, `ws-unauthorized-*.json`, `ws-timeout-*.json`, `ws-closed-before-connect.json` | `--prompt accept\|deny\|timeout\|silent\|close\|manual`, `--pair`, `--deny`, `--rotate-token`, `--token-type`, `--max-token-issues`, `--pre-events`, `--connect-delay`, `POST /__mock/prompt` |
+| Liveness (§4.3) | `ws-ping.json` | `--ping-interval` (`0`: a silent TV), `--answer-client-pings`, `--require-pong` |
 | Keys (§4.4, §4.6) | `keys.json`, `ws-keys.json` | keys recorded in `GET /__mock/state` |
 | Text, pointer (§4.4) | `ws-text-input.json`, `ws-pointer.json` | `POST /__mock/ime`, `POST /__mock/touch` |
 | Apps (§4.4, §5) | `ws-app-*.json`, `rest-applications.json` | `--app-list on\|off`, `--launch-ack on\|off` |
@@ -579,7 +588,8 @@ and the in-app licenses screen too once the app embeds the list.
 ## 12. Open questions (need a real TV)
 
 1. Is the 8002 certificate unique per TV? Validity dates? (pinning policy, §7)
-2. Ping interval of the TV; does it drop clients that miss pongs? (§4.3)
+2. Ping interval of the TV; does it drop clients that miss pongs? (§4.3) A 2023 CU7100 evidently sent
+   no frame for 12 s at times [O, 2026-12-13, §14.1].
 3. `KEY_PLAY_BACK`, `KEY_CYAN` vs `KEY_BLUE`, `KEY_HDMI1-4`, `KEY_PRECH`, `KEY_AMBIENT` on 2020+ models.
 4. Shape of a failed `ed.apps.launch` reply; does `metaTag` deep-link work on 2022+?
 5. Exact effect of `SendInputEnd`; does `SendInputString` work without the `textReceived` broadcast?
@@ -591,6 +601,9 @@ and the in-app licenses screen too once the app embeds the list.
 10. IP Remote (1516): pairing and JSON-RPC format, as a spike for reliable power-on and inputs.
 11. Does every TV omit `data.token` when the client connects with a valid token (one 2021 capture,
     §4.2), and is the token then always echoed in `attributes.token`?
+12. How long does a 2023+ set take to answer a valid token with `ms.channel.connect`, and does it
+    ever show the Allow prompt for one (for example with "Access Notification" set to always ask)?
+    Telemote waits for the answer (§14); the owner's next test (§14.1) should tell.
 
 ## 13. Spec corrections
 
@@ -630,16 +643,29 @@ implements this document as follows.
 
 - **Connect** (§3, §4.1, §4.2): the device info first (2 s, one retry); encrypted-pairing sets (§1)
   and TVs in standby stop there. Then port 8002 with the stored token, the certificate pinned on first
-  use; port 8001 for sets without `TokenAuthSupport`, or when 8002 fails at the transport level (never
-  after a changed certificate or an answer from the TV). No result 1.5 s after the upgrade means the
-  Allow prompt is up (`PairingPrompt.acceptOnTV`); the attempt ends after 35 s. Token, pin and MAC go
-  to the credential store (`extras`: `paired`, `mac`). Once the device info has answered,
-  `refreshedDevice()` returns the device with the TV's name, model, MAC address and UPnP UUID
-  (`uuid:<id>`, as discovery records it), for the session manager to save.
-- **Liveness** (§4.3): the transport answers the TV's pings and fails a socket that stays silent for
-  12 s (`WebSocketRequest.idleTimeout`); the adapter never pings. While connected, sets with
-  `PowerState` are asked for the device info every 10 s: `"standby"` ends the session as asleep (a TV
-  switched off with its own remote may keep the socket open).
+  use; port 8001 for sets without `TokenAuthSupport`, or when 8002 fails at the transport level and no
+  token is stored (never after a changed certificate or an answer from the TV): a TV paired on 8002
+  never falls back, because a token-less 8001 connection shows the prompt (#21). No result 1.5 s
+  after the upgrade means the Allow prompt is up (`PairingPrompt.acceptOnTV`); 5 s for a TV we paired
+  with (stored credentials). The state is published even without a pairing screen, and the attempt
+  waits for the result for up to 35 s.
+- **Pair once** (#21): without stored credentials and without a pairing screen, `connect` throws
+  `.pairingRequired` before any network access. For a TV we paired with, only the TV's own answer
+  ends the pairing: `ms.channel.unauthorized` is `.unauthorized`, `ms.channel.timeOut` after the
+  prompt time is `.pairingTimedOut`. An instant `ms.channel.timeOut` is `.timedOut` (asleep or
+  another subnet) and a close without a result is `.protocolViolation("Closed before the pairing
+  result")`: both are worth another attempt. A first pairing keeps `.pairingRejected` and
+  `.pairingTimedOut`. The adapter never deletes credentials. Token, pin and MAC go to the credential
+  store (`extras`: `paired`, `mac`) before the connection counts as made; a failed write or read
+  throws `.protocolViolation("Credentials unavailable")`, never the store's error text or a token.
+- **Device report**: once the device info has answered, `refreshedDevice()` returns the device with
+  the TV's name, model, MAC address and UPnP UUID (`uuid:<id>`, as discovery records it), for the
+  session manager to save.
+- **Liveness** (§4.3): no silence watchdog (`WebSocketRequest.idleTimeout` is nil); the transport
+  answers the TV's pings and the adapter never pings. TCP keep-alive (about 25 s) or a failed send
+  ends a dead channel. While connected, sets with `PowerState` are asked for the device info every
+  10 s: `"standby"` ends the session as asleep (a TV switched off with its own remote may keep the
+  socket open).
 - **Commands**: the [V2] keys of §4.6, all holdable (Press, then Release, at the latest after 30 s);
   channel numbers as digits 300 ms apart, then `KEY_ENTER`; text only while a field is focused, always
   the whole field (`SendInputString`), after `custom.remote.textReceived` once per keyboard session;
@@ -656,7 +682,21 @@ implements this document as follows.
   with a fixed-seed fuzz of the decoders. End-to-end tests against the mock run on macOS only, with
   `TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter SamsungMockIntegrationTests`.
   They use a mock already running on the default ports (`node tools/mock-tvs/samsung/server.mjs`);
-  without one, each test starts its own.
+  without one, each test starts its own. Two of them cover #21: a TV that never pings stays connected
+  through 70 s of silence, and a TV that answers the stored token after 3 s is reconnected without a
+  pairing screen and without a prompt.
+
+### 14.1 Owner observations
+
+- **2026-12-13, CU7100 75" (2023, Tizen 7), TestFlight build 2 (9d48232)** [O], not a protocol
+  capture (issue #21). Pairing worked and the remote worked. Then every 30-40 s the connection
+  dropped, the remote showed "Can't connect", "Pairing required" and Pair again, and the TV asked
+  for Allow again. Likely causes in build 2: the 12 s silence watchdog closed a healthy channel
+  (§4.3); the reconnect, which has no pairing screen, gave up after 1.5 s without a result with
+  `.pairingRequired` (§4.2); a token-less 8001 fallback could bring up the prompt (§4.1); Pair again
+  deleted the token first (app side). The adapter changes for #21 remove the first three. Not settled
+  yet: whether this set sends pings at all, and how long it takes to answer a valid token (§12
+  items 2 and 12).
 
 <!-- Reference links (pinned to the commits read on 2026-12-13) -->
 

@@ -175,7 +175,8 @@ extension SamsungTizenController {
         try await openFirstChannel(info: info, stored: stored, pairing: pairing)
     }
 
-    /// Port 8002, then port 8001 when the TV has no token flow or 8002 failed at the transport level.
+    /// Port 8002, then port 8001 when the TV has no token flow, or when 8002 failed at the transport
+    /// level and no token is stored (`SamsungChannel.allowsPlainFallback`).
     private func openFirstChannel(
         info: SamsungDeviceInfo,
         stored: DeviceCredentials?,
@@ -195,7 +196,9 @@ extension SamsungTizenController {
                 if let firstFailure {
                     throw firstFailure
                 }
-                guard channel == .secure, SamsungChannel.allowsPlainFallback(after: failure) else { throw failure }
+                let hasToken = stored?.token != nil
+                let fallsBack = SamsungChannel.allowsPlainFallback(after: failure, hasStoredToken: hasToken)
+                guard channel == .secure, fallsBack else { throw failure }
                 firstFailure = failure
             }
         }
@@ -218,9 +221,13 @@ extension SamsungTizenController {
             throw .certificateChanged
         }
         let (generation, signals) = begin(connection, channel: channel, info: info)
-        let receivedToken: String?
         do {
-            receivedToken = try await awaitHandshake(signals, pairing: pairing)
+            let received = try await awaitHandshake(signals, pairing: pairing, paired: stored != nil)
+            var token = stored?.token
+            if secure {
+                token = SamsungTokenAction(received: received, stored: storedToken).apply(to: storedToken)
+            }
+            try await saveCredentials(stored, token: token, pin: secure ? (pinned ?? presented) : pinned)
         } catch {
             await discardSession(generation)
             throw TVError(mapping: error)
@@ -229,11 +236,6 @@ extension SamsungTizenController {
         guard session?.generation == generation else { throw Task.isCancelled ? .cancelled : .unreachable }
         publishConnected()
         startStandbyWatch(generation: generation)
-        var token = stored?.token
-        if secure {
-            token = SamsungTokenAction(received: receivedToken, stored: storedToken).apply(to: storedToken)
-        }
-        await saveCredentials(stored, token: token, pin: secure ? (pinned ?? presented) : pinned)
         // The answer, if any, adds `.appList` (2020+ sets usually ignore the request).
         try? await send(SamsungMessages.installedAppsRequest(), generation: generation)
     }
@@ -255,7 +257,8 @@ extension SamsungTizenController {
             url: url,
             trust: secure ? .trustOnFirstUse(pinnedSHA256: pinned) : .system,
             connectTimeout: SamsungTiming.connect,
-            idleTimeout: SamsungTiming.channelIdle
+            // No silence limit: the TV may send nothing for minutes (`SamsungTiming`, #21).
+            idleTimeout: nil
         )
         do {
             return try await dependencies.webSockets.connect(request)
@@ -281,53 +284,44 @@ extension SamsungTizenController {
         return (generation, signals)
     }
 
-    /// Waits for the pairing result; returns the token the TV sent, if any.
+    /// Waits for the pairing result, at most `SamsungTiming.pairing`; returns the token the TV sent,
+    /// if any. `paired`: we connected to this TV before (stored credentials).
     private func awaitHandshake(
         _ signals: AsyncStream<SamsungHandshakeSignal>,
-        pairing: (any PairingInteraction)?
+        pairing: (any PairingInteraction)?,
+        paired: Bool
     ) async throws(TVError) -> String? {
-        let timer = startHandshakeTimer()
+        let promptDelay = paired ? SamsungTiming.pairedPromptShown : SamsungTiming.promptShown
+        let timer = startHandshakeTimer(promptAfter: promptDelay)
         defer { timer?.cancel() }
+        var isPromptShown = false
         for await signal in signals {
             switch signal {
             case .promptDue:
-                guard let pairing else { throw .pairingRequired }
+                // Also without a pairing screen (a reconnect): the app can still say "Choose Allow on
+                // your TV", and the attempt keeps waiting for the TV's answer (#21).
+                isPromptShown = true
                 update { $0.connection = .pairing(.acceptOnTV) }
-                await pairing.show(.acceptOnTV)
+                await pairing?.show(.acceptOnTV)
             case .expired:
                 throw .pairingTimedOut
             case .closed(let error):
-                // Closed right after the upgrade without an event: access denied (docs §8).
-                throw error ?? .pairingRejected
+                throw error ?? SamsungHandshake.closedBeforeResult(paired: paired)
             case .finished(let outcome):
-                return try Self.token(from: outcome)
+                return try SamsungHandshake.token(from: outcome, paired: paired, promptShown: isPromptShown)
             }
         }
         throw .cancelled
     }
 
-    private static func token(from outcome: SamsungHandshake.Outcome) throws(TVError) -> String? {
-        switch outcome {
-        case .connected(let token):
-            return token
-        case .denied:
-            throw .pairingRejected
-        case .timedOut:
-            // Also the instant answer of a TV that refuses clients from another subnet.
-            throw .pairingTimedOut
-        case .gaveUp:
-            throw .protocolViolation("No pairing result")
-        }
-    }
-
-    private func startHandshakeTimer() -> Task<Void, Never>? {
+    private func startHandshakeTimer(promptAfter promptDelay: Duration) -> Task<Void, Never>? {
         guard let continuation = handshakeSignals else { return nil }
         let clock = dependencies.clock
         return Task {
             do {
-                try await clock.sleep(for: SamsungTiming.promptShown)
+                try await clock.sleep(for: promptDelay)
                 continuation.yield(.promptDue)
-                try await clock.sleep(for: SamsungTiming.pairing - SamsungTiming.promptShown)
+                try await clock.sleep(for: SamsungTiming.pairing - promptDelay)
                 continuation.yield(.expired)
             } catch {
                 return
@@ -340,12 +334,18 @@ extension SamsungTizenController {
         await connection.close()
     }
 
+    /// A credential store read or write failed (the same text as the Android TV adapter's). The
+    /// store's own error is never passed on: the text must stay static.
+    static let credentialsUnavailable = TVError.protocolViolation("Credentials unavailable")
+
+    /// The stored credentials. A failed read is neither "never paired" nor "asleep": it throws
+    /// `credentialsUnavailable`.
     func loadCredentials() async throws(TVError) -> DeviceCredentials? {
         let stored: DeviceCredentials?
         do {
             stored = try await dependencies.credentials.credentials(for: device.id)
         } catch {
-            throw TVError(mapping: error)
+            throw error is CancellationError ? TVError.cancelled : Self.credentialsUnavailable
         }
         if wakeOnLANAddress == nil, let text = stored?.extras[Self.macKey] {
             wakeOnLANAddress = SamsungWakeOnLAN.parseMAC(text)
@@ -353,7 +353,10 @@ extension SamsungTizenController {
         return stored
     }
 
-    private func saveCredentials(_ stored: DeviceCredentials?, token: String?, pin: Data?) async {
+    /// Saves what the TV gave us, before the connection counts as made. A failed save fails the
+    /// connection with `credentialsUnavailable`: a remote that works now but lost its token by the
+    /// next reconnect would look like the TV forgetting the pairing (#21).
+    private func saveCredentials(_ stored: DeviceCredentials?, token: String?, pin: Data?) async throws(TVError) {
         var updated = stored ?? DeviceCredentials()
         updated.token = token
         updated.pinnedCertificateSHA256 = pin
@@ -362,8 +365,11 @@ extension SamsungTizenController {
             updated.extras[Self.macKey] = address.description.lowercased()
         }
         guard updated != stored else { return }
-        // A failed save only means the TV shows its prompt again next time.
-        try? await dependencies.credentials.setCredentials(updated, for: device.id)
+        do {
+            try await dependencies.credentials.setCredentials(updated, for: device.id)
+        } catch {
+            throw error is CancellationError ? TVError.cancelled : Self.credentialsUnavailable
+        }
     }
 
     /// `GET http://<ip>:8001/api/v2/`, retried once on a transport failure.

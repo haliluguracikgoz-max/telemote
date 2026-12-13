@@ -251,14 +251,49 @@ struct SamsungPairingRuleTests {
         #expect(SamsungTokenAction.none.apply(to: nil) == nil)
     }
 
-    @Test func onlyTransportFailuresFallBackToPort8001() {
+    @Test func onlyTransportFailuresWithoutAStoredTokenFallBackToPort8001() {
         for error in [TVError.unreachable, .connectionRefused, .timedOut, .protocolViolation("TLS handshake failed")] {
-            #expect(SamsungChannel.allowsPlainFallback(after: error))
+            #expect(SamsungChannel.allowsPlainFallback(after: error, hasStoredToken: false))
+            // Port 8001 takes no token: a 2018+ set would show its prompt there (#21).
+            #expect(!SamsungChannel.allowsPlainFallback(after: error, hasStoredToken: true))
         }
         for error in [TVError.certificateChanged, .untrustedHost, .pairingRejected, .pairingTimedOut, .cancelled] {
-            #expect(!SamsungChannel.allowsPlainFallback(after: error))
+            #expect(!SamsungChannel.allowsPlainFallback(after: error, hasStoredToken: false))
         }
-        #expect(!SamsungChannel.allowsPlainFallback(after: .protocolViolation("No pairing result")))
+        let answer = TVError.protocolViolation("No pairing result")
+        #expect(!SamsungChannel.allowsPlainFallback(after: answer, hasStoredToken: false))
+    }
+
+    @Test func pairingResultsOfAFirstPairing() throws {
+        #expect(try SamsungHandshake.token(from: .connected(token: "1"), paired: false, promptShown: true) == "1")
+        #expect(throws: TVError.pairingRejected) {
+            try SamsungHandshake.token(from: .denied, paired: false, promptShown: true)
+        }
+        for promptShown in [false, true] {
+            #expect(throws: TVError.pairingTimedOut) {
+                try SamsungHandshake.token(from: .timedOut, paired: false, promptShown: promptShown)
+            }
+        }
+        #expect(throws: TVError.protocolViolation("No pairing result")) {
+            try SamsungHandshake.token(from: .gaveUp, paired: false, promptShown: false)
+        }
+        #expect(SamsungHandshake.closedBeforeResult(paired: false) == .pairingRejected)
+    }
+
+    /// Only a refusal or an unanswered prompt ends the pairing of a TV we paired with (#21).
+    @Test func pairingResultsOfAPairedTV() throws {
+        #expect(try SamsungHandshake.token(from: .connected(token: nil), paired: true, promptShown: true) == nil)
+        #expect(throws: TVError.unauthorized) {
+            try SamsungHandshake.token(from: .denied, paired: true, promptShown: false)
+        }
+        #expect(throws: TVError.timedOut) {
+            try SamsungHandshake.token(from: .timedOut, paired: true, promptShown: false)
+        }
+        #expect(throws: TVError.pairingTimedOut) {
+            try SamsungHandshake.token(from: .timedOut, paired: true, promptShown: true)
+        }
+        let closed = SamsungHandshake.closedBeforeResult(paired: true)
+        #expect(closed == .protocolViolation("Closed before the pairing result"))
     }
 
     @Test func failedConnectionsMapToStates() {
