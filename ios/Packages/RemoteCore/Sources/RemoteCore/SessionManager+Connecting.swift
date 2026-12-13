@@ -1,0 +1,471 @@
+import Foundation
+
+// Connection runs: one task per sequence of attempts, superseded by the next run, with every
+// phase change guarded by the session id and run id so a stale run can never touch the state.
+//
+// Drops: the controller's own state stream says when a connection ends. An update that is not
+// `.connected` while the session is connected is checked against the controller's current state,
+// because the stream can still deliver updates from before the connection was confirmed.
+extension SessionManager {
+    enum Run: Sendable {
+        /// `connect(to:)`: pairing allowed on the first attempt.
+        case initial((any PairingInteraction)?)
+        /// Foreground, "Try again", or a kill switch lifted: first attempt at once.
+        case resume
+        /// The connection dropped: backoff before every attempt, never a wake.
+        case reconnect
+        /// `wake()` or power on while asleep.
+        case wake
+    }
+
+    /// Starts a connection run for the session, after stopping the run in progress, and returns
+    /// its task. Nil when the session is gone or another run took over meanwhile.
+    func startRun(_ kind: Run, session id: Int) async -> Task<Void, any Error>? {
+        guard var current = session, current.id == id else { return nil }
+        // The previous run stays recorded until the new one exists, so a run started meanwhile
+        // waits for it too.
+        let previous = current.run
+        current.runID += 1
+        let runID = current.runID
+        current.phase = kind.initialPhase
+        session = current
+        publish()
+        if let previous {
+            previous.cancel()
+            await current.controller.disconnect()
+            _ = await previous.result
+        }
+        // A connection being closed must be closed before this run connects again.
+        if let teardown = session?.teardown {
+            await teardown.value
+        }
+        guard session?.id == id, session?.runID == runID else { return nil }
+        let task = Task { [weak self] in
+            guard let self else { throw TVError.cancelled }
+            do {
+                try await self.runConnection(kind, session: id, run: runID)
+            } catch {
+                await self.runEnded(session: id, run: runID)
+                throw error
+            }
+            await self.runEnded(session: id, run: runID)
+        }
+        session?.run = task
+        return task
+    }
+
+    /// Waits for a run, forwarding cancellation of the caller to it.
+    func value(of run: Task<Void, any Error>) async throws(TVError) {
+        do {
+            try await withTaskCancellationHandler {
+                try await run.value
+            } onCancel: {
+                run.cancel()
+            }
+        } catch {
+            throw TVError(error)
+        }
+    }
+
+    /// Closes the connection and parks the session in `phase` (suspended, failed...), stopping any
+    /// run in progress.
+    func stopConnection(of id: Int, phase: Phase) async {
+        guard var current = session, current.id == id else { return }
+        // The cancelled run stays recorded, so the next run waits until it has finished.
+        current.run?.cancel()
+        current.runID += 1
+        current.phase = phase
+        session = current
+        publish()
+        await tearDown(id)
+    }
+
+    /// Releases held keys and closes the controller of a parked session. The next run waits for
+    /// it, so a late close never cuts the new connection.
+    private func tearDown(_ id: Int) async {
+        guard var current = session, current.id == id else { return }
+        let controller = current.controller
+        let engine = current.engine
+        let previous = current.teardown
+        let teardown = Task {
+            _ = await previous?.value
+            await engine.cancelHolds()
+            await controller.disconnect()
+        }
+        current.teardown = teardown
+        session = current
+        await teardown.value
+    }
+
+    /// Follows the controller's own state: keeps the snapshot fresh and notices drops.
+    func observe(_ controller: any TVController, session id: Int) -> Task<Void, Never> {
+        Task { [weak self] in
+            let updates = await controller.stateUpdates()
+            for await state in updates {
+                guard let self else { return }
+                await self.controllerDidChange(state, session: id)
+            }
+        }
+    }
+
+    // MARK: - Runs
+
+    private func runConnection(_ kind: Run, session id: Int, run runID: Int) async throws(TVError) {
+        let device = try current(id, runID).device
+        if await killSwitches.isDisabled(device.tvProtocol) {
+            try setPhase(.failed(.disabledRemotely), id, runID)
+            throw .disabledRemotely
+        }
+        try ensureCurrent(id, runID)
+        if case .wake = kind {
+            try await wakeAndRetry(id, runID)
+            return
+        }
+        do {
+            try await connectWithRetries(kind, id, runID)
+        } catch {
+            let failure = TVError(error)
+            guard failure == .unreachable, shouldWakeAutomatically(kind, id) else { throw failure }
+            try await wakeAndRetry(id, runID)
+        }
+    }
+
+    private func connectWithRetries(_ kind: Run, _ id: Int, _ runID: Int) async throws(TVError) {
+        let pairing = kind.pairing
+        let attempts = pairing == nil ? max(1, configuration.maximumReconnectAttempts) : 1
+        var lastError = TVError.unreachable
+        for attempt in 1...attempts {
+            if let delay = kind.delay(beforeAttempt: attempt, backoff: configuration.backoff) {
+                try await pause(delay, id, runID)
+            }
+            try setPhase(kind.phase(forAttempt: attempt), id, runID)
+            do {
+                try await attemptConnect(id, runID, pairing: attempt == 1 ? pairing : nil)
+                return
+            } catch {
+                lastError = TVError(error)
+                try stopUnlessTransient(lastError, id, runID)
+            }
+        }
+        if lastError.suggestsAsleep {
+            try setPhase(.asleep, id, runID)
+            throw .unreachable
+        }
+        try setPhase(.failed(lastError), id, runID)
+        throw lastError
+    }
+
+    private func wakeAndRetry(_ id: Int, _ runID: Int) async throws(TVError) {
+        let device = try current(id, runID).device
+        guard let waker, device.macAddress != nil else {
+            try setPhase(.asleep, id, runID)
+            throw .unsupported
+        }
+        try setPhase(.reconnecting(attempt: 1), id, runID)
+        await sendWake(waker, device)
+        let stopwatch = Stopwatch(clock: clock)
+        var attempt = 1
+        while stopwatch.elapsed < configuration.wakeRetryWindow {
+            try await pause(configuration.wakeRetryInterval, id, runID)
+            attempt += 1
+            try setPhase(.reconnecting(attempt: attempt), id, runID)
+            do {
+                try await attemptConnect(id, runID, pairing: nil)
+                return
+            } catch {
+                try stopUnlessTransient(TVError(error), id, runID)
+                // The TV may have missed the packet while its network was asleep.
+                await sendWake(waker, device)
+            }
+        }
+        try setPhase(.asleep, id, runID)
+        throw .unreachable
+    }
+
+    private func attemptConnect(_ id: Int, _ runID: Int, pairing: (any PairingInteraction)?) async throws(TVError) {
+        let before = try current(id, runID)
+        do {
+            try await before.controller.connect(pairing: pairing)
+        } catch {
+            throw TVError(error)
+        }
+        guard isSameRun(id, runID) else {
+            // The session moved on while this attempt was connecting: undo it.
+            await before.controller.disconnect()
+            throw .cancelled
+        }
+        // From here on the observer checks every update that is not `.connected`; this read
+        // catches a drop it passed over while the session was still connecting.
+        session?.phase = .connected
+        let snapshot = await before.controller.state
+        guard isSameRun(id, runID) else { throw .cancelled }
+        guard snapshot.connection == .connected, var current = session else {
+            session?.phase = before.phase
+            publish()
+            throw .unreachable
+        }
+        current.latest = snapshot
+        current.lastConnected = snapshot
+        current.poweredOffAt = nil
+        session = current
+        current.engine.setHoldableKeys(snapshot.holdableKeys)
+        publish()
+    }
+
+    /// After a failed attempt: parks the session and rethrows a permanent error so the run stops;
+    /// returns for an error worth another attempt.
+    private func stopUnlessTransient(_ failure: TVError, _ id: Int, _ runID: Int) throws(TVError) {
+        try ensureCurrent(id, runID)
+        guard !failure.isTransient else { return }
+        // The user closing the pairing screen only disconnects.
+        try setPhase(failure == .cancelled ? .suspended : .failed(failure), id, runID)
+        throw failure
+    }
+
+    private func runEnded(session id: Int, run runID: Int) async {
+        guard var current = session, current.id == id, current.runID == runID else { return }
+        current.run = nil
+        let isUnsettled = current.phase.isConnecting
+        if isUnsettled {
+            // Cancelled by the caller (the pairing screen closed): stop trying.
+            current.phase = .suspended
+        }
+        session = current
+        guard isUnsettled else { return }
+        publish()
+        await tearDown(id)
+    }
+}
+
+// MARK: - Drops and helpers
+
+extension SessionManager {
+    private func controllerDidChange(_ state: ControllerState, session id: Int) async {
+        guard var current = session, current.id == id else { return }
+        guard current.phase == .connected else {
+            current.latest = state
+            session = current
+            publish()
+            return
+        }
+        guard state.connection == .connected else {
+            await confirmDrop(session: id, run: current.runID)
+            return
+        }
+        current.latest = state
+        current.lastConnected = state
+        session = current
+        current.engine.setHoldableKeys(state.holdableKeys)
+        publish()
+    }
+
+    /// An update that is not `.connected` while the session is connected: a drop, or an update
+    /// from before the connection was confirmed that arrives late. The controller knows which.
+    private func confirmDrop(session id: Int, run runID: Int) async {
+        guard let controller = session?.controller else { return }
+        let now = await controller.state
+        guard now.connection != .connected, isSameRun(id, runID), session?.phase == .connected else { return }
+        session?.latest = now
+        await connectionDropped(session: id, error: now.connection.failure)
+    }
+
+    private func connectionDropped(session id: Int, error: TVError?) async {
+        guard let current = session, current.id == id, current.phase == .connected else { return }
+        if let error, !error.isTransient {
+            await stopConnection(of: id, phase: .failed(error))
+        } else if current.wasPoweredOffRecently {
+            await stopConnection(of: id, phase: .asleep)
+        } else if isInBackground {
+            await stopConnection(of: id, phase: .suspended)
+        } else {
+            _ = await startRun(.reconnect, session: id)
+            await current.engine.cancelHolds()
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func shouldWakeAutomatically(_ kind: Run, _ id: Int) -> Bool {
+        guard configuration.wakesOnConnect, waker != nil, let current = session, current.id == id,
+            current.device.macAddress != nil, !current.wasPoweredOffRecently
+        else { return false }
+        switch kind {
+        case .initial, .resume:
+            return true
+        case .reconnect, .wake:
+            return false
+        }
+    }
+
+    private func sendWake(_ waker: any TVWaker, _ device: TVDevice) async {
+        _ = try? await waker.wake(device)
+    }
+
+    private func pause(_ duration: Duration, _ id: Int, _ runID: Int) async throws(TVError) {
+        do {
+            try await clock.sleep(for: duration)
+        } catch {
+            throw .cancelled
+        }
+        try ensureCurrent(id, runID)
+    }
+
+    /// The session and run are still the ones this code works for (cancelled or not).
+    private func isSameRun(_ id: Int, _ runID: Int) -> Bool {
+        guard let current = session else { return false }
+        return current.id == id && current.runID == runID
+    }
+
+    private func isCurrent(_ id: Int, _ runID: Int) -> Bool {
+        isSameRun(id, runID) && !Task.isCancelled
+    }
+
+    private func current(_ id: Int, _ runID: Int) throws(TVError) -> Session {
+        guard let current = session, isCurrent(id, runID) else { throw .cancelled }
+        return current
+    }
+
+    private func ensureCurrent(_ id: Int, _ runID: Int) throws(TVError) {
+        guard isCurrent(id, runID) else { throw .cancelled }
+    }
+
+    /// Moves the session to `phase` while the run is still the current one.
+    private func setPhase(_ phase: Phase, _ id: Int, _ runID: Int) throws(TVError) {
+        try ensureCurrent(id, runID)
+        session?.phase = phase
+        publish()
+    }
+}
+
+extension SessionManager.Run {
+    var pairing: (any PairingInteraction)? {
+        if case .initial(let pairing) = self {
+            return pairing
+        }
+        return nil
+    }
+
+    var initialPhase: SessionManager.Phase {
+        if case .initial = self {
+            return .connecting
+        }
+        return .reconnecting(attempt: 1)
+    }
+
+    func phase(forAttempt attempt: Int) -> SessionManager.Phase {
+        if case .initial = self, attempt == 1 {
+            return .connecting
+        }
+        return .reconnecting(attempt: attempt)
+    }
+
+    /// The pause before `attempt`: none before the first attempt of a run someone is waiting for.
+    func delay(beforeAttempt attempt: Int, backoff: ExponentialBackoff) -> Duration? {
+        switch self {
+        case .reconnect:
+            return backoff.delay(forAttempt: attempt)
+        case .initial, .resume, .wake:
+            return attempt == 1 ? nil : backoff.delay(forAttempt: attempt - 1)
+        }
+    }
+}
+
+extension SessionManager.Phase {
+    var isConnecting: Bool {
+        switch self {
+        case .connecting, .reconnecting:
+            true
+        case .connected, .asleep, .suspended, .failed:
+            false
+        }
+    }
+
+    /// Whether coming back to the foreground should try to connect again.
+    var resumesOnForeground: Bool {
+        switch self {
+        case .suspended, .asleep:
+            true
+        case .failed(let error):
+            error.isTransient || error == .limitedMode || error == .disabledRemotely
+        case .connecting, .connected, .reconnecting:
+            false
+        }
+    }
+
+    var gateStatus: ConnectionGate.Status {
+        switch self {
+        case .connected:
+            .open
+        case .connecting, .reconnecting:
+            .waiting
+        case .asleep, .suspended:
+            .closed(.unreachable)
+        case .failed(let error):
+            .closed(error)
+        }
+    }
+
+    /// Whether a power command should wake (or retry) the TV instead of going to the controller.
+    func wantsWake(for intent: PowerIntent) -> Bool {
+        switch self {
+        case .connected:
+            false
+        case .connecting, .reconnecting:
+            intent == .on
+        case .asleep, .suspended, .failed:
+            intent != .off
+        }
+    }
+
+    /// The error a command gets while the session is in this phase.
+    var commandError: TVError {
+        if case .failed(let error) = self {
+            return error
+        }
+        return .unreachable
+    }
+}
+
+extension SessionManager.Session {
+    /// The controller state the UI sees in the current phase.
+    var snapshot: ControllerState {
+        switch phase {
+        case .connecting:
+            var state = latest
+            switch state.connection {
+            case .connecting, .pairing:
+                break
+            default:
+                state.connection = .connecting
+            }
+            return state
+        case .connected:
+            var state = latest
+            state.connection = .connected
+            return state
+        case .reconnecting(let attempt):
+            return keeping(.reconnecting(attempt: attempt))
+        case .asleep:
+            return keeping(.asleep)
+        case .suspended:
+            return keeping(.disconnected)
+        case .failed(let error):
+            return keeping(.failed(error))
+        }
+    }
+
+    private func keeping(_ connection: ConnectionState) -> ControllerState {
+        var state = lastConnected ?? latest
+        state.connection = connection
+        return state
+    }
+}
+
+extension ConnectionState {
+    var failure: TVError? {
+        if case .failed(let error) = self {
+            return error
+        }
+        return nil
+    }
+}

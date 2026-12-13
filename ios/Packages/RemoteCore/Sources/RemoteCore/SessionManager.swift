@@ -1,0 +1,336 @@
+import Foundation
+
+/// Owns the single foreground session: the active TV, its controller and its command engine.
+///
+/// - Connects through the `TVControllerFactory`, after checking the `KillSwitchProvider`.
+/// - Reconnects with `ExponentialBackoff` when the connection drops (not right after the user
+///   switched the TV off), and shows the TV as asleep when it stops answering.
+/// - Closes the connection after `backgroundTimeout` in the background and reconnects at once on
+///   foreground: stored credentials, no backoff before the first attempt.
+/// - Wakes a sleeping TV through the `TVWaker` (`wake()`, or power on while asleep), then retries
+///   for a bounded time.
+/// - Sends commands in order through a `CommandEngine`; a command sent while a reconnect is in
+///   progress waits up to `commandGracePeriod`.
+///
+/// The app calls `enterBackground()` and `enterForeground()` from its scene phase.
+public actor SessionManager {
+    let factory: any TVControllerFactory
+    let killSwitches: any KillSwitchProvider
+    let waker: (any TVWaker)?
+    let clock: any Clock<Duration>
+    let configuration: Configuration
+    private let broadcaster = StateBroadcaster(SessionState.idle)
+    private let activeEngine = LockedValue<CommandEngine?>(nil)
+
+    var session: Session?
+    private var generation = 0
+    private var nextSessionID = 0
+    var isInBackground = false
+    private var backgroundSince: Stopwatch?
+    private var backgroundTimer: Task<Void, Never>?
+
+    public init(
+        factory: any TVControllerFactory,
+        killSwitches: any KillSwitchProvider,
+        waker: (any TVWaker)? = nil,
+        clock: any Clock<Duration> = ContinuousClock(),
+        configuration: Configuration = Configuration()
+    ) {
+        self.factory = factory
+        self.killSwitches = killSwitches
+        self.waker = waker
+        self.clock = clock
+        self.configuration = configuration
+    }
+
+    // MARK: - State
+
+    /// The latest session state.
+    public nonisolated var state: SessionState { broadcaster.value }
+
+    /// Session states for the UI, starting with the current one.
+    public nonisolated func stateUpdates() -> AsyncStream<SessionState> {
+        broadcaster.stream()
+    }
+
+    // MARK: - Choosing a TV
+
+    /// Makes `device` the active TV and connects to it, pairing through `pairing` when the TV
+    /// asks. The previous TV's session is closed first. Returns once connected; otherwise throws
+    /// why (`.disabledRemotely`, `.pairingRequired`, `.unreachable` when it looks asleep...), and
+    /// the state shows it too.
+    public func connect(to device: TVDevice, pairing: (any PairingInteraction)? = nil) async throws(TVError) {
+        generation += 1
+        let request = generation
+        let id: Int
+        if let current = session, current.device.id == device.id, current.device.hasSameEndpoint(as: device) {
+            if current.phase == .connected {
+                return
+            }
+            session?.device = device
+            id = current.id
+        } else {
+            await endSession()
+            guard generation == request else { throw .cancelled }
+            id = try await beginSession(with: device, request: request)
+        }
+        session?.poweredOffAt = nil
+        guard let run = await startRun(.initial(pairing), session: id) else { throw .cancelled }
+        try await value(of: run)
+    }
+
+    /// Ends the session: closes the connection and clears the active TV.
+    public func disconnect() async {
+        generation += 1
+        await endSession()
+    }
+
+    /// Keeps the active TV's details (name, room) fresh after an edit.
+    public func update(_ device: TVDevice) {
+        guard let current = session, current.device.id == device.id, current.device.hasSameEndpoint(as: device)
+        else { return }
+        session?.device = device
+        publish()
+    }
+
+    // MARK: - App lifecycle
+
+    /// The app moved to the background. The connection stays open for `backgroundTimeout`.
+    public func enterBackground() {
+        guard !isInBackground else { return }
+        isInBackground = true
+        backgroundSince = Stopwatch(clock: clock)
+        backgroundTimer?.cancel()
+        let clock = self.clock
+        let timeout = configuration.backgroundTimeout
+        backgroundTimer = Task { [weak self] in
+            do {
+                try await clock.sleep(for: timeout)
+            } catch {
+                return
+            }
+            await self?.backgroundTimeoutElapsed()
+        }
+    }
+
+    /// The app is in the foreground again: reconnects at once when the connection was closed or
+    /// lost, and re-checks a TV that looked asleep. Returns once the reconnect has started.
+    public func enterForeground() async {
+        let timeAway = backgroundSince?.elapsed
+        isInBackground = false
+        backgroundSince = nil
+        backgroundTimer?.cancel()
+        backgroundTimer = nil
+        if let current = session, current.phase == .connected, let timeAway,
+            timeAway >= configuration.backgroundTimeout
+        {
+            // The app was suspended before the timer could close the connection, which is most
+            // likely dead by now: start over.
+            await stopConnection(of: current.id, phase: .suspended)
+        }
+        guard !isInBackground, let current = session, current.phase.resumesOnForeground else { return }
+        _ = await startRun(.resume, session: current.id)
+    }
+
+    // MARK: - Retrying, waking and kill switches
+
+    /// Tries the active TV again now (a "Try again" button). Returns once connected.
+    public func reconnect() async throws(TVError) {
+        guard let current = session else { throw .unreachable }
+        if current.phase == .connected {
+            return
+        }
+        guard let run = await startRun(.resume, session: current.id) else { throw .cancelled }
+        try await value(of: run)
+    }
+
+    /// Wakes the active TV through the `TVWaker` and reconnects, retrying for `wakeRetryWindow`.
+    /// Throws `.unsupported` when the TV has no MAC address or there is no waker.
+    public func wake() async throws(TVError) {
+        guard let current = session else { throw .unreachable }
+        if current.phase == .connected {
+            return
+        }
+        guard current.device.macAddress != nil, waker != nil else { throw .unsupported }
+        session?.poweredOffAt = nil
+        guard let run = await startRun(.wake, session: current.id) else { throw .cancelled }
+        try await value(of: run)
+    }
+
+    /// Re-checks the kill switches (after a config refresh): closes the session when its protocol
+    /// is now disabled, and reconnects when it is enabled again.
+    public func killSwitchesDidChange() async {
+        guard let current = session else { return }
+        let isDisabled = await killSwitches.isDisabled(current.device.tvProtocol)
+        guard let latest = session, latest.id == current.id else { return }
+        let isStoppedByKillSwitch = latest.phase == .failed(.disabledRemotely)
+        if isDisabled, !isStoppedByKillSwitch {
+            await stopConnection(of: latest.id, phase: .failed(.disabledRemotely))
+        } else if !isDisabled, isStoppedByKillSwitch, !isInBackground {
+            _ = await startRun(.resume, session: latest.id)
+        }
+    }
+
+    // MARK: - Internals shared with the connection code
+
+    /// Sends the session state to subscribers (when it changed) and opens or closes the command
+    /// gate to match.
+    func publish() {
+        guard let current = session else {
+            broadcast(.idle)
+            return
+        }
+        current.gate.set(current.phase.gateStatus)
+        broadcast(SessionState(device: current.device, controller: current.snapshot))
+    }
+
+    private func broadcast(_ state: SessionState) {
+        if broadcaster.value != state {
+            broadcaster.send(state)
+        }
+    }
+
+    private func beginSession(with device: TVDevice, request: Int) async throws(TVError) -> Int {
+        let controller: any TVController
+        do {
+            controller = try await factory.makeController(for: device)
+        } catch let error as TVError {
+            throw error
+        } catch is CancellationError {
+            throw .cancelled
+        } catch {
+            // No adapter knows this TV.
+            throw .unsupported
+        }
+        guard generation == request else {
+            await controller.disconnect()
+            throw .cancelled
+        }
+        nextSessionID += 1
+        let id = nextSessionID
+        let gate = ConnectionGate(.waiting)
+        let engine = CommandEngine(
+            controller: controller,
+            gate: gate,
+            clock: clock,
+            keyRepeat: configuration.keyRepeat,
+            gracePeriod: configuration.commandGracePeriod
+        )
+        var session = Session(id: id, device: device, controller: controller, engine: engine, gate: gate)
+        session.observer = observe(controller, session: id)
+        self.session = session
+        activeEngine.set(engine)
+        publish()
+        return id
+    }
+
+    private func endSession() async {
+        guard let ending = session else { return }
+        session = nil
+        activeEngine.set(nil)
+        ending.gate.set(.closed(.cancelled))
+        ending.observer?.cancel()
+        ending.run?.cancel()
+        publish()
+        await ending.engine.cancelHolds()
+        await ending.controller.disconnect()
+    }
+
+    private func backgroundTimeoutElapsed() async {
+        backgroundTimer = nil
+        guard isInBackground, let current = session else { return }
+        await stopConnection(of: current.id, phase: .suspended)
+    }
+}
+
+// MARK: - Commands
+
+extension SessionManager {
+    /// Sends one command to the active TV, in order with every other command. Power commands go
+    /// through the session: power on (or the power key) wakes a TV that is not connected.
+    public nonisolated func send(_ command: Command) async throws(TVError) {
+        if command.powerIntent != nil {
+            try await sendPower(command)
+            return
+        }
+        guard let engine = activeEngine.value else { throw .unreachable }
+        try await engine.send(command)
+    }
+
+    /// Starts pressing a key: native hold or repeated taps (see `CommandEngine.keyDown(_:)`).
+    public nonisolated func keyDown(_ key: RemoteKey) async throws(TVError) {
+        let tap = Command.key(key, .tap)
+        if tap.powerIntent != nil {
+            try await sendPower(tap)
+            return
+        }
+        guard let engine = activeEngine.value else { throw .unreachable }
+        try await engine.keyDown(key)
+    }
+
+    /// Stops pressing a key (see `CommandEngine.keyUp(_:)`).
+    public nonisolated func keyUp(_ key: RemoteKey) async throws(TVError) {
+        guard Command.key(key, .tap).powerIntent == nil, let engine = activeEngine.value else { return }
+        try await engine.keyUp(key)
+    }
+
+    /// Installed apps of the connected TV.
+    public func apps() async throws(TVError) -> [TVApp] {
+        let controller = try connectedController()
+        do {
+            return try await controller.apps()
+        } catch {
+            throw TVError(error)
+        }
+    }
+
+    /// Inputs of the connected TV.
+    public func inputs() async throws(TVError) -> [TVInput] {
+        let controller = try connectedController()
+        do {
+            return try await controller.inputs()
+        } catch {
+            throw TVError(error)
+        }
+    }
+
+    /// Channels of the connected TV.
+    public func channels() async throws(TVError) -> [TVChannel] {
+        let controller = try connectedController()
+        do {
+            return try await controller.channels()
+        } catch {
+            throw TVError(error)
+        }
+    }
+
+    private func sendPower(_ command: Command) async throws(TVError) {
+        guard let current = session, let intent = command.powerIntent else { throw .unreachable }
+        if current.phase.wantsWake(for: intent) {
+            if current.device.macAddress != nil, waker != nil {
+                try await wake()
+            } else {
+                try await reconnect()
+            }
+            return
+        }
+        guard current.phase == .connected || current.phase.isConnecting else { throw current.phase.commandError }
+        if intent != .on {
+            session?.poweredOffAt = Stopwatch(clock: clock)
+        }
+        do {
+            try await current.engine.send(command)
+        } catch {
+            if intent != .on, session?.id == current.id {
+                session?.poweredOffAt = nil
+            }
+            throw TVError(error)
+        }
+    }
+
+    private func connectedController() throws(TVError) -> any TVController {
+        guard let current = session else { throw .unreachable }
+        guard current.phase == .connected else { throw current.phase.commandError }
+        return current.controller
+    }
+}
