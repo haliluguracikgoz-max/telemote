@@ -64,6 +64,7 @@ public actor CommandEngine {
     public func send(_ command: Command) async throws(TVError) {
         // A command may wait for a reconnect up to `gracePeriod` from now. Time it only when it
         // may wait at all, so the common tap path does no extra work.
+        let clock = self.clock
         let waiting: Stopwatch? = (isBusy || !gate.isOpen) ? Stopwatch(clock: clock) : nil
         await acquireTurn()
         defer { releaseTurn() }
@@ -95,7 +96,8 @@ public actor CommandEngine {
         }
         guard !isNative, isHolding(key, id) else { return }
         let task = Task { [weak self] in
-            await self?.repeatWhileHeld(key, holdID: id)
+            guard let self else { return }
+            await self.repeatWhileHeld(key, holdID: id)
         }
         holds[key]?.kind = .repeating(task)
     }

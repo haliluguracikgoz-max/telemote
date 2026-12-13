@@ -163,6 +163,7 @@ extension SessionManager {
         }
         try setPhase(.reconnecting(attempt: 1), id, runID)
         await sendWake(waker, device)
+        let clock = self.clock
         let stopwatch = Stopwatch(clock: clock)
         var attempt = 1
         while stopwatch.elapsed < configuration.wakeRetryWindow {

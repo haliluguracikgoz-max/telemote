@@ -99,9 +99,9 @@ public actor SessionManager {
     public func enterBackground() {
         guard !isInBackground else { return }
         isInBackground = true
+        let clock = self.clock
         backgroundSince = Stopwatch(clock: clock)
         backgroundTimer?.cancel()
-        let clock = self.clock
         let timeout = configuration.backgroundTimeout
         backgroundTimer = Task { [weak self] in
             do {
@@ -316,6 +316,7 @@ extension SessionManager {
         }
         guard current.phase == .connected || current.phase.isConnecting else { throw current.phase.commandError }
         if intent != .on {
+            let clock = self.clock
             session?.poweredOffAt = Stopwatch(clock: clock)
         }
         do {
