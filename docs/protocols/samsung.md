@@ -705,8 +705,21 @@ implements this document as follows.
   channel while the info reports `"standby"`, else Wake-on-LAN through the shared `WakeOnLANSender`
   (unicast to the last IP on ports 9 and 7, plus the directed broadcast when the app may send one),
   three rounds 100 ms apart.
-- **Tests**: unit tests replay the fixtures through the `TransportTesting` fakes (Linux and macOS),
-  with a fixed-seed fuzz of the decoders. End-to-end tests against the mock run on macOS only, with
+- **Tests**: unit tests replay the fixtures through the `TransportTesting` fakes (Linux and macOS).
+  Fixed-seed fuzz suites cover every parser that reads TV data:
+  - **Events** (`SamsungEvent.decode`, which also covers the `ms.channel.connect` token, app lists and
+    base64 field text): every message cut at every position; every value removed or given a wrong
+    type; strange characters; random text; messages over 1 MiB or nested deeper than 32, refused in
+    bounded time (exactly 1 MiB is still read).
+  - **Handshake**: random, oversized and binary frames end it within 33 messages.
+  - **Session**: a flood of 400 bad messages leaves it connected and working.
+  - **Device info** (`SamsungDeviceInfo.parse`): cut and byte-damaged bodies; wrong types checked
+    against the rules of the fixtures README; a broken `isSupport`; the 256 KiB and depth-16 limits,
+    with the request asking the transport to stop at 256 KiB.
+  - **Text helpers**: display text, ids, model years, MAC addresses, the token in the channel URL and
+    canonical base64.
+
+  End-to-end tests against the mock run on macOS only, with
   `TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter SamsungMockIntegrationTests`.
   They use a mock already running on the default ports (`node tools/mock-tvs/samsung/server.mjs`);
   without one, each test starts its own. Two of them cover #21: a TV that never pings stays connected
