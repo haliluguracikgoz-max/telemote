@@ -94,6 +94,7 @@ extension ConnectionChip.Status {
         case .connecting: L10n.Remote.Status.connecting
         case .reconnecting: L10n.Remote.Status.reconnecting
         case .waking: L10n.Remote.Status.waking
+        case .acceptOnTV: L10n.Remote.Status.acceptOnTv
         case .pairing: L10n.Remote.Status.pairing
         case .asleep: L10n.Remote.Status.asleep
         case .disconnected: L10n.Remote.Status.disconnected
@@ -139,7 +140,7 @@ extension RemoteIssue {
     var message: LocalizedStringResource {
         switch self {
         case .unreachable: L10n.Remote.Issue.unreachable
-        case .pairingNeeded: L10n.Remote.Issue.pairingNeeded
+        case .pairingLost: L10n.Remote.Issue.pairingLost
         case .unsupported: L10n.Remote.Issue.unsupported
         case .limitedMode: L10n.Remote.Issue.limitedMode
         case .certificateChanged: L10n.Remote.Issue.certificateChanged
@@ -164,7 +165,8 @@ extension RemotePanel {
         switch self {
         case .connecting: nil
         case .asleep: L10n.Remote.Panel.asleepTitle
-        case .pairing: L10n.Remote.Panel.pairingTitle
+        case .acceptOnTV(let button): button == .allow ? L10n.Remote.Panel.allowTitle : L10n.Remote.Panel.acceptTitle
+        case .pairingLost: L10n.Remote.Panel.pairingTitle
         case .paused: L10n.Remote.Panel.pausedTitle
         case .unreachable: L10n.Remote.Panel.failedTitle
         case .problem: L10n.Remote.Panel.problemTitle
@@ -175,7 +177,8 @@ extension RemotePanel {
         switch self {
         case .connecting: nil
         case .asleep(let canWake): canWake ? L10n.Remote.Panel.asleepWakeBody : L10n.Remote.Panel.asleepBody
-        case .pairing: L10n.Remote.Panel.pairingBody
+        case .acceptOnTV(let button): button == .allow ? L10n.Remote.Panel.allowBody : L10n.Remote.Panel.acceptBody
+        case .pairingLost: L10n.Remote.Issue.pairingLost
         case .paused: L10n.Remote.Issue.pausedRemotely
         case .unreachable: L10n.Remote.Issue.unreachable
         case .problem(let issue): issue.message
@@ -187,7 +190,8 @@ extension RemotePanel {
         switch self {
         case .connecting: "antenna.radiowaves.left.and.right"
         case .asleep: "powersleep"
-        case .pairing: "link"
+        case .acceptOnTV: "av.remote"
+        case .pairingLost: "link"
         case .paused: "pause.circle"
         case .unreachable: "wifi.exclamationmark"
         case .problem: "exclamationmark.triangle"

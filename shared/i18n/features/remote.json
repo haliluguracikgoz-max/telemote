@@ -340,8 +340,18 @@
         "ar": "جارٍ تشغيل التلفاز…"
       }
     },
+    "remote.status.accept_on_tv": {
+      "comment": "Connection status chip on the remote screen while the TV shows its own prompt asking whether to allow this phone, for example when the phone reconnects; the user answers it with the TV remote.",
+      "values": {
+        "en": "Waiting for Approval",
+        "fr": "Autorisation en attente",
+        "es": "Autorización pendiente",
+        "tr": "Onay bekleniyor",
+        "ar": "بانتظار الموافقة"
+      }
+    },
     "remote.status.pairing": {
-      "comment": "Connection status chip on the remote screen when the TV waits for the phone to be paired with it.",
+      "comment": "Connection status chip on the remote screen while this phone is being paired with the TV using a code the TV shows (the pairing screen is open).",
       "values": {
         "en": "Waiting for Pairing",
         "fr": "Association en attente",
@@ -440,8 +450,8 @@
         "ar": "لم يستجب التلفاز. تأكد من أنه قيد التشغيل ومتصل بشبكة Wi‑Fi نفسها التي يتصل بها هذا الهاتف."
       }
     },
-    "remote.issue.pairing_needed": {
-      "comment": "Error message on the remote screen when the TV no longer accepts this phone (it was unpaired or declined).",
+    "remote.issue.pairing_lost": {
+      "comment": "Error message on the remote screen when the TV explicitly refused this phone (for example it was removed from the TV's list of allowed devices, or someone chose Deny on the TV). A Pair Again button follows.",
       "values": {
         "en": "Your TV no longer accepts this phone. Pair them again to keep using the remote.",
         "fr": "Votre téléviseur n’accepte plus ce téléphone. Associez-les à nouveau pour continuer à utiliser la télécommande.",
@@ -551,7 +561,7 @@
       }
     },
     "remote.panel.pairing_title": {
-      "comment": "Title on the remote screen in place of the buttons when the phone must be paired with the TV first.",
+      "comment": "Title on the remote screen in place of the buttons when the TV no longer accepts this phone and it must be paired again (an explanation and a Pair Again button follow).",
       "values": {
         "en": "Pairing Needed",
         "fr": "Association requise",
@@ -560,14 +570,44 @@
         "ar": "يلزم الإقران"
       }
     },
-    "remote.panel.pairing_body": {
-      "comment": "Text under the Pairing Needed title on the remote screen (a Pair Again button follows).",
+    "remote.panel.allow_title": {
+      "comment": "Title on the remote screen in place of the buttons while the TV shows its prompt asking whether to allow this phone (for example after the connection dropped). Allow is the label of the button on the TV's prompt; use the word the TV most likely shows in this language.",
       "values": {
-        "en": "Pair this phone with your TV to use the remote.",
-        "fr": "Associez ce téléphone à votre téléviseur pour utiliser la télécommande.",
-        "es": "Vincula este teléfono con tu televisor para usar el control remoto.",
-        "tr": "Kumandayı kullanmak için bu telefonu televizyonunuzla eşleştirin.",
-        "ar": "اقرن هذا الهاتف بالتلفاز لاستخدام جهاز التحكم عن بُعد."
+        "en": "Choose Allow on Your TV",
+        "fr": "Sélectionnez Autoriser sur le téléviseur",
+        "es": "Selecciona Permitir en el televisor",
+        "tr": "TV’nizde İzin Ver’i seçin",
+        "ar": "اختر «السماح» على التلفاز"
+      }
+    },
+    "remote.panel.allow_body": {
+      "comment": "Text under the Choose Allow title on the remote screen; use the same word for Allow as in the title. The phone reconnects once the user chooses Allow on the TV; a Get Help button follows.",
+      "values": {
+        "en": "Your TV is asking whether to allow this phone. Select Allow with the TV remote to reconnect.",
+        "fr": "Votre téléviseur demande s’il doit autoriser ce téléphone. Sélectionnez Autoriser avec la télécommande du téléviseur pour rétablir la connexion.",
+        "es": "Tu televisor pregunta si quieres permitir este teléfono. Selecciona Permitir con el control remoto del televisor para restablecer la conexión.",
+        "tr": "TV’niz bu telefona izin verilip verilmeyeceğini soruyor. Yeniden bağlanmak için TV kumandasıyla İzin Ver’i seçin.",
+        "ar": "يسأل التلفاز عمّا إذا كنت تسمح لهذا الهاتف بالاتصال. اختر «السماح» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز لإعادة الاتصال."
+      }
+    },
+    "remote.panel.accept_title": {
+      "comment": "Title on the remote screen in place of the buttons while the TV shows a request from this phone (for example after the connection dropped). Accept is the label of the button on the TV's request; use the word the TV most likely shows in this language.",
+      "values": {
+        "en": "Choose Accept on Your TV",
+        "fr": "Sélectionnez Accepter sur le téléviseur",
+        "es": "Selecciona Aceptar en el televisor",
+        "tr": "TV’nizde Kabul Et’i seçin",
+        "ar": "اختر «قبول» على التلفاز"
+      }
+    },
+    "remote.panel.accept_body": {
+      "comment": "Text under the Choose Accept title on the remote screen; use the same word for Accept as in the title. The phone reconnects once the user chooses Accept on the TV; a Get Help button follows.",
+      "values": {
+        "en": "A request from this phone appears on your TV. Select Accept with the TV remote to reconnect.",
+        "fr": "Une demande de ce téléphone s’affiche sur votre téléviseur. Sélectionnez Accepter avec la télécommande du téléviseur pour rétablir la connexion.",
+        "es": "En tu televisor aparece una solicitud de este teléfono. Selecciona Aceptar con el control remoto del televisor para restablecer la conexión.",
+        "tr": "TV’nizde bu telefondan gelen bir istek görünüyor. Yeniden bağlanmak için TV kumandasıyla Kabul Et’i seçin.",
+        "ar": "يظهر على التلفاز طلب من هذا الهاتف. اختر «قبول» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز لإعادة الاتصال."
       }
     },
     "remote.panel.failed_title": {

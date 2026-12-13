@@ -102,13 +102,15 @@ struct ConnectionChipTests {
     @Test func failuresOfferTheRightWayOut() {
         #expect(ConnectionChip(connection: .failed(.unauthorized), canWake: false).action == .pairAgain)
         #expect(ConnectionChip(connection: .failed(.unreachable), canWake: false).action == .reconnect)
+        let unexpectedReply = ConnectionChip(connection: .failed(.protocolViolation("Bad frame")), canWake: false)
+        #expect(unexpectedReply.action == .reconnect)
         #expect(ConnectionChip(connection: .failed(.limitedMode), canWake: false).action == .troubleshoot)
         #expect(ConnectionChip(connection: .failed(.certificateChanged), canWake: false).tone == .critical)
         let paused = ConnectionChip(connection: .failed(.disabledRemotely), canWake: false)
         #expect(paused.status == .paused)
         #expect(paused.action == nil)
         #expect(paused.tone == .attention)
-        #expect(ConnectionChip(connection: .pairing(.acceptOnTV), canWake: false).action == .pairAgain)
+        #expect(ConnectionChip(connection: .pairing(.acceptOnTV), canWake: false).action == nil)
     }
 
     @Test func availabilityFollowsTheConnection() {
@@ -121,12 +123,13 @@ struct ConnectionChipTests {
 
     @Test func issuesGroupErrorsAndPickActions() {
         #expect(RemoteIssue(.connectionRefused) == .unreachable)
-        #expect(RemoteIssue(.pairingTimedOut) == .pairingNeeded)
+        #expect(RemoteIssue(.pairingTimedOut) == .unreachable)
+        #expect(RemoteIssue(.unauthorized) == .pairingLost)
         #expect(RemoteIssue(.protocolViolation("Bad frame")) == .unexpectedReply)
         #expect(RemoteIssue(.disabledRemotely) == .pausedRemotely)
         #expect(RemoteIssue(.cancelled) == nil)
         #expect(RemoteIssue.unreachable.action == .troubleshoot)
-        #expect(RemoteIssue.pairingNeeded.action == .pairAgain)
+        #expect(RemoteIssue.pairingLost.action == .pairAgain)
         #expect(RemoteIssue.unsupported.action == nil)
     }
 }

@@ -8,7 +8,8 @@ public enum RemoteAvailability: Hashable, Sendable {
     case ready
     /// The TV is off or asleep: only the power button is offered, to wake it.
     case asleep
-    /// The TV cannot be used until the user acts: pair again, troubleshoot, or wait for a fix.
+    /// The TV cannot be used until the user acts: answer the TV's prompt, pair again,
+    /// troubleshoot, or wait for a fix.
     case unavailable
 
     public init(_ connection: ConnectionState) {
@@ -39,7 +40,10 @@ public struct ConnectionChip: Hashable, Sendable {
         case reconnecting
         /// The user asked to wake the TV; waiting for it to answer.
         case waking
-        /// The TV asks to be paired (again).
+        /// The TV shows its own prompt asking whether to allow this phone; the user answers it on
+        /// the TV.
+        case acceptOnTV
+        /// Pairing with a code is in progress on the pairing screen.
         case pairing
         /// The TV does not answer: it is off or asleep.
         case asleep
@@ -86,7 +90,7 @@ public struct ConnectionChip: Hashable, Sendable {
         switch status {
         case .connected: .positive
         case .connecting, .reconnecting, .waking: .progress
-        case .pairing, .paused: .attention
+        case .acceptOnTV, .pairing, .paused: .attention
         case .failed: .critical
         case .asleep, .disconnected: .inactive
         }
@@ -101,6 +105,11 @@ public struct ConnectionChip: Hashable, Sendable {
         if connection == .connected {
             return (.connected, nil)
         }
+        if case .pairing(let prompt) = connection {
+            // The TV waits for the user; a wake or a reconnect the user asked for does not change
+            // that.
+            return (pairingStatus(prompt), nil)
+        }
         if isWaking {
             return (.waking, nil)
         }
@@ -114,8 +123,8 @@ public struct ConnectionChip: Hashable, Sendable {
             return (.connecting, nil)
         case .reconnecting:
             return (.reconnecting, nil)
-        case .pairing:
-            return (.pairing, .pairAgain)
+        case .pairing(let prompt):
+            return (pairingStatus(prompt), nil)
         case .asleep:
             return (.asleep, canWake ? .wake : .reconnect)
         case .disconnected:
@@ -125,15 +134,20 @@ public struct ConnectionChip: Hashable, Sendable {
         }
     }
 
+    /// Pair Again is never offered while the TV prompts: answering the prompt is the way on.
+    private static func pairingStatus(_ prompt: PairingPrompt) -> Status {
+        prompt == .acceptOnTV ? .acceptOnTV : .pairing
+    }
+
     private static func failure(_ error: TVError) -> (status: Status, action: Action?) {
         switch RemoteIssue(error) {
         case .pausedRemotely:
             (.paused, nil)
-        case .pairingNeeded:
+        case .pairingLost:
             (.failed, .pairAgain)
-        case .unreachable, nil:
+        case .unreachable, .unexpectedReply, nil:
             (.failed, .reconnect)
-        case .unsupported, .limitedMode, .certificateChanged, .untrustedHost, .unexpectedReply:
+        case .unsupported, .limitedMode, .certificateChanged, .untrustedHost:
             (.failed, .troubleshoot)
         }
     }

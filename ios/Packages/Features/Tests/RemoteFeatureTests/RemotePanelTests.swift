@@ -36,7 +36,10 @@ struct RemotePanelTests: RemoteModelTesting {
         (TVError.unreachable, RemotePanel.unreachable),
         (.timedOut, .unreachable),
         (.cancelled, .unreachable),
-        (.unauthorized, .pairing),
+        (.unauthorized, .pairingLost),
+        (.pairingRequired, .pairingLost),
+        (.pairingTimedOut, .unreachable),
+        (.protocolViolation("Bad frame"), .problem(.unexpectedReply)),
         (.disabledRemotely, .paused),
         (.certificateChanged, .problem(.certificateChanged)),
         (.limitedMode, .problem(.limitedMode)),
@@ -67,6 +70,15 @@ struct RemotePanelTests: RemoteModelTesting {
         let model = makeModel(connection: .failed(.unreachable))
         model.performPanelAction()
         #expect(model.isBusy)
+        await model.waitUntilIdle()
+        #expect(await sink.calls == [.reconnect])
+    }
+
+    @Test func anUnexpectedReplyOffersToTryAgainThenHelp() async {
+        let model = makeModel(connection: .failed(.protocolViolation("Bad frame")))
+        #expect(model.panel?.action == .reconnect)
+        #expect(model.panel?.offersHelp == true)
+        model.performPanelAction()
         await model.waitUntilIdle()
         #expect(await sink.calls == [.reconnect])
     }

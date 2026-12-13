@@ -217,8 +217,8 @@
         }
       }
     },
-    "remote.issue.pairing_needed" : {
-      "comment" : "Error message on the remote screen when the TV no longer accepts this phone (it was unpaired or declined).",
+    "remote.issue.pairing_lost" : {
+      "comment" : "Error message on the remote screen when the TV explicitly refused this phone (for example it was removed from the TV's list of allowed devices, or someone chose Deny on the TV). A Pair Again button follows.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -1441,6 +1441,150 @@
         }
       }
     },
+    "remote.panel.accept_body" : {
+      "comment" : "Text under the Choose Accept title on the remote screen; use the same word for Accept as in the title. The phone reconnects once the user chooses Accept on the TV; a Get Help button follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يظهر على التلفاز طلب من هذا الهاتف. اختر «قبول» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز لإعادة الاتصال."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A request from this phone appears on your TV. Select Accept with the TV remote to reconnect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu televisor aparece una solicitud de este teléfono. Selecciona Aceptar con el control remoto del televisor para restablecer la conexión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une demande de ce téléphone s’affiche sur votre téléviseur. Sélectionnez Accepter avec la télécommande du téléviseur pour rétablir la connexion."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizde bu telefondan gelen bir istek görünüyor. Yeniden bağlanmak için TV kumandasıyla Kabul Et’i seçin."
+          }
+        }
+      }
+    },
+    "remote.panel.accept_title" : {
+      "comment" : "Title on the remote screen in place of the buttons while the TV shows a request from this phone (for example after the connection dropped). Accept is the label of the button on the TV's request; use the word the TV most likely shows in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر «قبول» على التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Accept on Your TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecciona Aceptar en el televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez Accepter sur le téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizde Kabul Et’i seçin"
+          }
+        }
+      }
+    },
+    "remote.panel.allow_body" : {
+      "comment" : "Text under the Choose Allow title on the remote screen; use the same word for Allow as in the title. The phone reconnects once the user chooses Allow on the TV; a Get Help button follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يسأل التلفاز عمّا إذا كنت تسمح لهذا الهاتف بالاتصال. اختر «السماح» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز لإعادة الاتصال."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your TV is asking whether to allow this phone. Select Allow with the TV remote to reconnect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu televisor pregunta si quieres permitir este teléfono. Selecciona Permitir con el control remoto del televisor para restablecer la conexión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre téléviseur demande s’il doit autoriser ce téléphone. Sélectionnez Autoriser avec la télécommande du téléviseur pour rétablir la connexion."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’niz bu telefona izin verilip verilmeyeceğini soruyor. Yeniden bağlanmak için TV kumandasıyla İzin Ver’i seçin."
+          }
+        }
+      }
+    },
+    "remote.panel.allow_title" : {
+      "comment" : "Title on the remote screen in place of the buttons while the TV shows its prompt asking whether to allow this phone (for example after the connection dropped). Allow is the label of the button on the TV's prompt; use the word the TV most likely shows in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر «السماح» على التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Allow on Your TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecciona Permitir en el televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez Autoriser sur le téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizde İzin Ver’i seçin"
+          }
+        }
+      }
+    },
     "remote.panel.asleep_body" : {
       "comment" : "Text under the title while the TV is off, when this phone cannot turn it on (a Try Again button follows).",
       "extractionState" : "manual",
@@ -1621,44 +1765,8 @@
         }
       }
     },
-    "remote.panel.pairing_body" : {
-      "comment" : "Text under the Pairing Needed title on the remote screen (a Pair Again button follows).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اقرن هذا الهاتف بالتلفاز لاستخدام جهاز التحكم عن بُعد."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pair this phone with your TV to use the remote."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vincula este teléfono con tu televisor para usar el control remoto."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Associez ce téléphone à votre téléviseur pour utiliser la télécommande."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kumandayı kullanmak için bu telefonu televizyonunuzla eşleştirin."
-          }
-        }
-      }
-    },
     "remote.panel.pairing_title" : {
-      "comment" : "Title on the remote screen in place of the buttons when the phone must be paired with the TV first.",
+      "comment" : "Title on the remote screen in place of the buttons when the TV no longer accepts this phone and it must be paired again (an explanation and a Pair Again button follow).",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -1833,6 +1941,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SES"
+          }
+        }
+      }
+    },
+    "remote.status.accept_on_tv" : {
+      "comment" : "Connection status chip on the remote screen while the TV shows its own prompt asking whether to allow this phone, for example when the phone reconnects; the user answers it with the TV remote.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بانتظار الموافقة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for Approval"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorización pendiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisation en attente"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onay bekleniyor"
           }
         }
       }
@@ -2018,7 +2162,7 @@
       }
     },
     "remote.status.pairing" : {
-      "comment" : "Connection status chip on the remote screen when the TV waits for the phone to be paired with it.",
+      "comment" : "Connection status chip on the remote screen while this phone is being paired with the TV using a code the TV shows (the pairing screen is open).",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {

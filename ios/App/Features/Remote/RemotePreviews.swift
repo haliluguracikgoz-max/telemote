@@ -55,4 +55,12 @@ private struct DemoRemotePreview: View {
 #Preview("Cannot reach the TV") {
     DemoRemotePreview(connection: .failed(.unreachable))
 }
+
+#Preview("Answer the prompt on the TV") {
+    DemoRemotePreview(connection: .pairing(.acceptOnTV))
+}
+
+#Preview("Pairing lost") {
+    DemoRemotePreview(connection: .failed(.unauthorized))
+}
 #endif

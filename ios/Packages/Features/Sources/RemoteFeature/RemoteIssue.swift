@@ -3,10 +3,13 @@ import RemoteCore
 
 /// Why a command failed, grouped the way the screen explains it.
 public enum RemoteIssue: Hashable, Sendable {
-    /// Unreachable, refused or timed out: the TV is off, asleep or on another network.
+    /// Unreachable, refused or timed out: the TV is off, asleep or on another network. Pairing
+    /// errors that are not a refusal (an unanswered prompt) land here too: the TV stays paired and
+    /// the session keeps trying by itself (#21).
     case unreachable
-    /// The TV no longer accepts this phone (pairing revoked, rejected or never finished).
-    case pairingNeeded
+    /// The TV refused this phone's stored pairing, or there is none: only pairing again helps.
+    /// The same errors as `SessionState.needsPairing`.
+    case pairingLost
     /// The TV rejected this command.
     case unsupported
     /// Roku "Control by mobile apps" is set to Limited.
@@ -25,8 +28,11 @@ public enum RemoteIssue: Hashable, Sendable {
         switch error {
         case .unreachable, .connectionRefused, .timedOut:
             self = .unreachable
-        case .pairingRequired, .pairingRejected, .pairingTimedOut, .invalidPairingCode, .unauthorized:
-            self = .pairingNeeded
+        case .unauthorized, .pairingRequired, .pairingRejected:
+            self = .pairingLost
+        case .pairingTimedOut, .invalidPairingCode:
+            // Not a refusal: the TV stays paired and the session keeps trying.
+            self = .unreachable
         case .unsupported:
             self = .unsupported
         case .limitedMode:
@@ -49,18 +55,23 @@ public enum RemoteIssue: Hashable, Sendable {
         switch self {
         case .unreachable, .limitedMode, .certificateChanged, .untrustedHost, .unexpectedReply:
             .troubleshoot
-        case .pairingNeeded:
+        case .pairingLost:
             .pairAgain
         case .unsupported, .pausedRemotely:
             nil
         }
     }
 
+    /// Trying again may work: the panel offers Try Again first and help second.
+    var retries: Bool {
+        self == .unexpectedReply
+    }
+
     /// The TV cannot take commands at all right now: drop the presses queued behind this one
     /// instead of replaying them later.
     var dropsQueuedCommands: Bool {
         switch self {
-        case .unreachable, .pairingNeeded, .limitedMode, .certificateChanged, .untrustedHost, .pausedRemotely:
+        case .unreachable, .pairingLost, .limitedMode, .certificateChanged, .untrustedHost, .pausedRemotely:
             true
         case .unsupported, .unexpectedReply:
             false

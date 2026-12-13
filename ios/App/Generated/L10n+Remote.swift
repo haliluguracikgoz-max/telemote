@@ -38,8 +38,8 @@ extension L10n {
             }
 
             /// Your TV no longer accepts this phone. Pair them again to keep using the remote.
-            static var pairingNeeded: LocalizedStringResource {
-                LocalizedStringResource("remote.issue.pairing_needed", defaultValue: "Your TV no longer accepts this phone. Pair them again to keep using the remote.", table: "Remote")
+            static var pairingLost: LocalizedStringResource {
+                LocalizedStringResource("remote.issue.pairing_lost", defaultValue: "Your TV no longer accepts this phone. Pair them again to keep using the remote.", table: "Remote")
             }
 
             /// Control of this TV brand is paused while we fix a problem. Try again later.
@@ -211,6 +211,26 @@ extension L10n {
         }
 
         nonisolated enum Panel {
+            /// A request from this phone appears on your TV. Select Accept with the TV remote to reconnect.
+            static var acceptBody: LocalizedStringResource {
+                LocalizedStringResource("remote.panel.accept_body", defaultValue: "A request from this phone appears on your TV. Select Accept with the TV remote to reconnect.", table: "Remote")
+            }
+
+            /// Choose Accept on Your TV
+            static var acceptTitle: LocalizedStringResource {
+                LocalizedStringResource("remote.panel.accept_title", defaultValue: "Choose Accept on Your TV", table: "Remote")
+            }
+
+            /// Your TV is asking whether to allow this phone. Select Allow with the TV remote to reconnect.
+            static var allowBody: LocalizedStringResource {
+                LocalizedStringResource("remote.panel.allow_body", defaultValue: "Your TV is asking whether to allow this phone. Select Allow with the TV remote to reconnect.", table: "Remote")
+            }
+
+            /// Choose Allow on Your TV
+            static var allowTitle: LocalizedStringResource {
+                LocalizedStringResource("remote.panel.allow_title", defaultValue: "Choose Allow on Your TV", table: "Remote")
+            }
+
             /// Turn it on with its own remote, then try again.
             static var asleepBody: LocalizedStringResource {
                 LocalizedStringResource("remote.panel.asleep_body", defaultValue: "Turn it on with its own remote, then try again.", table: "Remote")
@@ -234,11 +254,6 @@ extension L10n {
             /// Can’t Reach Your TV
             static var failedTitle: LocalizedStringResource {
                 LocalizedStringResource("remote.panel.failed_title", defaultValue: "Can’t Reach Your TV", table: "Remote")
-            }
-
-            /// Pair this phone with your TV to use the remote.
-            static var pairingBody: LocalizedStringResource {
-                LocalizedStringResource("remote.panel.pairing_body", defaultValue: "Pair this phone with your TV to use the remote.", table: "Remote")
             }
 
             /// Pairing Needed
@@ -270,6 +285,11 @@ extension L10n {
         }
 
         nonisolated enum Status {
+            /// Waiting for Approval
+            static var acceptOnTv: LocalizedStringResource {
+                LocalizedStringResource("remote.status.accept_on_tv", defaultValue: "Waiting for Approval", table: "Remote")
+            }
+
             /// TV Is Off
             static var asleep: LocalizedStringResource {
                 LocalizedStringResource("remote.status.asleep", defaultValue: "TV Is Off", table: "Remote")
