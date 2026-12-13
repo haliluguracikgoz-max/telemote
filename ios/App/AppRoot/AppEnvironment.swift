@@ -399,8 +399,8 @@ extension AppEnvironment {
             ),
             // A fresh record never asks (it needs days of use), so no UI test meets Apple's prompt.
             reviewRecords: InMemoryReviewRecordStore(),
-            // Unanswered unless the test starts sharing (`--sharing-usage`); events go to the stub.
-            usageSharing: InMemoryUsageSharingChoiceStore(options.startsSharingUsage ? .shared : nil),
+            // Events go to the stub; the answer is `usageSharingAnswer(for:)`.
+            usageSharing: InMemoryUsageSharingChoiceStore(usageSharingAnswer(for: options)),
             // Made-up stub accounts never reach RevenueCat or the App Store.
             purchases: { _, _ in StubPurchaseProvider() }
         )
@@ -415,6 +415,16 @@ extension AppEnvironment {
             }
         }
         return environment
+    }
+
+    /// The usage-sharing answer a UI test starts with: shared (`--sharing-usage`), unanswered so
+    /// that onboarding asks (`--ask-usage-sharing`), or else declined, so that flows testing
+    /// something else never meet the question.
+    static func usageSharingAnswer(for options: LaunchOptions) -> UsageSharingConsent.Answer? {
+        if options.startsSharingUsage {
+            return .shared
+        }
+        return options.asksUsageSharing ? nil : .declined
     }
 
     /// The first-run progress a UI test starts with: none on a fresh install, finished for a user who

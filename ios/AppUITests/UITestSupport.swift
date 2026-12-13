@@ -33,6 +33,9 @@ enum LaunchArgument {
     static let stubEmailUnavailable = "--stub-email-unavailable"
     static let stubFreeWindowEnded = "--stub-free-window-ended"
     static let stubPurchases = "--stub-purchases"
+    /// "Share usage and diagnostics" is unanswered, so onboarding asks. Without it the stub user
+    /// already declined, and flows that test something else never meet the step.
+    static let askUsageSharing = "--ask-usage-sharing"
     /// Followed by an ISO 3166-1 alpha-3 country: the App Store storefront that Apple Ads
     /// measurement sees. Without it the stub's storefront is "USA", where nothing is asked.
     static let stubStorefrontPrefix = "--stub-storefront="
@@ -49,6 +52,8 @@ enum LaunchArgument {
     static let lockedUser = freshInstall + [signedIn, demoTV, stubFreeWindowEnded, stubPurchases]
     /// Signed in in France, where Apple Ads measurement needs consent: the first run asks next.
     static let firstRunInConsentRegion = freshInstall + [resumeFirstRun, stubStorefrontPrefix + "FRA"]
+    /// Signed in, with usage sharing unanswered: the first run asks about it next.
+    static let firstRunAskingUsageSharing = freshInstall + [resumeFirstRun, askUsageSharing]
 }
 
 /// Test data for the DEBUG stub backend; not real accounts or secrets.

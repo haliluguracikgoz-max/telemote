@@ -1,5 +1,6 @@
 import Entitlements
 import Foundation
+import OnboardingFeature
 import RemoteCore
 import RemoteFeature
 
@@ -7,6 +8,16 @@ import RemoteFeature
 /// unless the user shares usage and diagnostics.
 extension AppModel {
     var analytics: UsageAnalytics { environment.analytics }
+
+    /// Onboarding's "Share usage and diagnostics" step: shown after sign-in in every storefront
+    /// until the user answers. Its answer is the one the Settings switch shows.
+    var analyticsConsentPrompt: AnalyticsConsentPrompt {
+        let analytics = self.analytics
+        return AnalyticsConsentPrompt(
+            isNeeded: { analytics.consent.answer == nil },
+            record: { analytics.setSharing($0) }
+        )
+    }
 
     /// Opens the closable paywall: from the free-window banner or from Settings.
     func openPaywall(from reason: PaywallShowReason) {

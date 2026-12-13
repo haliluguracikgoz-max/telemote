@@ -231,6 +231,8 @@ final class AppModel {
                 isNeeded: { measurement.needsPrompt },
                 record: { measurement.setAllowed($0) }
             ),
+            // Asked next in every storefront (ADR 0004); nothing is recorded before the answer.
+            analyticsConsent: analyticsConsentPrompt,
             routes: OnboardingRoutes(
                 selectTV: { [weak self] device in self?.handle(.deviceChosen(device)) },
                 needHelp: { [weak self] request in self?.requestHelp(request) },

@@ -35,6 +35,9 @@ struct LaunchOptions: Hashable, Sendable {
     var usesStubPurchases = false
     /// UI tests only: the user already shares usage and diagnostics, as after a yes in onboarding.
     var startsSharingUsage = false
+    /// UI tests only: "Share usage and diagnostics" is unanswered, so onboarding asks. Otherwise the
+    /// stub user already declined, and flows that test something else never meet the step.
+    var asksUsageSharing = false
 
     /// A normal launch.
     static let standard = LaunchOptions()
@@ -51,6 +54,7 @@ struct LaunchOptions: Hashable, Sendable {
         static let stubFreeWindowEnded = "--stub-free-window-ended"
         static let stubPurchases = "--stub-purchases"
         static let sharingUsage = "--sharing-usage"
+        static let askUsageSharing = "--ask-usage-sharing"
         /// Followed by `=<protocol>`, for example `--stub-kill-switch=samsung`; repeatable.
         static let stubKillSwitchPrefix = "--stub-kill-switch="
         /// Followed by `=<version>`, for example `--stub-minimum-version=99.0`.
@@ -76,6 +80,7 @@ extension LaunchOptions {
         stubFreeWindowEnded = flags.contains(Argument.stubFreeWindowEnded)
         usesStubPurchases = flags.contains(Argument.stubPurchases) || usesStubBackend
         startsSharingUsage = flags.contains(Argument.sharingUsage)
+        asksUsageSharing = flags.contains(Argument.askUsageSharing)
         for argument in arguments where argument.hasPrefix(Argument.stubKillSwitchPrefix) {
             let value = argument.dropFirst(Argument.stubKillSwitchPrefix.count)
             if !value.isEmpty {
