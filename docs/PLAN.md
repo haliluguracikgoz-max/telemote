@@ -17,8 +17,8 @@
 - [ ] RevenueCat public SDK key (`appl_...`) -> GitHub variable `REVENUECAT_IOS_KEY`
 - [ ] RevenueCat webhook -> `/v1/webhooks/revenuecat` with the `REVENUECAT_WEBHOOK_AUTH` value (`backend/README.md`)
 - [x] GitHub: Actions budget 50 USD with stop at the limit; the repo is public while the project runs (decision 9), so Actions is free
-- [ ] Domain for email, support, privacy policy and terms: `telemoteapp.com` waits in the GoDaddy cart (`telemote.com` and `telemote.app` are taken)
-- [ ] Resend: verify the sending domain, then set `RESEND_API_KEY` (owner) and `RESEND_FROM` in Railway (`telemote` project, `api` service)
+- [ ] Domain for email, support, privacy policy and terms: the owner buys it (`telemoteapp.com` is in the GoDaddy cart; `telemote.com` and `telemote.app` are taken)
+- [ ] Resend: once the domain is bought, the CEO adds and verifies it (DNS records at GoDaddy) and sets `RESEND_FROM`; the owner sets `RESEND_API_KEY` (Railway `telemote` project, `api` service)
 - [ ] Make the repository private again when the whole project (iOS and Android) is complete
 - [ ] Trademark search for "Telemote"
 - [ ] Real-device tests through TestFlight on as many TV brands and model years as possible; fill `docs/COMPATIBILITY.md`
