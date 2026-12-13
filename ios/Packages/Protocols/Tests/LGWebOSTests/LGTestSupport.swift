@@ -210,6 +210,9 @@ final class FakeLGTV: Sendable {
         var refusedKeys: Set<String> = []
         /// `register` gets no answer at all.
         var ignoresRegister = false
+        /// SSAP frame types (`hello`, `register`) whose send fails with `.timedOut`, as `PendingReplies`
+        /// reports a send that does not complete in time.
+        var sendTimesOut: Set<String> = []
         var refusesSecurePort = false
         var certificateSHA256 = Data(repeating: 0xAB, count: 32)
         /// URIs the TV records but never answers.
@@ -426,12 +429,14 @@ final class FakeLGTVCore: Sendable {
         let main = FakeWebSocketConnection(peerCertificate: certificate) { [weak self] message in
             self?.answer(message) ?? []
         }
-        state.withLock { state in
+        let timingOut = state.withLock { state in
             state.mains.append(main)
             state.registered = false
             state.subscriptions = [:]
+            return state.options.sendTimesOut
         }
-        return main
+        guard !timingOut.isEmpty else { return main }
+        return TimingOutSendConnection(main, timingOut: timingOut)
     }
 
     /// Ends a prompt shown with `.later`: the user accepts or declines on the TV.
