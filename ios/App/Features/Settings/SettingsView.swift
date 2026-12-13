@@ -4,8 +4,8 @@ import SwiftUI
 
 /// The settings screen: the subscription (when the app passes a plan source), the account (email,
 /// sign out, delete account), the app language, help and legal links (rows without a configured
-/// link are hidden) and the app version. Push it inside a navigation stack; pass `onDone` when it
-/// is shown as a sheet.
+/// link are hidden), the app version and the open-source licenses. Push it inside a navigation
+/// stack; pass `onDone` when it is shown as a sheet.
 struct SettingsView: View {
     let model: SettingsModel
     var onDone: (() -> Void)?
@@ -146,6 +146,12 @@ struct SettingsView: View {
                 Text(L10n.Settings.About.build)
             }
             .accessibilityIdentifier("settings.about.build")
+            NavigationLink {
+                LicensesView()
+            } label: {
+                Text(L10n.Settings.Licenses.title)
+            }
+            .accessibilityIdentifier("settings.about.licenses")
         } header: {
             Text(L10n.Settings.About.header)
         }

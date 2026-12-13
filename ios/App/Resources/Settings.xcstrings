@@ -901,6 +901,78 @@
         }
       }
     },
+    "settings.licenses.title" : {
+      "comment" : "Settings screen: row in the About section, and the title of the screen it opens, which lists the open-source software the app uses together with the license texts.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تراخيص البرامج مفتوحة المصدر"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-Source Licenses"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licencias de código abierto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licences open source"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık kaynak lisansları"
+          }
+        }
+      }
+    },
+    "settings.licenses.unavailable" : {
+      "comment" : "Open-source licenses screen: error shown instead of the license texts when the file that comes with the app cannot be read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تحميل نصوص التراخيص."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The license texts couldn’t be loaded."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar los textos de las licencias."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les textes des licences."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisans metinleri yüklenemedi."
+          }
+        }
+      }
+    },
     "settings.ok" : {
       "comment" : "Settings screen: button that closes an error alert.",
       "extractionState" : "manual",

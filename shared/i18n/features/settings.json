@@ -425,6 +425,26 @@
         "tr": "Derleme",
         "ar": "رقم البناء"
       }
+    },
+    "settings.licenses.title": {
+      "comment": "Settings screen: row in the About section, and the title of the screen it opens, which lists the open-source software the app uses together with the license texts.",
+      "values": {
+        "en": "Open-Source Licenses",
+        "fr": "Licences open source",
+        "es": "Licencias de código abierto",
+        "tr": "Açık kaynak lisansları",
+        "ar": "تراخيص البرامج مفتوحة المصدر"
+      }
+    },
+    "settings.licenses.unavailable": {
+      "comment": "Open-source licenses screen: error shown instead of the license texts when the file that comes with the app cannot be read.",
+      "values": {
+        "en": "The license texts couldn’t be loaded.",
+        "fr": "Impossible de charger les textes des licences.",
+        "es": "No se pudieron cargar los textos de las licencias.",
+        "tr": "Lisans metinleri yüklenemedi.",
+        "ar": "تعذّر تحميل نصوص التراخيص."
+      }
     }
   }
 }

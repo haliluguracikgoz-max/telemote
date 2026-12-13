@@ -149,6 +149,18 @@ extension L10n {
             }
         }
 
+        nonisolated enum Licenses {
+            /// Open-Source Licenses
+            static var title: LocalizedStringResource {
+                LocalizedStringResource("settings.licenses.title", defaultValue: "Open-Source Licenses", table: "Settings")
+            }
+
+            /// The license texts couldn’t be loaded.
+            static var unavailable: LocalizedStringResource {
+                LocalizedStringResource("settings.licenses.unavailable", defaultValue: "The license texts couldn’t be loaded.", table: "Settings")
+            }
+        }
+
         nonisolated enum Plan {
             /// Annual subscription
             static var annual: LocalizedStringResource {
