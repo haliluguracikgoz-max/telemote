@@ -1465,6 +1465,42 @@
         }
       }
     },
+    "paywall.offer.default_name" : {
+      "comment" : "Paywall: the name of the subscription, shown right above its yearly price. Used only when the App Store provides no name of its own (normally the subscription's name from the App Store is shown instead). A short noun phrase, no final period.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراك سنوي"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly subscription"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscripción anual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnement annuel"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yıllık abonelik"
+          }
+        }
+      }
+    },
     "paywall.offer.loading" : {
       "comment" : "Paywall: shown in place of the price (and read by VoiceOver) while the price loads from the App Store.",
       "extractionState" : "manual",

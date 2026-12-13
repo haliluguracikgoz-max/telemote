@@ -2,8 +2,8 @@ import DesignSystem
 import Entitlements
 import SwiftUI
 
-/// The paywall (ADR 0002, App Store Guideline 3.1.2): what the subscription includes, the yearly
-/// price from the App Store, Subscribe with the Terms of Use and Privacy Policy links and the
+/// The paywall (ADR 0002, App Store Guideline 3.1.2): what the subscription includes, its name and
+/// yearly price from the App Store, Subscribe with the Terms of Use and Privacy Policy links and the
 /// renewal terms right under it, Restore Purchases, and support.
 ///
 /// - `.locked`: the hard paywall after the free window or a subscription ended. There is no close
@@ -315,14 +315,24 @@ extension PaywallView {
         }
     }
 
+    /// Guideline 3.1.2: the subscription's name right above its full yearly price, the most prominent
+    /// price on the screen.
     @ViewBuilder
     private var price: some View {
         if let offer = model.offer {
-            Text(L10n.Paywall.Offer.pricePerYear(offer.localizedPrice))
-                .font(Tokens.Typography.title2.font)
-                .foregroundStyle(Tokens.Color.textPrimary.color)
-                .multilineTextAlignment(.center)
-                .accessibilityIdentifier("paywall.screen.price")
+            VStack(spacing: Tokens.Spacing.xxs) {
+                offerName(offer)
+                    .font(Tokens.Typography.headline.font)
+                    .foregroundStyle(Tokens.Color.textPrimary.color)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("paywall.screen.offerName")
+                Text(L10n.Paywall.Offer.pricePerYear(offer.localizedPrice))
+                    .font(Tokens.Typography.title2.font)
+                    .foregroundStyle(Tokens.Color.textPrimary.color)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("paywall.screen.price")
+            }
         } else if model.phase == .loading {
             HStack(spacing: Tokens.Spacing.sm) {
                 ProgressView()
@@ -333,6 +343,16 @@ extension PaywallView {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("paywall.screen.priceLoading")
         }
+    }
+
+    /// The subscription's name as the App Store shows it, or the paywall's own name for it when the
+    /// store gives none.
+    private func offerName(_ offer: SubscriptionOffer) -> Text {
+        if let title = offer.title {
+            // Store data, already localized in App Store Connect, like a TV's name: shown as it is.
+            return Text(verbatim: title)
+        }
+        return Text(L10n.Paywall.Offer.defaultName)
     }
 
     private var subscribeButton: some View {

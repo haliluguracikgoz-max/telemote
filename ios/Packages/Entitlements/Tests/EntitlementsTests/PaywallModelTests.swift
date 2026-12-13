@@ -36,10 +36,24 @@ struct PaywallModelTests {
 
         #expect(model.phase == .offer)
         #expect(model.offer == .annual)
+        #expect(model.offer?.title == "Telemote Premium", "Guideline 3.1.2: the store's name for the subscription")
         #expect(model.offer?.localizedPrice == "$3.99")
         #expect(model.offer?.period == .oneYear)
         #expect(model.canSubscribe)
         #expect(model.canRestore)
+    }
+
+    @Test func offerWithoutAStoreNameHasNoTitle() async {
+        let unnamed = SubscriptionOffer(
+            id: "$rc_annual",
+            productID: "app.telemote.premium.annual",
+            localizedPrice: "$3.99",
+            price: 3
+        )
+        purchases.update { $0.offer = .success(unnamed) }
+        let model = await loadedModel()
+        #expect(model.phase == .offer)
+        #expect(model.offer?.title == nil, "The paywall shows its own name for the subscription")
     }
 
     @Test func failedLoadCanBeRetried() async {

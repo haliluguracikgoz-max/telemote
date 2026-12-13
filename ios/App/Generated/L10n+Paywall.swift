@@ -177,6 +177,11 @@ extension L10n {
         }
 
         nonisolated enum Offer {
+            /// Yearly subscription
+            static var defaultName: LocalizedStringResource {
+                LocalizedStringResource("paywall.offer.default_name", defaultValue: "Yearly subscription", table: "Paywall")
+            }
+
             /// Loading the price…
             static var loading: LocalizedStringResource {
                 LocalizedStringResource("paywall.offer.loading", defaultValue: "Loading the price…", table: "Paywall")

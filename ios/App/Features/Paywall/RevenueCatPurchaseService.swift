@@ -182,10 +182,18 @@ struct RevenueCatPurchaseService: PurchaseProviding {
         return SubscriptionOffer(
             id: package.identifier,
             productID: product.productIdentifier,
+            title: storeTitle(of: product),
             localizedPrice: product.localizedPriceString,
             price: product.price,
             currencyCode: product.currencyCode
         )
+    }
+
+    /// The subscription's display name from App Store Connect, localized by the App Store; nil when the
+    /// store gives none (the paywall then shows its own name for it).
+    private static func storeTitle(of product: StoreProduct) -> String? {
+        let title = product.localizedTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty ? nil : title
     }
 
     /// The `premium` entitlement of `info`. `requestDate` is the server time of the response, so the

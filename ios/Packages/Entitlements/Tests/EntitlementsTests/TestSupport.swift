@@ -25,6 +25,7 @@ extension SubscriptionOffer {
     static let annual = SubscriptionOffer(
         id: "$rc_annual",
         productID: "app.telemote.premium.annual",
+        title: "Telemote Premium",
         localizedPrice: "$3.99",
         price: Decimal(string: "3.99") ?? 0,
         currencyCode: "USD",

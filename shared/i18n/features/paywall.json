@@ -140,6 +140,16 @@
         "ar": "حسابك هو بريدك الإلكتروني فقط."
       }
     },
+    "paywall.offer.default_name": {
+      "comment": "Paywall: the name of the subscription, shown right above its yearly price. Used only when the App Store provides no name of its own (normally the subscription's name from the App Store is shown instead). A short noun phrase, no final period.",
+      "values": {
+        "en": "Yearly subscription",
+        "fr": "Abonnement annuel",
+        "es": "Suscripción anual",
+        "tr": "Yıllık abonelik",
+        "ar": "اشتراك سنوي"
+      }
+    },
     "paywall.offer.price_per_year": {
       "comment": "Paywall: the subscription price, shown above the Subscribe button. {price} is the localized price from the App Store, already formatted with its currency (for example \"$3.99\"). The subscription is billed once a year.",
       "args": { "price": "string" },

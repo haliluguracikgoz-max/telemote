@@ -109,6 +109,10 @@ public struct SubscriptionOffer: Hashable, Sendable, Identifiable {
     public var id: String
     /// The store product, `app.telemote.premium.annual`.
     public var productID: String
+    /// The subscription's name as the App Store shows it (its localized display name in App Store
+    /// Connect); nil when the store gives none. Guideline 3.1.2 asks for the subscription's title on the
+    /// purchase screen.
+    public var title: String?
     /// The price as the App Store formats it for the user's storefront, for example "3,99 €". Never
     /// build a price string yourself.
     public var localizedPrice: String
@@ -122,6 +126,7 @@ public struct SubscriptionOffer: Hashable, Sendable, Identifiable {
     public init(
         id: String,
         productID: String,
+        title: String? = nil,
         localizedPrice: String,
         price: Decimal,
         currencyCode: String? = nil,
@@ -129,6 +134,7 @@ public struct SubscriptionOffer: Hashable, Sendable, Identifiable {
     ) {
         self.id = id
         self.productID = productID
+        self.title = title
         self.localizedPrice = localizedPrice
         self.price = price
         self.currencyCode = currencyCode
