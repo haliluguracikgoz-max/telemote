@@ -33,6 +33,7 @@ final class FixtureTV: Sendable {
         /// The response of a fixture HTTP case.
         case fixture(String)
         case body(status: Int, body: String)
+        case bytes(status: Int, body: Data)
     }
 
     struct Configuration: Sendable {
@@ -228,6 +229,8 @@ private final class FixtureRouter: Sendable {
             return response
         case .body(let status, let body):
             return HTTPResponse(status: status, body: Data(body.utf8))
+        case .bytes(let status, let body):
+            return HTTPResponse(status: status, body: body)
         }
     }
 }

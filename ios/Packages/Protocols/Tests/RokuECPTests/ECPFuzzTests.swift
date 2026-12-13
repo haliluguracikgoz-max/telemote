@@ -19,10 +19,10 @@ import Testing
         [0xC3], [0xC3, 0x28], [0xED, 0xA0, 0x80], [0xF4, 0x90, 0x80, 0x80], [0xFF],
     ]
     /// Pieces of XML and broken UTF-8 that parsers must survive anywhere.
-    private static let tokens = markup.map { Array($0.utf8) } + brokenUTF8
+    static let tokens = markup.map { Array($0.utf8) } + brokenUTF8
 
     /// Bodies the reference accepts: mutations of real answers reach deep into the parsers.
-    private static func seeds() throws -> [[UInt8]] {
+    static func seeds() throws -> [[UInt8]] {
         let manifest = try RokuFixtures.manifest()
         var bodies: [[UInt8]] = []
         for fixture in manifest.http where fixture.parser != nil {
@@ -48,12 +48,12 @@ import Testing
         return nil
     }
 
-    private static func pick<T>(_ items: [T], using generator: inout SplitMix64) -> T? {
+    static func pick<T>(_ items: [T], using generator: inout SplitMix64) -> T? {
         items.isEmpty ? nil : items[Int.random(in: 0..<items.count, using: &generator)]
     }
 
     /// One to four random edits: overwrite, insert or delete bytes, insert a token, repeat a slice.
-    private static func mutate(_ body: [UInt8], using generator: inout SplitMix64) -> [UInt8] {
+    static func mutate(_ body: [UInt8], using generator: inout SplitMix64) -> [UInt8] {
         var bytes = body
         for _ in 0..<Int.random(in: 1...4, using: &generator) {
             let position = Int.random(in: 0...bytes.count, using: &generator)
