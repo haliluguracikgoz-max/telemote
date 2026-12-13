@@ -63,7 +63,9 @@ struct KeychainTokenStoreTests {
             leftover[kSecValueData as String] = Data("not a stored session".utf8)
             #expect(SecItemAdd(leftover as CFDictionary, nil) == errSecSuccess)
 
-            #expect(try store.load() == nil)
+            // A try inside #expect alone does not make this closure throwing, so load outside it.
+            let loaded = try store.load()
+            #expect(loaded == nil)
             #expect(!Self.itemExists(service: store.service, account: store.account))
         }
     }
