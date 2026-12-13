@@ -786,9 +786,9 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 
   | Parser | Code | Tests |
   | --- | --- | --- |
-  | Frame decoder: varint length of at most 5 bytes, payload of at most 65 536 bytes | `Wire/Framing.swift` | `fuzz/malformed.json` frame cases; random chunking and random streams (`FuzzTests`); boundaries (`WireTests`); the largest frame one byte at a time, and 65 536 empty frames (`FuzzLimitTests`) |
+  | Frame decoder: varint length of at most 5 bytes, payload of at most 65,536 bytes | `Wire/Framing.swift` | `fuzz/malformed.json` frame cases; random chunking and random streams (`FuzzTests`); boundaries (`WireTests`); the largest frame one byte at a time, and 65,536 empty frames (`FuzzLimitTests`) |
   | Protobuf reader: tags of at most 32 bits, varints of at most 10 bytes, lengths and fixed32/64 checked against the bytes left, depth of at most 32 | `Wire/ProtobufReader.swift` | `fuzz/malformed.json` payload cases; random bytes and mutations (`FuzzTests`); the depth limit exactly (`FuzzLimitTests`) |
-  | Control messages: `RemoteMessage` and its sub-messages | `Messages/Remote*.swift` | every control fixture and capture (`MessageFixtureTests`); mutations (`FuzzTests`); a field repeated 200 000 times (`FuzzLimitTests`) |
+  | Control messages: `RemoteMessage` and its sub-messages | `Messages/Remote*.swift` | every control fixture and capture (`MessageFixtureTests`); mutations (`FuzzTests`); a field repeated 200,000 times (`FuzzLimitTests`) |
   | Pairing messages: `OuterMessage`, with proto2 `required` fields | `Messages/PoloMessages.swift` | every pairing fixture; mutations (`FuzzTests`); repeated options (`FuzzLimitTests`) |
   | Control session: configure, ping, volume, IME and app reports | `Protocol/RemoteSession.swift` | `ControlProtocolTests`; mutated messages through `receive` (`FuzzLimitTests`) |
   | Pairing handshake: status and message order | `Pairing/PairingHandshake.swift` | `PairingProtocolTests`; mutated messages at every step (`FuzzLimitTests`) |
