@@ -17,15 +17,27 @@ public struct WakeOnLANSender: Sendable {
     public let datagrams: any DatagramSending
     /// How many times each packet goes out (Wi-Fi drops single datagrams).
     public let rounds: Int
+    /// The pause between rounds (homebridge and Samsung's guidance: 3 rounds, 100 ms apart).
+    public let interval: Duration
+    private let pause: @Sendable (Duration) async throws -> Void
 
-    public init(datagrams: any DatagramSending, rounds: Int = 3) {
+    /// `pause` waits between rounds; tests pass one that returns at once.
+    public init(
+        datagrams: any DatagramSending,
+        rounds: Int = 3,
+        interval: Duration = .milliseconds(100),
+        pause: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) {
         self.datagrams = datagrams
         self.rounds = max(1, rounds)
+        self.interval = max(.zero, interval)
+        self.pause = pause
     }
 
     /// Sends the magic packet for `mac` to `lastKnownIP` on ports 9 and 7, and to the directed
-    /// broadcast address of its subnet when the sender allows it, `rounds` times. Returns how many
-    /// datagrams went out; throws the first error only when none did.
+    /// broadcast address of its subnet when the sender allows it, `rounds` times with `interval`
+    /// between rounds. Returns how many datagrams went out; throws the first error only when none
+    /// did, and `CancellationError` when cancelled during a pause.
     @discardableResult
     public func wake(_ mac: MACAddress, lastKnownIP: String) async throws -> Int {
         let packet = WakeOnLAN.magicPacket(for: mac)
@@ -33,7 +45,10 @@ public struct WakeOnLANSender: Sendable {
         let broadcastAddress = broadcaster?.directedBroadcastAddress(for: lastKnownIP)
         var sent = 0
         var firstError: (any Error)?
-        for _ in 0..<rounds {
+        for round in 0..<rounds {
+            if round > 0, interval > .zero {
+                try await pause(interval)
+            }
             for port in WakeOnLAN.ports {
                 do {
                     try await datagrams.send(packet, to: lastKnownIP, port: port)

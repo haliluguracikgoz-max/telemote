@@ -14,7 +14,8 @@ struct WakeOnLANSenderTests {
     @Test func unicastsToEveryPortEachRound() async throws {
         let mac = try testMAC()
         let datagrams = FakeDatagramSender()
-        let sent = try await WakeOnLANSender(datagrams: datagrams).wake(mac, lastKnownIP: "192.168.1.20")
+        let sender = WakeOnLANSender(datagrams: datagrams) { _ in }
+        let sent = try await sender.wake(mac, lastKnownIP: "192.168.1.20")
         #expect(sent == 6)
         #expect(datagrams.sent.map(\.port) == [9, 7, 9, 7, 9, 7])
         let packet = WakeOnLAN.magicPacket(for: mac)
@@ -35,10 +36,32 @@ struct WakeOnLANSenderTests {
     @Test func failsOnlyWhenNothingWentOut() async throws {
         let mac = try testMAC()
         let datagrams = FakeDatagramSender(failure: TransportError.connectionFailed)
+        let sender = WakeOnLANSender(datagrams: datagrams) { _ in }
         await #expect(throws: TransportError.connectionFailed) {
-            try await WakeOnLANSender(datagrams: datagrams).wake(mac, lastKnownIP: "192.168.1.20")
+            try await sender.wake(mac, lastKnownIP: "192.168.1.20")
         }
         #expect(WakeOnLANSender(datagrams: datagrams, rounds: 0).rounds == 1)
+        #expect(WakeOnLANSender(datagrams: datagrams, interval: .seconds(-1)).interval == .zero)
+    }
+
+    @Test func pausesBetweenRounds() async throws {
+        let mac = try testMAC()
+        let pauses = Locked<[Duration]>([])
+        let sender = WakeOnLANSender(datagrams: FakeDatagramSender(), rounds: 3) { duration in
+            pauses.withLock { $0.append(duration) }
+        }
+        try await sender.wake(mac, lastKnownIP: "192.168.1.20")
+        #expect(pauses.value == [.milliseconds(100), .milliseconds(100)])
+    }
+
+    @Test func aCancelledPauseStopsTheWake() async throws {
+        let mac = try testMAC()
+        let datagrams = FakeDatagramSender()
+        let sender = WakeOnLANSender(datagrams: datagrams) { _ in throw CancellationError() }
+        await #expect(throws: CancellationError.self) {
+            try await sender.wake(mac, lastKnownIP: "192.168.1.20")
+        }
+        #expect(datagrams.sent.count == 2)
     }
 }
 

@@ -1,0 +1,293 @@
+#if canImport(Network) && os(macOS)
+import Foundation
+import Network
+import Security
+import TransportTesting
+
+@testable import Transport
+
+/// An in-process WebSocket or TCP server on NWListener (loopback) that echoes what it receives.
+/// With an identity it speaks TLS; it can require and record a client certificate.
+final class EchoServer: @unchecked Sendable {
+    // @unchecked: NWListener and NWConnection are thread-safe; mutable state is lock-protected.
+    enum Kind {
+        case webSocket
+        case stream
+    }
+
+    struct Configuration {
+        var kind: Kind
+        var identity: SecIdentity?
+        var requiresClientCertificate = false
+        /// Accept and keep connections, but never answer (pings are still answered).
+        var silent = false
+    }
+
+    let requestHeaders: Locked<[String: String]>
+    let clientCertificates: Locked<[Data]>
+    private let configuration: Configuration
+    private let listener: NWListener
+    private let queue: DispatchQueue
+    private let connections = Locked<[NWConnection]>([])
+
+    init(_ configuration: Configuration) throws {
+        let queue = DispatchQueue(label: "app.telemote.tests.echo")
+        let headers = Locked<[String: String]>([:])
+        let certificates = Locked<[Data]>([])
+        let parameters = NWParameters(tls: try Self.tlsOptions(configuration, queue: queue, record: certificates))
+        if configuration.kind == .webSocket {
+            let webSocket = NWProtocolWebSocket.Options()
+            webSocket.autoReplyPing = true
+            webSocket.setClientRequestHandler(queue) { _, additionalHeaders in
+                var recorded: [String: String] = [:]
+                for header in additionalHeaders {
+                    recorded[header.name.lowercased()] = header.value
+                }
+                headers.set(recorded)
+                return NWProtocolWebSocket.Response(status: .accept, subprotocol: nil)
+            }
+            parameters.defaultProtocolStack.applicationProtocols.insert(webSocket, at: 0)
+        }
+        self.configuration = configuration
+        self.queue = queue
+        requestHeaders = headers
+        clientCertificates = certificates
+        listener = try NWListener(using: parameters, on: .any)
+    }
+
+    var port: UInt16 { listener.port?.rawValue ?? 0 }
+
+    func start() async throws {
+        let ready = OneShot<Void>()
+        listener.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                ready.resolve(.success(()))
+            case .failed(let error):
+                ready.resolve(.failure(error))
+            case .cancelled:
+                ready.resolve(.failure(TransportError.closed))
+            default:
+                break
+            }
+        }
+        listener.newConnectionHandler = { [weak self] connection in
+            self?.accept(connection)
+        }
+        listener.start(queue: queue)
+        try await ready.value()
+    }
+
+    func stop() {
+        listener.cancel()
+        for connection in connections.value {
+            connection.cancel()
+        }
+    }
+
+    /// Pings the first client; true when its pong arrives.
+    func pingFirstClient() async -> Bool {
+        guard let connection = connections.value.first else { return false }
+        let answered = OneShot<Bool>()
+        let metadata = NWProtocolWebSocket.Metadata(opcode: .ping)
+        metadata.setPongHandler(queue) { error in
+            answered.resolve(.success(error == nil))
+        }
+        let context = NWConnection.ContentContext(identifier: "ping", metadata: [metadata])
+        connection.send(content: Data("tv".utf8), contentContext: context, isComplete: true, completion: .idempotent)
+        return (try? await answered.value()) ?? false
+    }
+
+    private func accept(_ connection: NWConnection) {
+        connections.withLock { $0.append(connection) }
+        connection.start(queue: queue)
+        switch configuration.kind {
+        case .webSocket:
+            receiveMessage(on: connection)
+        case .stream:
+            receiveBytes(on: connection)
+        }
+    }
+
+    private func receiveMessage(on connection: NWConnection) {
+        connection.receiveMessage { [weak self] content, context, _, error in
+            guard let self, error == nil else { return }
+            let metadata =
+                context?.protocolMetadata(definition: NWProtocolWebSocket.definition) as? NWProtocolWebSocket.Metadata
+            switch metadata?.opcode {
+            case .text, .binary:
+                if !configuration.silent, let opcode = metadata?.opcode {
+                    let reply = NWProtocolWebSocket.Metadata(opcode: opcode)
+                    let echo = NWConnection.ContentContext(identifier: "echo", metadata: [reply])
+                    connection.send(content: content, contentContext: echo, isComplete: true, completion: .idempotent)
+                }
+            case .close, nil:
+                connection.cancel()
+                return
+            default:
+                break
+            }
+            receiveMessage(on: connection)
+        }
+    }
+
+    private func receiveBytes(on connection: NWConnection) {
+        connection.receive(
+            minimumIncompleteLength: 1,
+            maximumLength: 65_536
+        ) { [weak self] content, _, isComplete, error in
+            guard let self, error == nil else { return }
+            if let content, !content.isEmpty, !configuration.silent {
+                connection.send(content: content, completion: .idempotent)
+            }
+            if isComplete {
+                connection.cancel()
+            } else {
+                receiveBytes(on: connection)
+            }
+        }
+    }
+
+    private static func tlsOptions(
+        _ configuration: Configuration,
+        queue: DispatchQueue,
+        record: Locked<[Data]>
+    ) throws -> NWProtocolTLS.Options? {
+        guard let identity = configuration.identity else { return nil }
+        let options = NWProtocolTLS.Options()
+        guard let secIdentity = sec_identity_create(identity) else { throw TransportError.tlsHandshakeFailed }
+        sec_protocol_options_set_local_identity(options.securityProtocolOptions, secIdentity)
+        if configuration.requiresClientCertificate {
+            sec_protocol_options_set_peer_authentication_required(options.securityProtocolOptions, true)
+            sec_protocol_options_set_verify_block(
+                options.securityProtocolOptions,
+                { _, trust, complete in
+                    let secTrust = sec_trust_copy_ref(trust).takeRetainedValue()
+                    if let leaf = PeerCertificates.leafDER(of: secTrust) {
+                        record.withLock { $0.append(leaf) }
+                    }
+                    complete(true)
+                },
+                queue
+            )
+        }
+        return options
+    }
+}
+
+/// Receives UDP datagrams on a loopback port.
+final class DatagramSink: @unchecked Sendable {
+    // @unchecked: NWListener is thread-safe; the received payloads are lock-protected.
+    let received = Locked<[Data]>([])
+    private let listener: NWListener
+    private let queue = DispatchQueue(label: "app.telemote.tests.udp")
+
+    init() throws {
+        listener = try NWListener(using: .udp, on: .any)
+    }
+
+    var port: UInt16 { listener.port?.rawValue ?? 0 }
+
+    func start() async throws {
+        let ready = OneShot<Void>()
+        listener.stateUpdateHandler = { state in
+            if case .ready = state {
+                ready.resolve(.success(()))
+            } else if case .failed(let error) = state {
+                ready.resolve(.failure(error))
+            }
+        }
+        listener.newConnectionHandler = { [weak self] connection in
+            guard let self else { return }
+            connection.start(queue: queue)
+            receive(on: connection)
+        }
+        listener.start(queue: queue)
+        try await ready.value()
+    }
+
+    func stop() {
+        listener.cancel()
+    }
+
+    private func receive(on connection: NWConnection) {
+        connection.receiveMessage { [weak self] content, _, _, error in
+            guard let self, error == nil else { return }
+            if let content {
+                received.withLock { $0.append(content) }
+            }
+            receive(on: connection)
+        }
+    }
+}
+
+/// Keychain identities for the tests, in the macOS file-based keychain.
+enum TestIdentities {
+    static let provider = KeychainClientIdentityProvider(
+        accessGroup: nil,
+        labelPrefix: "app.telemote.transport-tests.",
+        usesDataProtectionKeychain: false
+    )
+
+    /// A fresh identity under `label`.
+    static func make(_ label: String) async throws -> KeychainClientIdentity {
+        try await provider.deleteIdentity(label: label)
+        let identity = try await provider.identity(label: label, commonName: "Telemote test \(label)")
+        guard let keychainIdentity = identity as? KeychainClientIdentity else {
+            throw TransportError.tlsHandshakeFailed
+        }
+        return keychainIdentity
+    }
+
+    static func remove(_ labels: String...) async {
+        for label in labels {
+            _ = try? await provider.deleteIdentity(label: label)
+        }
+    }
+}
+
+/// A Node mock TV from `tools/mock-tvs`, started for one test and stopped with SIGTERM.
+final class MockTVProcess: @unchecked Sendable {
+    // @unchecked: Process is only touched from the test task that owns this object.
+    private let process = Process()
+    private let input = Pipe()
+    private let output = Pipe()
+
+    /// Whether `node` (>= 22) can be started.
+    static let nodeAvailable: Bool = {
+        let probe = Process()
+        probe.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        probe.arguments = ["node", "--version"]
+        probe.standardOutput = Pipe()
+        probe.standardError = Pipe()
+        do {
+            try probe.run()
+        } catch {
+            return false
+        }
+        probe.waitUntilExit()
+        return probe.terminationStatus == 0
+    }()
+
+    /// Starts `node <script> <arguments>` and returns the first stdout line that contains `marker`.
+    func start(script: String, arguments: [String], marker: String) async throws -> String {
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["node", Fixtures.url(script).path] + arguments
+        process.standardInput = input
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        for try await line in output.fileHandleForReading.bytes.lines where line.contains(marker) {
+            return line
+        }
+        throw TransportError.connectionFailed
+    }
+
+    func stop() {
+        if process.isRunning {
+            process.terminate()
+            process.waitUntilExit()
+        }
+    }
+}
+#endif

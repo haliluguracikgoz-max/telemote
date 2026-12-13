@@ -90,8 +90,10 @@ final class NWStreamConnection: StreamConnection {
     }
 
     private func receiveNext() {
-        driver.connection.receive(minimumIncompleteLength: 1, maximumLength: NWStreamConnector.readChunkSize) {
-            [weak self] content, _, isComplete, error in
+        driver.connection.receive(
+            minimumIncompleteLength: 1,
+            maximumLength: NWStreamConnector.readChunkSize
+        ) { [weak self] content, _, isComplete, error in
             guard let self else { return }
             if let content, !content.isEmpty {
                 continuation.yield(content)

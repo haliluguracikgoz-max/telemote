@@ -3,24 +3,17 @@ import Foundation
 import Network
 
 /// `WebSocketConnecting` on Network.framework (`NWProtocolWebSocket`): `ws` and `wss`, custom
-/// headers, a connect timeout, automatic ping replies, keep-alive pings and a clean close.
+/// headers, a connect timeout, ping replies, optional keep-alive checks and a clean close.
 public struct NWWebSocketConnector: WebSocketConnecting {
     public struct Options: Hashable, Sendable {
-        /// How often to ping an idle TV; nil turns keep-alive pings off.
-        public var pingInterval: Duration?
-        /// When true, a ping still unanswered when the next one is due fails the connection with
-        /// `TransportError.timedOut`. Off by default: some TVs never answer pings.
-        public var requiresPong: Bool
+        /// Liveness checks for every connection; off by default (see `WebSocketKeepAlive`). A
+        /// request's `idleTimeout` replaces `keepAlive.silenceTimeout` for that connection.
+        public var keepAlive: WebSocketKeepAlive
         /// Larger incoming messages fail the connection (defensive parsing).
         public var maximumMessageSize: Int
 
-        public init(
-            pingInterval: Duration? = .seconds(20),
-            requiresPong: Bool = false,
-            maximumMessageSize: Int = 4 << 20
-        ) {
-            self.pingInterval = pingInterval
-            self.requiresPong = requiresPong
+        public init(keepAlive: WebSocketKeepAlive = .none, maximumMessageSize: Int = 4 << 20) {
+            self.keepAlive = keepAlive
             self.maximumMessageSize = maximumMessageSize
         }
     }
@@ -49,7 +42,8 @@ public struct NWWebSocketConnector: WebSocketConnecting {
         }
         let parameters = NWParameters(tls: tls, tcp: TCPOptionsFactory.make(connectTimeout: request.connectTimeout))
         let webSocket = NWProtocolWebSocket.Options()
-        webSocket.autoReplyPing = true
+        // Pings are answered by NWWebSocketConnection itself, so that they count as signs of life.
+        webSocket.autoReplyPing = false
         webSocket.maximumMessageSize = max(1, options.maximumMessageSize)
         if !request.headers.isEmpty {
             let headers = request.headers.sorted { $0.key < $1.key }.map { (name: $0.key, value: $0.value) }
@@ -60,7 +54,11 @@ public struct NWWebSocketConnector: WebSocketConnecting {
         let driver = NWConnectionDriver(connection: connection, handshake: record, queue: queue)
         try await driver.open(timeout: request.connectTimeout)
         let peer = endpoint.usesTLS ? (record.accepted.value ?? PeerCertificates.leaf(of: connection)) : nil
-        let socket = NWWebSocketConnection(driver: driver, peerCertificate: peer, options: options)
+        var keepAlive = options.keepAlive
+        if let idleTimeout = request.idleTimeout {
+            keepAlive.silenceTimeout = idleTimeout
+        }
+        let socket = NWWebSocketConnection(driver: driver, peerCertificate: peer, keepAlive: keepAlive)
         socket.start()
         return socket
     }
@@ -72,21 +70,20 @@ final class NWWebSocketConnection: WebSocketConnection {
     let messages: AsyncThrowingStream<WebSocketMessage, any Error>
     private let continuation: AsyncThrowingStream<WebSocketMessage, any Error>.Continuation
     private let driver: NWConnectionDriver
-    private let options: NWWebSocketConnector.Options
-    private let keepAlive = Locked<Task<Void, Never>?>(nil)
-    private let pongPending = Locked(false)
+    private let monitor: Locked<KeepAliveMonitor>
+    private let keepAliveTask = Locked<Task<Void, Never>?>(nil)
 
-    init(driver: NWConnectionDriver, peerCertificate: PeerCertificate?, options: NWWebSocketConnector.Options) {
+    init(driver: NWConnectionDriver, peerCertificate: PeerCertificate?, keepAlive: WebSocketKeepAlive) {
         let pair = AsyncThrowingStream<WebSocketMessage, any Error>.makeStream()
         messages = pair.stream
         continuation = pair.continuation
         self.driver = driver
         self.peerCertificate = peerCertificate
-        self.options = options
+        monitor = Locked(KeepAliveMonitor(keepAlive: keepAlive, now: .now))
         let sink = pair.continuation
-        let keepAlive = self.keepAlive
+        let task = keepAliveTask
         driver.onTermination { error in
-            keepAlive.value?.cancel()
+            task.value?.cancel()
             if let error {
                 sink.finish(throwing: error)
             } else {
@@ -96,7 +93,7 @@ final class NWWebSocketConnection: WebSocketConnection {
     }
 
     deinit {
-        keepAlive.value?.cancel()
+        keepAliveTask.value?.cancel()
         continuation.finish()
     }
 
@@ -115,7 +112,7 @@ final class NWWebSocketConnection: WebSocketConnection {
     }
 
     func close() async {
-        keepAlive.value?.cancel()
+        keepAliveTask.value?.cancel()
         if driver.connection.state == .ready {
             let connection = driver
             await withTaskGroup(of: Void.self) { group in
@@ -139,6 +136,7 @@ final class NWWebSocketConnection: WebSocketConnection {
                 driver.terminate(with: NetworkErrors.transportError(error, handshake: nil))
                 return
             }
+            monitor.withLock { $0.noteActivity(at: .now) }
             let metadata =
                 context?.protocolMetadata(definition: NWProtocolWebSocket.definition) as? NWProtocolWebSocket.Metadata
             switch metadata?.opcode {
@@ -150,47 +148,48 @@ final class NWWebSocketConnection: WebSocketConnection {
                 continuation.yield(.text(text))
             case .binary:
                 continuation.yield(.binary(content ?? Data()))
+            case .ping:
+                driver.sendPong(content ?? Data())
             case .close, nil:
                 driver.terminate(with: nil)
                 return
             default:
-                break  // ping, pong and continuation frames: the framework handles them
+                break  // pongs and continuation frames
             }
             receiveNext()
         }
     }
 
     private func startKeepAlive() {
-        guard let interval = options.pingInterval, interval > .zero else { return }
-        let requiresPong = options.requiresPong
+        guard let tick = monitor.value.keepAlive.tickInterval else { return }
         let task = Task { [weak self] in
             while !Task.isCancelled {
                 do {
-                    try await Task.sleep(for: interval)
+                    try await Task.sleep(for: tick)
                 } catch {
                     return
                 }
                 guard let self else { return }
-                if requiresPong, pongPending.value {
+                switch monitor.withLock({ $0.action(at: .now) }) {
+                case .wait:
+                    break
+                case .ping:
+                    ping()
+                case .timeOut:
                     driver.terminate(with: .timedOut)
                     return
                 }
-                ping()
             }
         }
-        keepAlive.set(task)
+        keepAliveTask.set(task)
     }
 
     private func ping() {
-        let pending = pongPending
-        let connection = driver
-        pending.set(true)
-        connection.sendPing { error in
-            if let error {
-                connection.terminate(with: NetworkErrors.transportError(error, handshake: nil))
-            } else {
-                pending.set(false)
-            }
+        let activity = monitor
+        driver.sendPing { error in
+            // An unanswered ping is left to the silence watchdog.
+            guard error == nil else { return }
+            activity.withLock { $0.noteActivity(at: .now) }
         }
     }
 }

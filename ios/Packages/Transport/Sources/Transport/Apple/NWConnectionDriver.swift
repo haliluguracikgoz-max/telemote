@@ -12,6 +12,8 @@ enum FrameKind: Sendable {
     case binary
     /// A WebSocket close frame with status 1000 (normal closure).
     case close
+    /// A WebSocket pong, the answer to a ping.
+    case pong
 }
 
 /// Runs one `NWConnection`: opens it with a timeout and task cancellation, reports once when it
@@ -100,6 +102,17 @@ final class NWConnectionDriver: @unchecked Sendable {
         }
     }
 
+    /// Answers a WebSocket ping with the same payload (RFC 6455 section 5.5.3). A failed send shows
+    /// up as a connection failure.
+    func sendPong(_ payload: Data) {
+        connection.send(
+            content: payload,
+            contentContext: Self.context(for: .pong),
+            isComplete: true,
+            completion: .contentProcessed { _ in }
+        )
+    }
+
     /// Sends a WebSocket ping. `onPong` runs with nil when the pong arrives, or with the error.
     func sendPing(onPong: @escaping @Sendable (NWError?) -> Void) {
         let metadata = NWProtocolWebSocket.Metadata(opcode: .ping)
@@ -151,6 +164,11 @@ final class NWConnectionDriver: @unchecked Sendable {
             let metadata = NWProtocolWebSocket.Metadata(opcode: .close)
             metadata.closeCode = .protocolCode(.normalClosure)
             return NWConnection.ContentContext(identifier: "close", metadata: [metadata])
+        case .pong:
+            return NWConnection.ContentContext(
+                identifier: "pong",
+                metadata: [NWProtocolWebSocket.Metadata(opcode: .pong)]
+            )
         }
     }
 }

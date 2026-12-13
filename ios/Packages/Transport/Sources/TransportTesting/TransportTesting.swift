@@ -238,6 +238,9 @@ public final class FakeStreamConnector: StreamConnecting {
         self.handler = handler
     }
 
+    /// Every request, in order.
+    public var requests: [StreamRequest] { log.withLock { $0 } }
+
     /// Host and port of every request, in order.
     public var requestedEndpoints: [String] { log.withLock { $0.map { "\($0.host):\($0.port)" } } }
 

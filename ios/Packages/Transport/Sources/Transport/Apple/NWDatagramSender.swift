@@ -4,7 +4,8 @@ import Foundation
 import Network
 
 /// Unicast UDP on Network.framework, plus directed broadcast for Wake-on-LAN through a BSD socket
-/// (Network.framework does not send broadcasts). Broadcasting needs the multicast networking
+/// with `SO_BROADCAST`, bound to the interface of the subnet (Network.framework broadcasts are not
+/// usable in practice). Broadcasting needs local network access and the multicast networking
 /// entitlement, so it stays off unless `directedBroadcastAllowed` says the app holds it.
 public struct NWDatagramSender: DirectedBroadcastSending {
     /// The largest UDP payload over IPv4.
@@ -34,7 +35,7 @@ public struct NWDatagramSender: DirectedBroadcastSending {
 
     public func directedBroadcastAddress(for host: String) -> String? {
         guard directedBroadcastAllowed else { return nil }
-        return DirectedBroadcast.address(for: host, interfaces: LocalInterfaces.ipv4())
+        return DirectedBroadcast.address(for: host, interfaces: LocalInterfaces.ipv4().map(\.address))
     }
 
     public func sendBroadcast(_ payload: Data, to address: String, port: UInt16) async throws {
@@ -42,26 +43,36 @@ public struct NWDatagramSender: DirectedBroadcastSending {
         guard let destination = IPv4Math.value(address), port != 0, payload.count <= Self.maximumPayloadSize else {
             throw TransportError.invalidURL
         }
-        try BroadcastSocket.send(payload, to: destination, port: port)
+        let interface = LocalInterfaces.ipv4().first { $0.address.broadcastAddress == address }
+        let interfaceIndex = interface.map { if_nametoindex($0.name) } ?? 0
+        try BroadcastSocket.send(payload, to: destination, port: port, interfaceIndex: interfaceIndex)
     }
 }
 
-/// The IPv4 addresses of the up, non-loopback, broadcast-capable interfaces.
+/// An up, non-loopback, broadcast-capable IPv4 interface.
+struct LocalInterface: Sendable {
+    let name: String
+    let address: IPv4InterfaceAddress
+}
+
+/// The up, non-loopback, broadcast-capable IPv4 interfaces.
 enum LocalInterfaces {
-    static func ipv4() -> [IPv4InterfaceAddress] {
+    static func ipv4() -> [LocalInterface] {
         var head: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&head) == 0 else { return [] }
         defer { freeifaddrs(head) }
-        var result: [IPv4InterfaceAddress] = []
+        var result: [LocalInterface] = []
         var cursor = head
         while let current = cursor {
             cursor = current.pointee.ifa_next
             let flags = Int32(truncatingIfNeeded: current.pointee.ifa_flags)
             guard flags & IFF_UP != 0, flags & IFF_LOOPBACK == 0, flags & IFF_BROADCAST != 0,
+                let name = current.pointee.ifa_name,
                 let address = current.pointee.ifa_addr, let netmask = current.pointee.ifa_netmask,
                 address.pointee.sa_family == sa_family_t(AF_INET)
             else { continue }
-            result.append(IPv4InterfaceAddress(address: ipv4Value(address), netmask: ipv4Value(netmask)))
+            let value = IPv4InterfaceAddress(address: ipv4Value(address), netmask: ipv4Value(netmask))
+            result.append(LocalInterface(name: String(cString: name), address: value))
         }
         return result
     }
@@ -71,16 +82,24 @@ enum LocalInterfaces {
     }
 }
 
-/// One datagram to a directed broadcast address through a BSD socket with `SO_BROADCAST`.
+/// One datagram to a directed broadcast address through a BSD socket with `SO_BROADCAST`, bound
+/// with `IP_BOUND_IF` to the interface `interfaceIndex` (0: let the system route it).
 enum BroadcastSocket {
-    static func send(_ payload: Data, to address: UInt32, port: UInt16) throws {
+    static func send(_ payload: Data, to address: UInt32, port: UInt16, interfaceIndex: UInt32) throws {
         let descriptor = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard descriptor >= 0 else { throw TransportError.connectionFailed }
         defer { _ = Darwin.close(descriptor) }
         var enable: Int32 = 1
-        let size = socklen_t(MemoryLayout<Int32>.size)
-        guard setsockopt(descriptor, SOL_SOCKET, SO_BROADCAST, &enable, size) == 0 else {
+        let enableSize = socklen_t(MemoryLayout<Int32>.size)
+        guard setsockopt(descriptor, SOL_SOCKET, SO_BROADCAST, &enable, enableSize) == 0 else {
             throw TransportError.connectionFailed
+        }
+        if interfaceIndex != 0 {
+            var index = interfaceIndex
+            let indexSize = socklen_t(MemoryLayout<UInt32>.size)
+            guard setsockopt(descriptor, IPPROTO_IP, IP_BOUND_IF, &index, indexSize) == 0 else {
+                throw TransportError.connectionFailed
+            }
         }
         var destination = sockaddr_in()
         destination.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)

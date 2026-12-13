@@ -124,7 +124,12 @@ extension FixtureJSON: Codable {
         case .bool(let value):
             try container.encode(value)
         case .number(let value):
-            try container.encode(value)
+            // Whole numbers stay integers (`1`, not `1.0`) on every platform, as a TV sends them.
+            if value.rounded() == value, abs(value) <= 9_007_199_254_740_992 {
+                try container.encode(Int64(value))
+            } else {
+                try container.encode(value)
+            }
         case .string(let value):
             try container.encode(value)
         case .array(let value):
