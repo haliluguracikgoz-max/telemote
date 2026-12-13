@@ -22,7 +22,6 @@
 - [x] Resend: `telemote.help` verified (region eu-west-1, click and open tracking off), DKIM and sending records at GoDaddy (the existing GoDaddy DMARC record stays)
 - [x] Railway `api`: `RESEND_FROM` = `Telemote <login@telemote.help>` (used from the next deploy)
 - [x] Railway `api`: `RESEND_API_KEY` (set by the owner). Verified 2026-12-13: `POST /v1/auth/email/start` answered 202 and Resend delivered the Turkish code email from `login@telemote.help` to its test inbox and to a real Gmail inbox (inbox, not spam)
-- [ ] `support@telemote.help` receives mail, and `https://telemote.help/privacy` and `/terms` are hosted (before the first TestFlight build)
 - [ ] Make the repository private again when the whole project (iOS and Android) is complete
 - [ ] Trademark search for "Telemote"
 - [ ] Real-device tests through TestFlight on as many TV brands and model years as possible; fill `docs/COMPATIBILITY.md`
@@ -80,6 +79,13 @@
 - [ ] Demo TV mode reacting to every command (§8.4)
 - [ ] Settings: account (email, sign out, delete account), language (system per-app page), about
 - [ ] Done when: adapters pass mock integration tests, latency budget met against mocks, demo mode fully usable, login works against Railway
+
+## Website, legal pages and support mail (issues #17, #18; before the first TestFlight build)
+- [ ] Website at https://www.telemote.help in en, fr, es, tr, ar: home, support, privacy policy, terms, account deletion (#17)
+- [ ] SEO: canonical + hreflang, sitemap, robots, Open Graph, JSON-LD; Search Console verified, sitemap submitted (#17)
+- [ ] DNS: `www` and `api` on Railway, `telemote.help` forwards to www, receiving MX, DMARC (#17, #18)
+- [ ] `support@telemote.help` receives mail and it reaches the owner's inbox (#18)
+- [ ] The app (`PRIVACY_URL`, `TERMS_URL`, `API_BASE_URL`) and App Store Connect point at the live pages and `api.telemote.help`
 
 ## Phase 2: Subscription, paywall, design polish, full localization (ADR 0002, issue #15)
 
@@ -173,7 +179,7 @@
 - [ ] fastlane metadata: en-US, fr-FR, es-ES, es-MX, tr, ar-SA (name, subtitle, keywords, description, promo text, release notes)
 - [ ] Automated screenshots in Demo TV mode: 5 languages, light/dark, iPhone 6.9" and iPad 13"
 - [ ] Review notes: demo login, Demo TV, path to every premium screen, screen-recording script, 4.3 differentiation
-- [ ] `PrivacyInfo.xcprivacy`, App Privacy answers, privacy policy + terms in 5 languages (served by the backend)
+- [ ] `PrivacyInfo.xcprivacy`, App Privacy answers, privacy policy + terms in 5 languages (served by the website, #17)
 - [ ] In-app open-source licenses screen
 - [ ] Final compliance checklist: guidelines 2.1, 3.1.2, 4.3, 5.1.1, trademark disclaimer
 

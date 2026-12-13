@@ -32,7 +32,7 @@ Each session edits only its own paths; anything else is requested through the CE
 | Owner | Paths |
 | --- | --- |
 | CEO (main session) | root files, `CLAUDE.md`, `docs/{PLAN,ARCHITECTURE,PROTOCOLS,REVIEW_NOTES}.md`, `docs/adr/**`, `.github/workflows/{ci,ios,ios-release,macos-packages}.yml`, `tools/ci/**`, `tools/{i18n-gen,tokens-gen}/**`, `shared/i18n/strings.json`, `ios/Telemote.xcodeproj/**`, `ios/Config/**`, `ios/scripts/**`, `ios/.swiftlint.yml`, `ios/.swift-format`, every `ios/Packages/*/Package.swift`, the contracts (below), `THIRD_PARTY_NOTICES.md` |
-| backend | `backend/**`, `docs/API.md`, `.github/workflows/backend.yml`, the Railway project `telemote` |
+| backend | `backend/**`, `docs/API.md`, `.github/workflows/backend.yml`, the Railway project `telemote` (except the service `web`) |
 | brand `<b>` (samsung, lg, roku, androidtv, ...) | `docs/protocols/<b>.md`, `shared/protocol-fixtures/<b>/**`, `tools/mock-tvs/<b>/**`, `ios/Packages/Protocols/{Sources,Tests}/<Target>{,Tests}/**` |
 | core | `ios/Packages/RemoteCore/**` and `ios/Packages/Protocols/{Sources,Tests}/ProtocolSupport{,Tests}/**`, except contracts and manifests |
 | transport | `ios/Packages/Transport/**` (including `TransportTesting`), except contracts and the manifest |
@@ -44,6 +44,7 @@ Each session edits only its own paths; anything else is requested through the CE
 | remote | Features target `RemoteFeature`, Protocols target `DemoTV`, `ios/Packages/DesignSystem/**` (not `Generated/`), `shared/design-tokens/**`, `ios/App/Features/{Remote,DemoTV}/**`, `shared/i18n/features/{remote,demo}.json` |
 | app (integration) | `ios/App/TelemoteApp.swift`, `ios/App/{AppRoot,Platform}/**`, `ios/App/Features/Hello/**`, `ios/AppTests/**`, `ios/AppUITests/**`, `shared/i18n/features/app.json` |
 | design | `design/**`, `ios/App/Resources/Assets.xcassets/AppIcon.appiconset/**` |
+| website | `website/**`, `.github/workflows/website.yml`, the Railway service `web` (the site at https://www.telemote.help) |
 
 "Features target `X`" means `ios/Packages/Features/{Sources,Tests}/X{,Tests}/**`. Contracts (CEO-owned, change
 them through the CEO): RemoteCore `Identity`, `TVDevice`, `RemoteKey`, `Command`, `Credentials`, `TVController`,
@@ -134,6 +135,8 @@ only if your brief says so. Never rewrite history on `main`.
   after a push, `python tools/ci/ci_wait.py` waits for the run that checks HEAD and prints its errors
   (`--workflow macos-packages.yml` for the Apple package tests).
 - Backend: `cd backend && pnpm install && pnpm test` (details in `backend/README.md`).
+- Website (`website/`, https://www.telemote.help): Node >= 22 standard library, no dependencies; build and
+  test commands in `website/README.md`; CI `.github/workflows/website.yml`.
 - Mock TVs: `node tools/mock-tvs/<brand>/server.mjs` (details in each README).
 
 ## Working from Windows
