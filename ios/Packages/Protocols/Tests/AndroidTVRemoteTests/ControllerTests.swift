@@ -140,6 +140,35 @@ struct ControllerPairingTests {
         #expect(harness.tv.pairingConnections.first?.closed == true)
     }
 
+    @Test func disconnectEndsAConnectThatIsStillRunning() async throws {
+        let harness = try Harness()
+        let pairing = ManualPairing()
+        let connecting = Task {
+            try await harness.controller.connect(pairing: pairing)
+        }
+        await eventually { pairing.pendingAttempt == 1 }
+        await harness.controller.disconnect()
+        await #expect(throws: TVError.cancelled) {
+            try await connecting.value
+        }
+        #expect(await harness.connection == .disconnected)
+        #expect(harness.tv.pairingConnections.first?.closed == true)
+    }
+
+    @Test func cancellingTheConnectingTaskStopsIt() async throws {
+        let harness = try Harness()
+        let pairing = ManualPairing()
+        let connecting = Task {
+            try await harness.controller.connect(pairing: pairing)
+        }
+        await eventually { pairing.pendingAttempt == 1 }
+        connecting.cancel()
+        await #expect(throws: TVError.cancelled) {
+            try await connecting.value
+        }
+        #expect(await harness.connection == .disconnected)
+    }
+
     @Test func theTVRefusingPairingFails() async throws {
         let harness = try Harness(FakeAndroidTV.Script(pairingRequestStatus: .error))
         await #expect(throws: TVError.pairingRejected) {
