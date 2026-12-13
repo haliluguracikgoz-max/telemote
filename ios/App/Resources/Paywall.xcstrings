@@ -1202,7 +1202,7 @@
       }
     },
     "paywall.notice.free_window" : {
-      "comment" : "Notice shown before sign-in (App Store requirement): how long the free access lasts after the first sign-in and the yearly price needed after it. {hours} is the length of the free access in hours (usually 24). {price} is the localized yearly price from the App Store with its currency (for example \"$3.99\").",
+      "comment" : "Notice shown before sign-in (App Store requirement): the free access is given once per email address, from the first sign-in with that address (ADR 0003), and the yearly price is needed after it. Never promise free time to every sign-in: an address that already used it (for example after deleting the account) gets none. {hours} is the length of the free access in hours (usually 24). {price} is the localized yearly price from the App Store with its currency (for example \"$3.99\").",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -1211,31 +1211,31 @@
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أول %1$lld ساعات بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                  "value" : "أول %1$lld ساعات بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانية، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أول %1$lld ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                  "value" : "أول %1$lld ساعة بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانية، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "الساعة الأولى بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                  "value" : "الساعة الأولى بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانية، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أول %1$lld ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                  "value" : "أول %1$lld ساعة بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانية، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
                 }
               },
               "two" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "الساعتان الأوليان بعد تسجيل الدخول مجانيتان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
+                  "value" : "الساعتان الأوليان بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانيتان، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا بقيمة %2$@ سنويًا."
                 }
               },
               "zero" : {
@@ -1253,13 +1253,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The first hour after you sign in is free. After that, the app requires a subscription of %2$@ per year."
+                  "value" : "Free for one hour from the first sign-in with an email address, once per address. After that, the app requires a subscription of %2$@ per year."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The first %1$lld hours after you sign in are free. After that, the app requires a subscription of %2$@ per year."
+                  "value" : "Free for %1$lld hours from the first sign-in with an email address, once per address. After that, the app requires a subscription of %2$@ per year."
                 }
               }
             }
@@ -1271,19 +1271,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratis durante %1$lld de horas después de iniciar sesión. Después, necesitarás una suscripción de %2$@ al año para seguir usando la app."
+                  "value" : "Gratis durante %1$lld de horas desde el primer inicio de sesión con una dirección de correo, una sola vez por dirección. Después, necesitarás una suscripción de %2$@ al año para seguir usando la app."
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratis durante %1$lld hora después de iniciar sesión. Después, necesitarás una suscripción de %2$@ al año para seguir usando la app."
+                  "value" : "Gratis durante %1$lld hora desde el primer inicio de sesión con una dirección de correo, una sola vez por dirección. Después, necesitarás una suscripción de %2$@ al año para seguir usando la app."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratis durante %1$lld horas después de iniciar sesión. Después, necesitarás una suscripción de %2$@ al año para seguir usando la app."
+                  "value" : "Gratis durante %1$lld horas desde el primer inicio de sesión con una dirección de correo, una sola vez por dirección. Después, necesitarás una suscripción de %2$@ al año para seguir usando la app."
                 }
               }
             }
@@ -1295,19 +1295,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %1$lld d’heures après votre connexion. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %1$lld d’heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %1$lld heure après votre connexion. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %1$lld heure à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %1$lld heures après votre connexion. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %1$lld heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement de %2$@ par an est nécessaire pour continuer à utiliser l’application."
                 }
               }
             }
@@ -1319,13 +1319,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Giriş yaptıktan sonraki ilk %1$lld saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık %2$@ tutarında bir abonelik gerekir."
+                  "value" : "Bir e-posta adresiyle yapılan ilk girişten itibaren %1$lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık %2$@ tutarında bir abonelik gerekir."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Giriş yaptıktan sonraki ilk %1$lld saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık %2$@ tutarında bir abonelik gerekir."
+                  "value" : "Bir e-posta adresiyle yapılan ilk girişten itibaren %1$lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık %2$@ tutarında bir abonelik gerekir."
                 }
               }
             }
@@ -1334,7 +1334,7 @@
       }
     },
     "paywall.notice.free_window_without_price" : {
-      "comment" : "Notice shown before sign-in when the price cannot be loaded from the App Store (for example offline): how long the free access lasts after the first sign-in and that a yearly subscription is needed after it. {hours} is the length of the free access in hours (usually 24).",
+      "comment" : "Notice shown before sign-in when the price cannot be loaded from the App Store (for example offline): the free access is given once per email address, from the first sign-in with that address (ADR 0003), and a yearly subscription is needed after it. Never promise free time to every sign-in: an address that already used it (for example after deleting the account) gets none. {hours} is the length of the free access in hours (usually 24).",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -1343,31 +1343,31 @@
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أول %lld ساعات بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                  "value" : "أول %lld ساعات بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانية، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أول %lld ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                  "value" : "أول %lld ساعة بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانية، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "الساعة الأولى بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                  "value" : "الساعة الأولى بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانية، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "أول %lld ساعة بعد تسجيل الدخول مجانية. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                  "value" : "أول %lld ساعة بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانية، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
                 }
               },
               "two" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "الساعتان الأوليان بعد تسجيل الدخول مجانيتان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
+                  "value" : "الساعتان الأوليان بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانيتان، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
                 }
               },
               "zero" : {
@@ -1385,13 +1385,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The first hour after you sign in is free. After that, the app requires a yearly subscription."
+                  "value" : "Free for one hour from the first sign-in with an email address, once per address. After that, the app requires a yearly subscription."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The first %lld hours after you sign in are free. After that, the app requires a yearly subscription."
+                  "value" : "Free for %lld hours from the first sign-in with an email address, once per address. After that, the app requires a yearly subscription."
                 }
               }
             }
@@ -1403,19 +1403,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratis durante %lld de horas después de iniciar sesión. Después, necesitarás una suscripción anual para seguir usando la app."
+                  "value" : "Gratis durante %lld de horas desde el primer inicio de sesión con una dirección de correo, una sola vez por dirección. Después, necesitarás una suscripción anual para seguir usando la app."
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratis durante %lld hora después de iniciar sesión. Después, necesitarás una suscripción anual para seguir usando la app."
+                  "value" : "Gratis durante %lld hora desde el primer inicio de sesión con una dirección de correo, una sola vez por dirección. Después, necesitarás una suscripción anual para seguir usando la app."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratis durante %lld horas después de iniciar sesión. Después, necesitarás una suscripción anual para seguir usando la app."
+                  "value" : "Gratis durante %lld horas desde el primer inicio de sesión con una dirección de correo, una sola vez por dirección. Después, necesitarás una suscripción anual para seguir usando la app."
                 }
               }
             }
@@ -1427,19 +1427,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %lld d’heures après votre connexion. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %lld d’heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %lld heure après votre connexion. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %lld heure à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Gratuit pendant %lld heures après votre connexion. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
+                  "value" : "Gratuit pendant %lld heures à partir de la première connexion avec une adresse e-mail, une seule fois par adresse. Ensuite, un abonnement annuel est nécessaire pour continuer à utiliser l’application."
                 }
               }
             }
@@ -1451,13 +1451,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Giriş yaptıktan sonraki ilk %lld saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
+                  "value" : "Bir e-posta adresiyle yapılan ilk girişten itibaren %lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Giriş yaptıktan sonraki ilk %lld saat ücretsizdir. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
+                  "value" : "Bir e-posta adresiyle yapılan ilk girişten itibaren %lld saat ücretsizdir; bu süre her adres için yalnızca bir kez tanınır. Ardından uygulamayı kullanmaya devam etmek için yıllık abonelik gerekir."
                 }
               }
             }

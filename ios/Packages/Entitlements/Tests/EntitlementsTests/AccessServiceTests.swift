@@ -121,6 +121,30 @@ struct AccessServiceTests: AccessServiceTesting {
         #expect(service.state == .freeWindow(endsAt: renewed.endsAt))
     }
 
+    /// ADR 0003: an account re-created after a deletion inherits the old window's end, so its first
+    /// sign-in can come after the window ended. The device clock here runs two days behind the server:
+    /// by the device's clock the window would still be open, by the server's it is over.
+    @Test func recreatedAccountIsLockedAtFirstSignIn() async {
+        let deviceTime = TestTime.after(-2 * TestTime.day)
+        clock.setWallTime(deviceTime)
+        let service = makeService()
+        service.start()
+        defer { service.stop() }
+
+        // The new account signs in for the first time now; the deleted account's window ended an hour ago.
+        let inherited = FreeWindow(startsAt: TestTime.signIn, endsAt: TestTime.after(-TestTime.hour))
+        let byDeviceClock = AccessPolicy().evaluate(freeWindow: inherited, premium: nil, serverNow: deviceTime)
+        #expect(byDeviceClock.state == .freeWindow(endsAt: inherited.endsAt))
+
+        let sample = ServerTimeSample(serverTime: TestTime.signIn, receivedAt: deviceTime)
+        await service.signIn(userID: "user-2", freeWindow: inherited, serverTime: sample)
+
+        #expect(service.serverNow() == TestTime.signIn)
+        #expect(service.state == .locked(.freeWindowEnded))
+        #expect(service.freeTimeRemaining == nil, "No banner: there is no free time left")
+        #expect(purchases.loggedInUserID == "user-2")
+    }
+
     @Test func valuesOfAnotherAccountAreIgnored() async {
         let service = await signedInService()
         defer { service.stop() }

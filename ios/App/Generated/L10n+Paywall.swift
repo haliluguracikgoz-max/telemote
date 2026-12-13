@@ -163,16 +163,16 @@ extension L10n {
         }
 
         nonisolated enum Notice {
-            /// one: The first hour after you sign in is free. After that, the app requires a subscription of {price} per year.
-            /// other: The first {hours} hours after you sign in are free. After that, the app requires a subscription of {price} per year.
+            /// one: Free for one hour from the first sign-in with an email address, once per address. After that, the app requires a subscription of {price} per year.
+            /// other: Free for {hours} hours from the first sign-in with an email address, once per address. After that, the app requires a subscription of {price} per year.
             static func freeWindow(_ hours: Int, price: String) -> LocalizedStringResource {
-                LocalizedStringResource("paywall.notice.free_window", defaultValue: "The first \(hours) hours after you sign in are free. After that, the app requires a subscription of \(price) per year.", table: "Paywall")
+                LocalizedStringResource("paywall.notice.free_window", defaultValue: "Free for \(hours) hours from the first sign-in with an email address, once per address. After that, the app requires a subscription of \(price) per year.", table: "Paywall")
             }
 
-            /// one: The first hour after you sign in is free. After that, the app requires a yearly subscription.
-            /// other: The first {hours} hours after you sign in are free. After that, the app requires a yearly subscription.
+            /// one: Free for one hour from the first sign-in with an email address, once per address. After that, the app requires a yearly subscription.
+            /// other: Free for {hours} hours from the first sign-in with an email address, once per address. After that, the app requires a yearly subscription.
             static func freeWindowWithoutPrice(_ hours: Int) -> LocalizedStringResource {
-                LocalizedStringResource("paywall.notice.free_window_without_price", defaultValue: "The first \(hours) hours after you sign in are free. After that, the app requires a yearly subscription.", table: "Paywall")
+                LocalizedStringResource("paywall.notice.free_window_without_price", defaultValue: "Free for \(hours) hours from the first sign-in with an email address, once per address. After that, the app requires a yearly subscription.", table: "Paywall")
             }
         }
 
