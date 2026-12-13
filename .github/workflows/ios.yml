@@ -252,20 +252,29 @@ jobs:
               -resultBundlePath "$RUNNER_TEMP/extra-$label.xcresult" \
               2>&1 | tee -a "$RUNNER_TEMP/xcodebuild-extra.log" | $fmt
           }
+          # Every size runs even when an earlier one fails, and the step fails at the end: in run
+          # 49165052078 a Pro Max failure ended the step before the iPhone SE ran.
+          failed=""
           xcrun simctl shutdown "$SIM_UDID" || true
           large=$(pick "Pro Max" required)
-          run_on "$large" large -only-testing:TelemoteUITests/BannerClearanceUITests
+          run_on "$large" large -only-testing:TelemoteUITests/BannerClearanceUITests \
+            || failed="$failed; largest iPhone: BannerClearanceUITests"
           xcrun simctl shutdown "$large" || true
           small=$(pick "iPhone SE" optional)
           if [ -z "$small" ]; then
             echo "::warning::This runtime has no iPhone SE: the small-screen reachability test was skipped."
           else
             run_on "$small" small \
-              -only-testing:TelemoteUITests/RemoteReachabilityUITests/testTheLowestKeysAreReachableAtTheDefaultSize
+              -only-testing:TelemoteUITests/RemoteReachabilityUITests/testTheLowestKeysAreReachableAtTheDefaultSize \
+              || failed="$failed; iPhone SE: reachability at the default size"
             # AX3 on the smallest phone reports without failing the run (decided 2026-12-13, #14).
             run_on "$small" small-ax3 \
               -only-testing:TelemoteUITests/RemoteReachabilityUITests/testTheLowestKeysAreReachableAtAccessibilitySizes \
               || echo "::warning::iPhone SE at AX3: not every lowest key is reachable (see xcodebuild-extra.log)."
+          fi
+          if [ -n "$failed" ]; then
+            echo "::error::Other iPhone sizes failed: ${failed#; } (see xcodebuild-extra.log)"
+            exit 1
           fi
 
       - name: Export UI-test screenshots
