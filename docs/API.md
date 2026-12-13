@@ -28,7 +28,7 @@ Errors any endpoint can return:
 
 ### POST /v1/auth/email/start
 
-Request: `{ "email": "a@b.com", "locale": "tr" }`. `locale` picks the email language (`en|fr|es|tr|ar`);
+Request: `{ "email": "user@example.com", "locale": "tr" }`. `locale` picks the email language (`en|fr|es|tr|ar`);
 a regional tag uses its language (`tr-TR` -> `tr`); anything else or none -> `en`. The address is
 trimmed and lowercased.
 
@@ -38,12 +38,13 @@ Errors: `400 invalid_email`, `429 rate_limited` (`details.retryAfterSeconds`),
 `503 email_unavailable` (email delivery is not configured or the send failed: try again later; the
 App Review demo address keeps working).
 The response is the same whether or not an account exists. The first successful verify creates it.
-A new code replaces the previous one for that address once its email has been sent.
+A new code replaces the previous one for that address once its email has been sent. Code emails come
+from `Telemote <login@telemote.help>` (worth naming in the app's "no email?" help).
 
 ### POST /v1/auth/email/verify
 
 Request:
-`{ "email": "a@b.com", "code": "123456", "client": { "platform": "ios", "appVersion": "0.1.0", "build": "1" } }`
+`{ "email": "user@example.com", "code": "123456", "client": { "platform": "ios", "appVersion": "0.1.0", "build": "1" } }`
 
 `client` and each of its fields are optional (kept with the session for support). Spaces and
 hyphens in `code` are ignored.
@@ -57,7 +58,7 @@ hyphens in `code` are ignored.
   "refreshTokenExpiresIn": 7776000,
   "user": {
     "id": "<uuid>",
-    "email": "a@b.com",
+    "email": "user@example.com",
     "createdAt": "2026-12-13T10:00:00Z",
     "firstLoginAt": "2026-12-13T10:00:00Z",
     "trialEndsAt": "2026-12-14T10:00:00Z"
@@ -95,7 +96,7 @@ second call answers `401 unauthorized`; clients treat that as signed out.
 
 ### GET /v1/me (authenticated)
 
-`200`: `{ "user": { "id": "<uuid>", "email": "a@b.com", "createdAt": "...", "firstLoginAt": "...", "trialEndsAt": "..." }, "serverTime": "..." }`
+`200`: `{ "user": { "id": "<uuid>", "email": "user@example.com", "createdAt": "...", "firstLoginAt": "...", "trialEndsAt": "..." }, "serverTime": "..." }`
 
 ### DELETE /v1/me (authenticated)
 

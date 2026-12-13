@@ -13,7 +13,7 @@ describe('loadConfig', () => {
     expect(c.HOST).toBe('0.0.0.0');
     expect(c.TRUST_PROXY_HOPS).toBe(1);
     expect(c.APP_NAME).toBe('Telemote');
-    expect(c.RESEND_FROM).toBe('Telemote <onboarding@resend.dev>');
+    expect(c.RESEND_FROM).toBe('Telemote <login@telemote.help>');
     expect(c.RESEND_API_KEY).toBeUndefined();
     expect(c.DATABASE_URL).toBeUndefined();
     expect(c.reviewDemo).toBeUndefined();

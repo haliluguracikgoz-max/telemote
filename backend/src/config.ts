@@ -36,8 +36,8 @@ const EnvSchema = z
     CODE_HMAC_SECRET: secret,
 
     RESEND_API_KEY: optional,
-    /** Sender of code emails; must be on a domain verified in Resend (see README). */
-    RESEND_FROM: z.string().min(3).default('Telemote <onboarding@resend.dev>'),
+    /** Sender of code emails; must be on a domain verified in Resend (telemote.help, see README). */
+    RESEND_FROM: z.string().min(3).default('Telemote <login@telemote.help>'),
     /** Product name shown in emails. */
     APP_NAME: z.string().min(1).max(60).default('Telemote'),
 

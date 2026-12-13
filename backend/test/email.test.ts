@@ -102,7 +102,7 @@ describe('ResendMailer', () => {
         },
       },
     };
-    const mailer = new ResendMailer(client, 'Telemote <onboarding@resend.dev>', 'Telemote');
+    const mailer = new ResendMailer(client, 'Telemote <login@telemote.help>', 'Telemote');
     await mailer.sendLoginCode({
       to: 'a@example.com',
       code: '123456',
@@ -113,7 +113,7 @@ describe('ResendMailer', () => {
     expect(calls).toEqual([
       {
         payload: expect.objectContaining({
-          from: 'Telemote <onboarding@resend.dev>',
+          from: 'Telemote <login@telemote.help>',
           to: ['a@example.com'],
           subject: '123456 es tu código para iniciar sesión en Telemote',
           text: expect.stringContaining('123456'),
