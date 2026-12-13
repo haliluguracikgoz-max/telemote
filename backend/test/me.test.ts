@@ -20,7 +20,15 @@ describe('GET /v1/me', () => {
     const res = await getMe(t, session.accessToken);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
-      user: { id: session.user.id, email: 'me@example.com', createdAt: '2026-12-13T10:00:00Z' },
+      user: {
+        id: session.user.id,
+        email: 'me@example.com',
+        createdAt: '2026-12-13T10:00:00Z',
+        firstLoginAt: '2026-12-13T10:00:00Z',
+        trialEndsAt: '2026-12-14T10:00:00Z',
+      },
+      // login() moves the clock 61 s past the sign-in.
+      serverTime: '2026-12-13T10:01:01Z',
     });
   });
 

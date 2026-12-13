@@ -52,6 +52,13 @@ const EnvSchema = z
       message: 'must be 6 digits',
     }),
 
+    /**
+     * Length of the free window that starts at an account's first sign-in (ADR 0002). Fixed per
+     * account when it is created; a change applies to new accounts only. Served as
+     * `freeWindowHours` by GET /v1/config.
+     */
+    FREE_WINDOW_HOURS: z.coerce.number().int().min(0).max(720).default(24),
+
     /** Optional JSON merged over the built-in remote config defaults (see README). */
     REMOTE_CONFIG_JSON: optional,
     /** How long a computed /v1/config response is reused in this process. */

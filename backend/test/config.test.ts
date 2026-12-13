@@ -68,9 +68,19 @@ describe('loadConfig', () => {
 
   it('validates REMOTE_CONFIG_JSON at boot', () => {
     expect(() => loadConfig({ REMOTE_CONFIG_JSON: '{' })).toThrow(/REMOTE_CONFIG_JSON/);
-    expect(() => loadConfig({ REMOTE_CONFIG_JSON: '{"freeTier":{"maxTVs":-1}}' })).toThrow(/REMOTE_CONFIG_JSON/);
+    expect(() => loadConfig({ REMOTE_CONFIG_JSON: '{"killSwitches":{"lg":1}}' })).toThrow(/REMOTE_CONFIG_JSON/);
     const c = loadConfig({ REMOTE_CONFIG_JSON: '{"killSwitches":{"lg":true}}' });
     expect(c.remoteConfig.killSwitches.lg).toBe(true);
+  });
+
+  it('reads FREE_WINDOW_HOURS (default 24, whole hours from 0 to 720)', () => {
+    expect(loadConfig({}).FREE_WINDOW_HOURS).toBe(24);
+    expect(loadConfig({ FREE_WINDOW_HOURS: '' }).FREE_WINDOW_HOURS).toBe(24);
+    expect(loadConfig({ FREE_WINDOW_HOURS: '0' }).FREE_WINDOW_HOURS).toBe(0);
+    expect(loadConfig({ FREE_WINDOW_HOURS: '72' }).FREE_WINDOW_HOURS).toBe(72);
+    for (const bad of ['-1', '1.5', 'day', '721']) {
+      expect(() => loadConfig({ FREE_WINDOW_HOURS: bad })).toThrow(/FREE_WINDOW_HOURS/);
+    }
   });
 
   it('derives the version from Railway variables', () => {

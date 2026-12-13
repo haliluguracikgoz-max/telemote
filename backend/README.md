@@ -1,8 +1,8 @@
 # Telemote backend
 
 The server side of Telemote, hosted on Railway: passwordless email-code sign-in (Resend), sessions,
-account deletion, remote config with per-brand kill switches, and the RevenueCat webhook that
-mirrors the `premium` entitlement. The HTTP contract is [`docs/API.md`](../docs/API.md).
+the free window after an account's first sign-in (ADR 0002), account deletion, remote config with
+per-brand kill switches, and the RevenueCat webhook that mirrors the `premium` entitlement. The HTTP contract is [`docs/API.md`](../docs/API.md).
 
 Stack: Node 22, TypeScript (ESM), Fastify 5, @fastify/rate-limit, Drizzle ORM + node-postgres,
 zod, jose (JWT), Resend; tests with vitest on PGlite (in-memory Postgres); bundled with tsup.
@@ -87,6 +87,7 @@ count as unset. The process refuses to start when a value is invalid.
 | `APP_NAME` | `Telemote` | Product name inside the email |
 | `REVENUECAT_WEBHOOK_AUTH` | none | 16+ chars; without it the webhook answers 503 |
 | `REVIEW_DEMO_EMAIL` / `REVIEW_DEMO_CODE` | none | Both or neither; the code is 6 digits |
+| `FREE_WINDOW_HOURS` | `24` | Free window after an account's first sign-in, whole hours 0 to 720 (ADR 0002). Fixed per account when it is created, so a change applies to new accounts only; served as `freeWindowHours` by `/v1/config` |
 | `REMOTE_CONFIG_JSON` | none | Partial JSON merged over the built-in config defaults |
 | `REMOTE_CONFIG_CACHE_SECONDS` | `30` | How long one replica reuses a computed config document |
 | `REFRESH_REUSE_GRACE_SECONDS` | `60` | Retry window after a lost refresh response; `0` = strict |
@@ -173,8 +174,8 @@ DELETE FROM config_overrides WHERE platform = '*' AND key = 'killSwitches.lg';
 ```
 
 `value` is JSON: booleans and numbers bare, strings in double quotes. New keys are allowed inside
-`freeTier` (integers), `paywall` (strings), `killSwitches` and `features` (booleans); the top level
-is fixed.
+`killSwitches` and `features` (booleans); the top level is fixed. `freeWindowHours` cannot be
+overridden: it always equals `FREE_WINDOW_HOURS`, the window the server grants.
 
 ### Email (Resend)
 
@@ -200,7 +201,8 @@ The mirror lives in the `entitlements` table; processed event ids in `revenuecat
 
 App Store Connect -> App Review Information -> sign-in: email `review@telemote.app`, code = the
 `REVIEW_DEMO_CODE` variable. No email is sent for that address and the per-email hourly limit is
-skipped (the 60 s cooldown and per-IP limits still apply). Every demo sign-in is logged as
+skipped (the 60 s cooldown and per-IP limits still apply). Every demo sign-in renews the account's
+free window to at least 24 hours from then, so reviewers always get in, and is logged as
 `review demo login` with the user id.
 
 ### Logs and privacy

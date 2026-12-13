@@ -55,8 +55,9 @@ export function registerAuthRoutes(
       const code = normalizeCode(body.code);
       if (!code) throw invalidRequest('code is required');
       const { locale } = await verifyEmailCode(ctx, { email, code });
-      const { user, isNewUser } = await findOrCreateUser(ctx, { email, locale });
-      if (isReviewDemoEmail(ctx, email)) ctx.log.warn({ userId: user.id }, 'review demo login');
+      const reviewDemo = isReviewDemoEmail(ctx, email);
+      const { user, isNewUser } = await findOrCreateUser(ctx, { email, locale, reviewDemo });
+      if (reviewDemo) ctx.log.warn({ userId: user.id }, 'review demo login');
       const client: ClientInfo = ClientSchema.parse(body.client) ?? {};
       return reply.code(200).send(await createSession(ctx, { user, isNewUser, client }));
     },

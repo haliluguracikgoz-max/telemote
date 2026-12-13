@@ -12,8 +12,7 @@ import { useTestEnv } from './helpers';
 
 const CONTRACT_EXAMPLE = {
   minimumAppVersion: '0.1.0',
-  freeTier: { maxTVs: 1 },
-  paywall: { placement: 'after_first_session', variant: 'default' },
+  freeWindowHours: 24,
   killSwitches: {
     samsung: false,
     lg: false,
@@ -38,6 +37,7 @@ describe('GET /v1/config', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toBe('application/json; charset=utf-8');
     expect(res.json()).toEqual(CONTRACT_EXAMPLE);
+    expect(Object.keys(res.json())).toEqual(Object.keys(CONTRACT_EXAMPLE));
     expect(res.headers.etag).toMatch(/^"[A-Za-z0-9_-]{27}"$/);
     expect(res.headers['cache-control']).toBe('no-cache');
   });
@@ -60,23 +60,24 @@ describe('GET /v1/config', () => {
     const t = env();
     await t.db.insert(configOverrides).values([
       { platform: '*', key: 'killSwitches.samsung', value: true },
-      { platform: '*', key: 'freeTier.maxTVs', value: 2 },
-      { platform: 'ios', key: 'freeTier.maxTVs', value: 3 },
-      { platform: 'android', key: 'paywall.variant', value: 'android_only' },
+      { platform: '*', key: 'features.mirroring', value: false },
+      { platform: 'ios', key: 'features.mirroring', value: true },
+      { platform: 'android', key: 'killSwitches.lg', value: true },
       { platform: 'ios', key: 'minimumAppVersion', value: '0.2.0' },
     ]);
     const ios = (await t.app.inject({ method: 'GET', url: URL })).json();
     expect(ios.killSwitches.samsung).toBe(true);
-    expect(ios.freeTier.maxTVs).toBe(3);
-    expect(ios.paywall.variant).toBe('default');
+    expect(ios.features.mirroring).toBe(true);
+    expect(ios.killSwitches.lg).toBe(false);
     expect(ios.minimumAppVersion).toBe('0.2.0');
     const android = (await t.app.inject({ method: 'GET', url: '/v1/config?platform=android' })).json();
-    expect(android.freeTier.maxTVs).toBe(2);
-    expect(android.paywall.variant).toBe('android_only');
+    expect(android.features.mirroring).toBe(false);
+    expect(android.killSwitches.lg).toBe(true);
     expect(android.minimumAppVersion).toBe('0.1.0');
     // No or unknown platform: only `*` rows.
     const neutral = (await t.app.inject({ method: 'GET', url: '/v1/config?platform=tvos' })).json();
-    expect(neutral.freeTier.maxTVs).toBe(2);
+    expect(neutral.features.mirroring).toBe(false);
+    expect(neutral.killSwitches.lg).toBe(false);
   });
 
   it('allows new kill switches and feature flags without a deploy', async () => {
@@ -94,7 +95,9 @@ describe('GET /v1/config', () => {
     const t = env();
     await t.db.insert(configOverrides).values([
       { platform: '*', key: 'killSwitches.lg', value: 'yes' },
-      { platform: '*', key: 'freeTier.maxTVs', value: -1 },
+      { platform: '*', key: 'minimumAppVersion', value: 'latest' },
+      { platform: '*', key: 'freeWindowHours', value: 48 },
+      { platform: '*', key: 'freeTier.maxTVs', value: 2 },
       { platform: '*', key: 'unknownSection', value: 1 },
       { platform: '*', key: 'constructor.prototype', value: true },
       { platform: '*', key: 'killSwitches.roku', value: true },
@@ -103,7 +106,9 @@ describe('GET /v1/config', () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.killSwitches.lg).toBe(false);
-    expect(body.freeTier.maxTVs).toBe(1);
+    expect(body.minimumAppVersion).toBe('0.1.0');
+    expect(body.freeWindowHours).toBe(24);
+    expect(body).not.toHaveProperty('freeTier');
     expect(body).not.toHaveProperty('unknownSection');
     expect(body.killSwitches.roku).toBe(true);
     expect(({} as Record<string, unknown>).prototype).toBeUndefined();
@@ -129,14 +134,23 @@ describe('GET /v1/config', () => {
 
 describe('GET /v1/config with REMOTE_CONFIG_JSON', () => {
   const env = useTestEnv({
-    env: { REMOTE_CONFIG_JSON: '{"killSwitches":{"sony":true},"paywall":{"variant":"b"}}' },
+    env: { REMOTE_CONFIG_JSON: '{"killSwitches":{"sony":true},"features":{"aiAssistant":false}}' },
   });
 
   it('merges the env JSON over the defaults', async () => {
     const body = (await env().app.inject({ method: 'GET', url: URL })).json();
     expect(body.killSwitches.sony).toBe(true);
     expect(body.killSwitches.samsung).toBe(false);
-    expect(body.paywall).toEqual({ placement: 'after_first_session', variant: 'b' });
+    expect(body.features).toEqual({ aiAssistant: false, casting: true, mirroring: true });
+  });
+});
+
+describe('GET /v1/config with FREE_WINDOW_HOURS', () => {
+  const env = useTestEnv({ env: { FREE_WINDOW_HOURS: '48' } });
+
+  it('serves the free window the server grants', async () => {
+    const body = (await env().app.inject({ method: 'GET', url: URL })).json();
+    expect(body.freeWindowHours).toBe(48);
   });
 });
 
@@ -145,7 +159,9 @@ describe('remote config helpers', () => {
     expect(buildBaseRemoteConfig(undefined)).toEqual(DEFAULT_REMOTE_CONFIG);
     expect(() => buildBaseRemoteConfig('nope')).toThrow('must be valid JSON');
     expect(() => buildBaseRemoteConfig('[1]')).toThrow('must be a JSON object');
-    expect(() => buildBaseRemoteConfig('{"freeTier":{"maxTVs":"one"}}')).toThrow('freeTier.maxTVs');
+    expect(() => buildBaseRemoteConfig('{"killSwitches":{"lg":"yes"}}')).toThrow('killSwitches.lg');
+    expect(() => buildBaseRemoteConfig('{"freeWindowHours":48}')).toThrow('FREE_WINDOW_HOURS');
+    expect(() => buildBaseRemoteConfig('{"paywall":{"variant":"b"}}')).toThrow();
     expect(() => buildBaseRemoteConfig('{"extra":true}')).toThrow();
     expect(() => buildBaseRemoteConfig('{"__proto__":{"x":1}}')).toThrow();
   });

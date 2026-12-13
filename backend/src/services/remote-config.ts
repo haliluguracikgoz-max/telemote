@@ -2,7 +2,9 @@
  * GET /v1/config: built-in defaults <- REMOTE_CONFIG_JSON (env, validated at boot) <- rows of
  * `config_overrides` for platform `*` <- rows for the requested platform. Each override is
  * applied only if the document still validates afterwards; invalid rows are skipped and logged.
- * Responses carry a strong ETag over the exact body and are cached in-process briefly.
+ * `freeWindowHours` is not overridable: it always equals FREE_WINDOW_HOURS, the window the server
+ * grants (ADR 0002). Responses carry a strong ETag over the exact body and are cached in-process
+ * briefly.
  */
 import { createHash } from 'node:crypto';
 
@@ -32,12 +34,6 @@ const versionString = z
 export const RemoteConfigSchema = z
   .object({
     minimumAppVersion: versionString,
-    freeTier: z
-      .object({ maxTVs: z.number().int().min(0).max(1000) })
-      .catchall(z.number().int().min(0).max(100_000)),
-    paywall: z
-      .object({ placement: z.string().min(1).max(64), variant: z.string().min(1).max(64) })
-      .catchall(z.string().max(64)),
     killSwitches: z
       .object({
         samsung: z.boolean(),
@@ -57,12 +53,28 @@ export const RemoteConfigSchema = z
   })
   .strict();
 
+/** The operator-controlled part of the document (everything except `freeWindowHours`). */
 export type RemoteConfig = z.infer<typeof RemoteConfigSchema>;
+
+/** The document GET /v1/config serves (docs/API.md), in this key order. */
+export interface ServedRemoteConfig {
+  minimumAppVersion: string;
+  freeWindowHours: number;
+  killSwitches: RemoteConfig['killSwitches'];
+  features: RemoteConfig['features'];
+}
+
+export function servedRemoteConfig(doc: RemoteConfig, freeWindowHours: number): ServedRemoteConfig {
+  return {
+    minimumAppVersion: doc.minimumAppVersion,
+    freeWindowHours,
+    killSwitches: doc.killSwitches,
+    features: doc.features,
+  };
+}
 
 export const DEFAULT_REMOTE_CONFIG: RemoteConfig = {
   minimumAppVersion: '0.1.0',
-  freeTier: { maxTVs: 1 },
-  paywall: { placement: 'after_first_session', variant: 'default' },
   killSwitches: {
     samsung: false,
     lg: false,
@@ -131,6 +143,7 @@ export function buildBaseRemoteConfig(json: string | undefined): RemoteConfig {
     throw new Error('must be valid JSON');
   }
   if (!isObject(patch)) throw new Error('must be a JSON object');
+  if ('freeWindowHours' in patch) throw new Error('freeWindowHours comes from FREE_WINDOW_HOURS');
   const merged = deepMerge(structuredClone(DEFAULT_REMOTE_CONFIG) as unknown as JsonObject, patch);
   const result = RemoteConfigSchema.safeParse(merged);
   if (!result.success) {
@@ -213,7 +226,7 @@ export class RemoteConfigService {
         'config override skipped',
       );
     });
-    const body = JSON.stringify(doc);
+    const body = JSON.stringify(servedRemoteConfig(doc, this.ctx.config.FREE_WINDOW_HOURS));
     const etag = `"${createHash('sha256').update(body).digest('base64url').slice(0, 27)}"`;
     const response = { body, etag };
     const ttlMs = this.ctx.config.REMOTE_CONFIG_CACHE_SECONDS * 1000;

@@ -15,8 +15,8 @@ import type { Tx } from '../db';
 import { refreshTokenFamilies, refreshTokens, users } from '../db/schema';
 import { AppError } from '../errors';
 import { newRefreshToken, sha256Hex } from '../lib/crypto';
-import { addSeconds } from '../lib/time';
-import { toApiUser, type ApiUser, type UserRow } from './users';
+import { addSeconds, isoSeconds } from '../lib/time';
+import { toApiUser, userColumns, type ApiUser, type UserRow } from './users';
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_TTL_SECONDS = 90 * 24 * 60 * 60;
@@ -39,6 +39,8 @@ export interface SessionResponse {
   refreshTokenExpiresIn: number;
   user: ApiUser;
   isNewUser: boolean;
+  /** When the response was made, so the app can measure its clock offset (ADR 0002). */
+  serverTime: string;
 }
 
 export interface AuthContext {
@@ -72,6 +74,7 @@ async function buildSession(
     refreshTokenExpiresIn: REFRESH_TOKEN_TTL_SECONDS,
     user: toApiUser(args.user),
     isNewUser: args.isNewUser,
+    serverTime: isoSeconds(args.now),
   };
 }
 
@@ -145,6 +148,8 @@ export async function refreshSession(ctx: Ctx, presented: string): Promise<Sessi
         userId: users.id,
         email: users.email,
         createdAt: users.createdAt,
+        firstLoginAt: users.firstLoginAt,
+        trialEndsAt: users.trialEndsAt,
       })
       .from(refreshTokens)
       .innerJoin(refreshTokenFamilies, eq(refreshTokenFamilies.id, refreshTokens.familyId))
@@ -152,7 +157,13 @@ export async function refreshSession(ctx: Ctx, presented: string): Promise<Sessi
       .where(eq(refreshTokens.tokenHash, sha256Hex(presented)))
       .for('update');
     if (!row || row.revokedAt) return { kind: 'invalid' };
-    const user: UserRow = { id: row.userId, email: row.email, createdAt: row.createdAt };
+    const user: UserRow = {
+      id: row.userId,
+      email: row.email,
+      createdAt: row.createdAt,
+      firstLoginAt: row.firstLoginAt,
+      trialEndsAt: row.trialEndsAt,
+    };
 
     const touchFamily = () =>
       tx
@@ -275,7 +286,7 @@ export async function authenticateAccessToken(
   if (typeof familyId !== 'string' || !UUID_RE.test(familyId)) return null;
 
   const [user] = await ctx.db
-    .select({ id: users.id, email: users.email, createdAt: users.createdAt })
+    .select(userColumns)
     .from(refreshTokenFamilies)
     .innerJoin(users, eq(users.id, refreshTokenFamilies.userId))
     .where(

@@ -23,6 +23,7 @@ describe('POST /v1/auth/email/verify', () => {
       'refreshTokenExpiresIn',
       'user',
       'isNewUser',
+      'serverTime',
     ]);
     expect(body.accessTokenExpiresIn).toBe(900);
     expect(body.refreshTokenExpiresIn).toBe(7_776_000);
@@ -31,8 +32,13 @@ describe('POST /v1/auth/email/verify', () => {
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       email: 'new@example.com',
       createdAt: '2026-12-13T10:00:00Z',
+      firstLoginAt: '2026-12-13T10:00:00Z',
+      trialEndsAt: '2026-12-14T10:00:00Z',
     });
-    expect(body.user.createdAt).toMatch(ISO_SECONDS);
+    expect(body.serverTime).toBe('2026-12-13T10:00:00Z');
+    for (const value of [body.user.createdAt, body.user.firstLoginAt, body.user.trialEndsAt, body.serverTime]) {
+      expect(value).toMatch(ISO_SECONDS);
+    }
     // Refresh token: 256 random bits, base64url.
     expect(body.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });

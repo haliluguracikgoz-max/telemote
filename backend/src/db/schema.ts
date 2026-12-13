@@ -25,6 +25,13 @@ export const users = pgTable('users', {
   locale: text('locale').notNull().default('en'),
   createdAt: ts('created_at').notNull().defaultNow(),
   lastLoginAt: ts('last_login_at'),
+  /** First successful code verification; set once (ADR 0002). */
+  firstLoginAt: ts('first_login_at').notNull(),
+  /**
+   * End of the free window: first_login_at + FREE_WINDOW_HOURS, fixed when the account is
+   * created. The App Review demo account gets a fresh window at every sign-in.
+   */
+  trialEndsAt: ts('trial_ends_at').notNull(),
 });
 
 export const LOGIN_CODE_CONSUMED_REASONS = [

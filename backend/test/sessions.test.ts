@@ -21,6 +21,7 @@ describe('POST /v1/auth/refresh', () => {
     expect(next.accessToken).not.toBe(session.accessToken);
     expect(next.isNewUser).toBe(false);
     expect(next.user).toEqual(session.user);
+    expect(next.serverTime).toBe('2026-12-13T10:11:01Z');
     expect(decodeJwt(next.accessToken).sid).toBe(decodeJwt(session.accessToken).sid);
     expect((await getMe(t, next.accessToken)).statusCode).toBe(200);
     // The new token works for the next refresh.
