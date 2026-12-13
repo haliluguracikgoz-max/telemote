@@ -36,6 +36,7 @@ extension RemoteKey {
         case .skipBackward: L10n.Remote.Key.skipBackward
         case .skipForward: L10n.Remote.Key.skipForward
         case .record: L10n.Remote.Key.record
+        case .input: L10n.Remote.Key.source
         default: nil
         }
     }
@@ -65,6 +66,7 @@ extension RemoteKey {
         case .skipBackward: "gobackward"
         case .skipForward: "goforward"
         case .record: "record.circle"
+        case .input: "tv.and.mediabox"
         default: "circle"
         }
     }

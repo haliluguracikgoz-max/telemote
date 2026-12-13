@@ -280,6 +280,16 @@
         "ar": "تسجيل"
       }
     },
+    "remote.key.source": {
+      "comment": "Label of the remote's Source key, shown on the key and read by VoiceOver. It changes the TV's source (input), such as HDMI 1 or the TV tuner. Use the word printed on TV remotes.",
+      "values": {
+        "en": "Source",
+        "fr": "Source",
+        "es": "Entrada",
+        "tr": "Kaynak",
+        "ar": "المصدر"
+      }
+    },
     "remote.rocker.volume": {
       "comment": "Short caption printed between the volume up and down buttons, like on a TV remote. Five characters at most if possible: it shrinks to fit a narrow button.",
       "values": {
@@ -679,6 +689,106 @@
         "es": "Conectando con {tvName}…",
         "tr": "{tvName} adlı TV’ye bağlanılıyor…",
         "ar": "جارٍ الاتصال بالتلفاز {tvName}…"
+      }
+    },
+    "remote.source.hint_list": {
+      "comment": "VoiceOver hint of the Source key on a TV whose sources the app can list: pressing it shows them.",
+      "values": {
+        "en": "Shows your TV’s sources to choose from.",
+        "fr": "Affiche les sources de votre téléviseur pour en choisir une.",
+        "es": "Muestra las entradas de tu televisor para que elijas una.",
+        "tr": "Seçim yapmanız için TV’nizin kaynaklarını gösterir.",
+        "ar": "يعرض مصادر التلفاز لتختار منها."
+      }
+    },
+    "remote.source.hint_key": {
+      "comment": "VoiceOver hint of the Source key on a TV that shows its own source menu; the user then moves through that menu with the remote's arrow buttons.",
+      "values": {
+        "en": "Opens the source menu on your TV. Choose a source with the arrows.",
+        "fr": "Ouvre le menu des sources sur votre téléviseur. Choisissez une source avec les flèches.",
+        "es": "Abre el menú de entradas en tu televisor. Elige una entrada con las flechas.",
+        "tr": "TV’nizde kaynak menüsünü açar. Kaynağı ok tuşlarıyla seçin.",
+        "ar": "يفتح قائمة المصادر على التلفاز. اختر مصدرًا باستخدام الأسهم."
+      }
+    },
+    "remote.source.title": {
+      "comment": "Title of the sheet that lists the TV's sources (inputs, such as HDMI 1) to switch to.",
+      "values": {
+        "en": "Choose a Source",
+        "fr": "Choisir une source",
+        "es": "Elegir entrada",
+        "tr": "Kaynak seçin",
+        "ar": "اختيار المصدر"
+      }
+    },
+    "remote.source.loading": {
+      "comment": "Shown in the source list while the app asks the TV for its sources.",
+      "values": {
+        "en": "Getting your TV’s sources…",
+        "fr": "Récupération des sources de votre téléviseur…",
+        "es": "Obteniendo las entradas de tu televisor…",
+        "tr": "TV’nizin kaynakları alınıyor…",
+        "ar": "جارٍ جلب مصادر التلفاز…"
+      }
+    },
+    "remote.source.empty": {
+      "comment": "Shown in the source list when the TV reported no sources.",
+      "values": {
+        "en": "Your TV didn’t list any sources.",
+        "fr": "Votre téléviseur n’a indiqué aucune source.",
+        "es": "Tu televisor no indicó ninguna entrada.",
+        "tr": "TV’niz hiçbir kaynak bildirmedi.",
+        "ar": "لم يعرض التلفاز أي مصدر."
+      }
+    },
+    "remote.source.failed": {
+      "comment": "Title in the source list when the TV's sources could not be loaded; the reason and a Try Again button follow.",
+      "values": {
+        "en": "Couldn’t Get the Sources",
+        "fr": "Impossible d’obtenir les sources",
+        "es": "No se pudieron obtener las entradas",
+        "tr": "Kaynaklar alınamadı",
+        "ar": "تعذّر جلب المصادر"
+      }
+    },
+    "remote.source.retry": {
+      "comment": "Button in the source list that asks the TV for its sources again.",
+      "values": {
+        "en": "Try Again",
+        "fr": "Réessayer",
+        "es": "Reintentar",
+        "tr": "Tekrar Dene",
+        "ar": "إعادة المحاولة"
+      }
+    },
+    "remote.source.tv_menu": {
+      "comment": "Button in the source list that sends the TV's own Source key, so the TV shows its source menu on its screen.",
+      "values": {
+        "en": "Show Sources on the TV",
+        "fr": "Afficher les sources sur le téléviseur",
+        "es": "Mostrar las entradas en el televisor",
+        "tr": "Kaynakları TV’de Göster",
+        "ar": "عرض المصادر على التلفاز"
+      }
+    },
+    "remote.source.input_hint": {
+      "comment": "VoiceOver hint of a source in the source list (for example HDMI 1): choosing it switches the TV to that source.",
+      "values": {
+        "en": "Switches your TV to this source.",
+        "fr": "Bascule votre téléviseur sur cette source.",
+        "es": "Cambia tu televisor a esta entrada.",
+        "tr": "TV’nizi bu kaynağa geçirir.",
+        "ar": "يحوّل التلفاز إلى هذا المصدر."
+      }
+    },
+    "remote.source.close": {
+      "comment": "Button that closes the source list without switching the source.",
+      "values": {
+        "en": "Close",
+        "fr": "Fermer",
+        "es": "Cerrar",
+        "tr": "Kapat",
+        "ar": "إغلاق"
       }
     }
   }

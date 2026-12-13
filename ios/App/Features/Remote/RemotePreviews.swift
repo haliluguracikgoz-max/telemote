@@ -9,12 +9,14 @@ import SwiftUI
 private struct DemoRemotePreview: View {
     private let device = DemoTVController.makeDevice(name: String(localized: L10n.Demo.deviceName))
     private let connection: ConnectionState
+    private let showsSources: Bool
 
     @State private var station = DemoTVStation(names: .localized)
     @State private var model: RemoteScreenModel?
 
-    init(connection: ConnectionState = .connected) {
+    init(connection: ConnectionState = .connected, showsSources: Bool = false) {
         self.connection = connection
+        self.showsSources = showsSources
     }
 
     var body: some View {
@@ -30,11 +32,14 @@ private struct DemoRemotePreview: View {
             let model = RemoteScreenModel(
                 device: device,
                 state: ControllerState(connection: connection),
-                sink: EngineCommandSink(engine: CommandEngine(controller: controller))
+                sink: EngineCommandSink(engine: CommandEngine(controller: controller), controller: controller)
             )
             self.model = model
             guard connection == .connected else { return }
             try? await controller.connect(pairing: nil)
+            if showsSources {
+                model.activateSourceButton()
+            }
             await model.follow(controller.stateUpdates())
         }
     }
@@ -46,6 +51,10 @@ private struct DemoRemotePreview: View {
 
 #Preview("Demo TV, landscape", traits: .landscapeLeft) {
     DemoRemotePreview()
+}
+
+#Preview("Source list") {
+    DemoRemotePreview(showsSources: true)
 }
 
 #Preview("TV is off") {

@@ -3,11 +3,11 @@ import RemoteCore
 import RemoteFeature
 import SwiftUI
 
-/// The remote for one TV: the connection chip and the power key, then the controls the TV
-/// supports (D-pad, Back, Home and Menu, volume and channel rockers, number pad, media
+/// The remote for one TV: the connection chip, the Source key and the power key, then the controls
+/// the TV supports (D-pad, Back, Home and Menu, volume and channel rockers, number pad, media
 /// transport), arranged for portrait and landscape phones and for iPad. While the controls cannot
 /// be used, a panel says why and offers the next step. A failed press shows an inline toast with
-/// the error haptic.
+/// the error haptic. On a TV that lists its inputs, the Source key opens them as a sheet (#27).
 ///
 /// Create the model once per TV, not in a `body`, and keep it current from the session:
 ///
@@ -80,6 +80,7 @@ struct RemoteScreen<Companion: View>: View {
         .onChange(of: model.failureCount) { HapticEngine.shared.play(.error) }
         .onChange(of: model.longPressCount) { HapticEngine.shared.play(.firmPress) }
         .modifier(RemoteReviewRequest(model: model))
+        .modifier(RemoteSourceSheet(model: model))
     }
 
     // MARK: - Layout
@@ -186,7 +187,7 @@ struct RemoteScreen<Companion: View>: View {
 }
 
 /// The chip that says how the connection is doing (with its button, while the controls are
-/// shown) and the power key.
+/// shown), the Source key (#27) and the power key.
 struct RemoteHeader: View {
     let model: RemoteScreenModel
     let keySize: CGFloat
@@ -197,6 +198,9 @@ struct RemoteHeader: View {
             StatusChip(chip.status.title, tone: chip.tone.statusTone, action: chipAction(chip))
                 .accessibilityIdentifier("remote.status")
             Spacer(minLength: 0)
+            if let source = model.sourceButton {
+                RemoteSourceKey(model: model, source: source, keySize: keySize)
+            }
             if let power = model.powerButton {
                 RemoteButton(systemImage: "power", action: powerAction(power), prominence: .destructive)
                     .frame(width: keySize, height: keySize)

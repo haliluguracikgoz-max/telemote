@@ -189,6 +189,11 @@ extension L10n {
                 LocalizedStringResource("remote.key.skip_forward", defaultValue: "Skip Forward", table: "Remote")
             }
 
+            /// Source
+            static var source: LocalizedStringResource {
+                LocalizedStringResource("remote.key.source", defaultValue: "Source", table: "Remote")
+            }
+
             /// Stop
             static var stop: LocalizedStringResource {
                 LocalizedStringResource("remote.key.stop", defaultValue: "Stop", table: "Remote")
@@ -296,6 +301,58 @@ extension L10n {
             /// VOL
             static var volume: LocalizedStringResource {
                 LocalizedStringResource("remote.rocker.volume", defaultValue: "VOL", table: "Remote")
+            }
+        }
+
+        nonisolated enum Source {
+            /// Close
+            static var close: LocalizedStringResource {
+                LocalizedStringResource("remote.source.close", defaultValue: "Close", table: "Remote")
+            }
+
+            /// Your TV didn’t list any sources.
+            static var empty: LocalizedStringResource {
+                LocalizedStringResource("remote.source.empty", defaultValue: "Your TV didn’t list any sources.", table: "Remote")
+            }
+
+            /// Couldn’t Get the Sources
+            static var failed: LocalizedStringResource {
+                LocalizedStringResource("remote.source.failed", defaultValue: "Couldn’t Get the Sources", table: "Remote")
+            }
+
+            /// Opens the source menu on your TV. Choose a source with the arrows.
+            static var hintKey: LocalizedStringResource {
+                LocalizedStringResource("remote.source.hint_key", defaultValue: "Opens the source menu on your TV. Choose a source with the arrows.", table: "Remote")
+            }
+
+            /// Shows your TV’s sources to choose from.
+            static var hintList: LocalizedStringResource {
+                LocalizedStringResource("remote.source.hint_list", defaultValue: "Shows your TV’s sources to choose from.", table: "Remote")
+            }
+
+            /// Switches your TV to this source.
+            static var inputHint: LocalizedStringResource {
+                LocalizedStringResource("remote.source.input_hint", defaultValue: "Switches your TV to this source.", table: "Remote")
+            }
+
+            /// Getting your TV’s sources…
+            static var loading: LocalizedStringResource {
+                LocalizedStringResource("remote.source.loading", defaultValue: "Getting your TV’s sources…", table: "Remote")
+            }
+
+            /// Try Again
+            static var retry: LocalizedStringResource {
+                LocalizedStringResource("remote.source.retry", defaultValue: "Try Again", table: "Remote")
+            }
+
+            /// Choose a Source
+            static var title: LocalizedStringResource {
+                LocalizedStringResource("remote.source.title", defaultValue: "Choose a Source", table: "Remote")
+            }
+
+            /// Show Sources on the TV
+            static var tvMenu: LocalizedStringResource {
+                LocalizedStringResource("remote.source.tv_menu", defaultValue: "Show Sources on the TV", table: "Remote")
             }
         }
 
