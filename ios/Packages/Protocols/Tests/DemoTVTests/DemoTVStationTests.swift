@@ -43,10 +43,10 @@ struct DemoTVStationTests {
         let controller = DemoTVController(device: demo, names: DemoTVNames())
         var screens = controller.screenUpdates().makeAsyncIterator()
         let initial = await screens.next()
-        #expect(initial?.names.name(of: .music) == "music")
+        #expect(initial?.names.name(of: DemoApp.music) == "music")
         await controller.setNames(Fixtures.names)
         let renamed = await screens.next()
-        #expect(renamed?.names.name(of: .music) == "Müzik")
+        #expect(renamed?.names.name(of: DemoApp.music) == "Müzik")
         await controller.setNames(Fixtures.names)
         let unchanged = await controller.screen.names
         #expect(unchanged == Fixtures.names)
