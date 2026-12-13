@@ -1,3 +1,4 @@
+import RemoteCore
 import Testing
 
 @testable import RemoteFeature
@@ -33,6 +34,7 @@ struct RemoteLayoutTests {
         #expect(layout.centerKeys == [.mute, .numberPadToggle])
         // The number pad fits in the D-pad's place: four rows of 53 points.
         #expect(isClose(layout.numberPadKeySize, 53))
+        #expect(isClose(layout.secondaryKeySize, 51.2))
     }
 
     @Test func aShorterPortraitPhoneShrinksInsteadOfScrolling() {
@@ -41,6 +43,9 @@ struct RemoteLayoutTests {
         #expect(layout.keySize < 64)
         #expect(layout.keySize >= 44)
         #expect(!layout.scrolls)
+        // Keys, the D-pad and the gaps scale, the rockers' 26-point caption does not:
+        // 758.4 x scale + 26 = 700.
+        #expect(isClose(layout.keySize, 64 * 674 / 758.4))
     }
 
     @Test func aLandscapePhoneUsesTwoColumns() {
@@ -90,9 +95,39 @@ struct RemoteLayoutTests {
     @Test func aTinySpaceScrollsAtTheSmallestSizes() {
         let layout = makeLayout(RemoteLayoutInput(width: 300, height: 300))
         #expect(layout.scrolls)
+        #expect(layout.arrangement == .column)
         #expect(layout.keySize == 44)
+        #expect(layout.secondaryKeySize == 44)
         #expect(layout.dpadDiameter == 170.5)
         #expect(layout.numberPadKeySize == 44)
+    }
+
+    /// An iPhone SE (375 x 667 points) with the free-window banner leaves about 343 x 517 for the
+    /// remote: the status bar, navigation bar, banner (52) and margins take the rest. Both transport
+    /// rows do not fit there with 44-point keys, and two columns of them are 357.5 points wide.
+    @Test(arguments: [false, true])
+    func anIPhoneSEWithTheBannerScrollsInOneColumn(hasCompanion: Bool) {
+        let layout = makeLayout(RemoteLayoutInput(width: 343, height: 517, hasCompanion: hasCompanion))
+        #expect(layout.arrangement == .column)
+        #expect(layout.scrolls)
+        #expect(layout.keySize == 44)
+        #expect(layout.secondaryKeySize == 44)
+    }
+
+    @Test func oneTransportRowFitsAnIPhoneSEWithTheBanner() {
+        let oneRow: Set<RemoteKey> = Fixtures.typicalKeys.subtracting([.skipBackward, .stop, .skipForward])
+        let controls = RemoteControls(supportedKeys: oneRow)
+        let layout = makeLayout(RemoteLayoutInput(width: 343, height: 517), controls: controls)
+        #expect(layout.arrangement == .column)
+        #expect(!layout.scrolls)
+        #expect(layout.keySize >= 44)
+    }
+
+    @Test func twoColumnsThatFitTheWidthScrollTogether() {
+        let layout = makeLayout(RemoteLayoutInput(width: 400, height: 250))
+        #expect(layout.arrangement == .twoColumns)
+        #expect(layout.scrolls)
+        #expect(layout.keySize == 44)
     }
 
     @Test func aRemoteWithoutControlsStillLaysOut() {
@@ -113,6 +148,7 @@ struct RemoteLayoutTests {
         let layout = makeLayout(input)
         #expect(layout.keySize >= 44)
         #expect(layout.numberPadKeySize >= 44)
+        #expect(layout.secondaryKeySize >= 44)
         #expect(layout.dpadDiameter >= 160)
     }
 }

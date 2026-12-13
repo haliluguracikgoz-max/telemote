@@ -120,7 +120,7 @@ struct RemoteControlsView: View {
         if !controls.secondaryTransportKeys.isEmpty {
             RemoteKeyRow(
                 items: controls.secondaryTransportKeys.map { model.keyItem($0) },
-                keySize: keySize * CGFloat(RemoteLayout.secondaryKeyScale),
+                keySize: CGFloat(layout.secondaryKeySize),
                 spacing: spacing,
                 keepsPhysicalDirection: true
             )
