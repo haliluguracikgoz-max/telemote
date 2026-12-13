@@ -1,9 +1,9 @@
 # Roku ECP (External Control Protocol): protocol notes
 
-Owner: Roku brand session. Status: Phase 1 preparation, researched 2026-12-13 against Roku's
-developer documentation and support articles, current open-source clients and public on-device
-reports. **No real Roku device was contacted** for this document; everything below comes from the
-sources linked inline (section 1 lists them with licenses). Fixtures live in
+Owner: Roku brand session. Status: adapter implemented (section 16); researched 2026-12-13 against
+Roku's developer documentation and support articles, current open-source clients and public
+on-device reports. **No real Roku device was contacted** for this document; everything below comes
+from the sources linked inline (section 1 lists them with licenses). Fixtures live in
 [`shared/protocol-fixtures/roku/`](../../shared/protocol-fixtures/roku/README.md), the mock TV in
 [`tools/mock-tvs/roku/`](../../tools/mock-tvs/roku/README.md).
 
@@ -749,6 +749,62 @@ Unicast `M-SEARCH` (2.2); `_airplay._tcp` as a Roku hint (2.3); keep-alive behav
 `Lit_` and `launch` in Limited (4.3); SSDP in Disabled (4.6); statuses marked [modelled] in 4.3
 and 5; emoji on the TV keyboard and `+` decoding (6); `Sleep` (5.10); launch in standby (5.11);
 Fast TV Start and standby reachability, unicast Wake-on-LAN (7.3, 7.4).
+
+## 16. Swift adapter (`RokuECP` target)
+
+[`ios/Packages/Protocols/Sources/RokuECP/`](../../ios/Packages/Protocols/Sources/RokuECP/),
+Foundation only, so it builds and tests on Linux.
+
+| File | Contents |
+| --- | --- |
+| `RokuECP.swift` | `RokuECPAdapter: TVAdapter` (`.rokuECP`, `defaultPort` 8060). |
+| `RokuECPController.swift` | `actor RokuECPController: TVController`: connecting, state, the command gate. |
+| `RokuECPController+Commands.swift` | `perform` for each `Command`. |
+| `RokuECPController+Queries.swift` | `apps()`, `inputs()`, `channels()`, `iconData(forApp:)`, `activeApp()`, `mediaPlayer()`, `refreshedDevice()`. |
+| `RokuECPController+Requests.swift` | HTTP exchanges and the classification of section 9.1. |
+| `ECPXML.swift`, `ECPParser.swift`, `ECPModels.swift` | The parser of section 9.3 and the answer models. |
+| `ECPRequest.swift` | Request targets, `Lit_` and deep-link encoding, timeouts, classification, image check. |
+| `ECPFeatures.swift` | Key names and capabilities (section 8). |
+
+Behaviour:
+
+- `connect(pairing:)` reads device-info. `limited` or `disabled`, or a refusal, throws
+  `TVError.limitedMode` and leaves `.failed(.limitedMode)` with no capabilities; `controlMode`
+  says which it was (`.limited`, `.disabled`, or `.unknown` after a bare 403). Otherwise it reads
+  `query/apps`, `query/active-app`, `query/tv-channels` (TVs) and `query/audio-device` (16.1+) in
+  parallel, and probes with `query/icon/<first app>` when device-info has no `ecp-setting-mode`
+  (section 4.5). There is no pairing step and nothing is stored.
+- It follows the session manager's adapter rules: it never connects on its own, and until
+  `connect` succeeds, commands, lists and queries throw `TVError.unreachable`. A command that
+  gets no answer drops the connection (`.disconnected`, not a failure): the session manager
+  reconnects with backoff, or offers Wake TV and sends the Wake-on-LAN packet itself. A refusal
+  during a session sets `.failed(.limitedMode)`, which hides every control until a later
+  `connect` succeeds (the session manager re-tests on foreground).
+- `connect` returns only once the state is `.connected` and honours task cancellation;
+  `disconnect()` ends a `connect` still running.
+- Commands go out one at a time, in call order; `disconnect()` cancels the waiting ones and sends
+  `keyup` for held keys.
+- Keys use the names of section 5.10; `.skipBackward` is `InstantReplay`; `.power` reads
+  `power-mode`, then sends `PowerOn` or `PowerOff` (section 7); a key answered 404 is withdrawn
+  from `supportedKeys`. Channel up/down are offered when `tvinput.dtv` is installed; the adapter
+  does not follow the foreground app, and the TV acts on them in Live TV only.
+- `setVolume`, `screenOff` and the pointer commands throw `.unsupported` (ECP has none).
+  `setMute` needs the 16.1 volume state; volume keys and mute re-read `query/audio-device`.
+- `refreshedDevice()` returns the device with the TV's name, maker and model, the MAC address of
+  the interface in use and the hardware id `uuid:roku:ecp:<serial>` (as in the SSDP `USN`).
+
+Tests in [`ios/Packages/Protocols/Tests/RokuECPTests/`](../../ios/Packages/Protocols/Tests/RokuECPTests/):
+every fixture case replayed through the `TransportTesting` fake, controller flows against a
+fixture-backed fake TV, fixed-seed fuzzing of the parsers and encoders, and end-to-end tests
+against the mock TV, on macOS only:
+
+```sh
+node tools/mock-tvs/roku/server.mjs --port 8060 --ssdp-port off --quiet
+TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter RokuECPIntegrationTests
+```
+
+`TELEMOTE_ROKU_MOCK=<host:port>` points them at a mock on another address. CI runs them on macOS
+in `.github/workflows/macos-packages.yml`, which starts the mock with the command above.
 
 [ecp-doc]: https://developer.roku.com/dev/docs/external-control-api
 [ecp-doc-alias]: https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md
