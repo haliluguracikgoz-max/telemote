@@ -11,10 +11,17 @@ public struct NWWebSocketConnector: WebSocketConnecting {
         public var keepAlive: WebSocketKeepAlive
         /// Larger incoming messages fail the connection (defensive parsing).
         public var maximumMessageSize: Int
+        /// A send the network stack has not taken by then ends the connection with `.timedOut`.
+        public var sendTimeout: Duration
 
-        public init(keepAlive: WebSocketKeepAlive = .none, maximumMessageSize: Int = 4 << 20) {
+        public init(
+            keepAlive: WebSocketKeepAlive = .none,
+            maximumMessageSize: Int = 4 << 20,
+            sendTimeout: Duration = TransportTiming.sendTimeout
+        ) {
             self.keepAlive = keepAlive
             self.maximumMessageSize = maximumMessageSize
+            self.sendTimeout = sendTimeout
         }
     }
 
@@ -51,7 +58,13 @@ public struct NWWebSocketConnector: WebSocketConnecting {
         }
         parameters.defaultProtocolStack.applicationProtocols.insert(webSocket, at: 0)
         let connection = NWConnection(to: .url(request.url), using: parameters)
-        let driver = NWConnectionDriver(connection: connection, handshake: record, queue: queue, carriesWebSocket: true)
+        let driver = NWConnectionDriver(
+            connection: connection,
+            handshake: record,
+            queue: queue,
+            carriesWebSocket: true,
+            sendTimeout: options.sendTimeout
+        )
         var keepAlive = options.keepAlive
         if let idleTimeout = request.idleTimeout {
             keepAlive.silenceTimeout = idleTimeout

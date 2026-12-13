@@ -9,7 +9,12 @@ public struct NWStreamConnector: StreamConnecting {
     /// The largest chunk one read delivers.
     public static let readChunkSize = 65_536
 
-    public init() {}
+    /// A send the network stack has not taken by then ends the connection with `.timedOut`.
+    public var sendTimeout: Duration
+
+    public init(sendTimeout: Duration = TransportTiming.sendTimeout) {
+        self.sendTimeout = sendTimeout
+    }
 
     public func connect(_ request: StreamRequest) async throws -> any StreamConnection {
         guard !request.host.isEmpty else { throw TransportError.invalidURL }
@@ -30,7 +35,12 @@ public struct NWStreamConnector: StreamConnecting {
         }
         let parameters = NWParameters(tls: tls, tcp: TCPOptionsFactory.make(connectTimeout: request.connectTimeout))
         let connection = NWConnection(host: Endpoints.host(request.host), port: port, using: parameters)
-        let driver = NWConnectionDriver(connection: connection, handshake: record, queue: queue)
+        let driver = NWConnectionDriver(
+            connection: connection,
+            handshake: record,
+            queue: queue,
+            sendTimeout: sendTimeout
+        )
         try await driver.open(timeout: request.connectTimeout)
         let peer = request.tls == nil ? nil : (record.accepted.value ?? PeerCertificates.leaf(of: connection))
         let stream = NWStreamConnection(driver: driver, peerCertificate: peer)

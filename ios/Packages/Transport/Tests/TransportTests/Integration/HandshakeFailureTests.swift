@@ -1,4 +1,5 @@
 #if canImport(Network) && os(macOS)
+import CryptoKit
 import Foundation
 import Network
 import Testing
@@ -87,6 +88,8 @@ struct HandshakeFailureTests {
     /// A server that closes the connection during a WebSocket upgrade leaves Network.framework's
     /// connection state at preparing; `NWWebSocketConnector` notices through a receive it starts with
     /// the connection. This pins that platform behavior, and lists every callback when it changes.
+    /// It waits up to the connect timeout: how quickly the connector notices is `webSocketUpgrades`'s
+    /// concern, and a busy runner once kept this probe past the 2 s budget.
     @Test func aClosedUpgradeEndsAPendingReceive() async throws {
         let server = try await HandshakeBreaker.started(.close)
         defer { server.stop() }
@@ -95,10 +98,15 @@ struct HandshakeFailureTests {
         parameters.defaultProtocolStack.applicationProtocols.insert(NWProtocolWebSocket.Options(), at: 0)
         let connection = NWConnection(to: .url(url), using: parameters)
         defer { connection.cancel() }
+        let start = ContinuousClock.now
         let seen = Locked<[String]>([])
+        let note: @Sendable (String) -> Void = { event in
+            let elapsed = Int(start.duration(to: .now) / .milliseconds(1))
+            seen.withLock { $0.append("\(elapsed) ms \(event)") }
+        }
         let ended = OneShot<Void>()
         connection.stateUpdateHandler = { state in
-            seen.withLock { $0.append("state \(state)") }
+            note("state \(state)")
             switch state {
             case .waiting, .failed, .cancelled:
                 ended.resolve(.success(()))
@@ -107,18 +115,18 @@ struct HandshakeFailureTests {
             }
         }
         connection.viabilityUpdateHandler = { viable in
-            seen.withLock { $0.append("viable \(viable)") }
+            note("viable \(viable)")
         }
         connection.start(queue: DispatchQueue(label: "app.telemote.tests.upgrade-probe"))
         connection.receiveMessage { content, context, isComplete, error in
             let line =
                 "receive \(content?.count ?? 0) bytes, final \(context?.isFinal ?? false), "
                 + "complete \(isComplete), error \(String(describing: error))"
-            seen.withLock { $0.append(line) }
+            note(line)
             ended.resolve(.success(()))
         }
         let timer = Task {
-            try? await Task.sleep(for: Self.budget)
+            try? await Task.sleep(for: Self.connectTimeout)
             ended.resolve(.failure(TransportError.timedOut))
         }
         defer { timer.cancel() }
@@ -182,7 +190,9 @@ struct NetworkErrorMappingTests {
 
 /// A loopback TCP server that breaks the handshake its client starts. It reads the first bytes (a
 /// TLS ClientHello or a WebSocket upgrade request), answers with a TLS alert, an HTTP error, a close
-/// or an abort, and otherwise leaves the connection open until `stop()`.
+/// or an abort, and otherwise leaves the connection open until `stop()`. To stall a client's sends,
+/// it never reads at all, or never again after accepting a WebSocket upgrade.
+/// Events carry the milliseconds since the server was created.
 final class HandshakeBreaker: @unchecked Sendable {
     // @unchecked: NWListener and NWConnection are thread-safe; mutable state is lock-protected.
     enum Behavior: Sendable, CustomStringConvertible {
@@ -194,6 +204,10 @@ final class HandshakeBreaker: @unchecked Sendable {
         case abort
         /// This HTTP status in answer to the whole upgrade request.
         case httpStatus(Int)
+        /// No reading at all: the client's sends stall once the buffers between them are full.
+        case ignore
+        /// A WebSocket upgrade (101) in answer to the whole upgrade request, then no more reading.
+        case upgradeThenIgnore
 
         var description: String {
             switch self {
@@ -205,6 +219,10 @@ final class HandshakeBreaker: @unchecked Sendable {
                 "abort"
             case .httpStatus(let status):
                 "HTTP \(status)"
+            case .ignore:
+                "never read"
+            case .upgradeThenIgnore:
+                "upgrade, then never read"
             }
         }
     }
@@ -228,6 +246,7 @@ final class HandshakeBreaker: @unchecked Sendable {
     private let listener: NWListener
     private let queue = DispatchQueue(label: "app.telemote.tests.handshake-breaker")
     private let connections = Locked<[NWConnection]>([])
+    private let created = ContinuousClock.now
 
     init(_ behavior: Behavior) throws {
         self.behavior = behavior
@@ -273,9 +292,19 @@ final class HandshakeBreaker: @unchecked Sendable {
 
     private func accept(_ connection: NWConnection) {
         connections.withLock { $0.append(connection) }
-        events.withLock { $0.append("accepted") }
+        note("accepted")
         connection.start(queue: queue)
-        receive(on: connection, buffered: Data())
+        if case .ignore = behavior {
+            reacted.set(true)
+        } else {
+            receive(on: connection, buffered: Data())
+        }
+    }
+
+    /// Records `event` with the milliseconds since the server was created.
+    private func note(_ event: String) {
+        let elapsed = Int(created.duration(to: .now) / .milliseconds(1))
+        events.withLock { $0.append("\(elapsed) ms \(event)") }
     }
 
     private func receive(on connection: NWConnection, buffered: Data) {
@@ -289,11 +318,11 @@ final class HandshakeBreaker: @unchecked Sendable {
                 received.append(content)
             }
             if let error {
-                events.withLock { $0.append("receive failed: \(error)") }
+                note("receive failed: \(error)")
             } else if hasEnough(received) {
-                react(on: connection, after: received.count)
+                react(on: connection, to: received)
             } else if isComplete {
-                events.withLock { $0.append("the client closed") }
+                note("the client closed")
             } else {
                 receive(on: connection, buffered: received)
             }
@@ -302,14 +331,16 @@ final class HandshakeBreaker: @unchecked Sendable {
 
     /// Whether `received` holds what the behavior answers: any bytes, or a whole HTTP request head.
     private func hasEnough(_ received: Data) -> Bool {
-        if case .httpStatus = behavior {
+        switch behavior {
+        case .httpStatus, .upgradeThenIgnore:
             return received.range(of: Data("\r\n\r\n".utf8)) != nil
+        case .tlsAlert, .close, .abort, .ignore:
+            return !received.isEmpty
         }
-        return !received.isEmpty
     }
 
-    private func react(on connection: NWConnection, after count: Int) {
-        events.withLock { $0.append("\(behavior) after \(count) bytes") }
+    private func react(on connection: NWConnection, to received: Data) {
+        note("\(behavior) after \(received.count) bytes")
         reacted.set(true)
         switch behavior {
         case .tlsAlert:
@@ -322,7 +353,28 @@ final class HandshakeBreaker: @unchecked Sendable {
             let reason = Self.reasonPhrases[status] ?? "Error"
             let head = "HTTP/1.1 \(status) \(reason)\r\nContent-Length: 0\r\n\r\n"
             connection.send(content: Data(head.utf8), completion: .idempotent)
+        case .upgradeThenIgnore:
+            let head =
+                "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                + "Sec-WebSocket-Accept: \(Self.webSocketAccept(for: received))\r\n\r\n"
+            connection.send(content: Data(head.utf8), completion: .idempotent)
+        case .ignore:
+            break
         }
+    }
+
+    /// The `Sec-WebSocket-Accept` answer to the upgrade request `head` (RFC 6455 section 4.2.2):
+    /// empty when the request has no key, and the client then refuses the upgrade.
+    static func webSocketAccept(for head: Data) -> String {
+        let lines = String(bytes: head, encoding: .utf8)?.components(separatedBy: "\r\n") ?? []
+        for line in lines {
+            let parts = line.split(separator: ":", maxSplits: 1)
+            guard parts.count == 2, parts[0].lowercased() == "sec-websocket-key" else { continue }
+            let key = parts[1].trimmingCharacters(in: .whitespaces)
+            let digest = Insecure.SHA1.hash(data: Data((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").utf8))
+            return Data(digest).base64EncodedString()
+        }
+        return ""
     }
 }
 #endif
