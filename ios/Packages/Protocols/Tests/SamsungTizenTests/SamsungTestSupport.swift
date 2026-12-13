@@ -245,7 +245,7 @@ final class SamsungTestTV: Sendable {
 
     /// The socket of connection attempt `index`, once the controller opened it.
     func socket(_ index: Int = 0) async throws -> FakeWebSocketConnection {
-        try await poll("connection attempt \(index + 1)") { self.sockets.value.count > index }
+        try await waitUntil("connection attempt \(index + 1)") { self.sockets.value.count > index }
         return sockets.value[index]
     }
 
@@ -271,7 +271,7 @@ final class SamsungTestTV: Sendable {
 
     /// Returns once the controller's state satisfies `condition`.
     func waitForState(_ condition: (ControllerState) -> Bool) async throws {
-        try await poll("the controller state") {
+        try await waitUntil("the controller state") {
             let state = await self.controller.state
             return condition(state)
         }
@@ -283,18 +283,18 @@ final class SamsungTestTV: Sendable {
 
     /// Returns once `socket` carries at least `count` frames from the app.
     func waitForSent(_ count: Int, on socket: FakeWebSocketConnection) async throws {
-        try await poll("\(count) frames from the app") { socket.sentText.count >= count }
+        try await waitUntil("\(count) frames from the app") { socket.sentText.count >= count }
     }
 
     /// Returns once the controller holds the text `text` for the focused field.
     func waitForText(_ text: String) async throws {
-        try await poll("the field text") { await self.controller.session?.text == text }
+        try await waitUntil("the field text") { await self.controller.session?.text == text }
     }
 
     /// Returns once at least `count` tasks sleep on the manual clock. Unlike
     /// `ManualClock.waitForSleepers`, it gives up after `patience`.
     func waitForSleepers(_ count: Int = 1) async throws {
-        try await poll("\(count) sleepers") { self.clock.sleeperCount >= count }
+        try await waitUntil("\(count) sleepers") { self.clock.sleeperCount >= count }
     }
 
     /// The result of `task`, which runs controller work. The task is cancelled when it runs longer
@@ -311,7 +311,7 @@ final class SamsungTestTV: Sendable {
 
     /// Checks `condition` every millisecond (real time) until it holds. Throws `WaitTimeout` after
     /// `patience` and `CancellationError` when the test is cancelled, so a test never hangs.
-    private func poll(_ what: String, _ condition: () async -> Bool) async throws {
+    func waitUntil(_ what: String, _ condition: () async -> Bool) async throws {
         let deadline = ContinuousClock.now + Self.patience
         while true {
             if await condition() {

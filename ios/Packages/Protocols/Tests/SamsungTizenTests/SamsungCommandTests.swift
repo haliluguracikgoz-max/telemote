@@ -324,9 +324,7 @@ struct SamsungAppAndPowerTests {
         tv.configuration.update { $0.info = standby }
         tv.clock.advance(by: SamsungTiming.standbyPoll)
         try await tv.waitForConnection(.asleep)
-        while !socket.closed {
-            await Task.yield()
-        }
+        try await tv.waitUntil("the socket to close") { socket.closed }
     }
 
     @Test func anEncryptedTVErrorEndsTheSession() async throws {
@@ -350,8 +348,8 @@ struct SamsungAppAndPowerTests {
         try await tv.controller.perform(.key(.home, .tap))
         #expect(await tv.controller.state.connection == .connected)
         // `ed.edenTV.update` asks for the app list again.
-        while socket.sentText.filter({ $0.contains(SamsungEvent.installedAppsEvent) }).count < 2 {
-            await Task.yield()
+        try await tv.waitUntil("a second app list request") {
+            socket.sentText.filter { $0.contains(SamsungEvent.installedAppsEvent) }.count >= 2
         }
     }
 }
