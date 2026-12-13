@@ -20,6 +20,162 @@
         "ar": "تم"
       }
     },
+    "settings.plan.header": {
+      "comment": "Settings screen: header of the section about the user's plan: the free access period after the first sign-in, or the annual subscription.",
+      "values": {
+        "en": "Subscription",
+        "fr": "Abonnement",
+        "es": "Suscripción",
+        "tr": "Abonelik",
+        "ar": "الاشتراك"
+      }
+    },
+    "settings.plan.checking": {
+      "comment": "Settings screen, subscription section: shown next to a spinner while the app does not know yet whether the user has free access or an active subscription (for example offline right after signing in).",
+      "values": {
+        "en": "Checking your subscription…",
+        "fr": "Vérification de votre abonnement…",
+        "es": "Comprobando tu suscripción…",
+        "tr": "Aboneliğiniz kontrol ediliyor…",
+        "ar": "جارٍ التحقق من اشتراكك…"
+      }
+    },
+    "settings.plan.free_access": {
+      "comment": "Settings screen, subscription section: the plan during the free access period after the first sign-in, shown only in its last moments, when the time left is no longer counted.",
+      "values": {
+        "en": "Free access",
+        "fr": "Accès gratuit",
+        "es": "Acceso gratuito",
+        "tr": "Ücretsiz erişim",
+        "ar": "وصول مجاني"
+      }
+    },
+    "settings.plan.annual": {
+      "comment": "Settings screen, subscription section: name of the user's active plan, the subscription that renews every year.",
+      "values": {
+        "en": "Annual subscription",
+        "fr": "Abonnement annuel",
+        "es": "Suscripción anual",
+        "tr": "Yıllık abonelik",
+        "ar": "اشتراك سنوي"
+      }
+    },
+    "settings.plan.renews_on": {
+      "comment": "Settings screen, subscription section: under the plan name. {date} is the date the annual subscription renews, already formatted for the user's language, for example \"December 13, 2027\".",
+      "args": {
+        "date": "string"
+      },
+      "values": {
+        "en": "Renews on {date}",
+        "fr": "Renouvellement le {date}",
+        "es": "Se renueva el {date}",
+        "tr": "{date} tarihinde yenilenir",
+        "ar": "يتجدد في {date}"
+      }
+    },
+    "settings.plan.ends_on": {
+      "comment": "Settings screen, subscription section: under the plan name when the subscription was cancelled and will not renew. {date} is when access ends, already formatted for the user's language, for example \"December 13, 2027\".",
+      "args": {
+        "date": "string"
+      },
+      "values": {
+        "en": "Ends on {date}",
+        "fr": "Se termine le {date}",
+        "es": "Finaliza el {date}",
+        "tr": "{date} tarihinde sona erer",
+        "ar": "ينتهي في {date}"
+      }
+    },
+    "settings.plan.billing_issue": {
+      "comment": "Settings screen, subscription section: warning while the App Store cannot charge the user's payment method and keeps retrying (the subscription is still active for now). \"Manage Subscription\" is the button below it (settings.plan.manage): use the same words.",
+      "values": {
+        "en": "There’s a problem with your payment method. To keep your subscription, update it in Manage Subscription.",
+        "fr": "Un problème est survenu avec votre moyen de paiement. Pour conserver votre abonnement, mettez-le à jour dans Gérer l’abonnement.",
+        "es": "Hay un problema con tu método de pago. Para conservar tu suscripción, actualízalo en Gestionar suscripción.",
+        "tr": "Ödeme yönteminizle ilgili bir sorun var. Aboneliğinizi korumak için Aboneliği yönet bölümünden güncelleyin.",
+        "ar": "هناك مشكلة في وسيلة الدفع الخاصة بك. للحفاظ على اشتراكك، حدِّثها من «إدارة الاشتراك»."
+      }
+    },
+    "settings.plan.locked_free_window_ended": {
+      "comment": "Settings screen, subscription section: the free access period after the first sign-in is over and there is no subscription.",
+      "values": {
+        "en": "Your free access has ended.",
+        "fr": "Votre accès gratuit est terminé.",
+        "es": "Tu acceso gratuito ha terminado.",
+        "tr": "Ücretsiz erişiminiz sona erdi.",
+        "ar": "انتهى وصولك المجاني."
+      }
+    },
+    "settings.plan.locked_subscription_ended": {
+      "comment": "Settings screen, subscription section: the user's subscription expired, was cancelled or was refunded.",
+      "values": {
+        "en": "Your subscription has ended.",
+        "fr": "Votre abonnement est terminé.",
+        "es": "Tu suscripción ha finalizado.",
+        "tr": "Aboneliğiniz sona erdi.",
+        "ar": "انتهى اشتراكك."
+      }
+    },
+    "settings.plan.subscribe": {
+      "comment": "Settings screen, subscription section: button that opens the purchase screen of the annual subscription. Same words as the purchase screen's own Subscribe button.",
+      "values": {
+        "en": "Subscribe",
+        "fr": "S’abonner",
+        "es": "Suscribirse",
+        "tr": "Abone ol",
+        "ar": "اشترك"
+      }
+    },
+    "settings.plan.restore": {
+      "comment": "Settings screen, subscription section: button that restores an App Store subscription the user already bought (for example on a new phone). Same words as on the purchase screen.",
+      "values": {
+        "en": "Restore Purchases",
+        "fr": "Restaurer les achats",
+        "es": "Restaurar compras",
+        "tr": "Satın alımları geri yükle",
+        "ar": "استعادة المشتريات"
+      }
+    },
+    "settings.plan.restoring": {
+      "comment": "Settings screen, subscription section: replaces the Restore Purchases button text, next to a spinner, while purchases are being restored.",
+      "values": {
+        "en": "Restoring your purchases…",
+        "fr": "Restauration de vos achats…",
+        "es": "Restaurando tus compras…",
+        "tr": "Satın alımlarınız geri yükleniyor…",
+        "ar": "جارٍ استعادة مشترياتك…"
+      }
+    },
+    "settings.plan.manage": {
+      "comment": "Settings screen, subscription section: button that opens Apple's page for managing or cancelling the subscription.",
+      "values": {
+        "en": "Manage Subscription",
+        "fr": "Gérer l’abonnement",
+        "es": "Gestionar suscripción",
+        "tr": "Aboneliği yönet",
+        "ar": "إدارة الاشتراك"
+      }
+    },
+    "settings.plan.restored": {
+      "comment": "Settings screen, subscription section: message after Restore Purchases found the user's subscription.",
+      "values": {
+        "en": "Your subscription is active again.",
+        "fr": "Votre abonnement est de nouveau actif.",
+        "es": "Tu suscripción vuelve a estar activa.",
+        "tr": "Aboneliğiniz yeniden etkin.",
+        "ar": "أصبح اشتراكك مفعّلًا من جديد."
+      }
+    },
+    "settings.plan.nothing_to_restore": {
+      "comment": "Settings screen, subscription section: message after Restore Purchases found no active subscription for the Apple Account signed in on the device.",
+      "values": {
+        "en": "No active subscription to restore was found for this Apple Account.",
+        "fr": "Aucun abonnement actif à restaurer n’a été trouvé pour ce compte Apple.",
+        "es": "No se encontró ninguna suscripción activa que restaurar en esta cuenta de Apple.",
+        "tr": "Bu Apple Hesabı için geri yüklenecek etkin bir abonelik bulunamadı.",
+        "ar": "لم يُعثر على اشتراك نشط لاستعادته في حساب Apple هذا."
+      }
+    },
     "settings.account.header": {
       "comment": "Settings screen: header of the section about the user's account.",
       "values": {
@@ -148,6 +304,16 @@
         "es": "Aceptar",
         "tr": "Tamam",
         "ar": "حسنًا"
+      }
+    },
+    "settings.dismiss": {
+      "comment": "Settings screen: VoiceOver label of the close (X) button of a message, for example the one shown after restoring purchases.",
+      "values": {
+        "en": "Dismiss",
+        "fr": "Fermer",
+        "es": "Cerrar",
+        "tr": "Kapat",
+        "ar": "إغلاق"
       }
     },
     "settings.language.header": {

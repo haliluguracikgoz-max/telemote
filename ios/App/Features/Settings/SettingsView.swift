@@ -1,17 +1,20 @@
-import AuthFeature
 import DesignSystem
 import SettingsFeature
 import SwiftUI
 
-/// The settings screen: account (email, sign out, delete account), the app language, help and
-/// legal links (rows without a configured link are hidden) and the app version. Push it inside a
-/// navigation stack; pass `onDone` when it is shown as a sheet.
+/// The settings screen: the subscription (when the app passes a plan source), the account (email,
+/// sign out, delete account), the app language, help and legal links (rows without a configured
+/// link are hidden) and the app version. Push it inside a navigation stack; pass `onDone` when it
+/// is shown as a sheet.
 struct SettingsView: View {
-    @Bindable var model: SettingsModel
+    let model: SettingsModel
     var onDone: (() -> Void)?
 
     var body: some View {
         List {
+            if let plan = model.plan {
+                SettingsPlanSection(model: model, plan: plan)
+            }
             accountSection
             languageSection
             if model.links.hasAny {
@@ -33,64 +36,10 @@ struct SettingsView: View {
                 }
             }
         }
-        .confirmationDialog(
-            Text(L10n.Settings.Account.signOutTitle),
-            isPresented: $model.isConfirmingSignOut,
-            titleVisibility: .visible
-        ) {
-            Button(role: .destructive) {
-                Task { await model.confirmSignOut() }
-            } label: {
-                Text(L10n.Settings.Account.signOut)
-            }
-            Button(role: .cancel) {
-                model.isConfirmingSignOut = false
-            } label: {
-                Text(L10n.Settings.cancel)
-            }
-        } message: {
-            Text(L10n.Settings.Account.signOutMessage)
-        }
-        .alert(Text(L10n.Settings.Delete.confirmTitle), isPresented: $model.isConfirmingDeletion) {
-            Button(role: .destructive) {
-                Task { await model.confirmAccountDeletion() }
-            } label: {
-                Text(L10n.Settings.Account.delete)
-            }
-            Button(role: .cancel) {
-                model.isConfirmingDeletion = false
-            } label: {
-                Text(L10n.Settings.cancel)
-            }
-        } message: {
-            Text(L10n.Settings.Delete.confirmMessage)
-        }
-        .alert(
-            Text(L10n.Settings.Delete.failedTitle),
-            isPresented: $model.isShowingDeletionError,
-            presenting: model.deletionIssue
-        ) { _ in
-            Button(role: .cancel) {
-                model.isShowingDeletionError = false
-            } label: {
-                Text(L10n.Settings.ok)
-            }
-        } message: { issue in
-            Text(issue.message)
-        }
-        .overlay {
-            if model.isDeleting {
-                LoadingStateView(L10n.Settings.Delete.deleting)
-                    .background(.regularMaterial)
-                    .accessibilityAddTraits(.isModal)
-                    .accessibilityIdentifier("settings.delete.progress")
-            }
-        }
-        .navigationBarBackButtonHidden(model.isDeleting)
-        .interactiveDismissDisabled(model.isDeleting)
-        .onChange(of: model.deletionIssue) { _, issue in
-            if issue != nil {
-                HapticEngine.shared.play(.error)
+        .accountActionDialogs(model)
+        .onChange(of: model.planMessage) { _, message in
+            if let message {
+                HapticEngine.shared.play(message.haptic)
             }
         }
     }

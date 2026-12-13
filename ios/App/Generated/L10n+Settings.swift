@@ -9,6 +9,11 @@ extension L10n {
             LocalizedStringResource("settings.cancel", defaultValue: "Cancel", table: "Settings")
         }
 
+        /// Dismiss
+        static var dismiss: LocalizedStringResource {
+            LocalizedStringResource("settings.dismiss", defaultValue: "Dismiss", table: "Settings")
+        }
+
         /// Done
         static var done: LocalizedStringResource {
             LocalizedStringResource("settings.done", defaultValue: "Done", table: "Settings")
@@ -141,6 +146,83 @@ extension L10n {
             /// App Language
             static var row: LocalizedStringResource {
                 LocalizedStringResource("settings.language.row", defaultValue: "App Language", table: "Settings")
+            }
+        }
+
+        nonisolated enum Plan {
+            /// Annual subscription
+            static var annual: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.annual", defaultValue: "Annual subscription", table: "Settings")
+            }
+
+            /// There’s a problem with your payment method. To keep your subscription, update it in Manage Subscription.
+            static var billingIssue: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.billing_issue", defaultValue: "There’s a problem with your payment method. To keep your subscription, update it in Manage Subscription.", table: "Settings")
+            }
+
+            /// Checking your subscription…
+            static var checking: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.checking", defaultValue: "Checking your subscription…", table: "Settings")
+            }
+
+            /// Ends on {date}
+            static func endsOn(_ date: String) -> LocalizedStringResource {
+                LocalizedStringResource("settings.plan.ends_on", defaultValue: "Ends on \(date)", table: "Settings")
+            }
+
+            /// Free access
+            static var freeAccess: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.free_access", defaultValue: "Free access", table: "Settings")
+            }
+
+            /// Subscription
+            static var header: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.header", defaultValue: "Subscription", table: "Settings")
+            }
+
+            /// Your free access has ended.
+            static var lockedFreeWindowEnded: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.locked_free_window_ended", defaultValue: "Your free access has ended.", table: "Settings")
+            }
+
+            /// Your subscription has ended.
+            static var lockedSubscriptionEnded: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.locked_subscription_ended", defaultValue: "Your subscription has ended.", table: "Settings")
+            }
+
+            /// Manage Subscription
+            static var manage: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.manage", defaultValue: "Manage Subscription", table: "Settings")
+            }
+
+            /// No active subscription to restore was found for this Apple Account.
+            static var nothingToRestore: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.nothing_to_restore", defaultValue: "No active subscription to restore was found for this Apple Account.", table: "Settings")
+            }
+
+            /// Renews on {date}
+            static func renewsOn(_ date: String) -> LocalizedStringResource {
+                LocalizedStringResource("settings.plan.renews_on", defaultValue: "Renews on \(date)", table: "Settings")
+            }
+
+            /// Restore Purchases
+            static var restore: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.restore", defaultValue: "Restore Purchases", table: "Settings")
+            }
+
+            /// Your subscription is active again.
+            static var restored: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.restored", defaultValue: "Your subscription is active again.", table: "Settings")
+            }
+
+            /// Restoring your purchases…
+            static var restoring: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.restoring", defaultValue: "Restoring your purchases…", table: "Settings")
+            }
+
+            /// Subscribe
+            static var subscribe: LocalizedStringResource {
+                LocalizedStringResource("settings.plan.subscribe", defaultValue: "Subscribe", table: "Settings")
             }
         }
     }

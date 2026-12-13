@@ -1,7 +1,10 @@
 import AuthFeature
 import BackendClient
+import Entitlements
 import Foundation
 import Synchronization
+
+@testable import SettingsFeature
 
 enum TestData {
     static let user = BackendUser(id: "user-1", email: "user@example.com")
@@ -107,4 +110,48 @@ func waitUntil(_ condition: @MainActor () -> Bool) async -> Bool {
         }
     }
     return false
+}
+
+/// The access service as the plan section reads it, set directly by each test.
+@MainActor
+final class FakePlanSource: PlanStatusSource {
+    var state: AccessState = .unknown
+    var premium: PremiumStatus?
+    var freeTimeRemaining: TimeInterval?
+}
+
+/// The app's store actions: counts calls and answers as each test sets up.
+@MainActor
+final class StoreRecorder {
+    private(set) var paywallOpens = 0
+    private(set) var restoreCalls = 0
+    private(set) var manageCalls = 0
+    /// What a restore returns when `restoreError` is nil.
+    var restoreStatus = PremiumStatus.inactive()
+    var restoreError: (any Error)?
+    var manageError: (any Error)?
+    /// Holds restores in flight until opened.
+    var restoreGate: Gate?
+
+    func actions() -> SubscriptionActions {
+        SubscriptionActions(
+            openPaywall: { self.paywallOpens += 1 },
+            restorePurchases: {
+                self.restoreCalls += 1
+                if let gate = self.restoreGate {
+                    await gate.wait()
+                }
+                if let error = self.restoreError {
+                    throw error
+                }
+                return self.restoreStatus
+            },
+            manageSubscription: {
+                self.manageCalls += 1
+                if let error = self.manageError {
+                    throw error
+                }
+            }
+        )
+    }
 }
