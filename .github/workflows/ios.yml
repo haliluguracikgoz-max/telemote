@@ -193,6 +193,44 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
 
+      - name: Banner clearance on a large iPhone
+        if: env.MODE == 'test'
+        run: |
+          # The remote sizes its keys from the screen's width: on the owner's 430 pt wide iPhone the
+          # free-window banner covered the lowest row, while the 402 pt Pro above stayed clear (#14).
+          # Run the banner test again on the largest iPhone of the same runtime, reusing the build.
+          fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
+          large=$(xcrun simctl list --json | python3 -c '
+          import json, os, subprocess, sys
+          data = json.load(sys.stdin)
+          main = os.environ["SIM_UDID"]
+          runtime = next(r for r, items in data["devices"].items() for d in items if d["udid"] == main)
+          phones = [d for d in data["devices"][runtime] if d.get("isAvailable") and "Pro Max" in d["name"]]
+          if phones:
+              pick = sorted(phones, key=lambda d: d["name"])[-1]
+              print(pick["udid"])
+              print(pick["name"] + " on " + runtime, file=sys.stderr)
+              sys.exit(0)
+          info = next((r for r in data.get("runtimes", []) if r.get("identifier") == runtime), {})
+          kinds = [t for t in info.get("supportedDeviceTypes", []) if "Pro Max" in t.get("name", "")]
+          if not kinds:
+              sys.exit("no Pro Max iPhone for " + runtime)
+          kind = sorted(kinds, key=lambda t: t["name"])[-1]
+          created = subprocess.check_output(["xcrun", "simctl", "create", kind["name"], kind["identifier"], runtime], text=True)
+          print(created.strip())
+          print("created " + kind["name"] + " on " + runtime, file=sys.stderr)
+          ')
+          xcrun simctl shutdown "$SIM_UDID" || true
+          xcrun simctl bootstatus "$large" -b
+          xctestrun=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)
+          [ -n "$xctestrun" ] || { echo "::error::no .xctestrun from the build above"; exit 1; }
+          xcodebuild test-without-building \
+            -xctestrun "$xctestrun" \
+            -destination "id=$large" \
+            -only-testing:TelemoteUITests/BannerClearanceUITests \
+            -resultBundlePath "$RUNNER_TEMP/BannerClearance-large.xcresult" \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild-large.log" | $fmt
+
       - name: Export UI-test screenshots
         if: ${{ !cancelled() && env.MODE == 'test' }}
         run: |
@@ -238,6 +276,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           [ -d Telemote.xcresult ] && zip -qry Telemote.xcresult.zip Telemote.xcresult || true
+          [ -d BannerClearance-large.xcresult ] && zip -qry BannerClearance-large.xcresult.zip BannerClearance-large.xcresult || true
 
       - name: Upload failure artifacts
         if: failure()
@@ -247,5 +286,7 @@ jobs:
           path: |
             ${{ runner.temp }}/xcodebuild.log
             ${{ runner.temp }}/Telemote.xcresult.zip
+            ${{ runner.temp }}/xcodebuild-large.log
+            ${{ runner.temp }}/BannerClearance-large.xcresult.zip
           if-no-files-found: ignore
           retention-days: 7
