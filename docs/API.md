@@ -4,8 +4,8 @@ Owner: backend session. The iOS client (`ios/Packages/BackendClient`) implements
 contract; any change is agreed through the CEO session first. Server: [`backend/`](../backend/README.md).
 
 - Base URL: iOS reads it from `API_BASE_URL` in `ios/Config/Telemote.xcconfig`. Production:
-  `https://api.telemote.help` (the Railway domain `https://api-production-7463280a.up.railway.app`
-  keeps answering).
+  `https://api.telemote.help`. The Railway domain `https://api-production-7463280a.up.railway.app`
+  stays as an alias that keeps answering.
 - JSON (UTF-8) only. Requests with a body send `Content-Type: application/json` (at most 64 KiB).
   Unknown request fields are ignored; clients ignore unknown response fields.
 - Times are ISO 8601 UTC strings without fractional seconds, e.g. `2026-12-13T10:00:00Z`
@@ -161,6 +161,8 @@ Unauthenticated. `platform`: `ios|android` (another value or none -> the platfor
 A kill switch set to `true` hides that brand's adapter in the app (firmware broke the protocol).
 
 ## Webhooks
+
+Webhooks are registered on the production host: `https://api.telemote.help/v1/webhooks/<provider>`.
 
 ### POST /v1/webhooks/revenuecat
 

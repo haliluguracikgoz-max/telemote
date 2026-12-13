@@ -102,7 +102,8 @@ count as unset. The process refuses to start when a value is invalid.
 ## Deploy (Railway)
 
 Production base URL: `https://api.telemote.help` (custom domain, certificate managed by Railway).
-The Railway domain `https://api-production-7463280a.up.railway.app` keeps answering. Region us-west2.
+The Railway domain `https://api-production-7463280a.up.railway.app` stays as an alias that keeps
+answering; webhooks (RevenueCat, Resend) are registered on `api.telemote.help`. Region us-west2.
 Nothing in the API depends on the host name (no CORS, cookies or absolute URLs).
 
 Project `telemote`, environment `production`, two services:
@@ -238,7 +239,7 @@ Logs carry the Resend email id, the outcome (`forwarded`, `duplicate`, `ignored`
 ### RevenueCat
 
 In RevenueCat: Project settings -> Integrations -> Webhooks -> URL
-`https://<api domain>/v1/webhooks/revenuecat`, Authorization header value
+`https://api.telemote.help/v1/webhooks/revenuecat`, Authorization header value
 `Bearer <REVENUECAT_WEBHOOK_AUTH>` (copy the value from the Railway variable yourself), all events,
 both environments. The app configures the RevenueCat SDK with the backend user id as app user id.
 The mirror lives in the `entitlements` table; processed event ids in `revenuecat_events`.
