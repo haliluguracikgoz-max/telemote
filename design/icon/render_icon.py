@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
-"""Render the Telemote app icon, its iOS 18+ dark and tinted appearances, two alternative
-concepts and a preview sheet, then copy the three appearances into the asset catalog.
+"""Render the Telemote app icon: the app's Icon Composer package (Liquid Glass on iOS 26+, from
+which Xcode generates the flat icons for iOS 18-25 and the App Store), the flat artwork with its
+dark and tinted appearances, two alternative concepts and a preview sheet.
 
 Usage (from the repository root):
     python design/icon/render_icon.py            # final quality (4x supersampling)
     python design/icon/render_icon.py --ss 2     # quick draft
+    python design/icon/render_icon.py --no-app   # leave ios/ untouched
 
-Outputs, in design/icon/:
-    telemote-icon-1024.png          default appearance, RGB, no alpha
-    telemote-icon-dark-1024.png     dark appearance, RGBA, transparent background
-    telemote-icon-tinted-1024.png   tinted appearance, grayscale glyph, transparent background
+Outputs, in ios/App/Resources/AppIcon.icon/ (the app icon; Xcode compiles it):
+    icon.json                       groups, layers, glass settings, appearance fills
+    Assets/<layer>.svg              one vector layer per part of the remote, 1024 x 1024 canvas
+and, in design/icon/:
+    telemote-icon-1024.png          flat artwork, default appearance, RGB, no alpha (website)
+    telemote-icon-dark-1024.png     flat artwork, dark appearance, transparent background
+    telemote-icon-tinted-1024.png   flat artwork, tinted appearance, grayscale glyph
     alt-1.png, alt-2.png            alternative concepts (not used by the app)
-    preview.png                     review sheet (iOS mask, 1024/180/120/87/60/40 px)
-and, in ios/App/Resources/Assets.xcassets/:
-    Contents.json, AppIcon.appiconset/{Contents.json, the three appearance PNGs}
+    preview.png                     review sheet: the glass look of every appearance,
+                                    approximated, at 1024/180/120/87/60/40 px
 
-Everything is plain geometry drawn with Pillow at SUPERSAMPLE x the final size and reduced
-with LANCZOS, so the output is deterministic for a given Pillow version. No fonts or bitmaps
-are used in the icons (the preview sheet labels use Pillow's built-in font).
+Everything is plain geometry. The PNGs are drawn with Pillow at SUPERSAMPLE x the final size and
+reduced with LANCZOS; the SVG layers are written as text from the same geometry. The output is
+deterministic for a given Pillow version. No fonts or bitmaps are used in the icons (the preview
+sheet labels use Pillow's built-in font).
 """
 
 from __future__ import annotations
@@ -25,7 +30,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import shutil
 from functools import lru_cache
 from pathlib import Path
 
@@ -166,6 +170,55 @@ PALETTE_TINTED = dict(
     button_mark="#BDBDBD",
 )
 
+# Liquid Glass icon: the Icon Composer package of the app (iOS 26+). Its layers are the parts of
+# the flat artwork without the baked-in depth (side edge, drop shadows, rim light, wells, glows):
+# the system draws real glass highlights, shadows and translucency for each group.
+#
+# Background: the icon's fill. Icon Composer gradients take exactly two colours; these two are a
+# least-squares fit (sRGB) of the flat artwork's three-stop OKLab gradient along the same axis.
+GLASS_FILL = {
+    "colours": ("#1CDEFF", "#202DA5"),
+    "start": (0.12, 0.0),           # unit canvas coordinates, y down
+    "stop": (0.88, 1.0),
+    "dark": "system-dark",          # Apple's dark gradient for the dark appearance
+}
+
+# Layers. "palette" names an entry of PALETTE (the SVG's own colours: default appearance),
+# PALETTE_DARK (dark appearance: its OKLab midpoint as a solid fill; with dark_gradient the
+# first and last colours as a gradient) and PALETTE_TINTED (mono, which iOS turns into the
+# tinted and clear appearances: its lightest colour). Small details stay solid (glass off) so
+# they stay crisp at 40 px.
+GLASS_LAYERS = {
+    "ok": {"palette": "ok", "glass": True},
+    "chevrons": {"palette": "mark", "glass": False},
+    "power-glyph": {"palette": "power_glyph", "glass": False},
+    "rocker-marks": {"palette": "button_mark", "glass": False},
+    "dpad": {"palette": "dpad", "glass": True},
+    "power-key": {"palette": "power", "glass": True},
+    "rockers": {"palette": "button", "glass": True},
+    "body": {"palette": "face", "glass": True, "dark_gradient": True},
+    "signal-1": {"palette": "arc", "glass": True, "opacity": ARCS["alpha"][0]},
+    "signal-2": {"palette": "arc", "glass": True, "opacity": ARCS["alpha"][1]},
+}
+
+# Groups, front to back (Icon Composer draws the first entry on top, and lists a group's layers
+# front to back too; at most four groups). Each group is one step in depth and casts its shadow
+# on everything behind it. shadow: (kind, opacity), kind neutral | layer-color | none
+# (layer-color lets the cyan power key glow onto the body); translucency: None (opaque) or 0-1;
+# lighting: individual (each layer is its own piece of glass) | combined.
+GLASS_GROUPS = [
+    {"name": "OK button", "layers": ["ok"], "shadow": ("neutral", 0.40),
+     "translucency": None, "specular": True, "lighting": "individual"},
+    {"name": "Keys",
+     "layers": ["chevrons", "power-glyph", "rocker-marks", "dpad", "power-key", "rockers"],
+     "shadow": ("layer-color", 0.50), "translucency": None, "specular": True,
+     "lighting": "individual"},
+    {"name": "Remote", "layers": ["body"], "shadow": ("neutral", 0.50),
+     "translucency": None, "specular": True, "lighting": "combined"},
+    {"name": "Signal", "layers": ["signal-1", "signal-2"], "shadow": ("neutral", 0.25),
+     "translucency": 0.25, "specular": True, "lighting": "individual"},
+]
+
 # Alternative 1, "Graphite": an upright dark remote (the classic black remote) with a glowing
 # cyan D-pad ring, on a bright aqua-to-azure background.
 ALT1_TILT_DEG = 0.0
@@ -225,13 +278,27 @@ ALT2_REMOTE = dict(REMOTE, length=560.0, width_top=184.0, width_bottom=162.0, th
 ALT2_REMOTE_POSE = {"centre": (232.0, 118.0), "tilt": -20.0, "scale": 1.0}
 
 # Preview sheet colours (not part of the icon).
-IOS_DARK_BACKDROP = [(0.0, "#313131"), (1.0, "#141414")]   # approximation of the iOS 18 backdrop
+SYSTEM_DARK_PREVIEW = [(0.0, "#2F2F31"), (1.0, "#111112")]  # approximation of "system-dark"
 TINT_PREVIEW = "#F5B94A"                                     # sample tint for the tinted mock-up
+
+# Approximation of the system's Liquid Glass rendering, for preview.png only (lengths in icon px).
+GLASS_PREVIEW = {
+    "ss": 2,                    # supersampling (at most --ss)
+    "edge": 3.2,                # width of the specular rim
+    "rim_top": 0.60,            # rim light on the edges facing the light (top left)
+    "rim_bottom": 0.28,         # and on the opposite edges
+    "sheen": 0.10,              # soft light over the upper part of a glass layer
+    "shadow_blur": 10.0,
+    "shadow_dy": 8.0,
+    "frost_blur": 14.0,         # blur of what shows through translucent glass
+}
 
 # Output names.
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CATALOG = ROOT / "ios" / "App" / "Resources" / "Assets.xcassets"
+LEGACY_APPICONSET = CATALOG / "AppIcon.appiconset"          # replaced by ICON_PACKAGE
+ICON_PACKAGE = ROOT / "ios" / "App" / "Resources" / "AppIcon.icon"
 MAIN_PNG = "telemote-icon-1024.png"
 DARK_PNG = "telemote-icon-dark-1024.png"
 TINTED_PNG = "telemote-icon-tinted-1024.png"
@@ -286,12 +353,13 @@ def from_oklab(lab):
     return tuple(round(255 * _to_srgb(x)) for x in (r, g, bl))
 
 
-def gradient_lut(stops):
-    """Gradient stops -> four 256-entry lookup tables (R, G, B, A), OKLab interpolation."""
+def gradient_lut(stops, space="oklab"):
+    """Gradient stops -> four 256-entry lookup tables (R, G, B, A), interpolated in OKLab, or
+    in gamma-encoded sRGB (as SVG and Core Graphics do) with space="srgb"."""
     pts = []
     for stop in stops:
         col = rgba(stop[1], stop[2] if len(stop) > 2 else None)
-        pts.append((stop[0], to_oklab(col), col[3]))
+        pts.append((stop[0], to_oklab(col) if space == "oklab" else col[:3], col[3]))
     luts = ([], [], [], [])
     for i in range(256):
         t = i / 255
@@ -306,7 +374,8 @@ def gradient_lut(stops):
                     lab = tuple(x + (y - x) * u for x, y in zip(l0, l1))
                     a = a0 + (a1 - a0) * u
                     break
-        for lut, v in zip(luts, (*from_oklab(lab), round(a))):
+        rgb = from_oklab(lab) if space == "oklab" else tuple(round(v) for v in lab)
+        for lut, v in zip(luts, (*rgb, round(a))):
             lut.append(v)
     return luts
 
@@ -324,8 +393,8 @@ class Solid:
 
 
 class _Gradient:
-    def __init__(self, stops):
-        self.luts = gradient_lut(stops)
+    def __init__(self, stops, space="oklab"):
+        self.luts = gradient_lut(stops, space)
 
     def render(self, box):
         t = self.tmask(box)
@@ -337,8 +406,8 @@ class Linear(_Gradient):
 
     RAMP = 16384
 
-    def __init__(self, p0, p1, stops):
-        super().__init__(stops)
+    def __init__(self, p0, p1, stops, space="oklab"):
+        super().__init__(stops, space)
         self.p0, self.p1 = p0, p1
 
     def tmask(self, box):
@@ -587,8 +656,8 @@ def side_offset(g, scale):
     return (0.28 * t, t)
 
 
-def chevron(cx, cy, direction, dist, size, stroke):
-    """Two capsules forming a chevron pointing along `direction` (degrees, y down)."""
+def chevron_strokes(cx, cy, direction, dist, size, stroke):
+    """A chevron pointing along `direction` (degrees, y down) as two strokes (p0, p1, radius)."""
     d = math.radians(direction)
     ux, uy = math.cos(d), math.sin(d)
     px, py = -uy, ux
@@ -597,7 +666,13 @@ def chevron(cx, cy, direction, dist, size, stroke):
     base = (cx + (dist - depth / 2) * ux, cy + (dist - depth / 2) * uy)
     left = (base[0] + px * size / 2, base[1] + py * size / 2)
     right = (base[0] - px * size / 2, base[1] - py * size / 2)
-    return [capsule(apex, left, stroke / 2, 48), capsule(apex, right, stroke / 2, 48)]
+    return [(apex, left, stroke / 2), (apex, right, stroke / 2)]
+
+
+def chevron(cx, cy, direction, dist, size, stroke):
+    """Two capsules forming a chevron pointing along `direction` (degrees, y down)."""
+    return [capsule(a, b, r, 48)
+            for a, b, r in chevron_strokes(cx, cy, direction, dist, size, stroke)]
 
 
 def triangle(cx, cy, direction, dist, size):
@@ -849,6 +924,481 @@ def render_alt2(ss=SUPERSAMPLE):
 
 
 # =============================================================================
+# Liquid Glass icon: vector layers and the Icon Composer package
+# =============================================================================
+
+def _num(v):
+    """Compact, deterministic SVG number: 2 decimals (1/100 px), no trailing zeros, no -0."""
+    s = f"{v:.2f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
+
+
+def _pt(p):
+    return f"{_num(p[0])} {_num(p[1])}"
+
+
+def _at(c, r, angle):
+    a = math.radians(angle)
+    return (c[0] + r * math.cos(a), c[1] + r * math.sin(a))
+
+
+def _arc_to(c, r, a0, a1):
+    """SVG arcs around c (radius r) from angle a0 to a1 (degrees, y down; increasing angles
+    turn clockwise on screen). Pieces of at most 90 degrees: a half circle written as one arc
+    becomes ambiguous once its end points are rounded."""
+    n = max(1, math.ceil(abs(a1 - a0) / 90 - 1e-9))
+    rr, sweep = f"{_num(r)} {_num(r)}", 1 if a1 > a0 else 0
+    return " ".join(f"A {rr} 0 0 {sweep} {_pt(_at(c, r, a0 + (a1 - a0) * i / n))}"
+                    for i in range(1, n + 1))
+
+
+class Disc:
+    """Circle, canvas units (1024 canvas)."""
+
+    def __init__(self, c, r):
+        self.c, self.r = c, r
+
+    def polygon(self, k):
+        return circle_pts(self.c[0] * k, self.c[1] * k, self.r * k, 256)
+
+    def path(self):
+        return f"M {_pt(_at(self.c, self.r, 0))} {_arc_to(self.c, self.r, 0, 360)} Z"
+
+
+class Capsule:
+    """Stadium of radius r around the segment p0-p1, canvas units."""
+
+    def __init__(self, p0, p1, r):
+        self.p0, self.p1, self.r = p0, p1, r
+
+    def polygon(self, k):
+        return capsule((self.p0[0] * k, self.p0[1] * k), (self.p1[0] * k, self.p1[1] * k),
+                       self.r * k, 96)
+
+    def path(self):
+        (x0, y0), (x1, y1), r = self.p0, self.p1, self.r
+        d = math.hypot(x1 - x0, y1 - y0)
+        if d < 1e-6:
+            return Disc(self.p0, r).path()
+        nx, ny = -(y1 - y0) / d * r, (x1 - x0) / d * r
+        side = math.degrees(math.atan2(ny, nx))     # the path starts at p0 + n
+        return (f"M {_pt((x0 + nx, y0 + ny))} L {_pt((x1 + nx, y1 + ny))} "
+                f"{_arc_to(self.p1, r, side, side - 180)} L {_pt((x0 - nx, y0 - ny))} "
+                f"{_arc_to(self.p0, r, side - 180, side - 360)} Z")
+
+
+class ArcBand:
+    """Annular arc with round caps: centre-line radius r, from angle a0 to a1 (degrees, y down,
+    a1 > a0), canvas units."""
+
+    def __init__(self, c, r, width, a0, a1):
+        self.c, self.r, self.w, self.a0, self.a1 = c, r, width, a0, a1
+
+    def polygon(self, k):
+        return arc_band(self.c[0] * k, self.c[1] * k, self.r * k, self.w * k, self.a0, self.a1)
+
+    def path(self):
+        c, r, a0, a1 = self.c, self.r, self.a0, self.a1
+        ro, ri, rc = r + self.w / 2, r - self.w / 2, self.w / 2
+        return (f"M {_pt(_at(c, ro, a0))} {_arc_to(c, ro, a0, a1)} "
+                f"{_arc_to(_at(c, r, a1), rc, a1, a1 + 180)} {_arc_to(c, ri, a1, a0)} "
+                f"{_arc_to(_at(c, r, a0), rc, a0 + 180, a0 + 360)} Z")
+
+
+class Hull:
+    """Convex hull of circles [((x, y), r), ...] listed clockwise on screen, canvas units: the
+    remote's tapered, rounded body (straight outer tangents joined by circular arcs)."""
+
+    def __init__(self, circles):
+        self.circles = circles
+
+    def polygon(self, k):
+        pts = []
+        for (x, y), r in self.circles:
+            pts += circle_pts(x * k, y * k, r * k, 240)
+        return convex_hull(pts)
+
+    def path(self):
+        n = len(self.circles)
+        edges = []          # outer tangent from circle i to circle i + 1: start, end, normal angle
+        for i in range(n):
+            (ci, ri), (cj, rj) = self.circles[i], self.circles[(i + 1) % n]
+            dx, dy = cj[0] - ci[0], cj[1] - ci[1]
+            dist = math.hypot(dx, dy)
+            ux, uy = dx / dist, dy / dist
+            along = (ri - rj) / dist
+            out = math.sqrt(max(0.0, 1.0 - along * along))
+            nx, ny = along * ux + out * uy, along * uy - out * ux     # outward normal
+            edges.append(((ci[0] + ri * nx, ci[1] + ri * ny), (cj[0] + rj * nx, cj[1] + rj * ny),
+                          math.atan2(ny, nx)))
+        parts = [f"M {_pt(edges[0][0])}"]
+        for i in range(n):
+            c, r = self.circles[(i + 1) % n]
+            start = math.degrees(edges[i][2])
+            span = math.degrees((edges[(i + 1) % n][2] - edges[i][2]) % (2 * math.pi))
+            parts.append(f"L {_pt(edges[i][1])} {_arc_to(c, r, start, start + span)}")
+        return " ".join(parts) + " Z"
+
+
+def composition(g=REMOTE, arcs=ARCS, tilt=TILT_DEG):
+    """Local remote units -> canvas units: the same fit as render_remote_icon at 1x."""
+    x0, y0, x1, y1 = remote_extent(g, arcs, tilt)
+    scale = CONTENT_FRACTION * ICON_SIZE / max(x1 - x0, y1 - y0)
+    cx = ICON_SIZE * (0.5 + OPTICAL_OFFSET[0]) - scale * (x0 + x1) / 2
+    cy = ICON_SIZE * (0.5 + OPTICAL_OFFSET[1]) - scale * (y0 + y1) / 2
+    return Xf(cx, cy, tilt, scale)
+
+
+def glass_layers(g=REMOTE, arcs=ARCS, tilt=TILT_DEG):
+    """The remote as Icon Composer layers, {name: [(shape, paint), ...]} in canvas units, with
+    the geometry of draw_remote. Paints: ("solid", colour) | ("linear", p0, p1, stops)."""
+    if g.get("mark", "chevron") != "chevron" or g.get("keys", 0):
+        raise SystemExit("glass_layers draws chevron marks and no round keys only")
+    xf = composition(g, arcs, tilt)
+    s, P, pal = xf.s, xf.p, PALETTE
+    length, wt, wb = g["length"], g["width_top"], g["width_bottom"]
+    top, bot = -length / 2, length / 2
+
+    def round_part(y, r, stops):        # gradient top to bottom on screen, like grad_v
+        c = P(0.0, y)
+        return Disc(c, r * s), ("linear", (c[0], c[1] - r * s), (c[0], c[1] + r * s), stops)
+
+    def strokes(items, colour):
+        return [(Capsule(P(*a), P(*b), r * s), ("solid", colour)) for a, b, r in items]
+
+    layers = {}
+    rt, rb = g["corner_top"] * wt, g["corner_bottom"] * wb
+    body = Hull([(P(-wt / 2 + rt, top + rt), rt * s), (P(wt / 2 - rt, top + rt), rt * s),
+                 (P(wb / 2 - rb, bot - rb), rb * s), (P(-wb / 2 + rb, bot - rb), rb * s)])
+    layers["body"] = [(body, ("linear", P(0, top), P(0, bot), pal["face"]))]
+
+    pr = g["power_r"] * wt
+    py = top + g["power_y"] * length
+    gs = 0.16 * pr
+    layers["power-key"] = [round_part(py, pr, pal["power"])]
+    layers["power-glyph"] = [(ArcBand(P(0.0, py), 0.47 * pr * s, gs * s, -90 + 44 + tilt,
+                                      270 - 44 + tilt), ("solid", pal["power_glyph"]))]
+    layers["power-glyph"] += strokes([((0.0, py - 0.66 * pr), (0.0, py - 0.16 * pr), gs / 2)],
+                                     pal["power_glyph"])
+
+    dr = g["dpad_r"] * wt
+    dy = top + g["dpad_y"] * length
+    layers["dpad"] = [round_part(dy, dr, pal["dpad"])]
+    marks = []
+    for direction in (-90, 0, 90, 180):
+        marks += chevron_strokes(0.0, dy, direction, g["mark_r"] * dr, g["mark_size"] * dr,
+                                 g["mark_stroke"] * dr)
+    layers["chevrons"] = strokes(marks, pal["mark"])
+    layers["ok"] = [round_part(dy, g["ok_r"] * dr, pal["ok"])]
+
+    rw = g["rockers_w"] * wt
+    y0, y1 = (top + f * length for f in g["rockers_y"])
+    layers["rockers"] = []
+    for sx in (-1, 1):
+        rx = sx * g["rockers_dx"] * wt
+        layers["rockers"].append((Capsule(P(rx, y0 + rw / 2), P(rx, y1 - rw / 2), rw / 2 * s),
+                                  ("linear", P(rx, y0), P(rx, y1), pal["button"])))
+    ms, ml = 0.085 * rw, 0.30 * rw      # mark stroke, mark half length
+    lx, rx = -g["rockers_dx"] * wt, g["rockers_dx"] * wt
+    ya, yb = y0 + 0.24 * (y1 - y0), y1 - 0.24 * (y1 - y0)
+    items = [((lx - ml, ya), (lx + ml, ya), ms), ((lx, ya - ml), (lx, ya + ml), ms),
+             ((lx - ml, yb), (lx + ml, yb), ms)]
+    items += chevron_strokes(rx, ya + ml * 0.1, -90, 0, 2 * ml, 2 * ms)
+    items += chevron_strokes(rx, yb - ml * 0.1, 90, 0, 2 * ml, 2 * ms)
+    layers["rocker-marks"] = strokes(items, pal["button_mark"])
+
+    cy = top + wt / 2                   # arcs are concentric with the rounded top end
+    for k in range(arcs["count"]):
+        r = wt / 2 + arcs["gap"] + k * arcs["spacing"]
+        band = ArcBand(P(0.0, cy), r * s, arcs["width"] * s,
+                       -90 - arcs["half_angle"] + tilt, -90 + arcs["half_angle"] + tilt)
+        layers[f"signal-{k + 1}"] = [(band, ("solid", pal["arc"]))]
+    return layers
+
+
+def _mid_colour(entry):
+    """A palette entry's middle colour (OKLab), or the colour itself."""
+    if isinstance(entry, str):
+        return entry
+    r, g, b, _ = (lut[128] for lut in gradient_lut(entry))
+    return "#%02X%02X%02X" % (r, g, b)
+
+
+def _lightest_colour(entry):
+    if isinstance(entry, str):
+        return entry
+    return max((stop[1] for stop in entry), key=lambda c: to_oklab(rgba(c))[0])
+
+
+def appearance_fill(name, paint, appearance):
+    """A layer's fill in the dark or tinted (mono) appearance, as a paint. `paint` is the
+    layer's own (first) paint, whose axis a dark gradient follows."""
+    cfg = GLASS_LAYERS[name]
+    if appearance == "dark":
+        entry = PALETTE_DARK[cfg["palette"]]
+        if cfg.get("dark_gradient") and paint[0] == "linear" and not isinstance(entry, str):
+            return ("linear", paint[1], paint[2], [(0.0, entry[0][1]), (1.0, entry[-1][1])])
+        return ("solid", _mid_colour(entry))
+    return ("solid", _lightest_colour(PALETTE_TINTED[cfg["palette"]]))
+
+
+def svg_colour(colour):
+    return "#%02X%02X%02X" % rgba(colour)[:3]
+
+
+def layer_svg(shapes):
+    """One Icon Composer layer: an unmasked 1024 x 1024 SVG, one path per part."""
+    defs, paths = [], []
+    for i, (shape, paint) in enumerate(shapes):
+        if paint[0] == "solid":
+            fill = svg_colour(paint[1])
+        else:
+            _, p0, p1, stops = paint
+            gid = f"gradient-{i + 1}"
+            defs.append(f'    <linearGradient id="{gid}" gradientUnits="userSpaceOnUse" '
+                        f'x1="{_num(p0[0])}" y1="{_num(p0[1])}" '
+                        f'x2="{_num(p1[0])}" y2="{_num(p1[1])}">')
+            for stop in stops:
+                col = rgba(stop[1], stop[2] if len(stop) > 2 else None)
+                extra = "" if col[3] == 255 else f' stop-opacity="{_num(col[3] / 255)}"'
+                defs.append(f'      <stop offset="{_num(stop[0])}" '
+                            f'stop-color="{svg_colour(col)}"{extra}/>')
+            defs.append("    </linearGradient>")
+            fill = f"url(#{gid})"
+        paths.append(f'  <path fill="{fill}" d="{shape.path()}"/>')
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             f'<svg xmlns="http://www.w3.org/2000/svg" width="{ICON_SIZE}" height="{ICON_SIZE}" '
+             f'viewBox="0 0 {ICON_SIZE} {ICON_SIZE}">']
+    if defs:
+        lines += ["  <defs>", *defs, "  </defs>"]
+    return "\n".join(lines + paths + ["</svg>", ""])
+
+
+def colour_value(colour):
+    """Icon Composer colour string: "srgb:r,g,b,a" with 5 decimals."""
+    return "srgb:" + ",".join(f"{v / 255:.5f}" for v in rgba(colour))
+
+
+def fill_value(paint):
+    """Icon Composer fill object for a paint (gradient points in unit canvas coordinates)."""
+    if paint[0] == "solid":
+        return {"solid": colour_value(paint[1])}
+    _, p0, p1, stops = paint
+
+    def unit(p):
+        return {"x": round(p[0] / ICON_SIZE, 4), "y": round(p[1] / ICON_SIZE, 4)}
+
+    return {"linear-gradient": [colour_value(stops[0][1]), colour_value(stops[-1][1])],
+            "orientation": {"start": unit(p0), "stop": unit(p1)}}
+
+
+def icon_document(layers):
+    """The icon.json of the Icon Composer package."""
+    (fx, fy), (tx, ty) = GLASS_FILL["start"], GLASS_FILL["stop"]
+    background = {"linear-gradient": [colour_value(c) for c in GLASS_FILL["colours"]],
+                  "orientation": {"start": {"x": fx, "y": fy}, "stop": {"x": tx, "y": ty}}}
+    groups = []
+    for group in GLASS_GROUPS:
+        entries = []
+        for name in group["layers"]:
+            cfg, paint = GLASS_LAYERS[name], layers[name][0][1]
+            entry = {
+                "name": name,
+                "image-name": f"{name}.svg",
+                "glass": cfg["glass"],
+                "fill-specializations": [
+                    {"appearance": "dark", "value": fill_value(appearance_fill(name, paint, "dark"))},
+                    {"appearance": "tinted",
+                     "value": fill_value(appearance_fill(name, paint, "tinted"))},
+                ],
+            }
+            if cfg.get("opacity", 1.0) != 1.0:
+                entry["opacity"] = cfg["opacity"]
+            entries.append(entry)
+        kind, opacity = group["shadow"]
+        translucency = group["translucency"]
+        groups.append({
+            "name": group["name"],
+            "layers": entries,
+            "lighting": group["lighting"],
+            "shadow": {"kind": kind, "opacity": opacity},
+            "specular": group["specular"],
+            "translucency": {"enabled": translucency is not None,
+                             "value": 0.5 if translucency is None else translucency},
+        })
+    return {
+        "color-space-for-untagged-svg-colors": "srgb",
+        "fill-specializations": [{"value": background},
+                                 {"appearance": "dark", "value": GLASS_FILL["dark"]}],
+        "groups": groups,
+        "supported-platforms": {"squares": "shared"},
+    }
+
+
+def check_icon_document(doc, assets):
+    """Fail loudly on a package Icon Composer or Xcode would reject or render wrongly."""
+    groups = doc["groups"]
+    if not 1 <= len(groups) <= 4:
+        raise SystemExit(f"icon.json: {len(groups)} groups; Icon Composer allows 1 to 4")
+    names = [layer["name"] for group in groups for layer in group["layers"]]
+    if sorted(names) != sorted(GLASS_LAYERS) or len(set(names)) != len(names):
+        raise SystemExit("icon.json: every layer of GLASS_LAYERS must be in exactly one group")
+    for group in groups:
+        if group["shadow"]["kind"] not in ("neutral", "layer-color", "none"):
+            raise SystemExit(f"icon.json: unknown shadow kind in {group['name']}")
+        if group["lighting"] not in ("individual", "combined"):
+            raise SystemExit(f"icon.json: unknown lighting in {group['name']}")
+        for layer in group["layers"]:
+            if not (assets / layer["image-name"]).is_file():
+                raise SystemExit(f"icon.json: missing layer image {layer['image-name']}")
+
+
+def write_icon_package(layers):
+    """Write ios/App/Resources/AppIcon.icon: Assets/<layer>.svg and icon.json."""
+    assets = ICON_PACKAGE / "Assets"
+    assets.mkdir(parents=True, exist_ok=True)
+    wanted = set()
+    for name, shapes in layers.items():
+        (assets / f"{name}.svg").write_bytes(layer_svg(shapes).encode("utf-8"))
+        wanted.add(f"{name}.svg")
+    for path in sorted(assets.iterdir()):
+        if path.is_file() and path.name not in wanted:
+            path.unlink()               # the whole package is generated: drop removed layers
+    doc = icon_document(layers)
+    check_icon_document(doc, assets)
+    write_json(ICON_PACKAGE / "icon.json", doc)
+
+
+# Approximation of the system's glass rendering (preview.png only; iOS renders the real thing).
+
+def _shifted(img, dx, dy):
+    """Move an L or RGBa image by (dx, dy) px."""
+    return img.transform(img.size, Image.Transform.AFFINE, (1, 0, -dx, 0, 1, -dy),
+                         resample=Image.Resampling.BILINEAR)
+
+
+def _scaled(mask, factor):
+    return mask.point([min(255, int(v * factor + 0.5)) for v in range(256)])
+
+
+def _paint(paint, k):
+    if paint[0] == "solid":
+        return Solid(paint[1])
+    _, p0, p1, stops = paint
+    return Linear((p0[0] * k, p0[1] * k), (p1[0] * k, p1[1] * k), stops, space="srgb")
+
+
+def _glassify(img, below, translucency, k, rim=1.0):
+    """Liquid Glass on one layer image, approximated: translucency (frosted view of what is
+    behind), a specular rim on the edges, a soft sheen over the upper part."""
+    gp = GLASS_PREVIEW
+    a = img.getchannel("A")
+    if translucency:
+        frost = below.convert("RGB").filter(ImageFilter.GaussianBlur(gp["frost_blur"] * k))
+        frost = Image.blend(frost, Image.new("RGB", img.size, (255, 255, 255)), 0.25)
+        img = Image.blend(img.convert("RGB"), frost, translucency).convert("RGBA")
+        img.putalpha(a)
+    e = gp["edge"] * k
+    lit = ImageChops.subtract(a, _shifted(a, 0.5 * e, e)).filter(ImageFilter.GaussianBlur(0.5 * e))
+    far = ImageChops.subtract(a, _shifted(a, -0.4 * e, -0.8 * e))
+    far = far.filter(ImageFilter.GaussianBlur(0.6 * e))
+    light = ImageChops.add(_scaled(lit, gp["rim_top"] * rim), _scaled(far, gp["rim_bottom"] * rim))
+    white = Image.new("RGBA", img.size, (255, 255, 255, 0))
+    white.putalpha(ImageChops.multiply(light, a))
+    img.alpha_composite(white)
+    box = a.getbbox()
+    if box and gp["sheen"]:
+        x0, y0, x1, y1 = box
+        sheen = Canvas(img.size[0])
+        sheen.fill([([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 255)],
+                   Linear((0, y0), (0, y0 + 0.6 * (y1 - y0)),
+                          [(0.0, "#FFFFFF", gp["sheen"] * rim), (1.0, "#FFFFFF", 0.0)]), clip=a)
+        img.alpha_composite(sheen.img)
+    return img
+
+
+def _group_shadow(group_img, kind, opacity, k):
+    gp = GLASS_PREVIEW
+    if kind == "none" or opacity <= 0:
+        return None
+    blur = ImageFilter.GaussianBlur(gp["shadow_blur"] * k)
+    if kind == "layer-color":       # the artwork's own colour spills onto what is behind
+        soft = group_img.convert("RGBa").filter(blur).convert("RGBA")
+        shadow = soft.convert("RGB").point(lambda v: int(v * 0.55)).convert("RGBA")
+        shadow.putalpha(_scaled(soft.getchannel("A"), opacity * 0.85))
+    else:
+        shadow = Image.new("RGBA", group_img.size, (0, 0, 0, 0))
+        shadow.putalpha(_scaled(group_img.getchannel("A").filter(blur), opacity * 0.6))
+    return _shifted(shadow.convert("RGBa"), 0, gp["shadow_dy"] * k).convert("RGBA")
+
+
+def render_glass(appearance, backdrop=None, tint=TINT_PREVIEW, ss=None):
+    """Approximate the iOS 26 rendering of the .icon in one appearance: default, dark, tinted
+    (dark tint), clear-light or clear-dark (these need `backdrop`, the wallpaper behind the
+    icon). Returns a full-bleed RGB image of ICON_SIZE."""
+    k = ss or GLASS_PREVIEW["ss"]
+    size = ICON_SIZE * k
+    layers = glass_layers()
+    cv = Canvas(size)
+    mono = appearance in ("tinted", "clear-light", "clear-dark")
+    ramp = None                     # mono: colours of grey 0 and grey 255
+    if appearance == "default":
+        (fx, fy), (tx, ty) = GLASS_FILL["start"], GLASS_FILL["stop"]
+        c0, c1 = GLASS_FILL["colours"]
+        cv.paint_all(Linear((fx * size, fy * size), (tx * size, ty * size),
+                            [(0.0, c0), (1.0, c1)], space="srgb"))
+    elif appearance == "dark":
+        cv.paint_all(Linear((0, 0), (0, size), SYSTEM_DARK_PREVIEW, space="srgb"))
+    elif appearance == "tinted":
+        t = rgba(tint)[:3]
+
+        def shade(f):
+            return tuple(int(c * f) for c in t)
+
+        cv.paint_all(Linear((0, 0), (0, size), [(0.0, shade(0.20)), (1.0, shade(0.08))]))
+        ramp = (Image.new("RGB", (size, size), shade(0.12)), Image.new("RGB", (size, size), t))
+    else:
+        wall = backdrop.convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
+        wall = wall.filter(ImageFilter.GaussianBlur(24 * k))
+        if appearance == "clear-dark":
+            base = wall.point(lambda v: int(v * 0.55))
+            ramp = (base.point(lambda v: int(v * 0.6)), Image.new("RGB", (size, size),
+                                                                   (236, 238, 242)))
+        else:
+            base = Image.blend(wall, Image.new("RGB", (size, size), (255, 255, 255)), 0.35)
+            ramp = (base.point(lambda v: int(v * 0.55)), Image.new("RGB", (size, size),
+                                                                    (255, 255, 255)))
+        cv.img = base.convert("RGBA")
+    for group in reversed(GLASS_GROUPS):
+        below = cv.img.copy()
+        group_img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        for name in reversed(group["layers"]):
+            cfg, shapes = GLASS_LAYERS[name], layers[name]
+            lay = Canvas(size)
+            if mono:
+                level = rgba(appearance_fill(name, shapes[0][1], "tinted")[1])[0] / 255
+                lay.fill([(shape.polygon(k), 255) for shape, _ in shapes], Solid("#FFFFFF"))
+                img = Image.blend(ramp[0], ramp[1], level).convert("RGBA")
+                img.putalpha(lay.img.getchannel("A"))
+            else:
+                for shape, paint in shapes:
+                    fill = paint if appearance == "default" else appearance_fill(name, paint,
+                                                                                 "dark")
+                    lay.fill([(shape.polygon(k), 255)], _paint(fill, k))
+                img = lay.img
+            if cfg.get("opacity", 1.0) < 1.0:
+                img.putalpha(_scaled(img.getchannel("A"), cfg["opacity"]))
+            if cfg["glass"]:
+                img = _glassify(img, below, group["translucency"], k, rim=0.6 if mono else 1.0)
+            group_img.alpha_composite(img)
+        shadow = _group_shadow(group_img, *group["shadow"], k)
+        if shadow is not None:
+            cv.img.alpha_composite(shadow)
+        cv.img.alpha_composite(group_img)
+    return finish(cv, opaque=True)
+
+
+# =============================================================================
 # Preview sheet
 # =============================================================================
 
@@ -866,12 +1416,6 @@ def squircle_mask(size, n=5.0, ss=4):
     return m.resize((size, size), Image.Resampling.BOX)
 
 
-def gradient_tile(size, stops, vertical=True):
-    cv = Canvas(size)
-    cv.paint_all(Linear((0, 0), (0, size) if vertical else (size, size), stops))
-    return cv.img
-
-
 def resize_icon(img, size):
     if img.mode == "RGBA":
         return img.convert("RGBa").resize((size, size), Image.Resampling.LANCZOS).convert("RGBA")
@@ -880,29 +1424,6 @@ def resize_icon(img, size):
 
 def tile_default(img, size):
     tile = resize_icon(img, size)
-    tile.putalpha(squircle_mask(size))
-    return tile
-
-
-def tile_dark(img, size):
-    tile = gradient_tile(size, IOS_DARK_BACKDROP)
-    tile.alpha_composite(resize_icon(img, size))
-    tile.putalpha(squircle_mask(size))
-    return tile
-
-
-def tile_tinted(img, size):
-    """Mock-up of the iOS tinted appearance: luminance of the glyph drives the tint."""
-    glyph = resize_icon(img, size)
-    lum = Image.new("RGBA", (size, size), (0, 0, 0, 255))
-    lum.alpha_composite(glyph)
-    lum = lum.convert("L")
-    tint = rgba(TINT_PREVIEW)
-    dark_top = tuple(int(c * 0.20) for c in tint[:3])
-    dark_bot = tuple(int(c * 0.08) for c in tint[:3])
-    back = gradient_tile(size, [(0.0, dark_top), (1.0, dark_bot)])
-    front = Image.new("RGBA", (size, size), tint)
-    tile = Image.composite(front, back, lum)
     tile.putalpha(squircle_mask(size))
     return tile
 
@@ -943,11 +1464,11 @@ def text(sheet, xy, s, size, fill, anchor="la"):
 
 PREVIEW_SIZES = (180, 120, 87, 60, 40)
 PREVIEW_SWATCHES = [
-    ("bg top-left", PALETTE["bg"][0][1]), ("bg middle", PALETTE["bg"][1][1]),
-    ("bg bottom-right", PALETTE["bg"][2][1]), ("remote", PALETTE["face"][0][1]),
-    ("remote shade", PALETTE["face"][2][1]), ("D-pad", PALETTE["dpad"][0][1]),
-    ("D-pad deep", PALETTE["dpad"][1][1]), ("accent", PALETTE["power"][0][1]),
-    ("accent deep", PALETTE["power"][1][1]),
+    ("fill start", GLASS_FILL["colours"][0]), ("fill end", GLASS_FILL["colours"][1]),
+    ("remote", PALETTE["face"][0][1]), ("remote shade", PALETTE["face"][2][1]),
+    ("D-pad", PALETTE["dpad"][0][1]), ("D-pad deep", PALETTE["dpad"][1][1]),
+    ("accent", PALETTE["power"][0][1]), ("accent deep", PALETTE["power"][1][1]),
+    ("chevrons", PALETTE["mark"]),
 ]
 ALT_NOTES = {
     "alt1": ("alt-1.png - Graphite", "Upright dark remote with a glowing cyan D-pad ring "
@@ -955,6 +1476,44 @@ ALT_NOTES = {
     "alt2": ("alt-2.png - Screen", "A TV with a glowing screen and the remote in front, "
                                    "pointing at it, on midnight indigo."),
 }
+
+
+def layer_tiles(size, ss=2):
+    """The background fill and each group of the .icon, drawn flat (no glass) on a
+    checkerboard: what Icon Composer gets, front to back."""
+    s = ICON_SIZE * ss
+    checker = Image.new("RGBA", (size, size), (150, 158, 174, 255))   # mid grey: white and
+    cell = max(4, size // 16)                                          # navy parts both show
+    draw = ImageDraw.Draw(checker)
+    for y in range(0, size, cell):
+        for x in range(0, size, cell):
+            if (x // cell + y // cell) % 2:
+                draw.rectangle((x, y, x + cell - 1, y + cell - 1), fill=(172, 180, 196, 255))
+    (fx, fy), (tx, ty) = GLASS_FILL["start"], GLASS_FILL["stop"]
+    fill = Canvas(s)
+    fill.paint_all(Linear((fx * s, fy * s), (tx * s, ty * s),
+                          [(0.0, GLASS_FILL["colours"][0]), (1.0, GLASS_FILL["colours"][1])],
+                          space="srgb"))
+    tiles = [("Background fill", ["two-colour gradient", "dark: system dark"],
+              resize_icon(fill.img, size))]
+    layers = glass_layers()
+    for group in GLASS_GROUPS:
+        cv = Canvas(s)
+        for name in reversed(group["layers"]):
+            for shape, paint in layers[name]:
+                cv.fill([(shape.polygon(ss), 255)], _paint(paint, ss),
+                        opacity=GLASS_LAYERS[name].get("opacity", 1.0))
+        tile = checker.copy()
+        tile.alpha_composite(resize_icon(cv.img, size))
+        kind, opacity = group["shadow"]
+        count = len(group["layers"])
+        glass = sum(GLASS_LAYERS[n]["glass"] for n in group["layers"])
+        lines = [f"{count} layer{'' if count == 1 else 's'}, {glass} glass",
+                 f"shadow {kind} {opacity:g}"]
+        if group["translucency"]:
+            lines.append(f"translucency {group['translucency']:g}")
+        tiles.append((group["name"], lines, tile))
+    return tiles
 
 
 def size_strip(sheet, box, title, tiles, dark):
@@ -973,35 +1532,45 @@ def size_strip(sheet, box, title, tiles, dark):
         x += s + gap
 
 
-def make_preview(icons):
+def make_preview(icons, glass):
+    """Review sheet. `glass`: full-bleed approximations of the .icon per appearance;
+    `icons`: the flat artwork and the alternatives."""
     margin, gutter = 64, 40
     big_panel = ICON_SIZE + 2 * 56
     row_w = sum(PREVIEW_SIZES) + 44 * (len(PREVIEW_SIZES) - 1) + 72
     row_h = 60 + max(PREVIEW_SIZES) + 56
-    rows = [("Default - light wallpaper", "default", False),
-            ("Default - dark wallpaper", "default", True),
-            ("Dark appearance (iOS 18+), system backdrop", "dark", True),
-            ("Tinted appearance (iOS 18+), sample tint", "tinted", True)]
-    makers = {"default": tile_default, "dark": tile_dark, "tinted": tile_tinted}
+    rows = [("Liquid Glass, default - light wallpaper", glass["default"], False),
+            ("Liquid Glass, default - dark wallpaper", glass["default"], True),
+            ("Dark (system dark fill)", glass["dark"], True),
+            ("Clear light", glass["clear-light"], False),
+            ("Clear dark", glass["clear-dark"], True),
+            ("Tinted dark, sample tint", glass["tinted"], True),
+            ("Flat artwork (website, not in the app)", icons["default"], False)]
     right_x = margin + big_panel + gutter
     W = right_x + row_w + margin
     top = 176
     rows_h = len(rows) * row_h + (len(rows) - 1) * 24
-    main_h = max(big_panel + 210, rows_h)
+    stack_gap = 24
+    stack = layer_tiles((big_panel - 4 * stack_gap) // 5)
+    stack = stack[1:] + stack[:1]       # front to back: the groups, then the background fill
+    stack_y = top + big_panel + 64 + 150
+    left_h = stack_y + 46 + stack[0][2].size[1] + 110 - top
+    main_h = max(left_h, rows_h)
     alt_row_h = 380
     lead = 300 + 2 * 28
     H = top + main_h + 70 + 60 + alt_row_h + lead + margin
     sheet = Image.new("RGBA", (W, H), (246, 247, 250, 255))
     ink, sub = (22, 27, 45, 255), (98, 106, 128, 255)
 
-    text(sheet, (margin, 56), "Telemote - app icon", 50, ink)
-    text(sheet, (margin, 120), "iOS rounded-corner mask applied, sizes in px. The full-bleed "
-                               "1024 px artwork ships; iOS masks and scales it.", 24, sub)
+    text(sheet, (margin, 56), "Telemote - app icon (Icon Composer, Liquid Glass)", 50, ink)
+    text(sheet, (margin, 120), "An approximation of how iOS 26 renders AppIcon.icon (iOS draws "
+                               "the real glass). Rounded mask applied, sizes in px.", 24, sub)
 
     # Big 1024 tile on a light wallpaper, palette underneath.
     rounded_panel(sheet, (margin, top, margin + big_panel, top + big_panel), dark=False, radius=48)
-    sheet.alpha_composite(tile_default(icons["default"], ICON_SIZE), (margin + 56, top + 56))
-    text(sheet, (margin + big_panel // 2, top + big_panel + 14), "1024 px", 24, sub, "ma")
+    sheet.alpha_composite(tile_default(glass["default"], ICON_SIZE), (margin + 56, top + 56))
+    text(sheet, (margin + big_panel // 2, top + big_panel + 14), "1024 px, default appearance",
+         24, sub, "ma")
     sw_y = top + big_panel + 64
     step = big_panel // len(PREVIEW_SWATCHES)
     for i, (name, hexcol) in enumerate(PREVIEW_SWATCHES):
@@ -1015,15 +1584,31 @@ def make_preview(icons):
         text(sheet, (sx, sw_y + 74), hexcol.upper(), 18, ink)
         text(sheet, (sx, sw_y + 98), name, 16, sub)
 
+    # The layers as Icon Composer gets them (flat, no glass), front to back.
+    text(sheet, (margin, stack_y), "Icon Composer groups, front to back (drawn flat; iOS adds "
+                                   "the glass)", 24, ink)
+    for i, (name, lines, tile) in enumerate(stack):
+        tx, ty = margin + i * (tile.size[0] + stack_gap), stack_y + 46
+        m = Image.new("L", tile.size, 0)
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, tile.size[0] - 1, tile.size[1] - 1), 18,
+                                            fill=255)
+        sheet.paste(tile, (tx, ty), m)
+        ImageDraw.Draw(sheet).rounded_rectangle(
+            (tx, ty, tx + tile.size[0] - 1, ty + tile.size[1] - 1), 18,
+            outline=(210, 214, 224, 255), width=2)
+        text(sheet, (tx, ty + tile.size[1] + 12), name, 18, ink)
+        for j, line in enumerate(lines):
+            text(sheet, (tx, ty + tile.size[1] + 38 + 21 * j), line, 15, sub)
+
     y = top
-    for title, kind, dark in rows:
-        tiles = [makers[kind](icons[kind], s) for s in PREVIEW_SIZES]
+    for title, img, dark in rows:
+        tiles = [tile_default(img, s) for s in PREVIEW_SIZES]
         size_strip(sheet, (right_x, y, right_x + row_w, y + row_h), title, tiles, dark)
         y += row_h + 24
 
     # Alternatives: a 300 px tile, then the size strip on light and dark wallpapers.
     ay = top + main_h + 70
-    text(sheet, (margin, ay), "Alternative concepts (not in the asset catalog)", 32, ink)
+    text(sheet, (margin, ay), "Alternative concepts (not in the app)", 32, ink)
     ay += 60
     for key in ("alt1", "alt2"):
         name, note = ALT_NOTES[key]
@@ -1044,36 +1629,14 @@ def make_preview(icons):
 
 
 # =============================================================================
-# Asset catalog
+# Main
 # =============================================================================
 
 def write_json(path, obj):
+    """JSON the way Xcode and Icon Composer write it: sorted keys, "key" : value, LF."""
     data = json.dumps(obj, indent=2, separators=(",", " : "), sort_keys=True) + "\n"
     path.write_bytes(data.encode("utf-8"))
 
-
-def write_catalog():
-    appicon = CATALOG / "AppIcon.appiconset"
-    appicon.mkdir(parents=True, exist_ok=True)
-    write_json(CATALOG / "Contents.json", {"info": {"author": "xcode", "version": 1}})
-    for name in (MAIN_PNG, DARK_PNG, TINTED_PNG):
-        shutil.copyfile(HERE / name, appicon / name)
-
-    def entry(name, luminosity=None):
-        e = {"filename": name, "idiom": "universal", "platform": "ios", "size": "1024x1024"}
-        if luminosity:
-            e["appearances"] = [{"appearance": "luminosity", "value": luminosity}]
-        return e
-
-    write_json(appicon / "Contents.json", {
-        "images": [entry(MAIN_PNG), entry(DARK_PNG, "dark"), entry(TINTED_PNG, "tinted")],
-        "info": {"author": "xcode", "version": 1},
-    })
-
-
-# =============================================================================
-# Main
-# =============================================================================
 
 def save_png(img, name):
     img.save(HERE / name, optimize=True)
@@ -1083,7 +1646,8 @@ def save_png(img, name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ss", type=int, default=SUPERSAMPLE, help="supersampling factor")
-    parser.add_argument("--no-catalog", action="store_true", help="skip the asset catalog copy")
+    parser.add_argument("--no-app", action="store_true",
+                        help="do not write ios/App/Resources/AppIcon.icon")
     args = parser.parse_args()
     ss = max(1, args.ss)
 
@@ -1100,15 +1664,27 @@ def main():
     gray = t.convert("L")
     icons["tinted"] = Image.merge("RGBA", (gray, gray, gray, t.getchannel("A")))
 
+    gss = min(ss, GLASS_PREVIEW["ss"])
+    glass = {
+        "default": render_glass("default", ss=gss),
+        "dark": render_glass("dark", ss=gss),
+        "tinted": render_glass("tinted", ss=gss),
+        "clear-light": render_glass("clear-light", wallpaper(ICON_SIZE, ICON_SIZE, False), ss=gss),
+        "clear-dark": render_glass("clear-dark", wallpaper(ICON_SIZE, ICON_SIZE, True), ss=gss),
+    }
+
     save_png(icons["default"], MAIN_PNG)
     save_png(icons["dark"], DARK_PNG)
     save_png(icons["tinted"], TINTED_PNG)
     save_png(icons["alt1"], "alt-1.png")
     save_png(icons["alt2"], "alt-2.png")
-    save_png(make_preview(icons), "preview.png")
-    if not args.no_catalog:
-        write_catalog()
-        print("wrote ios/App/Resources/Assets.xcassets (Contents.json, AppIcon.appiconset)")
+    save_png(make_preview(icons, glass), "preview.png")
+    if not args.no_app:
+        write_icon_package(glass_layers())
+        print("wrote ios/App/Resources/AppIcon.icon (icon.json, Assets/*.svg)")
+    if LEGACY_APPICONSET.exists():
+        print("warning: ios/App/Resources/Assets.xcassets/AppIcon.appiconset exists; "
+              "AppIcon.icon replaces it, so remove it (see design/icon/README.md)")
 
 
 if __name__ == "__main__":
