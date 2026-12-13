@@ -1,3 +1,4 @@
+import Discovery
 import Foundation
 import Testing
 
@@ -52,6 +53,9 @@ struct ManualHostParserTests {
         "gggg::1",
         "fe80::1%en 0/",
         "1:2:3:4:5:6:7:8:9",
+        "fe80::+1",
+        "fe80::-0",
+        "[]",
     ])
     func rejectsMalformedAddresses(_ text: String) {
         #expect(parse(text) == .failure(.invalidFormat))
@@ -90,5 +94,29 @@ struct ManualHostParserTests {
 
     @Test func theExampleIsAValidAddress() {
         #expect(parse(ManualHostParser.example) == host(ManualHostParser.example))
+    }
+
+    /// The manual check sends the parsed address to `DiscoveryService.identify`, which parses it
+    /// again with `ManualAddress`.
+    @Test(arguments: [
+        "192.168.001.020",
+        "192,168,1,20",
+        "\u{FF11}\u{FF19}\u{FF12}\u{FF0E}\u{FF11}\u{FF16}\u{FF18}\u{FF0E}\u{FF11}\u{FF0E}\u{FF12}\u{FF10}",
+        "010.000.000.001",
+        "[FD12:3456:789A::1]",
+        "fe80::1%en0",
+        "::ffff:192.168.1.20",
+        "127.0.0.1",
+    ])
+    func everyAcceptedAddressIsOneDiscoveryAccepts(_ text: String) throws {
+        let parsed = try parse(text, loopback: true).get()
+        let address = try ManualAddress(parsed.address, allowsLoopback: true)
+        #expect(address.host == parsed.address)
+        #expect(address.isIPv6 == (parsed.family == .ipv6))
+    }
+
+    @Test func readsPaddedPartsAsDecimal() {
+        #expect(parse("010.000.000.001") == host("10.0.0.1"))
+        #expect(parse("192.168.000.008") == host("192.168.0.8"))
     }
 }

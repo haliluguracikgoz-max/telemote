@@ -1,3 +1,4 @@
+import Discovery
 import Foundation
 
 /// A TV address the user typed, normalized.
@@ -33,6 +34,9 @@ public enum ManualHostError: Error, Hashable, Sendable {
 /// Turns what the user typed into an IP literal. Number pads type the decimal separator of the
 /// language (`,` in French, Spanish and Turkish, `٫` in Arabic) and digits of any script, so both
 /// are accepted; host names are not, because TV pairing needs an address it can trust.
+///
+/// The address rules are Discovery's `ManualAddress`, so every address this field accepts is one
+/// `DiscoveryService.identify` accepts too.
 public enum ManualHostParser {
     /// The example address shown in the field and in the format error.
     public static let example = "192.168.1.20"
@@ -41,13 +45,15 @@ public enum ManualHostParser {
     private static let maximumLength = 64
 
     public static func parse(_ input: String, allowsLoopback: Bool = false) -> Result<ManualHost, ManualHostError> {
-        let text = normalized(input)
+        let text = withoutLeadingZeros(normalized(input))
         guard !text.isEmpty else { return .failure(.empty) }
-        guard text.count <= maximumLength else { return .failure(.invalidFormat) }
-        if text.contains(":") || text.contains("[") {
-            return parseIPv6(text, allowsLoopback: allowsLoopback)
+        guard text.count <= maximumLength, hasOnlyAddressCharacters(text) else { return .failure(.invalidFormat) }
+        do throws(ManualAddressError) {
+            let address = try ManualAddress(text, allowsLoopback: allowsLoopback)
+            return .success(ManualHost(address: address.host, family: address.isIPv6 ? .ipv6 : .ipv4))
+        } catch {
+            return .failure(ManualHostError(error))
         }
-        return parseIPv4(text, allowsLoopback: allowsLoopback)
     }
 
     /// Drops whitespace, maps decimal digits of any script to ASCII and the decimal separators
@@ -74,138 +80,41 @@ public enum ManualHostParser {
         return Character(String(Int(value)))
     }
 
-    // MARK: - IPv4
-
-    private static func parseIPv4(_ text: String, allowsLoopback: Bool) -> Result<ManualHost, ManualHostError> {
-        guard let octets = ipv4Octets(Substring(text)) else { return .failure(.invalidFormat) }
-        if let problem = ipv4Problem(octets, allowsLoopback: allowsLoopback) {
-            return .failure(problem)
-        }
-        let address = octets.map { String($0) }.joined(separator: ".")
-        return .success(ManualHost(address: address, family: .ipv4))
-    }
-
-    /// Four decimal octets. Leading zeros are read as decimal (`192.168.001.020` is
-    /// `192.168.1.20`), which is what people mean when they pad.
-    private static func ipv4Octets(_ text: Substring) -> [UInt8]? {
+    /// TV network menus often show each part of the address in a three-digit box
+    /// (`192.168.001.020`), so padded parts of a dotted quad are read as decimal, which is what
+    /// people mean, never as octal.
+    private static func withoutLeadingZeros(_ text: String) -> String {
         let parts = text.split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count == 4 else { return nil }
-        var octets: [UInt8] = []
-        for part in parts {
-            guard (1...3).contains(part.count), part.allSatisfy({ $0.isASCII && $0.isWholeNumber }),
-                let value = UInt8(part)
-            else { return nil }
-            octets.append(value)
+        guard parts.count == 4, parts.allSatisfy(isDecimalPart) else { return text }
+        let unpadded = parts.map { part -> String in
+            let digits = part.drop(while: { $0 == "0" })
+            return digits.isEmpty ? "0" : String(digits)
         }
-        return octets
+        return unpadded.joined(separator: ".")
     }
 
-    private static func ipv4Problem(_ octets: [UInt8], allowsLoopback: Bool) -> ManualHostError? {
-        switch (octets[0], octets[1]) {
-        case (10, _), (192, 168), (169, 254), (172, 16...31):
-            return nil
-        case (127, _):
-            return allowsLoopback ? nil : .reserved
-        case (0, _), (224...255, _):
-            return .reserved
-        default:
-            return .notLocal
-        }
+    private static func isDecimalPart(_ part: Substring) -> Bool {
+        (1...3).contains(part.count) && part.allSatisfy { $0.isASCII && $0.isWholeNumber }
     }
 
-    // MARK: - IPv6
-
-    private static func parseIPv6(_ text: String, allowsLoopback: Bool) -> Result<ManualHost, ManualHostError> {
-        var body = Substring(text)
-        if body.hasPrefix("[") || body.hasSuffix("]") {
-            guard body.hasPrefix("["), body.hasSuffix("]"), body.count > 2 else { return .failure(.invalidFormat) }
-            body = body.dropFirst().dropLast()
-        }
-        var zone: Substring?
-        if let percent = body.firstIndex(of: "%") {
-            let zoneText = body[body.index(after: percent)...]
-            guard isValidZone(zoneText) else { return .failure(.invalidFormat) }
-            zone = zoneText
-            body = body[..<percent]
-        }
-        guard let bytes = ipv6Bytes(body) else { return .failure(.invalidFormat) }
-        if bytes[0..<10].allSatisfy({ $0 == 0 }), bytes[10] == 0xFF, bytes[11] == 0xFF {
-            // An IPv4-mapped address (::ffff:a.b.c.d) is an IPv4 address.
-            let octets = Array(bytes[12..<16])
-            if let problem = ipv4Problem(octets, allowsLoopback: allowsLoopback) {
-                return .failure(problem)
-            }
-            return .success(ManualHost(address: octets.map { String($0) }.joined(separator: "."), family: .ipv4))
-        }
-        if let problem = ipv6Problem(bytes, allowsLoopback: allowsLoopback) {
-            return .failure(problem)
-        }
-        var address = body.lowercased()
-        if let zone {
-            address += "%" + zone
-        }
-        return .success(ManualHost(address: address, family: .ipv6))
+    /// Hex digits, `.`, `:` and brackets before the zone: `ManualAddress` reads IPv6 groups with
+    /// `UInt16(_:radix:)`, which also accepts a sign (`fe80::+1`).
+    private static func hasOnlyAddressCharacters(_ text: String) -> Bool {
+        text.prefix(while: { $0 != "%" }).allSatisfy { $0.isASCII && ($0.isHexDigit || ".:[]".contains($0)) }
     }
+}
 
-    private static func isValidZone(_ zone: Substring) -> Bool {
-        !zone.isEmpty && zone.count <= 32
-            && zone.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) }
-    }
-
-    private static func ipv6Bytes(_ text: Substring) -> [UInt8]? {
-        guard text.contains(":") else { return nil }
-        let halves = text.components(separatedBy: "::")
-        switch halves.count {
-        case 1:
-            guard let bytes = ipv6Groups(halves[0], allowsIPv4Tail: true), bytes.count == 16 else { return nil }
-            return bytes
-        case 2:
-            guard let head = ipv6Groups(halves[0], allowsIPv4Tail: false),
-                let tail = ipv6Groups(halves[1], allowsIPv4Tail: true),
-                head.count + tail.count <= 14
-            else { return nil }
-            return head + [UInt8](repeating: 0, count: 16 - head.count - tail.count) + tail
-        default:
-            return nil
+extension ManualHostError {
+    init(_ error: ManualAddressError) {
+        switch error {
+        case .empty:
+            self = .empty
+        case .invalidFormat:
+            self = .invalidFormat
+        case .notLocal:
+            self = .notLocal
+        case .reserved:
+            self = .reserved
         }
-    }
-
-    private static func ipv6Groups(_ text: String, allowsIPv4Tail: Bool) -> [UInt8]? {
-        if text.isEmpty {
-            return []
-        }
-        let pieces = text.split(separator: ":", omittingEmptySubsequences: false)
-        var bytes: [UInt8] = []
-        for (index, piece) in pieces.enumerated() {
-            if allowsIPv4Tail, index == pieces.count - 1, piece.contains(".") {
-                guard let octets = ipv4Octets(piece) else { return nil }
-                bytes += octets
-            } else {
-                guard (1...4).contains(piece.count), piece.allSatisfy({ $0.isASCII && $0.isHexDigit }),
-                    let value = UInt16(piece, radix: 16)
-                else { return nil }
-                bytes += [UInt8(value >> 8), UInt8(value & 0xFF)]
-            }
-        }
-        return bytes
-    }
-
-    private static func ipv6Problem(_ bytes: [UInt8], allowsLoopback: Bool) -> ManualHostError? {
-        if bytes.allSatisfy({ $0 == 0 }) {
-            return .reserved  // ::
-        }
-        if bytes[0..<15].allSatisfy({ $0 == 0 }), bytes[15] == 1 {
-            return allowsLoopback ? nil : .reserved  // ::1
-        }
-        if bytes[0] == 0xFF {
-            return .reserved  // ff00::/8 multicast
-        }
-        if bytes[0] == 0xFE, bytes[1] & 0xC0 == 0x80 {
-            return nil  // fe80::/10 link-local
-        }
-        if bytes[0] & 0xFE == 0xFC {
-            return nil  // fc00::/7 unique local
-        }
-        return .notLocal
     }
 }
