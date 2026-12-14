@@ -82,6 +82,8 @@
 - [x] Session manager: one foreground session, auto-reconnect, ping replies, close after 5 min in background, wake-and-retry
 - [x] Discovery: Bonjour (`NSBonjourServices`), SSDP gated on the multicast entitlement, unicast TCP probe + unicast M-SEARCH, manual IP; dedupe by MAC/UUID/IP; results in < 3 s (§5)
 - [x] Local-network pre-permission explainer and denied-permission recovery to Settings (#11; iOS run 49099157421)
+- [ ] Discovery finds the owner's Samsung again on a fresh install, and the search runs 5 minutes before
+  "No TVs Found" (owner report and decision 2026-12-14, ADR 0001 decision 8, #28)
 - [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV (unicast and the stored MAC
   work: `WakeOnLANSender`, `WakeOnLANWaker`; directed broadcast waits for Apple's multicast entitlement)
 - [x] Fuzz tests for every parser (malformed JSON, truncated protobuf, oversized frames) (core 2464c1f, a75143e;

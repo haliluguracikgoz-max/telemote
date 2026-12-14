@@ -1,7 +1,7 @@
 # ADR 0001: Scope amendments from the product owner
 
 - Status: accepted
-- Date: 2026-12-13
+- Date: 2026-12-13 (decision 8: 2026-12-14)
 - Supersedes: the parts of `TV_Remote_Claude_Code_Prompt.md` named below
 
 ## Context
@@ -33,6 +33,11 @@ changed this.
 7. **Build and test from Windows** through GitHub Actions (Linux for Swift packages and tools,
    the `xcode-27` macOS image for the app), and TestFlight uploads through Apple's cloud-managed
    signing with an App Store Connect API key, as in the owner's other project.
+8. **The TV search runs for 5 minutes** (2026-12-14, #28). The discovery list keeps searching for up
+   to 5 minutes and shows "No TVs Found" only if no TV turned up in that time. A TV that answers
+   earlier shows at once, and manual IP entry and help stay reachable from the first seconds.
+   "Search Again" starts a new 5 minutes. This replaces the spec's short empty-state timing; the
+   spec §5 target of results in < 3 s for a TV that is on stays.
 
 ## Consequences
 
