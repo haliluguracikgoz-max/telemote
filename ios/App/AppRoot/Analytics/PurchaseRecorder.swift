@@ -15,6 +15,10 @@ struct PurchaseRecorder: PurchaseProviding {
         try await base.logOut()
     }
 
+    func pause() async {
+        await base.pause()
+    }
+
     func currentOffer() async throws(PurchaseError) -> SubscriptionOffer {
         try await base.currentOffer()
     }
