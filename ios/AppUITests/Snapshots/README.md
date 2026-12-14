@@ -38,17 +38,26 @@ newest commit of a push that touches ios.yml's paths), or ios.yml's dispatch inp
 ## Recording and accepting changes
 
 A missing reference fails with "Recorded"; a changed screen fails with the share of changed
-pixels. Either way the run's result bundle has the new shot as an attachment named
-`snapshot--<folder>--<name>`, and a changed screen also `snapshot-diff--<folder>--<name>` (the
-reference faded, changed pixels in magenta). The `ios-screenshots` artifact does not carry them:
-download the failed run's `ios-test-failure` artifact (about 800 MB) and take them out of
-`Telemote.xcresult`.
+pixels. Either way the run's `ios-screenshots` artifact has the new shot as
+`snapshot--<folder>--<name>.png`, and a changed screen also has
+`snapshot-diff--<folder>--<name>.png` (the reference faded, changed pixels in magenta). Look at
+every shot before accepting it (contact sheets of each screen in its 5 languages and 4 looks make
+that quick), then copy the accepted ones here:
+
+```bash
+gh run download <run id> -n ios-screenshots -D /tmp/shots
+for file in /tmp/shots/snapshot--*.png; do
+  rest=${file##*/snapshot--}
+  mkdir -p "ios/AppUITests/Snapshots/${rest%%--*}"
+  cp "$file" "ios/AppUITests/Snapshots/${rest%%--*}/${rest#*--}"
+done
+```
+
+Runs before 90765cd left the shots out of the artifact. There they are attachments of the same
+names in the failed run's result bundle (`ios-test-failure`, about 800 MB, `Telemote.xcresult`):
 
 - On a Mac: `xcrun xcresulttool export attachments --path Telemote.xcresult --output-path shots`;
   `shots/manifest.json` maps each exported file to its attachment name.
-- Elsewhere: the bundle's `database.sqlite3` maps each name to its file, a PNG:
-  `select name, xcResultKitPayloadRefId from Attachments where name like 'snapshot--%'` gives
-  `Data/data.<xcResultKitPayloadRefId>`.
-
-Look at every shot before accepting it (contact sheets of each screen in its 5 languages and 4 looks
-make that quick), then copy each accepted shot here as `<folder>/<name>.png`.
+- Elsewhere: `select name, xcResultKitPayloadRefId from Attachments where name like 'snapshot--%'`
+  in the bundle's `database.sqlite3` gives each shot's file, `Data/data.<xcResultKitPayloadRefId>`
+  (a PNG).
