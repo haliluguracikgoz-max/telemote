@@ -54,13 +54,35 @@ Run all of these in parallel (spec §5), then confirm every candidate with the i
 | Unicast TCP probe | ports 8001 and 8002, then `GET /api/v2/` and check `type == "Samsung SmartTV"` | [V2] [tox-autosearch], [hb-ctrl] |
 
 - iOS: add `_samsungmsf._tcp` to `NSBonjourServices`. Bonjour needs no multicast entitlement, so this
-  is the best Samsung path when SSDP is unavailable. The spec's candidate list (§5) does not mention
-  it ([§13](#13-spec-corrections)).
+  is a fast Samsung path when SSDP is unavailable, but not a sure one (below). The spec's candidate
+  list (§5) does not mention it ([§13](#13-spec-corrections)).
 - Samsung SSDP replies were captured with `CACHE-CONTROL: max-age:1800` (a colon instead of `=`)
   and `SERVER: SHP, UPnP/1.0, Samsung UPnP SDK/1.0` [V1, [ha-fx-ssdp]]. The SSDP parser must accept
   both `max-age=N` and `max-age:N`.
 - SSDP needs the iOS multicast entitlement; the unicast M-SEARCH to `<ip>:1900` fallback (spec §5)
   applies. Homebridge sends every M-SEARCH twice because TVs skip searches now and then [V1, [hb-ssdp]].
+
+**2020+ sets and the owner's CU7100 (issue #28).** What a 2023 set answers, as far as known:
+
+- `GET /api/v2/` on 8001 is the one sure answer. The adapter's connect starts with it (2 s per
+  attempt, two attempts, §14), so the owner's 2023 CU7100 answered it within 2 s on every connection
+  with builds 2, 5 and 6 [O, inferred, §14.1]. A unicast probe finds such a set when the phone has
+  local network access and waits long enough; references wait 1.5 to 5 s (§3).
+- `_samsungmsf._tcp`: [V1] on a 2020 Frame ([inframy-probe], 2026); no capture from a 2021+ set
+  [U]. One client notes that Samsung TVs do not always answer mDNS queries, and falls back to
+  probing port 8001 on the subnet [V1, [frame-it]]. Home Assistant does not use this service type.
+- `_airplay._tcp`: Home Assistant's only zeroconf matcher (TXT `manufacturer` starting with
+  `samsung`); its config flow reads TXT `deviceid` as the MAC [V1, [ha-flow-udn]]. A retailer lists
+  the 2023 CU7100 with AirPlay 2 [V1, [coolblue-cu7100]], Samsung's UK spec list does not mention
+  AirPlay ([samsung-cu7100-uk]), and AirPlay can be switched off on the TV: a clue when present,
+  never required.
+- SSDP: Home Assistant matches `RemoteControlReceiver:1`, `MainTVAgent2:1` and
+  `RenderingControl:1` with manufacturer `Samsung` or `Samsung Electronics` [V1, [ha-manifest]].
+  Whether a Samsung set answers a unicast M-SEARCH to port 1900 is unknown [U].
+- Identity: `device.id`, `duid`, `udn` and the top-level `id` carry the same `uuid:` on every sample
+  (§3). Home Assistant keys a TV on that REST UDN and notes that the UDN of an SSDP reply does not
+  always match it [V1, [ha-flow-udn]]. The REST UUID is the TV's identity; a UUID from SSDP or
+  Bonjour is a hint only.
 
 ### Ports
 
@@ -226,7 +248,10 @@ After the WebSocket upgrade the TV sends events; the client waits for one of thr
     sending any token [V1, [vrachieru-1]]. Never loop on token requests.
   - The TV can hand out a new token on a later connect: Home Assistant logs "provided a new token" and
     saves it [V1, [ha-bridge-newtoken]]. Always persist the latest token from `ms.channel.connect`.
-  - Store per TV in the Keychain (shared access group), keyed by the TV's `device.id`; never log it.
+  - Store per TV in the Keychain (shared access group); never log it. The app keys the item by its
+    own TV id, so the TV's `device.id` (its `uuid:` hardware id) must lead back to that item after
+    the app is deleted and installed again, or the app connects without the token (issue #28,
+    §12 item 14).
 - Recovering from Deny: Settings > General > External Device Manager > Device Connection Manager >
   Device List, then Allow or delete the entry; "Access Notification" controls when the prompt
   appears [V2, [samsung-manual-dcm], [hb-changelog] L89]. Menu names differ by year: show them as
@@ -618,6 +643,8 @@ Last activity = last push or commit seen on 2026-12-13.
 | Samsung Community [thread on the connect prompt][samsung-community-once] | user posts | about 2022-2023 | TV settings only |
 | Samsung support pages on the Source button ([2018][samsung-src-2018], [2020][samsung-src-2020], [new home screen][samsung-src-new], [2026][samsung-src-cycle]) | vendor docs | 2020-2026 | behaviour |
 | Home Assistant Community [post on source macros][ha-community-src], SamyGO [forum post][samygo-690u], SmartThings Community [thread on setInputSource][st-input-cloud] | user posts | 2019-2023 | behaviour only |
+| [mjball/inframy PR 1][inframy-probe] (2020 Frame probe), [jkrauska/frame-it][frame-it] (Go) | not checked / Apache-2.0 | 2026 | discovery behaviour only |
+| [Retailer][coolblue-cu7100] and [Samsung UK][samsung-cu7100-uk] CU7100 spec pages | vendor and retail docs | read 2026-12-15 | AirPlay support |
 
 No code has been ported. `shared/protocol-fixtures/samsung/keys.json` reproduces the key-name lists
 of samsung-tv-control and samsungctl (both MIT), so `THIRD_PARTY_NOTICES.md` needs both MIT notices,
@@ -649,6 +676,10 @@ and the in-app licenses screen too once the app embeds the list.
 13. What does `KEY_SOURCE` show on 2022+ sets with the new home screen, and on the owner's 2023
     CU7100 in particular: the source list, Connected Devices, or the next input? (§4.6, #27) On the
     CU7100 the key works (build 6) [O, 2026-12-13, §14.1]; what it opened was not reported.
+14. A client that lost its token connects to 8002 with the same name and no token (after a
+    reinstall, before #28's fix). Does a 2023+ set then show the Allow prompt, or connect without one
+    and hand out a token (the same one?) because the name is still in its Device List? "First Time
+    Only" suggests no prompt [V1, §4.2]; nothing confirms it. (§4.2, #28)
 
 ## 13. Spec corrections
 
@@ -776,6 +807,15 @@ implements this document as follows.
 - **2026-12-13, same TV, TestFlight build 6 (056b0f5)** [O], not a protocol capture (issue #27,
   closed). The owner reports that the Source key works: `KEY_SOURCE` does something on this set.
   Not reported: what it opened, the source list, Connected Devices or the next input (§12 item 13).
+- **2026-12-14, same TV, TestFlight build 6 (056b0f5)** [O], not a protocol capture (issue #28).
+  After the app was deleted and installed again, Add a TV showed "No TVs Found" while the TV was on
+  and on the same Wi-Fi as the phone (confirmed 2026-12-15). Before the reinstall the saved TV
+  connected and worked. Read against the adapter: this set answered `GET /api/v2/` on 8001 within
+  2 s on every earlier connection, so a unicast probe can find it, and the phone reached it on that
+  network. First suspects are on the phone's side: local network access, which iOS asks for again
+  after a reinstall, and the scan's timing (§2). Not recorded: how the TV was first added (found by
+  the scan or typed in). The reinstall also loses the link from the TV to its stored token (§4.2,
+  §12 item 14).
 
 <!-- Reference links (pinned to the commits read on 2026-12-13) -->
 
@@ -875,3 +915,8 @@ implements this document as follows.
 [ha-community-src]: https://community.home-assistant.io/t/improving-samsung-tv-control/151922/92
 [samygo-690u]: https://forum.samygo.tv/viewtopic.php?p=106296
 [st-input-cloud]: https://community.smartthings.com/t/setinputsource-syntax-for-samsungtv/219538
+[inframy-probe]: https://github.com/mjball/inframy/pull/1
+[frame-it]: https://github.com/jkrauska/frame-it
+[ha-flow-udn]: https://github.com/home-assistant/core/blob/dev/homeassistant/components/samsungtv/config_flow.py
+[coolblue-cu7100]: https://www.coolblue.nl/en/product/924830/samsung-crystal-uhd-cu7100-2023.html
+[samsung-cu7100-uk]: https://www.samsung.com/uk/business/tvs/uhd-4k-tv/cu7100-75-inch-ue75cu7100kxxu
