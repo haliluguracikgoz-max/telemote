@@ -212,13 +212,15 @@ final class AppEnvironment {
     }
 
     /// What discovery needs: the TVs it finds, the brands it offers and the Demo TV. UI tests may
-    /// reach mock TVs on the loopback address (DEBUG builds only).
+    /// reach mock TVs on the loopback address, and give up a search after 15 seconds instead of 5
+    /// minutes (#28), which no UI test can wait for (DEBUG builds only).
     var discoveryDependencies: DiscoveryDependencies {
         DiscoveryDependencies(
             discovery: discovery,
             supportedProtocols: supportedProtocols,
             isDemoAvailable: isDemoAvailable,
-            allowsLoopbackAddresses: options.isUITesting
+            allowsLoopbackAddresses: options.isUITesting,
+            timings: options.isUITesting ? .short : .standard
         )
     }
 

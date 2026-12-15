@@ -120,6 +120,21 @@ struct AppEnvironmentTests {
         #expect(environment.supportedProtocols == [.androidTVRemote, .samsungTizen, .lgWebOS])
     }
 
+    @Test func uiTestsGiveUpASearchInSecondsNotMinutes() throws {
+        // The app searches for up to 5 minutes (#28), which no UI test can wait for.
+        #expect(launch([]).discoveryDependencies.timings == .short)
+
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let notUITesting = AppEnvironment.uiTesting(
+            configuration: .main,
+            options: LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.stubBackend]),
+            storage: StorageLocation(directory: directory, isShared: false)
+        )
+        #expect(notUITesting.discoveryDependencies.timings == .standard)
+    }
+
     @Test func aFreshLaunchHasNoTVToOpen() {
         #expect(launch([]).launchDevice == nil)
     }
