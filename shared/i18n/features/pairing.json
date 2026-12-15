@@ -42,12 +42,12 @@
       }
     },
     "pairing.accept.allow_body": {
-      "comment": "Pairing screen text under the Allow headline. Allow is the label of the button on the TV's prompt; use the word the TV most likely shows in this language.",
+      "comment": "Pairing screen text under the Allow headline. Allow is the label of the button on the TV's prompt; use the label the TV most likely shows in this language. If that label is two short words, join them with a no-break space (U+00A0) so it never breaks across lines.",
       "values": {
         "en": "Your TV is asking whether to allow this phone. Select Allow with the TV remote.",
         "fr": "Votre téléviseur demande s’il doit autoriser ce téléphone. Sélectionnez Autoriser avec la télécommande du téléviseur.",
         "es": "Tu televisor pregunta si quieres permitir este teléfono. Selecciona Permitir con el control remoto del televisor.",
-        "tr": "TV’niz bu telefona izin verilip verilmeyeceğini soruyor. TV kumandasıyla İzin Ver’i seçin.",
+        "tr": "TV’niz bu telefona izin verilip verilmeyeceğini soruyor. TV kumandasıyla İzin Ver’i seçin.",
         "ar": "يسأل التلفاز عمّا إذا كنت تسمح لهذا الهاتف بالاتصال. اختر «السماح» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
       }
     },
@@ -62,12 +62,12 @@
       }
     },
     "pairing.accept.accept_body": {
-      "comment": "Pairing screen text under the Accept headline. Accept is the label of the button on the TV's request; use the word the TV most likely shows in this language.",
+      "comment": "Pairing screen text under the Accept headline. Accept is the label of the button on the TV's request; use the label the TV most likely shows in this language. If that label is two short words, join them with a no-break space (U+00A0) so it never breaks across lines.",
       "values": {
         "en": "A request from this phone appears on your TV. Select Accept with the TV remote.",
         "fr": "Une demande de ce téléphone s’affiche sur votre téléviseur. Sélectionnez Accepter avec la télécommande du téléviseur.",
         "es": "En tu televisor aparece una solicitud de este teléfono. Selecciona Aceptar con el control remoto del televisor.",
-        "tr": "TV’nizde bu telefondan gelen bir istek görünüyor. TV kumandasıyla Kabul Et’i seçin.",
+        "tr": "TV’nizde bu telefondan gelen bir istek görünüyor. TV kumandasıyla Kabul Et’i seçin.",
         "ar": "يظهر على التلفاز طلب من هذا الهاتف. اختر «قبول» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز."
       }
     },

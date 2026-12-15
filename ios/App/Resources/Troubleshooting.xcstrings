@@ -2018,7 +2018,7 @@
       }
     },
     "troubleshooting.tv_settings.lg" : {
-      "comment" : "Troubleshooting step for LG TVs. LG Connect Apps is the name of a TV setting: keep it in Latin letters. Settings and Network are menu labels and Accept is the button on the TV's request: use the labels the TV most likely shows in this language.",
+      "comment" : "Troubleshooting step for LG TVs. LG Connect Apps is the name of a TV setting: keep it in Latin letters. Settings and Network are menu labels and Accept is the button on the TV's request: use the labels the TV most likely shows in this language. If the button label is two short words, join them with a no-break space (U+00A0) so it never breaks across lines.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -2048,7 +2048,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eski modellerde Ayarlar > Ağ bölümünde LG Connect Apps seçeneğini açın. İsteği TV’de reddettiyseniz tekrar deneyin ve Kabul Et’i seçin."
+            "value" : "Eski modellerde Ayarlar > Ağ bölümünde LG Connect Apps seçeneğini açın. İsteği TV’de reddettiyseniz tekrar deneyin ve Kabul Et’i seçin."
           }
         }
       }

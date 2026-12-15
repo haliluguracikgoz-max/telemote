@@ -381,12 +381,12 @@
       }
     },
     "troubleshooting.tv_settings.lg": {
-      "comment": "Troubleshooting step for LG TVs. LG Connect Apps is the name of a TV setting: keep it in Latin letters. Settings and Network are menu labels and Accept is the button on the TV's request: use the labels the TV most likely shows in this language.",
+      "comment": "Troubleshooting step for LG TVs. LG Connect Apps is the name of a TV setting: keep it in Latin letters. Settings and Network are menu labels and Accept is the button on the TV's request: use the labels the TV most likely shows in this language. If the button label is two short words, join them with a no-break space (U+00A0) so it never breaks across lines.",
       "values": {
         "en": "On older models, turn on LG Connect Apps in Settings > Network. If you declined the request on the TV, try again and choose Accept.",
         "fr": "Sur les modèles plus anciens, activez LG Connect Apps dans Paramètres > Réseau. Si vous avez refusé la demande sur le téléviseur, réessayez et choisissez Accepter.",
         "es": "En modelos anteriores, activa LG Connect Apps en Configuración > Red. Si rechazaste la solicitud en el televisor, vuelve a intentarlo y elige Aceptar.",
-        "tr": "Eski modellerde Ayarlar > Ağ bölümünde LG Connect Apps seçeneğini açın. İsteği TV’de reddettiyseniz tekrar deneyin ve Kabul Et’i seçin.",
+        "tr": "Eski modellerde Ayarlar > Ağ bölümünde LG Connect Apps seçeneğini açın. İsteği TV’de reddettiyseniz tekrar deneyin ve Kabul Et’i seçin.",
         "ar": "في الطرز الأقدم، فعّل LG Connect Apps في الإعدادات > الشبكة. وإذا رفضت الطلب على التلفاز، فحاول مرة أخرى واختر «قبول»."
       }
     },
