@@ -63,6 +63,7 @@ final class SnapshotUITests: XCTestCase {
         guard tap("onboarding.welcome.continue", in: app) else { return }
         let email = waitFor("auth.email.field", in: app)
         waitFor("paywall.notice", in: app)
+        bringUpKeyboard(for: "auth.email.field", in: app)
         // The keyboard is the system's, so it is left out.
         verifySnapshot(named: "sign-in-\(variant.name)", of: app, masking: snapshotMasks(in: app, keyboard: true))
 
@@ -70,9 +71,20 @@ final class SnapshotUITests: XCTestCase {
         email.tap()
         email.typeText(StubAccount.email + "\n")
         guard waitFor("auth.code.field", in: app).exists else { return }
+        bringUpKeyboard(for: "auth.code.field", in: app)
         // The resend button counts down every second.
         let masks = snapshotMasks(in: app, keyboard: true, identifiers: ["auth.code.resend"])
         verifySnapshot(named: "code-\(variant.name)", of: app, masking: masks)
+    }
+
+    /// The sign-in and code screens focus their field as they appear. If no keyboard has come up after
+    /// five seconds, that focus did not take during the push (build 9: 3 of 20 code shots, since fixed
+    /// in the code screen), and a tap on the field does what the screen meant to, so each shot shows
+    /// the screen as it opens. CodeFieldFocusUITests checks the focus itself.
+    @MainActor
+    private func bringUpKeyboard(for field: String, in app: XCUIApplication) {
+        guard !app.keyboards.firstMatch.waitForExistence(timeout: 5) else { return }
+        element(field, in: app).tap()
     }
 
     /// Apple Ads measurement (asked in France), usage sharing (asked everywhere), the local network

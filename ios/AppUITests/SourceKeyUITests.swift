@@ -79,7 +79,9 @@ final class SourceKeyUITests: XCTestCase {
             predicate: NSPredicate(format: "isSelected == true"),
             object: element("remote.source.input.hdmi1", in: app)
         )
-        XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 5), .completed, "HDMI 1 is not marked")
+        // On a busy runner one query about the list can take seconds (4 s in build 9's Arabic run, where
+        // the recording shows the mark well before the check).
+        XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 10), .completed, "HDMI 1 is not marked")
         keepScreenshot(of: app, named: "remote-source-\(language.rawValue)")
     }
 
