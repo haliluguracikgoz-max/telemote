@@ -47,6 +47,9 @@ enum LaunchArgument {
     static let appearancePrefix = "--ui-appearance="
     /// The TV list finds one stub TV; connecting to it fails at once, as if the TV did not answer.
     static let stubTV = "--stub-tv"
+    /// The stub TV asks to be allowed instead, as a new TV does: the pairing screen shows the TV's
+    /// prompt and its countdown, and nobody answers it. Implies `stubTV`.
+    static let stubTVAsksToPair = "--stub-tv-asks-to-pair"
     /// The default text size (Large), set for the app at launch.
     static let defaultTextSize = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
     /// The text size AX3 (accessibility extra large), set for the app at launch.

@@ -1,9 +1,9 @@
 # Snapshot references (#26)
 
 `SnapshotUITests` compares the key screens with the PNG files here: welcome, sign-in, code, Apple
-Ads measurement, usage sharing, local network, TV list, troubleshooting, remote, number pad,
-Settings, paywall and the update screen, in en, fr, es, tr and ar, light and dark, at the default
-text size (Large) and at AX3.
+Ads measurement, usage sharing, local network, TV list, troubleshooting, the pairing prompt,
+remote, number pad, Settings, paywall and the update screen, in en, fr, es, tr and ar, light and
+dark, at the default text size (Large) and at AX3.
 
 ## Layout
 
@@ -18,8 +18,11 @@ runtime or the device changes, remove the old folder in the commit that adds the
   when more than 0.3% of its pixels changed.
 - Left out of the comparison (painted gray in the references too): the keyboard on the sign-in and
   code screens, the row of the resend countdown on the code screen, and everything above the title
-  on the welcome screen (its radio waves pulse). The TV list is shot once the search has given up
-  and stopped pulsing.
+  on the welcome screen (its radio waves pulse). On the pairing prompt, the drawing between the
+  navigation bar and the title (its TV remote pulses) and everything from the countdown down (it
+  changes every second). The TV list is shot once the search has given up and stopped pulsing.
+- The pairing prompt comes from the stub TV that asks to be allowed (`--stub-tv-asks-to-pair`, DEBUG
+  builds only): it shows the TV's Allow prompt and waits, so the shot is taken during the countdown.
 - A screen is shot once two screenshots in a row are equal. A screen that differs in at most 5% of
   its pixels (still settling) gets up to three more tries, a second apart, before it fails.
 - The AX3 number pad is shot with the remote dragged back to its top (beside the keys; the test

@@ -43,6 +43,7 @@ final class SnapshotUITests: XCTestCase {
         for variant in SnapshotVariant.all(in: language) {
             verifyFirstRun(variant)
             verifyConsentAndDiscovery(variant)
+            verifyPairingPrompt(variant)
             verifyRemote(variant)
             verifyLockedPaywall(variant)
             verifyUpdateScreen(variant)
@@ -98,6 +99,40 @@ final class SnapshotUITests: XCTestCase {
         guard tap("discovery.list.help", in: app) else { return }
         guard waitFor("troubleshooting.done", in: app).exists else { return }
         verifySnapshot(named: "troubleshooting-\(variant.name)", of: app)
+    }
+
+    /// The pairing screen while the TV shows its Allow prompt: a signed-in user without a TV opens
+    /// on the TV list and picks the stub TV, which asks to be allowed and waits.
+    @MainActor
+    private func verifyPairingPrompt(_ variant: SnapshotVariant) {
+        let arguments = LaunchArgument.freshInstall + [LaunchArgument.signedIn, LaunchArgument.stubTVAsksToPair]
+        let app = launch(variant, arguments)
+        guard tap("discovery.list.tv", in: app) else { return }
+        guard waitFor("pairing.countdown", in: app).exists else { return }
+        waitFor("paywall.banner", in: app)
+        verifySnapshot(named: "pairing-\(variant.name)", of: app, masking: pairingPromptMasks(in: app))
+    }
+
+    /// The drawn TV's remote pulses, and the countdown's ring and the seconds under it change every
+    /// second, so the drawing (between the navigation bar and the title) and everything from the
+    /// ring down are left out. The prompt stays for its 30-second countdown and 15 seconds more,
+    /// long enough for the shot.
+    @MainActor
+    private func pairingPromptMasks(in app: XCUIApplication) -> [CGRect] {
+        let screen = app.frame
+        var masks: [CGRect] = []
+        let close = element("pairing.close", in: app)
+        let title = element("pairing.title", in: app)
+        if close.exists, title.exists {
+            let top = close.frame.maxY + 2
+            masks.append(CGRect(x: 0, y: top, width: screen.width, height: max(title.frame.minY - 4 - top, 0)))
+        }
+        let ring = element("pairing.countdown", in: app)
+        if ring.exists {
+            let top = max(ring.frame.minY - 4, 0)
+            masks.append(CGRect(x: 0, y: top, width: screen.width, height: max(screen.maxY - top, 0)))
+        }
+        return masks
     }
 
     /// A returning user's remote with the Demo TV and the free-window banner, the number pad, and
