@@ -124,8 +124,14 @@ public struct InlineToast: View {
                         action.handler()
                     } label: {
                         Text(action.title)
+                            .multilineTextAlignment(.leading)
                     }
                     .buttonStyle(.tertiary)
+                    // The style pads its title by `sm` on each side, which set it in from the
+                    // message. That padding reaches into the gaps beside the column instead: the
+                    // title lines up with the message (the right edge in Arabic), and the touch
+                    // area and press state stay the style's.
+                    .padding(.horizontal, -Tokens.Spacing.sm)
                     .accessibilityIdentifier("toast.action")
                 }
             }
