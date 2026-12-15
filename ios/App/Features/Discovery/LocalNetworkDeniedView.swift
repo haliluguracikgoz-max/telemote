@@ -27,14 +27,14 @@ struct LocalNetworkDeniedView: View {
                         NumberedStep(number: 3, text: L10n.Discovery.Denied.stepReturn)
                     }
                 }
-                VStack(alignment: .leading, spacing: 0) {
+                OnboardingLinkColumn {
                     Button {
                         HapticEngine.shared.play(.keyPress)
                         model.needHelpTapped()
                     } label: {
                         Text(L10n.Discovery.Action.help)
+                            .multilineTextAlignment(.leading)
                     }
-                    .buttonStyle(.tertiary)
                     .accessibilityIdentifier("discovery.denied.help")
                     if model.isDemoAvailable {
                         Button {
@@ -42,8 +42,8 @@ struct LocalNetworkDeniedView: View {
                             model.tryDemoTapped()
                         } label: {
                             Text(L10n.Discovery.Action.demo)
+                                .multilineTextAlignment(.leading)
                         }
-                        .buttonStyle(.tertiary)
                         .accessibilityIdentifier("discovery.denied.demo")
                     }
                 }

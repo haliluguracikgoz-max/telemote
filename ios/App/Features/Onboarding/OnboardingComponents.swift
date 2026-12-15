@@ -103,6 +103,28 @@ struct OnboardingPoint: View {
     }
 }
 
+/// A column of text links (buttons in the `.tertiary` style) that line up with the heading, text or
+/// card above them: on the leading edge, which is the right edge in right-to-left languages. The style
+/// pads each title by `Spacing.sm` on both sides, which set the titles in from that edge; here that
+/// padding reaches into the screen margin instead, so the touch area and the press state stay the
+/// style's. The style also centers a title's wrapped lines: give each title
+/// `.multilineTextAlignment(.leading)`.
+struct OnboardingLinkColumn<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content
+        }
+        .buttonStyle(.tertiary)
+        .padding(.horizontal, -Tokens.Spacing.sm)
+    }
+}
+
 /// Keeps a screen's main buttons above the bottom edge, over the screen background, at the
 /// readable width.
 struct OnboardingBottomBar<Content: View>: View {

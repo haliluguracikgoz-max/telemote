@@ -152,46 +152,45 @@ struct DiscoveryListView: View {
     private var phaseActions: some View {
         switch model.phase {
         case .slow:
-            enterIPButton
+            enterIPButton()
                 .buttonStyle(.primary)
         case .empty:
             VStack(spacing: Tokens.Spacing.sm) {
-                searchAgainButton
+                searchAgainButton()
                     .buttonStyle(.primary)
-                enterIPButton
+                enterIPButton()
                     .buttonStyle(.secondary)
             }
         case .noNetwork:
-            searchAgainButton
+            searchAgainButton()
                 .buttonStyle(.primary)
         case .idle, .searching, .found, .permissionDenied:
             EmptyView()
         }
     }
 
-    /// "Don't see your TV?": the actions that did not move up, and the Demo TV.
+    /// "Don't see your TV?": the actions that did not move up, as text links in line with the heading,
+    /// and the Demo TV.
     private var moreOptions: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.sm) {
             Text(L10n.Discovery.Footer.missingTv)
                 .font(Tokens.Typography.headline.font)
                 .foregroundStyle(Tokens.Color.textPrimary.color)
                 .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: 0) {
+            OnboardingLinkColumn {
                 if !isEnterIPPromoted {
-                    enterIPButton
-                        .buttonStyle(.tertiary)
+                    enterIPButton(titleAlignment: .leading)
                 }
                 Button {
                     HapticEngine.shared.play(.keyPress)
                     model.needHelpTapped()
                 } label: {
                     Text(L10n.Discovery.Action.help)
+                        .multilineTextAlignment(.leading)
                 }
-                .buttonStyle(.tertiary)
                 .accessibilityIdentifier("discovery.list.help")
                 if model.phase == .found, !model.isScanning {
-                    searchAgainButton
-                        .buttonStyle(.tertiary)
+                    searchAgainButton(titleAlignment: .leading)
                 }
             }
             if model.isDemoAvailable {
@@ -205,22 +204,27 @@ struct DiscoveryListView: View {
         model.phase == .slow || model.phase == .empty
     }
 
-    private var enterIPButton: some View {
+    /// Manual IP entry. `titleAlignment` lines up the title's lines when it wraps: centered in a
+    /// full-width button, on the leading edge in a text link.
+    private func enterIPButton(titleAlignment: TextAlignment = .center) -> some View {
         Button {
             HapticEngine.shared.play(.keyPress)
             model.showManualEntry()
         } label: {
             Text(L10n.Discovery.Action.enterIp)
+                .multilineTextAlignment(titleAlignment)
         }
         .accessibilityIdentifier("discovery.list.manualIP")
     }
 
-    private var searchAgainButton: some View {
+    /// A new search. `titleAlignment` as for `enterIPButton(titleAlignment:)`.
+    private func searchAgainButton(titleAlignment: TextAlignment = .center) -> some View {
         Button {
             HapticEngine.shared.play(.keyPress)
             model.searchAgain()
         } label: {
             Text(L10n.Discovery.Action.searchAgain)
+                .multilineTextAlignment(titleAlignment)
         }
         .accessibilityIdentifier("discovery.list.searchAgain")
     }
