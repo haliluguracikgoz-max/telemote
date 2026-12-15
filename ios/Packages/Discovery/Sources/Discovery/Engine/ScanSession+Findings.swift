@@ -13,7 +13,7 @@ extension ScanSession {
     }
 
     func ingest(_ advertisement: SSDPAdvertisement) {
-        noteLocalAnswer()
+        noteLocalAnswer(fromSearch: true)
         let host = advertisement.host
         var hint = HostHint(name: RankedName(advertisement.lgDeviceName, rank: .announced))
         if let uuid = advertisement.deviceUUID {
@@ -23,13 +23,13 @@ extension ScanSession {
         switch advertisement.target.lowercased() {
         case SSDP.SearchTarget.rokuECP.rawValue:
             registry.add(CandidateFactory.roku(advertisement), at: Date())
-            enqueueProbe(host, brands: [.roku], thorough: true)
+            enqueueProbe(host, brands: [.roku])
         case SSDP.SearchTarget.lgSecondScreen.rawValue:
             registry.add(CandidateFactory.lg(advertisement), at: Date())
             enqueueDescription(advertisement.location, host: host)
-            enqueueProbe(host, brands: [.lg], thorough: true)
+            enqueueProbe(host, brands: [.lg])
         case SSDP.SearchTarget.samsungRemoteControl.rawValue.lowercased():
-            enqueueProbe(host, brands: [.samsung], thorough: true)
+            enqueueProbe(host, brands: [.samsung])
         default:
             enqueueDescription(advertisement.location, host: host)
         }
@@ -50,7 +50,7 @@ extension ScanSession {
         registry.addHint(hint, for: host)
         let brands: Set<ProbeBrand> =
             description.isRokuECP ? [.roku] : ProbeBrand.brands(forManufacturer: description.manufacturer)
-        enqueueProbe(host, brands: brands, thorough: false)
+        enqueueProbe(host, brands: brands)
         publish()
     }
 
@@ -81,10 +81,10 @@ extension ScanSession {
                 hint.hardwareIDs.insert(HardwareID.uuid(uuid))
             }
             registry.addHint(hint, for: host)
-            enqueueProbe(host, brands: [.samsung], thorough: true)
+            enqueueProbe(host, brands: [.samsung])
         case .receiver(let brands, let hint):
             registry.addHint(hint, for: host)
-            enqueueProbe(host, brands: brands, thorough: true)
+            enqueueProbe(host, brands: brands)
         }
         publish()
     }

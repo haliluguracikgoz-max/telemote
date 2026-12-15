@@ -4,8 +4,8 @@ import Transport
 
 /// Probes the brand endpoints on one host, all brands at once, each within a deadline
 /// (spec §5, docs/protocols/*.md):
-/// - Samsung: `GET http://<ip>:8001/api/v2/` (thorough probes retry `https://<ip>:8002` when 8001
-///   refuses).
+/// - Samsung: `GET http://<ip>:8001/api/v2/`, or `https://<ip>:8002/api/v2/` when 8001 refuses
+///   (samsung.md §2).
 /// - Roku: `GET http://<ip>:8060/query/device-info`.
 /// - LG: `hello` over `wss://<ip>:3001/` (TOFU, nothing pinned), or `ws://<ip>:3000/` when 3001
 ///   refuses; then an optional `getSystemInfo` for the model.
@@ -13,31 +13,43 @@ import Transport
 struct BrandProber: Sendable {
     struct Report: Sendable {
         var candidates: [DeviceCandidate] = []
-        /// True when anything answered (even with an error or a refused connection): the host exists.
-        var hostResponded = false
+        /// The brands whose endpoint answered (even with an error or a refused connection).
+        var respondedBrands: Set<ProbeBrand> = []
+
+        /// True when anything answered: the host exists.
+        var hostResponded: Bool {
+            !respondedBrands.isEmpty
+        }
     }
 
     let http: any HTTPClient
     let webSockets: any WebSocketConnecting
     let streams: any StreamConnecting
+    let ports: ProbePorts
 
-    init(dependencies: DiscoveryService.Dependencies) {
+    init(dependencies: DiscoveryService.Dependencies, ports: ProbePorts = .standard) {
         http = dependencies.http
         webSockets = dependencies.webSockets
         streams = dependencies.streams
+        self.ports = ports
     }
 
-    func probe(host: String, brands: Set<ProbeBrand>, timeout: Duration, thorough: Bool) async -> Report {
-        await withTaskGroup(of: BrandOutcome.self) { group in
+    func probe(host: String, brands: Set<ProbeBrand>, timeout: Duration) async -> Report {
+        await withTaskGroup(of: (ProbeBrand, BrandOutcome).self) { group in
             for brand in brands {
-                group.addTask { await self.probe(brand, host: host, timeout: timeout, thorough: thorough) }
+                group.addTask {
+                    let outcome = await self.probe(brand, host: host, timeout: timeout)
+                    return (brand, outcome)
+                }
             }
             var report = Report()
-            for await outcome in group {
+            for await (brand, outcome) in group {
                 if let candidate = outcome.candidate {
                     report.candidates.append(candidate)
                 }
-                report.hostResponded = report.hostResponded || outcome.responded
+                if outcome.responded {
+                    report.respondedBrands.insert(brand)
+                }
             }
             return report
         }
@@ -50,10 +62,10 @@ struct BrandProber: Sendable {
         return DeviceDescription(xml: response.body)
     }
 
-    private func probe(_ brand: ProbeBrand, host: String, timeout: Duration, thorough: Bool) async -> BrandOutcome {
+    private func probe(_ brand: ProbeBrand, host: String, timeout: Duration) async -> BrandOutcome {
         switch brand {
         case .samsung:
-            return await probeSamsung(host: host, timeout: timeout, thorough: thorough)
+            return await probeSamsung(host: host, timeout: timeout)
         case .roku:
             return await probeRoku(host: host, timeout: timeout)
         case .lg:
@@ -65,20 +77,20 @@ struct BrandProber: Sendable {
 
     // MARK: - Samsung
 
-    private func probeSamsung(host: String, timeout: Duration, thorough: Bool) async -> BrandOutcome {
-        let plainURL = URLBuilder.url(scheme: "http", host: host, port: 8001, path: "/api/v2/")
+    private func probeSamsung(host: String, timeout: Duration) async -> BrandOutcome {
+        let plainURL = URLBuilder.url(scheme: "http", host: host, port: ports.samsungHTTP, path: "/api/v2/")
         switch await fetch(plainURL, timeout: timeout) {
         case .response(let response):
             return samsungOutcome(response, host: host)
-        case .refused where thorough:
-            let secureURL = URLBuilder.url(scheme: "https", host: host, port: 8002, path: "/api/v2/")
+        case .refused:
+            // A closed 8001 is cheap to tell (the host refuses at once): try the TLS port, where
+            // the same info answers (samsung.md §2, §3).
+            let secureURL = URLBuilder.url(scheme: "https", host: host, port: ports.samsungHTTPS, path: "/api/v2/")
             let trust = ServerTrust.trustOnFirstUse(pinnedSHA256: nil)
             guard case .response(let response) = await fetch(secureURL, timeout: timeout, trust: trust) else {
                 return BrandOutcome(candidate: nil, responded: true)
             }
             return samsungOutcome(response, host: host)
-        case .refused:
-            return BrandOutcome(candidate: nil, responded: true)
         case .failed:
             return BrandOutcome(candidate: nil, responded: false)
         }
@@ -194,6 +206,14 @@ struct BrandProber: Sendable {
         }
         return result ?? .failed
     }
+}
+
+/// The brand ports probes use: always the standard ones in the app; tests point them at mock TVs.
+struct ProbePorts: Hashable, Sendable {
+    var samsungHTTP = 8001
+    var samsungHTTPS = 8002
+
+    static let standard = ProbePorts()
 }
 
 /// What one brand probe learned.

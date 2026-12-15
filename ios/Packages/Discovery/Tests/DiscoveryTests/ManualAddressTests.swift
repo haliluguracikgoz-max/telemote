@@ -91,11 +91,25 @@ struct SubnetPlannerTests {
         #expect(SubnetPlanner.sweepHosts(around: interface, limit: 10).count == 10)
     }
 
+    /// Some routers and mesh systems hand out a /23 or a /22: all of it is swept, nearest first (#28).
+    @Test func sweepsASlash22AndASlash23Whole() {
+        let slash22 = NetworkInterface(name: "en0", address: "192.168.5.37", netmask: "255.255.252.0")
+        let hosts = SubnetPlanner.sweepHosts(around: slash22)
+        #expect(hosts.count == 1_021)
+        #expect(Array(hosts.prefix(2)) == ["192.168.5.36", "192.168.5.38"])
+        #expect(hosts.contains("192.168.4.1") && hosts.contains("192.168.7.254"))
+        #expect(hosts.contains("192.168.5.0") && hosts.contains("192.168.6.255"))
+        #expect(!hosts.contains("192.168.4.0") && !hosts.contains("192.168.7.255"))
+        let slash23 = NetworkInterface(name: "en0", address: "10.0.1.20", netmask: "255.255.254.0")
+        #expect(SubnetPlanner.sweepHosts(around: slash23).count == 509)
+    }
+
     @Test func narrowsLargeSubnetsAndHandlesSmallOnes() {
         let wide = NetworkInterface(name: "en0", address: "10.1.2.3", netmask: "255.255.0.0")
         let wideHosts = SubnetPlanner.sweepHosts(around: wide)
-        #expect(wideHosts.count == 253)
-        #expect(wideHosts.allSatisfy { $0.hasPrefix("10.1.2.") })
+        #expect(wideHosts.count == 1_021)
+        #expect(wideHosts.allSatisfy { (IPv4Host($0)?.value ?? 0) & 0xFFFF_FC00 == IPv4Host("10.1.0.0")?.value })
+        #expect(Array(wideHosts.prefix(2)) == ["10.1.2.2", "10.1.2.4"])
 
         let hotspot = NetworkInterface(name: "en0", address: "172.20.10.2", netmask: "255.255.255.240")
         let hotspotHosts = SubnetPlanner.sweepHosts(around: hotspot)
@@ -107,7 +121,7 @@ struct SubnetPlannerTests {
         let slash31 = NetworkInterface(name: "en0", address: "10.0.0.1", netmask: "255.255.255.254")
         #expect(SubnetPlanner.sweepHosts(around: slash31).isEmpty)
         let oddMask = NetworkInterface(name: "en0", address: "10.0.0.1", netmask: "255.0.255.0")
-        #expect(SubnetPlanner.sweepHosts(around: oddMask).count == 253)
+        #expect(SubnetPlanner.sweepHosts(around: oddMask).count == 1_021)
         let invalid = NetworkInterface(name: "en0", address: "not an address", netmask: "255.255.255.0")
         #expect(SubnetPlanner.sweepHosts(around: invalid).isEmpty)
     }

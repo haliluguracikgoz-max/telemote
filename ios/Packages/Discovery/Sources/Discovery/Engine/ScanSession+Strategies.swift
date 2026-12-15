@@ -1,12 +1,6 @@
 import Foundation
 import RemoteCore
 
-/// A host of the subnet sweep and the brands still due there.
-private struct SweepItem: Sendable {
-    let host: String
-    let brands: Set<ProbeBrand>
-}
-
 extension ScanSession {
     // MARK: - Bonjour
 
@@ -42,14 +36,24 @@ extension ScanSession {
     }
 
     /// Multicast searches while the multicast entitlement works, otherwise unicast searches to the
-    /// known TVs and the subnet. A new network is searched at once, with multicast tried again.
+    /// known TVs and the subnet. A new network is searched at once, with multicast tried again; a
+    /// requested round runs at once. Rounds follow `roundInterval`.
     private func searchPeriodically(on channel: any DatagramChannel) async {
         var usesMulticast = dependencies.isMulticastEntitled
         var searchedSubnet = subnetKey
+        var round = 0
         while !Task.isCancelled {
             if searchedSubnet != subnetKey {
                 searchedSubnet = subnetKey
                 usesMulticast = dependencies.isMulticastEntitled
+                round = 0
+            }
+            if isSearchRoundRequested {
+                isSearchRoundRequested = false
+                round = 0
+            }
+            if access != .granted {
+                hasSearchedWithoutAccess = true
             }
             if usesMulticast {
                 usesMulticast = await searchMulticast(on: channel)
@@ -61,8 +65,15 @@ extension ScanSession {
             if !usesMulticast {
                 await searchUnicast(on: channel)
             }
-            await pause(usesMulticast ? configuration.multicastSearchInterval : configuration.unicastSearchInterval)
+            let interval = roundInterval(after: round, background: backgroundSearchInterval(usesMulticast))
+            await pause(interval) { self.isSearchRoundRequested }
+            round += 1
         }
+    }
+
+    /// The pause between search rounds once the active search is over.
+    private func backgroundSearchInterval(_ usesMulticast: Bool) -> Duration {
+        usesMulticast ? configuration.multicastSearchInterval : configuration.unicastSearchInterval
     }
 
     /// Every search target twice (TVs skip searches now and then). False when sending fails: no
@@ -84,14 +95,15 @@ extension ScanSession {
         return true
     }
 
-    /// Every search target to the known TVs and every host of the subnet, then once more to the
-    /// known TVs (TVs skip searches now and then).
+    /// Every search target to the known TVs and the nearest `maximumSearchHosts` hosts of the
+    /// subnet, twice (TVs skip searches now and then, samsung.md §2).
     private func searchUnicast(on channel: any DatagramChannel) async {
-        let known = knownHosts
-        await sendUnicastSearches(on: channel, to: Self.unique(known + subnetHosts))
-        guard !known.isEmpty else { return }
+        let nearest = subnetHosts.prefix(max(configuration.maximumSearchHosts, 0))
+        let hosts = Self.unique(knownHosts + nearest)
+        guard !hosts.isEmpty else { return }
+        await sendUnicastSearches(on: channel, to: hosts)
         try? await Task.sleep(for: .milliseconds(150))
-        await sendUnicastSearches(on: channel, to: known)
+        await sendUnicastSearches(on: channel, to: hosts)
     }
 
     /// Sends in bursts of `searchBurstSize` with a short pause between them.
@@ -113,60 +125,103 @@ extension ScanSession {
 
     // MARK: - Subnet sweep
 
-    /// Probes every host of the subnet after the searches had a head start, then again every
-    /// `resweepInterval` and at once on a new network. With multicast working the sweep runs only
-    /// while nothing was found.
+    /// Probes every host of the subnet once the searches had a head start there, then again after
+    /// each `roundInterval`, and at once when a sweep is requested. A new network starts over. With
+    /// multicast working the sweep runs only while nothing was found.
     func sweepPeriodically() async {
-        let delay = dependencies.isMulticastEntitled ? configuration.multicastSweepDelay : configuration.sweepDelay
+        let headStart = dependencies.isMulticastEntitled ? configuration.multicastSweepDelay : configuration.sweepDelay
+        var sweptSubnet: String?
+        var round = 0
         while !Task.isCancelled {
             let subnet = subnetKey
-            await pause(delay)
-            guard !Task.isCancelled, subnet == subnetKey else { continue }
+            if subnet != sweptSubnet {
+                await pause(headStart) { self.isSweepRequested }
+                guard !Task.isCancelled, subnet == subnetKey else { continue }
+                sweptSubnet = subnet
+                round = 0
+            }
+            if isSweepRequested {
+                isSweepRequested = false
+                round = 0
+            }
             if !isMulticastActive || registry.isEmpty {
                 await sweep()
             }
-            await pause(configuration.resweepInterval)
+            let interval = roundInterval(after: round, background: configuration.resweepInterval)
+            await pause(interval) { self.isSweepRequested }
+            round += 1
         }
     }
 
-    private func sweep() async {
-        var items: [SweepItem] = []
-        for host in subnetHosts {
-            let brands = takeDueBrands(ProbeBrand.everyBrand, on: host)
-            if !brands.isEmpty {
-                items.append(SweepItem(host: host, brands: brands))
-            }
+    /// The pause after round `round` (counted from 0): during the active search
+    /// `firstRoundInterval`, doubling up to `longestRoundInterval`; afterwards `background`.
+    func roundInterval(after round: Int, background: Duration) -> Duration {
+        guard isSearching else { return background }
+        let first = max(configuration.firstRoundInterval, .milliseconds(10))
+        let longest = max(configuration.longestRoundInterval, first)
+        var interval = first
+        for _ in 0..<min(max(round, 0), 32) where interval < longest {
+            interval *= 2
         }
-        guard !items.isEmpty else { return }
-        sweepsRunning += 1
-        publish()
+        return min(interval, longest)
+    }
+
+    /// Probes the due brands of every subnet host, `sweepConcurrency` hosts at once, nearest first.
+    private func sweep() async {
+        let hosts = subnetHosts
         let prober = self.prober
         let timeout = configuration.probeTimeout
-        await forEachConcurrently(items, maximum: configuration.sweepConcurrency) { item in
-            let report = await prober.probe(host: item.host, brands: item.brands, timeout: timeout, thorough: false)
-            await self.ingest(report)
+        await forEachConcurrently(hosts, maximum: configuration.sweepConcurrency) { host in
+            guard let ticket = await self.sweepTicket(for: host) else { return }
+            let report = await prober.probe(host: host, brands: ticket.brands, timeout: timeout)
+            await self.finishSweepProbe(ticket, with: report)
         }
-        sweepsRunning -= 1
-        publish()
+    }
+
+    /// The sweep's ticket for `host`, when a brand is due there.
+    private func sweepTicket(for host: String) -> ProbeTicket? {
+        guard let ticket = ledger.sweepTicket(for: host, at: .now) else { return nil }
+        if access != .granted {
+            hasSweptWithoutAccess = true
+        }
+        return ticket
+    }
+
+    /// Records a sweep probe. A host that answered on one brand's port but stayed silent on another
+    /// gets a second, longer look at the silent ones: a TV can be slow to answer (samsung.md §2).
+    private func finishSweepProbe(_ ticket: ProbeTicket, with report: BrandProber.Report) {
+        finish(ticket, with: report)
+        let silent = ticket.brands.subtracting(report.respondedBrands)
+        if report.hostResponded, !silent.isEmpty {
+            enqueueProbe(ticket.host, brands: silent)
+        }
     }
 
     // MARK: - Network
 
+    /// Reads the interfaces every `interfaceCheckInterval` and counts the running time. Back from
+    /// a suspension (iOS stopped the app in the background), it searches and sweeps at once:
+    /// sockets may be gone, and TVs may have come or gone.
     func watchNetwork() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: configuration.interfaceCheckInterval)
+            if runningTime.tick(at: .now) {
+                isSearchRoundRequested = true
+                isSweepRequested = true
+            }
             refreshNetwork()
             publish()
         }
     }
 
-    /// Sleeps for `duration`, or less when the task is cancelled or the scanned subnet changes.
-    func pause(_ duration: Duration) async {
+    /// Sleeps for `duration`, or less when the task is cancelled, the scanned subnet changes or
+    /// `isWoken` turns true.
+    func pause(_ duration: Duration, wakingWhen isWoken: () -> Bool = { false }) async {
         let subnet = subnetKey
         let clock = ContinuousClock()
         let deadline = clock.now + duration
         let step = min(configuration.interfaceCheckInterval, .milliseconds(500))
-        while !Task.isCancelled, subnet == subnetKey {
+        while !Task.isCancelled, subnet == subnetKey, !isWoken() {
             let remaining = deadline - clock.now
             guard remaining > .zero else { return }
             try? await Task.sleep(for: min(step, remaining))
@@ -188,7 +243,7 @@ extension ScanSession {
         guard key != subnetKey else { return }
         subnetKey = key
         subnetHosts = SubnetPlanner.sweepHosts(around: interface, limit: configuration.maximumSweepHosts)
-        forgetProbes()
+        ledger.forget()
         probeKnownDevices()
     }
 

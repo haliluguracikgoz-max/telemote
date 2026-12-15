@@ -20,17 +20,22 @@ enum SubnetPlanner {
         return candidates.first { $0.name == "en0" } ?? candidates.first
     }
 
-    /// The hosts to sweep around `interface`: its subnet, narrowed to the /24 that holds its address
+    /// The widest subnet swept: a /22 (1,022 hosts). Most home networks are a /24, but some routers
+    /// and mesh systems hand out a /23 or a /22.
+    static let widestPrefixLength = 22
+    private static let widestMask: UInt32 = 0xFFFF_FC00
+
+    /// The hosts to sweep around `interface`: its subnet, narrowed to the /22 that holds its address
     /// when the subnet is larger, without the network, broadcast and own addresses, at most `limit`,
     /// nearest to the own address first.
-    static func sweepHosts(around interface: NetworkInterface, limit: Int = 254) -> [String] {
+    static func sweepHosts(around interface: NetworkInterface, limit: Int = 1_022) -> [String] {
         guard let address = IPv4Host(interface.address), let mask = IPv4Host(interface.netmask) else { return [] }
         let inverted = ~mask.value
         let isContiguous = inverted & (inverted &+ 1) == 0
         let prefixLength = isContiguous ? mask.value.nonzeroBitCount : 0
-        // A /31 or /32 has no other hosts; a larger subnet than a /24 is narrowed to its /24.
+        // A /31 or /32 has no other hosts; a larger subnet than a /22 is narrowed to its /22.
         guard prefixLength <= 30 else { return [] }
-        let effectiveMask: UInt32 = prefixLength >= 24 ? mask.value : 0xFFFF_FF00
+        let effectiveMask: UInt32 = prefixLength >= widestPrefixLength ? mask.value : widestMask
         let network = address.value & effectiveMask
         let broadcast = network | ~effectiveMask
         var hosts: [IPv4Host] = []

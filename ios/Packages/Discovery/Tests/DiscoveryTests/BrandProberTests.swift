@@ -43,13 +43,9 @@ enum BrandAnswers {
 struct BrandProberTests {
     static let host = "192.168.1.20"
 
-    private static func probe(
-        _ network: TestNetwork,
-        brands: Set<ProbeBrand>,
-        thorough: Bool = false
-    ) async -> BrandProber.Report {
+    private static func probe(_ network: TestNetwork, brands: Set<ProbeBrand>) async -> BrandProber.Report {
         await BrandProber(dependencies: network.dependencies)
-            .probe(host: host, brands: brands, timeout: .milliseconds(400), thorough: thorough)
+            .probe(host: host, brands: brands, timeout: .milliseconds(400))
     }
 
     @Test func identifiesSamsungFromItsDeviceInfo() async throws {
@@ -71,23 +67,31 @@ struct BrandProberTests {
         #expect(network.http.requests.count == 1)
     }
 
-    @Test func triesTLSOnPort8002OnlyWhenThorough() async throws {
+    /// Every probe, the sweep's too, tries the TLS port when 8001 refuses (samsung.md §2, #28).
+    @Test func triesTLSOnPort8002When8001Refuses() async throws {
         let json = try BrandAnswers.samsungJSON("frame-2022")
         var network = TestNetwork()
         network.http = FakeHTTPClient { request in
             guard request.url.port == 8002 else { throw TransportError.connectionRefused }
             return HTTPResponse(status: 200, body: json)
         }
-        let quick = await Self.probe(network, brands: [.samsung])
-        #expect(quick.candidates.isEmpty)
-        #expect(quick.hostResponded)
-        #expect(network.http.requests.count == 1)
+        let report = await Self.probe(network, brands: [.samsung])
+        #expect(report.candidates.first?.name?.text == "[TV] Samsung The Frame (55)")
+        #expect(report.respondedBrands == [.samsung])
+        let urls = network.http.requests.map(\.url.absoluteString)
+        #expect(urls == ["http://192.168.1.20:8001/api/v2/", "https://192.168.1.20:8002/api/v2/"])
+        #expect(network.http.requests.last?.trust == .trustOnFirstUse(pinnedSHA256: nil))
+    }
 
-        let thorough = await Self.probe(network, brands: [.samsung], thorough: true)
-        #expect(thorough.candidates.first?.name?.text == "[TV] Samsung The Frame (55)")
-        let secure = try #require(network.http.requests.last)
-        #expect(secure.url.absoluteString == "https://192.168.1.20:8002/api/v2/")
-        #expect(secure.trust == .trustOnFirstUse(pinnedSHA256: nil))
+    /// A silent 8001 (no such host, or iOS still asking for local network access) is not a refusal:
+    /// nothing is tried on 8002 and the brand did not answer.
+    @Test func aSilentPort8001IsNotRetriedOnTLS() async {
+        var network = TestNetwork()
+        network.http = FakeHTTPClient { _ in throw TransportError.connectionFailed }
+        let report = await Self.probe(network, brands: [.samsung])
+        #expect(report.candidates.isEmpty)
+        #expect(report.respondedBrands.isEmpty)
+        #expect(network.http.requests.count == 1)
     }
 
     @Test func refusesOtherHTTPServersOnSamsungsPort() async {
@@ -167,7 +171,7 @@ struct BrandProberTests {
     }
 
     @Test func silentHostsAreNotReported() async {
-        let report = await Self.probe(TestNetwork(), brands: ProbeBrand.everyBrand, thorough: true)
+        let report = await Self.probe(TestNetwork(), brands: ProbeBrand.everyBrand)
         #expect(report.candidates.isEmpty)
         #expect(!report.hostResponded)
     }
@@ -177,9 +181,10 @@ struct BrandProberTests {
         network.http = FakeHTTPClient { _ in throw TransportError.connectionRefused }
         network.webSockets = FakeWebSocketConnector(failingWith: TransportError.connectionRefused)
         network.streams = FakeStreamConnector(failingWith: TransportError.connectionRefused)
-        let report = await Self.probe(network, brands: ProbeBrand.everyBrand, thorough: true)
+        let report = await Self.probe(network, brands: ProbeBrand.everyBrand)
         #expect(report.candidates.isEmpty)
         #expect(report.hostResponded)
+        #expect(report.respondedBrands == ProbeBrand.everyBrand)
     }
 
     @Test func slowAnswersStopAtTheDeadline() async {

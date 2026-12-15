@@ -147,9 +147,11 @@ struct RandomInputTests {
         #expect(accepted > 1_500)
     }
 
-    @Test func subnetPlansStayInsideTheirSlash24() async {
+    /// Most random masks are wider than a /22, so most plans hold 1021 hosts: 200 rounds keep the
+    /// test short, with a yield per plan so it never holds a thread of the test pool for long.
+    @Test func subnetPlansStayInsideTheirSubnet() async {
         var generator = SeededGenerator(seed: 0x5EED_0106)
-        for _ in 0..<500 {
+        for _ in 0..<200 {
             await Task.yield()
             var interfaces: [NetworkInterface] = []
             for _ in 0..<Int.random(in: 1...4, using: &generator) {
@@ -160,14 +162,16 @@ struct RandomInputTests {
                 #expect(["en", "eth", "wl"].contains { chosen.name.lowercased().hasPrefix($0) })
             }
             for interface in interfaces {
+                await Task.yield()
                 let hosts = SubnetPlanner.sweepHosts(around: interface)
-                #expect(hosts.count <= 254 && Set(hosts).count == hosts.count)
+                #expect(hosts.count <= 1_022 && Set(hosts).count == hosts.count)
                 #expect(!hosts.contains(interface.address))
                 guard let address = IPv4Host(interface.address) else {
                     #expect(hosts.isEmpty)
                     continue
                 }
-                #expect(hosts.allSatisfy { Guarantees.isSweepable($0, near: address) })
+                let mask = IPv4Host(interface.netmask)
+                #expect(hosts.allSatisfy { Guarantees.isSweepable($0, near: address, netmask: mask) })
             }
         }
     }
@@ -203,7 +207,7 @@ struct HostileDeviceTests {
 
     private static func probe(_ network: TestNetwork, brands: Set<ProbeBrand>) async -> BrandProber.Report {
         await BrandProber(dependencies: network.dependencies)
-            .probe(host: host, brands: brands, timeout: .seconds(10), thorough: false)
+            .probe(host: host, brands: brands, timeout: .seconds(10))
     }
 
     /// The ninth message is a valid hello: it is never read, and the probe ends long before its deadline.
@@ -314,11 +318,15 @@ enum Guarantees {
         return isYearValid && (info.deviceUUID.map(isCanonicalUUID) ?? true)
     }
 
-    /// A host in the /24 of `address`, and never a .0 or .255 address.
-    static func isSweepable(_ host: String, near address: IPv4Host) -> Bool {
-        guard let host = IPv4Host(host) else { return false }
-        let last = host.value & 0xFF
-        return host.value >> 8 == address.value >> 8 && last != 0 && last != 255
+    /// A host of the subnet of `address` (`netmask` when it is a prefix of /22 or longer, else the
+    /// /22 that holds `address`), and never the network or broadcast address of that subnet.
+    static func isSweepable(_ host: String, near address: IPv4Host, netmask: IPv4Host?) -> Bool {
+        guard let host = IPv4Host(host), let netmask else { return false }
+        let inverted = ~netmask.value
+        let isPrefix = inverted & (inverted &+ 1) == 0 && netmask.value.nonzeroBitCount >= 22
+        let mask: UInt32 = isPrefix ? netmask.value : 0xFFFF_FC00
+        let network = address.value & mask
+        return host.value & mask == network && host.value != network && host.value != network | ~mask
     }
 
     /// `text` with its ASCII digits written in the script whose zero is `zero`.

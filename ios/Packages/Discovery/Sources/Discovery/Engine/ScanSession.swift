@@ -3,7 +3,8 @@ import RemoteCore
 
 /// Work a scan does off the strategy loops, at most `maximumConcurrentJobs` at once.
 enum ScanJob: Sendable {
-    case probe(host: String, brands: Set<ProbeBrand>, thorough: Bool)
+    /// A targeted probe that the probe ledger let through.
+    case probe(ProbeTicket)
     case describe(URL, host: String)
     case resolve(BonjourService, BonjourClue)
 }
@@ -11,10 +12,8 @@ enum ScanJob: Sendable {
 /// One running scan. It owns the merged results and every strategy's state, and lives as long as
 /// the consumer of `DiscoveryService.discover(knownDevices:)` iterates.
 actor ScanSession {
-    private struct ProbeKey: Hashable {
-        let host: String
-        let brand: ProbeBrand
-    }
+    /// A gap between two interface checks longer than their interval plus this is a suspension.
+    static let suspensionAllowance: Duration = .seconds(3)
 
     let dependencies: DiscoveryService.Dependencies
     let configuration: DiscoveryService.Configuration
@@ -23,18 +22,22 @@ actor ScanSession {
     private let output: AsyncStream<DiscoverySnapshot>.Continuation
     private let jobs: AsyncStream<ScanJob>
     private let jobInput: AsyncStream<ScanJob>.Continuation
-    private let startedAt = ContinuousClock.now
 
     var registry: DeviceRegistry
+    var ledger: ProbeLedger
+    var runningTime: RunningTime
     var access = DiscoverySnapshot.Access.undetermined
     var network = DiscoverySnapshot.NetworkStatus.unknown
     var isMulticastActive = false
     /// The hosts of the scanned subnet, nearest first.
     var subnetHosts: [String] = []
     var subnetKey: String?
-    var sweepsRunning = 0
-    private var activeJobs = 0
-    private var probeHistory: [ProbeKey: ContinuousClock.Instant] = [:]
+    /// Set to run a search round, or a sweep, now instead of after the current pause.
+    var isSearchRoundRequested = false
+    var isSweepRequested = false
+    /// A search round, or a sweep, ran while local network access was not known to be granted.
+    var hasSearchedWithoutAccess = false
+    var hasSweptWithoutAccess = false
     private var describedLocations: Set<URL> = []
     private var resolvedServices: Set<String> = []
     private var lastSnapshot: DiscoverySnapshot?
@@ -47,13 +50,18 @@ actor ScanSession {
     ) {
         self.dependencies = dependencies
         self.configuration = configuration
-        self.prober = BrandProber(dependencies: dependencies)
+        self.prober = BrandProber(dependencies: dependencies, ports: configuration.ports)
         self.knownDevices = knownDevices
         self.output = output
         let (stream, input) = AsyncStream.makeStream(of: ScanJob.self)
         jobs = stream
         jobInput = input
         registry = DeviceRegistry(knownDevices: knownDevices)
+        ledger = ProbeLedger(reprobeInterval: configuration.reprobeInterval)
+        runningTime = RunningTime(
+            startingAt: .now,
+            longestGap: configuration.interfaceCheckInterval + Self.suspensionAllowance
+        )
     }
 
     /// Runs every strategy until the task is cancelled, then finishes the output.
@@ -74,8 +82,9 @@ actor ScanSession {
 
     // MARK: - Snapshots
 
+    /// True during the first `searchDuration` of running time.
     var isSearching: Bool {
-        activeJobs > 0 || sweepsRunning > 0 || ContinuousClock.now - startedAt < configuration.initialSearchDuration
+        runningTime.elapsed(at: .now) < configuration.searchDuration
     }
 
     /// Sends a snapshot when anything changed.
@@ -93,17 +102,29 @@ actor ScanSession {
     }
 
     /// Anything that answered from the local network proves iOS allows local network access.
-    func noteLocalAnswer() {
+    ///
+    /// While iOS asks the user for that access, every local packet fails. So the first answer after
+    /// a search round or a sweep that ran without it starts them again at once (issue #28), except
+    /// a search round when the answer came from one (`fromSearch`): that round got through.
+    func noteLocalAnswer(fromSearch: Bool = false) {
+        guard access != .granted else { return }
         access = .granted
+        if hasSearchedWithoutAccess, !fromSearch {
+            isSearchRoundRequested = true
+        }
+        if hasSweptWithoutAccess {
+            isSweepRequested = true
+        }
+        hasSearchedWithoutAccess = false
+        hasSweptWithoutAccess = false
     }
 
     // MARK: - Jobs
 
-    /// Queues a probe of `brands` on `host`, skipping brands probed there within `reprobeInterval`.
-    func enqueueProbe(_ host: String, brands: Set<ProbeBrand>, thorough: Bool) {
-        let due = takeDueBrands(brands, on: host)
-        guard !due.isEmpty else { return }
-        enqueue(.probe(host: host, brands: due, thorough: thorough))
+    /// Queues a targeted probe of the brands of `brands` that the ledger lets through on `host`.
+    func enqueueProbe(_ host: String, brands: Set<ProbeBrand>) {
+        guard let ticket = ledger.targetedTicket(for: host, brands: brands, at: .now) else { return }
+        enqueue(.probe(ticket))
     }
 
     func enqueueDescription(_ location: URL, host: String) {
@@ -112,31 +133,23 @@ actor ScanSession {
     }
 
     func enqueueResolution(_ service: BonjourService, clue: BonjourClue) {
-        let key = BonjourClassifier.normalizedType(service.type) + "|" + service.name
-        guard resolvedServices.count < 256, resolvedServices.insert(key).inserted else { return }
+        guard resolvedServices.count < 256, resolvedServices.insert(Self.resolutionKey(service)).inserted else {
+            return
+        }
         enqueue(.resolve(service, clue))
     }
 
-    /// Forgets when each host was probed, so the hosts of a new network are probed at once.
-    func forgetProbes() {
-        probeHistory.removeAll()
+    /// Records a finished probe in the ledger and merges what it found.
+    func finish(_ ticket: ProbeTicket, with report: BrandProber.Report) {
+        ledger.finish(ticket, answered: report.respondedBrands, at: .now)
+        ingest(report)
     }
 
-    /// Marks the brands of `brands` that are due on `host` as probed now and returns them.
-    func takeDueBrands(_ brands: Set<ProbeBrand>, on host: String) -> Set<ProbeBrand> {
-        let now = ContinuousClock.now
-        let due = brands.filter { brand in
-            guard let last = probeHistory[ProbeKey(host: host, brand: brand)] else { return true }
-            return now - last >= configuration.reprobeInterval
-        }
-        for brand in due {
-            probeHistory[ProbeKey(host: host, brand: brand)] = now
-        }
-        return due
+    private static func resolutionKey(_ service: BonjourService) -> String {
+        BonjourClassifier.normalizedType(service.type) + "|" + service.name
     }
 
     private func enqueue(_ job: ScanJob) {
-        activeJobs += 1
         jobInput.yield(job)
     }
 
@@ -157,19 +170,35 @@ actor ScanSession {
 
     private func perform(_ job: ScanJob) async {
         switch job {
-        case .probe(let host, let brands, let thorough):
-            let timeout = thorough ? configuration.targetedProbeTimeout : configuration.probeTimeout
-            let report = await prober.probe(host: host, brands: brands, timeout: timeout, thorough: thorough)
-            ingest(report)
+        case .probe(let ticket):
+            let timeout = configuration.targetedProbeTimeout
+            let report = await prober.probe(host: ticket.host, brands: ticket.brands, timeout: timeout)
+            finish(ticket, with: report)
         case .describe(let location, let host):
             let description = await prober.description(at: location, timeout: configuration.descriptionTimeout)
             ingest(description, host: host)
         case .resolve(let service, let clue):
-            let addresses = await dependencies.bonjour.resolve(service, timeout: configuration.resolveTimeout)
+            let addresses = await resolve(service)
             ingest(clue, addresses: addresses)
         }
-        activeJobs -= 1
         publish()
+    }
+
+    /// Resolves `service`, twice more after a pause when it does not resolve: a TV that just
+    /// appeared can be slow to answer. A service that never resolves is forgotten, so Bonjour
+    /// reporting it again tries again.
+    private func resolve(_ service: BonjourService) async -> [String] {
+        for attempt in 0..<3 {
+            if attempt > 0 {
+                await pause(configuration.resolveTimeout)
+            }
+            let addresses = await dependencies.bonjour.resolve(service, timeout: configuration.resolveTimeout)
+            if !addresses.isEmpty {
+                return addresses
+            }
+        }
+        resolvedServices.remove(Self.resolutionKey(service))
+        return []
     }
 
     // MARK: - Known devices
@@ -180,7 +209,7 @@ actor ScanSession {
             guard let brand = ProbeBrand(device.tvProtocol), IPv4Host(device.host)?.isLocalNetwork == true else {
                 continue
             }
-            enqueueProbe(device.host, brands: [brand], thorough: true)
+            enqueueProbe(device.host, brands: [brand])
         }
     }
 

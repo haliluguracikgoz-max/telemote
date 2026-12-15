@@ -75,7 +75,8 @@ public struct DiscoverySnapshot: Hashable, Sendable {
     public var network: NetworkStatus
     /// True while multicast SSDP works (the multicast entitlement is present and sending succeeds).
     public var isMulticastActive: Bool
-    /// True while searches or probes are running; scanning goes on in the background afterwards.
+    /// True during the active search: the first `DiscoveryService.Configuration.searchDuration` of
+    /// running time (5 minutes by default). Scanning goes on at a slower pace afterwards.
     public var isSearching: Bool
 
     public init(

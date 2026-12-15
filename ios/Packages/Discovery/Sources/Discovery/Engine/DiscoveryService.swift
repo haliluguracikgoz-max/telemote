@@ -4,9 +4,11 @@ import Transport
 
 /// Finds TVs on the local network (spec §5) and identifies a TV at a typed address.
 ///
-/// `discover(knownDevices:)` streams snapshots: the first TVs typically within 3 seconds, then the
-/// search goes on in the background (periodic searches and sweeps) until the consumer stops
-/// iterating. Each call runs its own independent scan.
+/// `discover(knownDevices:)` streams snapshots: the first TVs typically within 3 seconds. The scan
+/// searches actively for `Configuration.searchDuration` (5 minutes of running time, issue #28):
+/// Bonjour throughout, unicast searches and subnet sweeps often at first and less often later. Then
+/// it watches at a slower pace until the consumer stops iterating. Each call runs its own
+/// independent scan.
 public final class DiscoveryService: Sendable {
     let dependencies: Dependencies
     let configuration: Configuration
@@ -46,12 +48,11 @@ public final class DiscoveryService: Sendable {
         knownDevices: [TVDevice] = []
     ) async throws(ManualAddressError) -> IdentificationResult {
         let address = try ManualAddress(input, allowsLoopback: allowsLoopback)
-        let prober = BrandProber(dependencies: dependencies)
+        let prober = BrandProber(dependencies: dependencies, ports: configuration.ports)
         let report = await prober.probe(
             host: address.host,
             brands: ProbeBrand.everyBrand,
-            timeout: configuration.targetedProbeTimeout,
-            thorough: true
+            timeout: configuration.targetedProbeTimeout
         )
         var registry = DeviceRegistry(knownDevices: knownDevices)
         for var candidate in report.candidates {
@@ -82,31 +83,45 @@ extension DiscoveryService {
     public struct Configuration: Hashable, Sendable {
         /// Per probe during the subnet sweep.
         public var probeTimeout: Duration = .milliseconds(1500)
-        /// Per probe of a host a strategy pointed at (known TVs, SSDP and Bonjour hints, typed addresses).
-        public var targetedProbeTimeout: Duration = .milliseconds(2500)
+        /// Per probe of a host a strategy pointed at: known TVs, SSDP and Bonjour hints, typed
+        /// addresses, and a second look at a host that answered but stayed silent on a brand's port.
+        /// References wait 1.5 to 5 s for a Samsung info answer (samsung.md §2).
+        public var targetedProbeTimeout: Duration = .seconds(3)
         public var descriptionTimeout: Duration = .seconds(2)
+        /// Per Bonjour resolution, and the pause before trying a failed one again.
         public var resolveTimeout: Duration = .seconds(2)
         /// The sweep starts this long after the unicast searches without multicast...
         public var sweepDelay: Duration = .milliseconds(800)
         /// ...and this long after the multicast searches, and only when nothing was found by then.
         public var multicastSweepDelay: Duration = .seconds(6)
+        /// How long a scan searches actively (`DiscoverySnapshot.isSearching`). Only running time
+        /// counts: while iOS suspends the app in the background, the search waits.
+        public var searchDuration: Duration = .seconds(300)
+        /// During the active search, the pause after a search round, and after a sweep, starts at
+        /// `firstRoundInterval` and doubles up to `longestRoundInterval`.
+        public var firstRoundInterval: Duration = .seconds(5)
+        public var longestRoundInterval: Duration = .seconds(30)
+        /// After the active search, the pauses of the background watch.
         public var resweepInterval: Duration = .seconds(90)
         public var multicastSearchInterval: Duration = .seconds(20)
         public var unicastSearchInterval: Duration = .seconds(45)
         /// How often the interfaces are read: a new network is searched within about this long.
         public var interfaceCheckInterval: Duration = .seconds(2)
-        /// A host and brand probed less than this long ago is not probed again.
+        /// A host and brand whose endpoint answered less than this long ago is not swept again. A
+        /// probe that got no answer holds nothing back.
         public var reprobeInterval: Duration = .seconds(60)
-        /// `isSearching` stays true at least this long after the scan starts.
-        public var initialSearchDuration: Duration = .seconds(10)
         /// Hosts probed at once during the sweep.
         public var sweepConcurrency = 16
         /// Probes, description fetches and resolutions at once outside the sweep.
         public var maximumConcurrentJobs = 16
-        /// Hosts swept at most (a /24 without the network, broadcast and own addresses).
-        public var maximumSweepHosts = 254
+        /// Hosts swept at most: a /22 without the network, broadcast and own addresses.
+        public var maximumSweepHosts = 1_022
+        /// Subnet hosts that get unicast searches, nearest first (known TVs always get them).
+        public var maximumSearchHosts = 254
         /// Unicast M-SEARCH datagrams sent before a short pause, so a burst does not flood the network.
         public var searchBurstSize = 64
+        /// The brand ports probes use (tests point them at mock TVs).
+        var ports = ProbePorts.standard
 
         public init() {}
     }
