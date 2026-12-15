@@ -252,6 +252,12 @@ After the WebSocket upgrade the TV sends events; the client waits for one of thr
     own TV id, so the TV's `device.id` (its `uuid:` hardware id) must lead back to that item after
     the app is deleted and installed again, or the app connects without the token (issue #28,
     §12 item 14).
+  - The way back (#29): RemoteCore keeps an identity for every saved TV in the Keychain, as hashed
+    keys from its hardware ids and MAC address (never the host or the name; 41928b7). Before
+    pairing a found TV, the app looks up the TV's old id. The app's part of #29 is still to come.
+    Under the old id, the adapter sends the stored token and pins the certificate it saw at pairing,
+    so the TV is not asked again. The UUID alone leads back, so a MAC address that changes
+    (§12 item 6) does not matter. Tested in `SamsungReinstallTests`.
 - Recovering from Deny: Settings > General > External Device Manager > Device Connection Manager >
   Device List, then Allow or delete the entry; "Access Notification" controls when the prompt
   appears [V2, [samsung-manual-dcm], [hb-changelog] L89]. Menu names differ by year: show them as
@@ -679,7 +685,10 @@ and the in-app licenses screen too once the app embeds the list.
 14. A client that lost its token connects to 8002 with the same name and no token (after a
     reinstall, before #28's fix). Does a 2023+ set then show the Allow prompt, or connect without one
     and hand out a token (the same one?) because the name is still in its Device List? "First Time
-    Only" suggests no prompt [V1, §4.2]; nothing confirms it. (§4.2, #28)
+    Only" suggests no prompt [V1, §4.2]; nothing confirms it. (§4.2, #28) #29 keeps TVs paired
+    after its fix out of this case. The owner's CU7100 is still in it: its token was saved by build 6
+    and the list was erased. So adding the CU7100 again answers the question: did the set show the
+    Allow prompt?
 
 ## 13. Spec corrections
 

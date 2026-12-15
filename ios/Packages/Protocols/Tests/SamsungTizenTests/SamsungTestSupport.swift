@@ -186,24 +186,31 @@ final class SamsungTestTV: Sendable {
     let configuration: Locked<Configuration>
     private let sockets: Locked<[FakeWebSocketConnection]>
 
-    init(
+    convenience init(
         info: String? = "rest-device-info-2017",
         credentials stored: DeviceCredentials? = nil,
         macAddress: MACAddress? = nil
     ) throws {
+        let device = TVDevice(
+            id: SamsungTestTV.deviceID,
+            tvProtocol: .samsungTizen,
+            name: "Test TV",
+            host: SamsungTestTV.host,
+            macAddress: macAddress
+        )
+        let keychain = InMemoryCredentialStore(stored.map { [SamsungTestTV.deviceID: $0] } ?? [:])
+        try self.init(info: info, device: device, keychain: keychain)
+    }
+
+    /// The TV the app knows as `device`, whose secrets are in `keychain`. Test TVs that share
+    /// `keychain` are one TV across installations of the app, since the Keychain outlives the app
+    /// (#29). The fakes answer only at `SamsungTestTV.host`, so `device.host` must be that address.
+    init(info: String?, device: TVDevice, keychain: InMemoryCredentialStore) throws {
         let body = try info.map(SamsungFixtures.infoBody)
         let configuration = Locked(Configuration(info: body))
         let clock = ManualClock()
         let datagrams = FakeDatagramSender()
         let sockets = Locked<[FakeWebSocketConnection]>([])
-        let device = TVDevice(
-            id: Self.deviceID,
-            tvProtocol: .samsungTizen,
-            name: "Test TV",
-            host: Self.host,
-            macAddress: macAddress
-        )
-        let credentials = InMemoryCredentialStore(stored.map { [Self.deviceID: $0] } ?? [:])
         let http = FakeHTTPClient { request in
             // `URL.path` drops the trailing slash, so the whole URL is compared.
             guard request.url.absoluteString == SamsungTestTV.infoURL, let body = configuration.value.info else {
@@ -228,7 +235,7 @@ final class SamsungTestTV: Sendable {
         self.datagrams = datagrams
         self.configuration = configuration
         self.sockets = sockets
-        self.credentials = credentials
+        self.credentials = keychain
         self.http = http
         self.connector = connector
         let dependencies = AdapterDependencies(
@@ -237,7 +244,7 @@ final class SamsungTestTV: Sendable {
             streams: FakeStreamConnector { _ in throw TransportError.unsupportedOnThisPlatform },
             datagrams: datagrams,
             clientIdentities: FakeClientIdentityProvider { _, _ in throw TransportError.unsupportedOnThisPlatform },
-            credentials: SamsungTestCredentialStore(base: credentials, configuration: configuration),
+            credentials: SamsungTestCredentialStore(base: keychain, configuration: configuration),
             clientName: "Telemote",
             clock: clock
         )
@@ -253,17 +260,21 @@ final class SamsungTestTV: Sendable {
     }
 
     func storedCredentials() async throws -> DeviceCredentials? {
-        try await credentials.credentials(for: Self.deviceID)
+        try await credentials.credentials(for: controller.device.id)
     }
 
     /// Connects with the stored credentials: the TV answers at once with the TV frames that open
-    /// `fixture`.
+    /// `fixture`. `pairing` is the pairing screen when the app connects from one, nil for a
+    /// reconnect.
     @discardableResult
-    func connectPaired(fixture: String = "ws-connect-token-reuse") async throws -> FakeWebSocketConnection {
+    func connectPaired(
+        fixture: String = "ws-connect-token-reuse",
+        pairing: (any PairingInteraction)? = nil
+    ) async throws -> FakeWebSocketConnection {
         let frames = try SamsungFixtures.handshakeFrames(SamsungFixtures.load(fixture))
         let controller = self.controller
         let index = socketCount
-        let task = Task { try await controller.connect(pairing: nil) }
+        let task = Task { try await controller.connect(pairing: pairing) }
         let socket = try await socket(index)
         for frame in frames {
             socket.receive(.text(frame))

@@ -8,7 +8,7 @@ import TransportTesting
 @testable import SamsungTizen
 
 /// The channel URLs the fake TV sees (client name "Telemote").
-private enum ChannelURL {
+enum ChannelURL {
     static let path = "/api/v2/channels/samsung.remote.control?name=VGVsZW1vdGU%3D"
     static let secure = "wss://192.168.1.20:8002" + path
     static let plain = "ws://192.168.1.20:8001" + path
