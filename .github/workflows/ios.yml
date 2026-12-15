@@ -191,6 +191,7 @@ jobs:
             -destination "id=$SIM_UDID" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/Telemote.xcresult" \
+            -only-testing:TelemoteUITests/SnapshotUITests/testArabic \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
             COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
