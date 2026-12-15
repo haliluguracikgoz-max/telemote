@@ -36,8 +36,8 @@ extension ScanSession {
     }
 
     /// Multicast searches while the multicast entitlement works, otherwise unicast searches to the
-    /// known TVs and the subnet. A new network is searched at once, with multicast tried again; a
-    /// requested round runs at once. Rounds follow `roundInterval`.
+    /// known TVs and the subnet, on `searchSchedule`. A new network is searched at once, with
+    /// multicast tried again; a requested round runs at once. Either starts the schedule over.
     private func searchPeriodically(on channel: any DatagramChannel) async {
         var usesMulticast = dependencies.isMulticastEntitled
         var searchedSubnet = subnetKey
@@ -52,6 +52,7 @@ extension ScanSession {
                 isSearchRoundRequested = false
                 round = 0
             }
+            let started = ContinuousClock.now
             if access != .granted {
                 hasSearchedWithoutAccess = true
             }
@@ -65,14 +66,14 @@ extension ScanSession {
             if !usesMulticast {
                 await searchUnicast(on: channel)
             }
-            let interval = roundInterval(after: round, background: backgroundSearchInterval(usesMulticast))
-            await pause(interval) { self.isSearchRoundRequested }
             round += 1
+            let gap = Self.gap(before: round, in: configuration.searchSchedule, then: searchInterval(usesMulticast))
+            await pause(started + gap - ContinuousClock.now) { self.isSearchRoundRequested }
         }
     }
 
-    /// The pause between search rounds once the active search is over.
-    private func backgroundSearchInterval(_ usesMulticast: Bool) -> Duration {
+    /// The time between search rounds after the schedule.
+    private func searchInterval(_ usesMulticast: Bool) -> Duration {
         usesMulticast ? configuration.multicastSearchInterval : configuration.unicastSearchInterval
     }
 
@@ -125,9 +126,11 @@ extension ScanSession {
 
     // MARK: - Subnet sweep
 
-    /// Probes every host of the subnet once the searches had a head start there, then again after
-    /// each `roundInterval`, and at once when a sweep is requested. A new network starts over. With
-    /// multicast working the sweep runs only while nothing was found.
+    /// Probes every host of the subnet once the searches had a head start there, then on
+    /// `sweepSchedule`, and at once when a sweep is requested, which starts the schedule over, as
+    /// does a new network. A sweep never starts sooner after the last one ended than that one took
+    /// (the probe load stays calm on a large subnet). With multicast working the sweep runs only
+    /// while nothing was found.
     func sweepPeriodically() async {
         let headStart = dependencies.isMulticastEntitled ? configuration.multicastSweepDelay : configuration.sweepDelay
         var sweptSubnet: String?
@@ -144,26 +147,33 @@ extension ScanSession {
                 isSweepRequested = false
                 round = 0
             }
+            let started = ContinuousClock.now
             if !isMulticastActive || registry.isEmpty {
                 await sweep()
             }
-            let interval = roundInterval(after: round, background: configuration.resweepInterval)
-            await pause(interval) { self.isSweepRequested }
             round += 1
+            let gap = Self.gap(before: round, in: configuration.sweepSchedule, then: configuration.resweepInterval)
+            let next = Self.nextSweepStart(started: started, ended: ContinuousClock.now, gap: gap)
+            await pause(next - ContinuousClock.now) { self.isSweepRequested }
         }
     }
 
-    /// The pause after round `round` (counted from 0): during the active search
-    /// `firstRoundInterval`, doubling up to `longestRoundInterval`; afterwards `background`.
-    func roundInterval(after round: Int, background: Duration) -> Duration {
-        guard isSearching else { return background }
-        let first = max(configuration.firstRoundInterval, .milliseconds(10))
-        let longest = max(configuration.longestRoundInterval, first)
-        var interval = first
-        for _ in 0..<min(max(round, 0), 32) where interval < longest {
-            interval *= 2
-        }
-        return min(interval, longest)
+    /// `gap` after the last sweep started, but never sooner after it ended than it took: sweeping
+    /// takes at most half the time.
+    static func nextSweepStart(
+        started: ContinuousClock.Instant,
+        ended: ContinuousClock.Instant,
+        gap: Duration
+    ) -> ContinuousClock.Instant {
+        max(started + gap, ended + (ended - started))
+    }
+
+    /// The time from the start of round `round` - 1 to the start of round `round` (from 1): the gaps
+    /// between the start times of `schedule` (from round 0), then `interval`.
+    static func gap(before round: Int, in schedule: [Duration], then interval: Duration) -> Duration {
+        guard round > 0 else { return .zero }
+        guard round < schedule.count else { return max(interval, .milliseconds(10)) }
+        return max(schedule[round] - schedule[round - 1], .zero)
     }
 
     /// Probes the due brands of every subnet host, `sweepConcurrency` hosts at once, nearest first.
@@ -187,12 +197,13 @@ extension ScanSession {
         return ticket
     }
 
-    /// Records a sweep probe. A host that answered on one brand's port but stayed silent on another
-    /// gets a second, longer look at the silent ones: a TV can be slow to answer (samsung.md §2).
+    /// Records a sweep probe. A host that answered on one brand's port, but neither turned out to be
+    /// a TV nor answered on another brand's port, gets a second, longer look at the silent ones: a
+    /// TV can be slow to answer (samsung.md §2). Silent hosts wait for the next sweep.
     private func finishSweepProbe(_ ticket: ProbeTicket, with report: BrandProber.Report) {
         finish(ticket, with: report)
         let silent = ticket.brands.subtracting(report.respondedBrands)
-        if report.hostResponded, !silent.isEmpty {
+        if report.hostResponded, report.candidates.isEmpty, !silent.isEmpty {
             enqueueProbe(ticket.host, brands: silent)
         }
     }

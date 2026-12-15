@@ -38,6 +38,24 @@ struct SamsungMockDiscoveryTests {
         #expect(network.http.requests.map(\.url.port) == [mock.ports.samsungHTTP])
     }
 
+    /// A TV that takes 2 s to answer its info (a 2023 Samsung did, samsung.md §2) is identified by the
+    /// sweep's probe, over the network, within its deadline.
+    @Test func aTVThatAnswersAfterTwoSecondsIsIdentifiedBySweepProbe() async throws {
+        let mock = try await MockSamsungServer.start()
+        defer { mock.stop() }
+        var network = TestNetwork()
+        network.http = Self.http(reaching: MockSamsungServer.host, delay: .seconds(2))
+        let timeout = DiscoveryService.Configuration().probeTimeout
+        let prober = BrandProber(dependencies: network.dependencies, ports: mock.ports)
+        // Twice at most, in case a busy test pool delays the answer past its deadline once; with
+        // the old 1.5 s timeout neither try could succeed.
+        var report = await prober.probe(host: MockSamsungServer.host, brands: [.samsung], timeout: timeout)
+        if report.candidates.isEmpty {
+            report = await prober.probe(host: MockSamsungServer.host, brands: [.samsung], timeout: timeout)
+        }
+        #expect(report.candidates.first?.tvProtocol == .samsungTizen)
+    }
+
     /// A closed plain port refuses at once; the same info answers over TLS, with the self-signed
     /// certificate trusted on first use (samsung.md §2).
     @Test func aClosedPlainPortFallsBackToTLS() async throws {
@@ -87,14 +105,19 @@ struct SamsungMockDiscoveryTests {
     }
 
     /// The real URLSession transport behind a recording fake. Requests to `tvHost` go to the mock
-    /// on this Mac while `isOpen()` holds; every other request fails at once, like a missing host.
+    /// on this Mac, `delay` late, while `isOpen()` holds; every other request fails at once, like a
+    /// missing host.
     static func http(
         reaching tvHost: String,
+        delay: Duration = .zero,
         isOpen: @escaping @Sendable () -> Bool = { true }
     ) -> FakeHTTPClient {
         let client = URLSessionHTTPClient()
         return FakeHTTPClient { request in
             guard isOpen(), request.url.host == tvHost else { throw TransportError.connectionFailed }
+            if delay > .zero {
+                try await Task.sleep(for: delay)
+            }
             var local = request
             local.url = try MockSamsungServer.loopback(request.url)
             return try await client.send(local)

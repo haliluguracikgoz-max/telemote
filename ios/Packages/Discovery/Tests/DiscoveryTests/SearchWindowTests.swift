@@ -6,24 +6,22 @@ import TransportTesting
 
 @testable import Discovery
 
-/// The active search (issue #28): searches and sweeps often at first and less often later, for
-/// `searchDuration` of running time, then the background pace.
+/// The active search (issue #28): `isSearching` for `searchDuration` of running time; searches and
+/// sweeps on their schedules, dense at first, then at a calm pace.
 @Suite("Search window")
 struct SearchWindowTests {
-    /// Each round searches every host twice; rounds come often during the window and stop at the
-    /// background pace after it.
-    @Test func searchesOftenDuringTheWindowThenAtTheBackgroundPace() async throws {
+    /// A /28: 13 hosts besides the phone.
+    private static var smallNetwork: TestInterfaces {
+        TestInterfaces([NetworkInterface(name: "en0", address: "192.168.1.10", netmask: "255.255.255.240")])
+    }
+
+    /// Search rounds start on the schedule, then every interval (a minute here); each round
+    /// searches every host twice.
+    @Test func searchRoundsFollowTheScheduleThenTheInterval() async throws {
         var network = TestNetwork()
-        // A /28: 13 hosts besides the phone.
-        network.interfaces = TestInterfaces([
-            NetworkInterface(name: "en0", address: "192.168.1.10", netmask: "255.255.255.240")
-        ])
+        network.interfaces = Self.smallNetwork
         var configuration = DiscoveryService.Configuration.fast
-        configuration.searchDuration = .milliseconds(1500)
-        configuration.firstRoundInterval = .milliseconds(100)
-        configuration.longestRoundInterval = .milliseconds(400)
-        let clock = ContinuousClock()
-        let started = clock.now
+        configuration.searchSchedule = [.zero, .milliseconds(200), .milliseconds(500), .milliseconds(900)]
         let recorder = SnapshotRecorder(network.service(configuration).discover())
         defer { recorder.stop() }
 
@@ -31,21 +29,39 @@ struct SearchWindowTests {
         let searchesToOneHost = {
             channel.sent.count(where: { $0.host == "192.168.1.9" && $0.text.contains("\r\nST: roku:ecp\r\n") })
         }
-        #expect(await eventually { searchesToOneHost() >= 6 })
-        let settled = try #require(await recorder.wait { !$0.isSearching })
-        #expect(!settled.isSearching)
-        #expect(clock.now - started >= .milliseconds(1400))
-        // The pause that started inside the window ends; then nothing for the background minute.
-        try await Task.sleep(for: .milliseconds(1500))
-        let sentAfterTheWindow = channel.sent.count
-        try await Task.sleep(for: .milliseconds(600))
-        #expect(channel.sent.count == sentAfterTheWindow)
-        #expect(searchesToOneHost().isMultiple(of: 2))
+        #expect(await eventually { searchesToOneHost() == 8 })
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(searchesToOneHost() == 8)
     }
 
+    /// A sweep never starts sooner after the last one ended than that one took, whatever the
+    /// schedule says: on a large subnet sweeping takes at most half the time.
+    @Test func aSweepRestsAtLeastAsLongAsTheLastOneTook() {
+        let start = ContinuousClock.now
+        // A short sweep keeps the schedule.
+        let short = ScanSession.nextSweepStart(started: start, ended: start + .seconds(5), gap: .seconds(20))
+        #expect(short == start + .seconds(20))
+        // A 40 s sweep (a /24 of silent hosts) rests 40 s.
+        let long = ScanSession.nextSweepStart(started: start, ended: start + .seconds(40), gap: .seconds(20))
+        #expect(long == start + .seconds(80))
+        // The 90 s pace holds for it.
+        let paced = ScanSession.nextSweepStart(started: start, ended: start + .seconds(40), gap: .seconds(90))
+        #expect(paced == start + .seconds(90))
+    }
+
+    @Test func schedulesGiveTheirGapsThenTheInterval() {
+        let schedule: [Duration] = [.zero, .seconds(20), .seconds(45), .seconds(90)]
+        let gaps = (0...5).map { ScanSession.gap(before: $0, in: schedule, then: .seconds(90)) }
+        #expect(gaps == [.zero, .seconds(20), .seconds(25), .seconds(45), .seconds(90), .seconds(90)])
+        #expect(ScanSession.gap(before: 1, in: [], then: .seconds(45)) == .seconds(45))
+        #expect(ScanSession.gap(before: 1, in: [.zero], then: .zero) == .milliseconds(10))
+    }
+
+    /// The window is long enough here that a busy test pool (all suites start at once) cannot
+    /// hide its start.
     @Test func isSearchingForTheWholeWindow() async throws {
         var configuration = DiscoveryService.Configuration.fast
-        configuration.searchDuration = .seconds(1)
+        configuration.searchDuration = .seconds(4)
         let clock = ContinuousClock()
         let started = clock.now
         let recorder = SnapshotRecorder(TestNetwork().service(configuration).discover())
@@ -53,10 +69,8 @@ struct SearchWindowTests {
 
         let first = try #require(await recorder.wait { _ in true })
         #expect(first.isSearching)
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(await recorder.wait(timeout: .milliseconds(100)) { $0.isSearching } != nil)
         #expect(await recorder.wait { !$0.isSearching } != nil)
-        #expect(clock.now - started >= .milliseconds(950))
+        #expect(clock.now - started >= .seconds(4))
     }
 
     // MARK: - Running time

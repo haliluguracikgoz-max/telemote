@@ -4,11 +4,11 @@ import Transport
 
 /// Finds TVs on the local network (spec §5) and identifies a TV at a typed address.
 ///
-/// `discover(knownDevices:)` streams snapshots: the first TVs typically within 3 seconds. The scan
-/// searches actively for `Configuration.searchDuration` (5 minutes of running time, issue #28):
-/// Bonjour throughout, unicast searches and subnet sweeps often at first and less often later. Then
-/// it watches at a slower pace until the consumer stops iterating. Each call runs its own
-/// independent scan.
+/// `discover(knownDevices:)` streams snapshots: the first TVs typically within 3 seconds. Each call
+/// runs its own scan until the consumer stops iterating, searching actively (`isSearching`) for
+/// `Configuration.searchDuration`, 5 minutes of running time (issue #28): Bonjour throughout, SSDP
+/// searches and subnet sweeps often at first, then at a calm pace (`searchSchedule`,
+/// `sweepSchedule`; the numbers are in the package README).
 public final class DiscoveryService: Sendable {
     let dependencies: Dependencies
     let configuration: Configuration
@@ -81,8 +81,10 @@ public final class DiscoveryService: Sendable {
 extension DiscoveryService {
     /// Timing and limits. The defaults suit a home network; tests shorten them.
     public struct Configuration: Hashable, Sendable {
-        /// Per probe during the subnet sweep.
-        public var probeTimeout: Duration = .milliseconds(1500)
+        /// Per host during the subnet sweep (every brand at once). A 2023 Samsung answered its info
+        /// within about 2 s (samsung.md §2; references wait 1.5 to 5 s). At 16 hosts at once a
+        /// /24 of silent addresses takes up to about 45 s, a /22 up to about 3 minutes.
+        public var probeTimeout: Duration = .milliseconds(2500)
         /// Per probe of a host a strategy pointed at: known TVs, SSDP and Bonjour hints, typed
         /// addresses, and a second look at a host that answered but stayed silent on a brand's port.
         /// References wait 1.5 to 5 s for a Samsung info answer (samsung.md §2).
@@ -97,14 +99,19 @@ extension DiscoveryService {
         /// How long a scan searches actively (`DiscoverySnapshot.isSearching`). Only running time
         /// counts: while iOS suspends the app in the background, the search waits.
         public var searchDuration: Duration = .seconds(300)
-        /// During the active search, the pause after a search round, and after a sweep, starts at
-        /// `firstRoundInterval` and doubles up to `longestRoundInterval`.
-        public var firstRoundInterval: Duration = .seconds(5)
-        public var longestRoundInterval: Duration = .seconds(30)
-        /// After the active search, the pauses of the background watch.
-        public var resweepInterval: Duration = .seconds(90)
-        public var multicastSearchInterval: Duration = .seconds(20)
+        /// When the SSDP search rounds start, from the first: 0, 10, 30 and 60 s, then every
+        /// `unicastSearchInterval` (45 s), or `multicastSearchInterval` (20 s) with multicast. The
+        /// schedule starts over on a new network, back from a suspension, and at the first answer
+        /// after local network access was granted.
+        public var searchSchedule: [Duration] = [.zero, .seconds(10), .seconds(30), .seconds(60)]
         public var unicastSearchInterval: Duration = .seconds(45)
+        public var multicastSearchInterval: Duration = .seconds(20)
+        /// When the sweeps start, from the first (after `sweepDelay`): 0, 20, 45 and 90 s, then every
+        /// `resweepInterval` (90 s), starting over like the searches. A sweep never starts sooner
+        /// after the last one ended than that one took, so sweeping takes at most half the time: on
+        /// a /24 (up to about 45 s a sweep) they start about 85 s apart until the 90 s pace.
+        public var sweepSchedule: [Duration] = [.zero, .seconds(20), .seconds(45), .seconds(90)]
+        public var resweepInterval: Duration = .seconds(90)
         /// How often the interfaces are read: a new network is searched within about this long.
         public var interfaceCheckInterval: Duration = .seconds(2)
         /// A host and brand whose endpoint answered less than this long ago is not swept again. A

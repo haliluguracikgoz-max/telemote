@@ -195,8 +195,8 @@ extension DiscoveryService.Configuration {
         configuration.interfaceCheckInterval = .milliseconds(100)
         configuration.searchDuration = .milliseconds(200)
         // One search round and one sweep, then nothing for a minute, unless a test says otherwise.
-        configuration.firstRoundInterval = .seconds(60)
-        configuration.longestRoundInterval = .seconds(60)
+        configuration.searchSchedule = [.zero]
+        configuration.sweepSchedule = [.zero]
         configuration.searchBurstSize = 1024
         return configuration
     }

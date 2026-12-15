@@ -113,6 +113,31 @@ struct FreshInstallTests {
         #expect(timeouts.contains(configuration.targetedProbeTimeout))
     }
 
+    /// A 2023 Samsung answered its info within about 2 s (samsung.md §2). The sweep waits for it,
+    /// even when no other port answers (a TV that drops packets to closed ports gets no second look).
+    @Test func aTVThatAnswersAfterTwoSecondsIsFoundByTheSweep() async throws {
+        let json = try BrandAnswers.samsungJSON()
+        var network = TestNetwork()
+        network.http = FakeHTTPClient { request in
+            guard request.url.host == Self.tvHost, request.url.port == 8001 else {
+                throw TransportError.connectionFailed
+            }
+            try await Task.sleep(for: .seconds(2))
+            return HTTPResponse(status: 200, body: json)
+        }
+        var configuration = DiscoveryService.Configuration.fast
+        configuration.probeTimeout = DiscoveryService.Configuration().probeTimeout
+        // A second sweep soon after the first, in case a busy test pool delays the first answer
+        // past its deadline. With the old 1.5 s timeout no sweep ever found this TV.
+        configuration.sweepSchedule = [.zero, .zero]
+        let recorder = SnapshotRecorder(network.service(configuration).discover())
+        defer { recorder.stop() }
+
+        let found = await recorder.wait(timeout: .seconds(15)) { !$0.devices.isEmpty }
+        #expect(found?.devices.first?.host == Self.tvHost)
+        #expect(found?.results.first?.sources == [.unicastProbe])
+    }
+
     /// A TV that just appeared can be slow to resolve: a failed resolution is tried again.
     @Test func aBonjourServiceThatFailsToResolveIsTriedAgain() async throws {
         let airPlay = try Self.samsungAirPlay()

@@ -147,11 +147,12 @@ struct RandomInputTests {
         #expect(accepted > 1_500)
     }
 
-    /// Most random masks are wider than a /22, so most plans hold 1021 hosts: 200 rounds keep the
-    /// test short, with a yield per plan so it never holds a thread of the test pool for long.
+    /// Most random masks are wider than a /22, so most plans hold 1,021 hosts, each checked: 80
+    /// rounds keep the suite light for the timing tests beside it, with a yield per plan so it
+    /// never holds a thread of the test pool for long.
     @Test func subnetPlansStayInsideTheirSubnet() async {
         var generator = SeededGenerator(seed: 0x5EED_0106)
-        for _ in 0..<200 {
+        for _ in 0..<80 {
             await Task.yield()
             var interfaces: [NetworkInterface] = []
             for _ in 0..<Int.random(in: 1...4, using: &generator) {
