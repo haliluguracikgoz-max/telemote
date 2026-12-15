@@ -96,20 +96,21 @@ struct TroubleshootingChecks: Sendable {
         }
     }
 
-    /// iOS lets the app use the local network: a TV answers, or the scan runs for `accessGrace`
-    /// (or its first search ends) without iOS refusing the browse (iOS has no API to ask; see
-    /// `LocalNetworkAccess`).
+    /// iOS lets the app use the local network, decided from the scan's access state alone: granted
+    /// (something answered) passes, denied fails, and a scan still undetermined after `accessGrace`
+    /// passes, since iOS refuses a browse at once (iOS has no API to ask; see `LocalNetworkAccess`).
+    /// The search's end is not awaited: it may take minutes (#28).
     private func checkLocalNetworkAccess() async -> TroubleshootingTestResult {
         await scan(timeout: accessGrace, undecided: .passed) { updates in
             for await update in updates {
                 switch update {
-                case .access(.granted), .searchFinished:
+                case .access(.granted):
                     return .passed
                 case .devices(let found) where !found.isEmpty:
                     return .passed
                 case .access(.denied):
                     return .failed(nil)
-                case .devices, .unsupported, .access, .network:
+                case .devices, .unsupported, .access, .network, .searchFinished:
                     continue
                 }
             }

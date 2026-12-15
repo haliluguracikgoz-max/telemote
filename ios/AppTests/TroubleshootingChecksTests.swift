@@ -35,17 +35,28 @@ struct TroubleshootingChecksTests: AppModelTesting {
         }
     }
 
-    @Test func aSearchThatEndsUnrefusedMeansLocalNetworkAccess() async {
-        await withChecks(discovery: ScriptedDiscovery(updates: [.access(.undetermined), .searchFinished])) { checks in
-            #expect(await checks.run(.localNetworkPermission, for: livingRoom) == .passed)
+    @Test func grantedAccessWithoutATVIsNoLocalNetworkProblem() async {
+        // The search goes on for minutes (#28): no TV answering within the scan's limit is no
+        // local network problem, but it fails the checks that need a TV to answer.
+        let quiet = ScriptedDiscovery(updates: [.access(.granted), .devices([])])
+        await withChecks(discovery: quiet, scanTimeout: .milliseconds(50)) { checks in
+            #expect(await checks.run(.localNetworkPermission, for: nil) == .passed)
+            #expect(await checks.run(.sameNetwork, for: nil) == .failed(nil))
         }
     }
 
     @Test func aScanThatIOSDoesNotRefuseMeansLocalNetworkAccess() async {
-        // The search may go on for minutes (#28); iOS refuses a browse at once.
+        // iOS refuses a browse at once; the access stays undetermined until something answers.
         let searching = ScriptedDiscovery(updates: [.access(.undetermined), .devices([])])
         await withChecks(discovery: searching, accessGrace: .milliseconds(50)) { checks in
-            #expect(await checks.run(.localNetworkPermission, for: nil) == .passed)
+            #expect(await checks.run(.localNetworkPermission, for: livingRoom) == .passed)
+        }
+    }
+
+    @Test func aFinishedSearchDoesNotDecideLocalNetworkAccess() async {
+        let ended = ScriptedDiscovery(updates: [.access(.undetermined), .searchFinished, .access(.denied)])
+        await withChecks(discovery: ended) { checks in
+            #expect(await checks.run(.localNetworkPermission, for: nil) == .failed(nil))
         }
     }
 
