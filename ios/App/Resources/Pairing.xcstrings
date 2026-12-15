@@ -2,7 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "pairing.accept.accept_body" : {
-      "comment" : "Pairing screen text under the Accept headline. Accept is the label of the button on the TV's request; use the word the TV most likely shows in this language.",
+      "comment" : "Pairing screen text under the Accept headline. Accept is the label of the button on the TV's request; use the label the TV most likely shows in this language. If that label is two short words, join them with a no-break space (U+00A0) so it never breaks across lines.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -32,7 +32,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TV’nizde bu telefondan gelen bir istek görünüyor. TV kumandasıyla Kabul Et’i seçin."
+            "value" : "TV’nizde bu telefondan gelen bir istek görünüyor. TV kumandasıyla Kabul Et’i seçin."
           }
         }
       }
@@ -74,7 +74,7 @@
       }
     },
     "pairing.accept.allow_body" : {
-      "comment" : "Pairing screen text under the Allow headline. Allow is the label of the button on the TV's prompt; use the word the TV most likely shows in this language.",
+      "comment" : "Pairing screen text under the Allow headline. Allow is the label of the button on the TV's prompt; use the label the TV most likely shows in this language. If that label is two short words, join them with a no-break space (U+00A0) so it never breaks across lines.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -104,7 +104,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TV’niz bu telefona izin verilip verilmeyeceğini soruyor. TV kumandasıyla İzin Ver’i seçin."
+            "value" : "TV’niz bu telefona izin verilip verilmeyeceğini soruyor. TV kumandasıyla İzin Ver’i seçin."
           }
         }
       }
