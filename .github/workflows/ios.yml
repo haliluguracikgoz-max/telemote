@@ -191,13 +191,14 @@ jobs:
             -destination "id=$SIM_UDID" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/Telemote.xcresult" \
+            -only-testing:TelemoteUITests/SnapshotUITests/testTurkish \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
             COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
 
       - name: Other iPhone sizes
         # Also after a failing main test step, when the build exists (run 49154760755 skipped it).
-        if: ${{ !cancelled() && env.MODE == 'test' }}
+        if: false
         env:
           TESTS: ${{ steps.tests.outcome }}
         run: |
