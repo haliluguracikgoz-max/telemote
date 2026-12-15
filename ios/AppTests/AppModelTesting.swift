@@ -1,6 +1,7 @@
 import AuthFeature
 import Entitlements
 import Foundation
+import RemoteCore
 import Testing
 
 @testable import Telemote
@@ -30,7 +31,8 @@ extension AppModelTesting {
     func makeEnvironment(
         _ arguments: [String] = [],
         configuration: AppConfiguration = .main,
-        store: (any PurchaseProviding)? = nil
+        store: (any PurchaseProviding)? = nil,
+        identities: any DeviceIdentityIndex = InMemoryDeviceIdentityIndex()
     ) -> AppEnvironment {
         let directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let storage = StorageLocation(directory: directory, isShared: false)
@@ -41,7 +43,8 @@ extension AppModelTesting {
             configuration: configuration,
             options: LaunchOptions(arguments: launchArguments),
             storage: storage,
-            store: store
+            store: store,
+            identities: identities
         )
     }
 

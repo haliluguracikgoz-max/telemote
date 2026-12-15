@@ -196,6 +196,45 @@ struct AppModelTVTests: AppModelTesting {
         #expect(model.screen == .remote(tv))
     }
 
+    // MARK: - A TV paired before a reinstall (#29)
+
+    @Test func aTVPairedBeforeAReinstallIsPairedUnderItsOldID() async throws {
+        let before = tvWithHardwareID()
+        let identities = InMemoryDeviceIdentityIndex()
+        let identity = try #require(DeviceIdentity(before, updated: .now))
+        try await identities.save(identity)
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn], identities: identities)
+        defer { remove(environment) }
+        try await environment.credentials.setCredentials(DeviceCredentials(token: "test-token"), for: before.id)
+        let model = AppModel(environment: environment, lastDevice: nil)
+
+        // After the reinstall, discovery finds the same TV under a new id.
+        let found = tvWithHardwareID()
+        model.chooseTV(found)
+        await waitUntil { model.pairing != nil }
+        var expected = found
+        expected.id = before.id
+        #expect(model.screen == .pairing(expected))
+    }
+
+    @Test func aNewTVIsPairedUnderTheIDDiscoveryGaveIt() async {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let model = AppModel(environment: environment, lastDevice: nil)
+        let found = tvWithHardwareID()
+        model.chooseTV(found)
+        await waitUntil { model.pairing != nil }
+        #expect(model.screen == .pairing(found))
+    }
+
+    @Test func aKeychainThatCannotBeReadPairsTheTVAsNew() async {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn], identities: LockedIdentityIndex())
+        defer { remove(environment) }
+        let model = AppModel(environment: environment, lastDevice: nil)
+        let found = tvWithHardwareID()
+        #expect(await model.rememberedTV(found) == found)
+    }
+
     // MARK: - Helpers
 
     /// A Demo TV with an id of its own (`DemoTVStation` keeps one virtual TV per id) and an
@@ -205,10 +244,36 @@ struct AppModelTVTests: AppModelTesting {
         return TVDevice(id: id, tvProtocol: .demo, name: name, host: "\(id.rawValue).demo.invalid")
     }
 
+    /// A TV that reports a hardware id, as discovery finds it: under a new id each time.
+    private func tvWithHardwareID() -> TVDevice {
+        TVDevice(tvProtocol: .demo, name: "Living room", host: "living-room.demo.invalid", hardwareIDs: ["uuid:tv-1"])
+    }
+
     private func isRemote(_ route: AppRoute, of device: TVDevice) -> Bool {
         if case .remote(let shown) = route {
             return shown.id == device.id
         }
         return false
+    }
+}
+
+/// TV identities that cannot be read, like a Keychain locked before the first unlock.
+private struct LockedIdentityIndex: DeviceIdentityIndex {
+    struct Locked: Error {}
+
+    func identities() async throws -> [DeviceIdentity] {
+        throw Locked()
+    }
+
+    func save(_ identity: DeviceIdentity) async throws {
+        throw Locked()
+    }
+
+    func remove(_ id: DeviceID) async throws {
+        throw Locked()
+    }
+
+    func removeAll() async throws {
+        throw Locked()
     }
 }

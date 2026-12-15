@@ -236,7 +236,7 @@ final class AppModel {
             // Asked next in every storefront (ADR 0004); nothing is recorded before the answer.
             analyticsConsent: analyticsConsentPrompt,
             routes: OnboardingRoutes(
-                selectTV: { [weak self] device in self?.handle(.deviceChosen(device)) },
+                selectTV: { [weak self] device in self?.chooseTV(device) },
                 needHelp: { [weak self] request in self?.requestHelp(request) },
                 tryDemo: { [weak self] in self?.startDemo() },
                 // `handle(.paired)` already moved on to the remote.
@@ -249,7 +249,7 @@ final class AppModel {
         DiscoveryListModel(
             dependencies: environment.discoveryDependencies,
             routes: DiscoveryRoutes(
-                selectTV: { [weak self] device in self?.handle(.deviceChosen(device)) },
+                selectTV: { [weak self] device in self?.chooseTV(device) },
                 needHelp: { [weak self] request in self?.requestHelp(request) },
                 tryDemo: { [weak self] in self?.startDemo() }
             )
