@@ -105,7 +105,9 @@ struct SearchWindowTests {
     @Test func aTargetedProbeRunsOnceAtATime() throws {
         let now = ContinuousClock.now
         var ledger = ProbeLedger(reprobeInterval: .seconds(60))
-        let first = try #require(ledger.targetedTicket(for: Self.host, brands: [.samsung], at: now))
+        // A mutating call cannot sit inside #require: the macro calls it on an immutable copy.
+        let issued = ledger.targetedTicket(for: Self.host, brands: [.samsung], at: now)
+        let first = try #require(issued)
         let whileRunning = ledger.targetedTicket(for: Self.host, brands: [.samsung], at: now)
         #expect(whileRunning == nil)
         #expect(ledger.sweepTicket(for: Self.host, at: now)?.brands == [.lg, .roku, .androidTV])
@@ -119,7 +121,8 @@ struct SearchWindowTests {
     @Test func aNewNetworkForgetsEverything() throws {
         let now = ContinuousClock.now
         var ledger = ProbeLedger(reprobeInterval: .seconds(60))
-        let ticket = try #require(ledger.targetedTicket(for: Self.host, brands: [.samsung], at: now))
+        let issued = ledger.targetedTicket(for: Self.host, brands: [.samsung], at: now)
+        let ticket = try #require(issued)
         ledger.forget()
         // A probe from the old network records nothing.
         ledger.finish(ticket, answered: [.samsung], at: now)
