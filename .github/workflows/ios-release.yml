@@ -9,8 +9,10 @@
 # - Dry run (pull requests that touch this file or ios/scripts/**, or mode=dry-run): no secrets;
 #   an unsigned Release simulator build plus the built-app checks.
 # - Key check (mode=verify-key): an Ubuntu job signs a 10-minute token with the API key and asks
-#   the App Store Connect API for the app record. Nothing is built or uploaded, and no secret,
-#   token or account data is printed. Run it after setting or rotating the key.
+#   the App Store Connect API for the app record, then lists the three newest builds with their
+#   processing and TestFlight states and the names of the groups that have them. Nothing is built
+#   or uploaded, and no secret, token, tester or account data is printed. Run it after setting or
+#   rotating the key, and after an upload to see whether Apple has finished processing the build.
 # macOS minutes cost 10x on a private repo: one job, no matrix.
 #
 # Needs (human action items in docs/PLAN.md): secrets APP_STORE_CONNECT_KEY_ID,
@@ -22,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'release = signed archive uploaded to TestFlight; dry-run = unsigned simulator build (no secrets); verify-key = check the App Store Connect API key, nothing is built'
+        description: 'release = signed archive uploaded to TestFlight; dry-run = unsigned simulator build (no secrets); verify-key = check the App Store Connect API key and show the TestFlight state of the newest builds, nothing is built'
         required: false
         type: choice
         options: [release, dry-run, verify-key]
@@ -307,7 +309,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Ask the App Store Connect API for the app with the key
+      - name: Ask the App Store Connect API for the app and its newest builds with the key
         env:
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -362,3 +364,42 @@ jobs:
             403) echo "::error::The key is valid but may not read apps (403): check the key's access role"; exit 1 ;;
             *) echo "::error::App Store Connect answered HTTP $code"; exit 1 ;;
           esac
+
+          # The three newest builds and where each stands in TestFlight. Only numbers, states and
+          # group names are printed (the log is public): no tester, email or account data.
+          app_id=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["data"][0]["id"])' "$work/apps.json")
+          query="filter%5Bapp%5D=$app_id&sort=-uploadedDate&limit=3&include=preReleaseVersion,buildBetaDetail,betaGroups"
+          query="$query&fields%5BpreReleaseVersions%5D=version&fields%5BbuildBetaDetails%5D=internalBuildState,externalBuildState"
+          query="$query&fields%5BbetaGroups%5D=name,isInternalGroup,hasAccessToAllBuilds"
+          code=$(curl -sS -o "$work/builds.json" -w '%{http_code}' -H "Authorization: Bearer $token" \
+            "https://api.appstoreconnect.apple.com/v1/builds?$query")
+          if [ "$code" != 200 ]; then
+            echo "::warning::App Store Connect answered HTTP $code for the builds; the key itself works"
+            exit 0
+          fi
+          python3 - "$work/builds.json" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          doc = json.load(open(sys.argv[1]))
+          included = {(item["type"], item["id"]): item.get("attributes", {}) for item in doc.get("included", [])}
+          def linked(build, name):
+              data = build.get("relationships", {}).get(name, {}).get("data")
+              items = [] if data is None else (data if isinstance(data, list) else [data])
+              return [included.get((item["type"], item["id"]), {}) for item in items]
+          print("Newest builds in App Store Connect:")
+          for build in doc.get("data", []):
+              a = build.get("attributes", {})
+              version = next((p.get("version") for p in linked(build, "preReleaseVersion")), "?")
+              beta = next(iter(linked(build, "buildBetaDetail")), {})
+              groups = ", ".join(
+                  g.get("name", "?")
+                  + (" (internal" if g.get("isInternalGroup") else " (external")
+                  + (", gets every build)" if g.get("hasAccessToAllBuilds") else ")")
+                  for g in linked(build, "betaGroups")
+              ) or "none"
+              print(
+                  f"- {version} ({a.get('version', '?')}), uploaded {a.get('uploadedDate', '?')}: "
+                  f"processing {a.get('processingState', '?')}, "
+                  f"TestFlight internal {beta.get('internalBuildState', '?')}, external {beta.get('externalBuildState', '?')}; "
+                  f"groups: {groups}" + ("; expired" if a.get("expired") else "")
+              )
+          PY
