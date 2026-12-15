@@ -23,17 +23,23 @@ struct CodeEntryView: View {
                     status
                 }
                 submitButton
+                // The tertiary style pads its titles by `sm` on each side and centers their wrapped
+                // lines. Let that padding reach into the margin and keep the lines on the leading edge:
+                // the titles line up with the text above (the right edge in Arabic), while the touch
+                // area and the press state stay the style's own.
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
                     resendButton
                     Button {
                         model.changeEmail()
                     } label: {
                         Text(L10n.Auth.Code.changeEmail)
+                            .multilineTextAlignment(.leading)
                     }
                     .buttonStyle(.tertiary)
                     .disabled(model.isVerifying)
                     .accessibilityIdentifier("auth.code.changeEmail")
                 }
+                .padding(.horizontal, -Tokens.Spacing.sm)
                 Text(L10n.Auth.Code.spamHint)
                     .font(Tokens.Typography.footnote.font)
                     .foregroundStyle(Tokens.Color.textSecondary.color)
@@ -163,8 +169,10 @@ struct CodeEntryView: View {
             Button(action: resend) {
                 if remaining > 0 {
                     Text(L10n.Auth.Code.resendCountdown(Self.countdown(seconds: remaining)))
+                        .multilineTextAlignment(.leading)
                 } else {
                     Text(L10n.Auth.Code.resend)
+                        .multilineTextAlignment(.leading)
                 }
             }
             .buttonStyle(.tertiary)
