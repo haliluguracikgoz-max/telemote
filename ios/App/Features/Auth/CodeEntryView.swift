@@ -4,13 +4,15 @@ import SwiftUI
 
 /// The second sign-in step: the user types (or autofills) the emailed code. A complete code is
 /// verified at once; the screen also offers a new code after the cooldown and a way back to fix
-/// the address. The field stays editable while a code is checked, so the keyboard stays up.
+/// the address. The field is focused without a tap, so the keyboard and the code's autofill come
+/// up at once, and it stays editable while a code is checked, so the keyboard stays up.
 struct CodeEntryView: View {
     @Bindable var model: SignInModel
 
     /// The field's own text, synced with `model.code` so filtered input never stays on screen.
     @State private var fieldText = ""
     @FocusState private var isFieldFocused: Bool
+    @Environment(\.scenePhase) private var scenePhase
     /// The digit boxes' height; the field under them gets the same height.
     @ScaledMetric(relativeTo: .title) private var boxHeight: CGFloat = 56
 
@@ -54,6 +56,13 @@ struct CodeEntryView: View {
         .onAppear {
             fieldText = model.code
             isFieldFocused = true
+        }
+        // A focus set while the screen is still being pushed does not always take: the screen then
+        // opened without the keyboard. So the focus is checked again once the push has settled, and
+        // each time the app comes back to the front.
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await keepFieldFocused()
         }
         .onChange(of: fieldText) { _, text in
             model.code = text
@@ -178,6 +187,18 @@ struct CodeEntryView: View {
             .buttonStyle(.tertiary)
             .disabled(!model.canResendCode(at: context.date))
             .accessibilityIdentifier("auth.code.resend")
+        }
+    }
+
+    /// Focuses the field again whenever it has no focus, every quarter second for three seconds, for
+    /// as long as this step shows (going back to the email step leaves the focus to that screen).
+    private func keepFieldFocused() async {
+        for _ in 0..<12 {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled, model.isShowingCodeStep else { return }
+            if !isFieldFocused {
+                isFieldFocused = true
+            }
         }
     }
 
