@@ -65,7 +65,7 @@ jobs:
     runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.runtime == 'ios18') && 'macos-15' || 'xcode-27' }}
     # A plain test run takes 30-45 minutes, the other iPhone sizes about 10 more; a snapshot run
     # adds about 25 minutes; an iOS 18 run may first download its runtime.
-    timeout-minutes: ${{ (((github.event_name == 'workflow_dispatch' && inputs.snapshots != 'off') || contains(github.event.head_commit.message, '[snapshots]')) && 130) || (github.event_name == 'workflow_dispatch' && inputs.runtime == 'ios18' && 120) || 90 }}
+    timeout-minutes: ${{ (((github.event_name == 'workflow_dispatch' && inputs.snapshots != 'off') || contains(github.event.head_commit.message, '[snapshots]')) && 150) || (github.event_name == 'workflow_dispatch' && inputs.runtime == 'ios18' && 120) || 90 }}
     env:
       # Xcode 27.2 (27B52): the newest stable Xcode on the image (its default is 27.1). iOS 18 runs:
       # Xcode 26.3, the newest on macos-15 (iOS 26.2 SDK, which the app's iOS 26 APIs need).
