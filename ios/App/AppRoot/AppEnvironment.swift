@@ -61,6 +61,7 @@ final class AppEnvironment {
     /// - Parameters:
     ///   - makeDiscovery: builds TV discovery, which knows the saved TVs.
     ///   - tv: what the brand adapters use: transports, client identities, TV secrets, client name.
+    ///   - identities: what tells each saved TV apart, kept through a reinstall like its secrets (#29).
     ///   - measurement: the Apple Ads measurement consent that the whole app shares.
     ///   - reviewRecords: where the rating prompt keeps its record between launches.
     ///   - usageSharing: where the answer to "Share usage and diagnostics" is kept.
@@ -77,6 +78,7 @@ final class AppEnvironment {
         discovery makeDiscovery: @MainActor (_ devices: DeviceRepository) -> any TVDiscovering,
         adapters: [any TVAdapter.Type],
         tv: AdapterDependencies,
+        identities: any DeviceIdentityIndex = InMemoryDeviceIdentityIndex(),
         http: any HTTPClient,
         measurement: MeasurementConsent,
         reviewRecords: any ReviewRecordStore,
@@ -94,7 +96,11 @@ final class AppEnvironment {
         self.adapters = adapters
         credentials = tv.credentials
         clientIdentities = tv.clientIdentities
-        let devices = DeviceRepository(directory: storage.directory, credentials: tv.credentials)
+        let devices = DeviceRepository(
+            directory: storage.directory,
+            credentials: tv.credentials,
+            identities: identities
+        )
         self.devices = devices
         discovery = makeDiscovery(devices)
         let backend = BackendClient(
@@ -282,6 +288,9 @@ extension AppEnvironment {
             discovery: live.discovery,
             adapters: liveAdapters,
             tv: tv,
+            // Beside the TVs' secrets: a reinstalled app finds a TV's old id and pairs it under that
+            // id, so the TV does not ask to be allowed again (#29).
+            identities: KeychainDeviceIdentityIndex(accessGroup: accessGroup),
             http: live.http(),
             measurement: measurement,
             reviewRecords: FileReviewRecordStore(fileURL: storage.reviewRecordFile),
@@ -360,12 +369,13 @@ extension AppEnvironment {
     /// never reaches the backend or the user's data. The TV list finds no TV, or only the stub TV
     /// (`--stub-tv`, or `--stub-tv-asks-to-pair` for one that asks to be allowed). Unit tests pass a
     /// directory of their own, and may pass a store of their own (`store`) in place of
-    /// `StubPurchaseProvider`.
+    /// `StubPurchaseProvider` and TV identities of their own (`identities`).
     static func uiTesting(
         configuration: AppConfiguration,
         options: LaunchOptions,
         storage: StorageLocation,
-        store: (any PurchaseProviding)? = nil
+        store: (any PurchaseProviding)? = nil,
+        identities: any DeviceIdentityIndex = InMemoryDeviceIdentityIndex()
     ) -> AppEnvironment {
         var behavior = StubBackend.Behavior(
             emailUnavailable: options.stubEmailUnavailable,
@@ -401,6 +411,7 @@ extension AppEnvironment {
             discovery: { _ in StaticTVDiscovery(devices: stubTVs) },
             adapters: adapters,
             tv: tv,
+            identities: identities,
             http: stub,
             // A storefront without a consent step unless the test names one (`--stub-storefront=FRA`).
             measurement: MeasurementConsent(

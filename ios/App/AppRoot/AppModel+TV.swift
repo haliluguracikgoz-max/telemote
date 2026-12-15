@@ -90,6 +90,27 @@ extension AppModel {
         Task { try? await devices.markUsed(device.id) }
     }
 
+    /// A TV picked from the TV list or typed in: pairs it, under the id it had before the app was
+    /// reinstalled when there is one (`rememberedTV(_:)`).
+    func chooseTV(_ device: TVDevice) {
+        Task { [weak self] in
+            guard let self else { return }
+            let chosen = await rememberedTV(device)
+            handle(.deviceChosen(chosen))
+        }
+    }
+
+    /// `device` under the id the same TV had before the app was reinstalled, while the Keychain still
+    /// holds that TV's secrets: paired under that id, it uses them and does not ask to be allowed
+    /// again (#29). Otherwise `device` as it is, also when the Keychain cannot be read (locked before
+    /// the first unlock): it then pairs as a new TV.
+    func rememberedTV(_ device: TVDevice) async -> TVDevice {
+        guard let id = try? await environment.devices.rememberedID(for: device) else { return device }
+        var remembered = device
+        remembered.id = id
+        return remembered
+    }
+
     /// Pairs the remote's TV again (spec §8.3 "Pair again"): the session lets it go and the pairing
     /// screen connects with the TV's stored secrets. A TV that still accepts them connects without a
     /// prompt; one that does not asks again, and its adapter replaces them only once the new pairing
