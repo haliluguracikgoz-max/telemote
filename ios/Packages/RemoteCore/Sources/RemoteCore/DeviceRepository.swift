@@ -2,9 +2,11 @@ import Foundation
 
 /// The saved TVs: added or updated after discovery and pairing, renamed, placed in rooms, the last
 /// used one remembered, removed. Changes run one at a time in call order, and each one is written
-/// through the `DeviceStore` before it is published. Removing a TV deletes its credentials and
-/// calls `onRemove`, so adapters delete their client identities; a removal that fails is retried
-/// at the next load or change.
+/// through the `DeviceStore` before it is published. Removing a TV deletes its credentials and its
+/// identity and calls `onRemove`, so adapters delete their client identities; a removal that fails is
+/// retried at the next load or change. Every saved TV keeps an identity (`DeviceIdentity`) in the
+/// `DeviceIdentityIndex`, so the same TV gets its id back after the app is reinstalled
+/// (`rememberedID(for:)`).
 public actor DeviceRepository {
     /// Deletes what adapters keep per TV outside the `CredentialStore` (client identities). It
     /// must not call the repository, and it may run again for a TV it already cleaned up.
@@ -15,19 +17,26 @@ public actor DeviceRepository {
 
     private let store: any DeviceStore
     private let credentials: any CredentialStore
+    private let identities: any DeviceIdentityIndex
     private let onRemove: RemovalHook
     private let broadcaster: StateBroadcaster<SavedDevices>
     private var contents: SavedDevices?
+    /// The kept identities by TV id, read on first use. The repository is their only writer.
+    private var knownIdentities: [DeviceID: DeviceIdentity]?
+    /// True once every saved TV has an identity (see `load()`).
+    private var savedTVsHaveIdentities = false
     private var isBusy = false
     private var queue: [CheckedContinuation<Void, Never>] = []
 
     public init(
         store: any DeviceStore,
         credentials: any CredentialStore,
+        identities: any DeviceIdentityIndex = InMemoryDeviceIdentityIndex(),
         onRemove: @escaping RemovalHook = { _ in }
     ) {
         self.store = store
         self.credentials = credentials
+        self.identities = identities
         self.onRemove = onRemove
         broadcaster = StateBroadcaster(SavedDevices())
     }
@@ -35,12 +44,19 @@ public actor DeviceRepository {
     /// A repository over `devices.json` in `directory` (see `JSONFileDeviceStore`) that reads the
     /// saved TVs right away, so `saved` and its last used TV are ready at launch without waiting.
     /// When the file cannot be read, the first call reads it again. Removals that failed earlier
-    /// are finished by `load()` or the next change.
-    public init(directory: URL, credentials: any CredentialStore, onRemove: @escaping RemovalHook = { _ in }) {
+    /// are finished by `load()` or the next change. The app passes its Keychain identities
+    /// (`KeychainDeviceIdentityIndex`).
+    public init(
+        directory: URL,
+        credentials: any CredentialStore,
+        identities: any DeviceIdentityIndex = InMemoryDeviceIdentityIndex(),
+        onRemove: @escaping RemovalHook = { _ in }
+    ) {
         let store = JSONFileDeviceStore(directory: directory)
         let preloaded = try? store.read()
         self.store = store
         self.credentials = credentials
+        self.identities = identities
         self.onRemove = onRemove
         contents = preloaded
         broadcaster = StateBroadcaster(preloaded ?? SavedDevices())
@@ -58,7 +74,9 @@ public actor DeviceRepository {
     }
 
     /// Reads the saved TVs from the store, also again later (a widget refreshing its list). Call
-    /// it at launch; the other methods load on first use.
+    /// it at launch; the other methods load on first use. It also finishes removals that failed
+    /// earlier and, once per repository, gives every saved TV its identity (TVs saved before
+    /// identities existed).
     @discardableResult
     public func load() async throws -> SavedDevices {
         let loaded: SavedDevices
@@ -69,6 +87,7 @@ public actor DeviceRepository {
             publish(loaded)
         }
         await finishRemovals()
+        await rememberSavedTVs()
         return contents ?? loaded
     }
 
@@ -85,7 +104,8 @@ public actor DeviceRepository {
     /// Adds `device`, or updates the saved TV that is the same TV (see `device(matching:)`).
     /// Fresh data wins, but the user's name and room, a known MAC address, port and capabilities
     /// and all hardware ids are kept. When the saved TV had another id, `device.id` replaces it
-    /// (its credentials are the newest) and the old id's credentials are deleted.
+    /// (its credentials are the newest) and the old id's credentials are deleted; its identity moves
+    /// to the new id. The saved TV's identity becomes the newest (it was just paired).
     /// - Returns: The TV as saved.
     @discardableResult
     public func save(_ device: TVDevice) async throws -> TVDevice {
@@ -107,6 +127,7 @@ public actor DeviceRepository {
                 }
             }
         }
+        await rememberIdentity(of: result.id, isNewest: true)
         return result
     }
 
@@ -114,11 +135,15 @@ public actor DeviceRepository {
     /// `TVController.refreshedDevice()`): its own name, manufacturer, model, MAC address,
     /// capabilities, supported keys and hardware ids. The user's name and room, the address and
     /// the order stay. A TV that is not saved is not added; nothing is written when nothing
-    /// changes.
+    /// changes. Its identity takes the hardware ids and MAC address it reported.
     /// - Returns: The TV as saved, or nil when it is not saved.
     @discardableResult
     public func refresh(_ reported: TVDevice) async throws -> TVDevice? {
-        try await updateSaved(reported.id) { DeviceMatching.refreshed($0, with: reported) }
+        let result = try await updateSaved(reported.id) { DeviceMatching.refreshed($0, with: reported) }
+        if let result {
+            await rememberIdentity(of: result.id, isNewest: false)
+        }
+        return result
     }
 
     /// Saves the keys a TV reported at a successful connection (`ControllerState.supportedKeys`),
@@ -175,7 +200,8 @@ public actor DeviceRepository {
         }
     }
 
-    /// Removes a TV, deletes its credentials and calls `onRemove`. Unknown ids are ignored.
+    /// Removes a TV, deletes its credentials and its identity, and calls `onRemove`. Unknown ids are
+    /// ignored.
     public func remove(_ id: DeviceID) async throws {
         try await change { saved in
             if saved.device(id) != nil {
@@ -184,13 +210,18 @@ public actor DeviceRepository {
         }
     }
 
-    /// Removes every saved TV and deletes their credentials (resetting the app).
+    /// Removes every saved TV, deletes their credentials and forgets every identity, including those of
+    /// TVs an earlier installation saved (resetting the app).
     public func removeAll() async throws {
         try await change { saved in
             for device in saved.devices {
                 saved.remove(device.id)
             }
         }
+        await acquireTurn()
+        defer { releaseTurn() }
+        try await identities.removeAll()
+        knownIdentities = [:]
     }
 
     // MARK: - Changes
@@ -227,12 +258,14 @@ public actor DeviceRepository {
         broadcaster.send(next)
     }
 
-    /// Deletes the credentials of removed TVs and calls `onRemove` for each. It runs outside a
-    /// turn, so a slow hook never blocks other changes; whatever fails stays pending.
+    /// Deletes the credentials and the identity of removed TVs and calls `onRemove` for each. It runs
+    /// outside a turn, so a slow hook never blocks other changes; whatever fails stays pending.
     private func finishRemovals() async {
         for id in contents?.pendingRemovals ?? [] {
             do {
                 try await credentials.setCredentials(nil, for: id)
+                try await identities.remove(id)
+                knownIdentities?[id] = nil
                 try await onRemove(id)
             } catch {
                 continue
@@ -270,5 +303,91 @@ public actor DeviceRepository {
         } else {
             queue.removeFirst().resume()
         }
+    }
+}
+
+// MARK: - Identities
+
+extension DeviceRepository {
+    /// The id the same TV had before the app was reinstalled. `device` is a TV found by discovery or
+    /// typed in; paired under that id, it uses the secrets still stored there and does not ask again.
+    /// It returns nil when:
+    /// - a saved TV is the same TV (discovery gives a found TV the saved TV's id);
+    /// - no identity shares a key with `device`: the same protocol and a hardware id or MAC address,
+    ///   never the host;
+    /// - no matching TV has credentials left.
+    ///
+    /// The newest identity wins, and the id of a saved TV, or of one being removed, is never
+    /// returned. It writes nothing.
+    public func rememberedID(for device: TVDevice) async throws -> DeviceID? {
+        let keys = DeviceIdentity.keys(for: device)
+        guard !keys.isEmpty else { return nil }
+        var candidates: [DeviceIdentity] = []
+        do {
+            await acquireTurn()
+            defer { releaseTurn() }
+            let current = try await loadedContents()
+            guard DeviceMatching.bestMatch(for: device, in: current.devices) == nil else { return nil }
+            let taken = Set(current.devices.map(\.id) + current.pendingRemovals)
+            candidates = try await identitiesByID().values.filter { identity in
+                !taken.contains(identity.id) && !identity.keys.isDisjoint(with: keys)
+            }
+        }
+        for identity in candidates.sorted(by: DeviceIdentity.isNewer(_:than:)) {
+            let stored = try await credentials.credentials(for: identity.id)
+            if stored != nil {
+                return identity.id
+            }
+        }
+        return nil
+    }
+
+    /// Keeps the identity of the saved TV `id` in step with it; `isNewest` makes it the newest. Best
+    /// effort: an identity only matters after a reinstall, so a failure never fails the change that
+    /// called this, and the next save, refresh or launch tries again.
+    private func rememberIdentity(of id: DeviceID, isNewest: Bool) async {
+        await acquireTurn()
+        defer { releaseTurn() }
+        guard let device = contents?.device(id) else { return }
+        try? await storeIdentity(of: device, isNewest: isNewest)
+    }
+
+    /// Gives every saved TV its identity, once per repository. This covers TVs saved before identities
+    /// existed or while the Keychain could not be written. A failure leaves it to the next load.
+    private func rememberSavedTVs() async {
+        guard !savedTVsHaveIdentities else { return }
+        await acquireTurn()
+        defer { releaseTurn() }
+        do {
+            for device in contents?.devices ?? [] {
+                try await storeIdentity(of: device, isNewest: false)
+            }
+            savedTVsHaveIdentities = true
+        } catch {
+            // Tried again at the next load.
+        }
+    }
+
+    /// Writes the identity of `device` when its keys changed, and always when `isNewest`. Call only
+    /// during a turn.
+    private func storeIdentity(of device: TVDevice, isNewest: Bool) async throws {
+        guard let identity = DeviceIdentity(device, updated: Date()) else { return }
+        let known = try await identitiesByID()
+        if !isNewest, known[device.id]?.keys == identity.keys {
+            return
+        }
+        try await identities.save(identity)
+        knownIdentities?[device.id] = identity
+    }
+
+    /// The kept identities by TV id, read on first use. Call only during a turn.
+    private func identitiesByID() async throws -> [DeviceID: DeviceIdentity] {
+        if let knownIdentities {
+            return knownIdentities
+        }
+        let read = try await identities.identities()
+        let byID = Dictionary(read.map { ($0.id, $0) }) { first, _ in first }
+        knownIdentities = byID
+        return byID
     }
 }
