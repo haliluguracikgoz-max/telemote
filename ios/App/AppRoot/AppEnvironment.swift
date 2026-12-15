@@ -358,8 +358,9 @@ extension AppEnvironment {
     /// The UI-test environment: the in-process stub backend, and the session, the first-run progress,
     /// the measurement choice, the rating prompt's record and the TV secrets in memory, so a test
     /// never reaches the backend or the user's data. The TV list finds no TV, or only the stub TV
-    /// (`--stub-tv`). Unit tests pass a directory of their own, and may pass a store of their own
-    /// (`store`) in place of `StubPurchaseProvider`.
+    /// (`--stub-tv`, or `--stub-tv-asks-to-pair` for one that asks to be allowed). Unit tests pass a
+    /// directory of their own, and may pass a store of their own (`store`) in place of
+    /// `StubPurchaseProvider`.
     static func uiTesting(
         configuration: AppConfiguration,
         options: LaunchOptions,
@@ -386,9 +387,11 @@ extension AppEnvironment {
             ),
             configuration: configuration
         )
-        // `--stub-tv`: the TV list finds the stub TV, and its stand-in adapter never reaches a TV.
+        // `--stub-tv`: the TV list finds the stub TV, and its stand-in adapter never reaches a TV. The
+        // TV does not answer, or with `--stub-tv-asks-to-pair` shows its Allow prompt and waits.
         let stubTVs = options.usesStubTV ? [StubTV.device] : []
-        let adapters: [any TVAdapter.Type] = options.usesStubTV ? liveAdapters + [StubTVAdapter.self] : liveAdapters
+        let stubAdapter: any TVAdapter.Type = options.stubTVAsksToPair ? AskingStubTVAdapter.self : StubTVAdapter.self
+        let adapters: [any TVAdapter.Type] = options.usesStubTV ? liveAdapters + [stubAdapter] : liveAdapters
         let environment = AppEnvironment(
             configuration: configuration,
             options: options,
