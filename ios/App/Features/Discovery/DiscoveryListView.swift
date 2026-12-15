@@ -4,8 +4,9 @@ import SwiftUI
 import UIKit
 
 /// The live discovery list (spec §5, §8.1): TVs appear as they are found; when nothing turns up
-/// within a few seconds, manual IP entry and help move up; a refused local network permission
-/// shows the recovery screen. Scanning runs while the view is on screen.
+/// within a few seconds, manual IP entry and help move up while the search goes on, for up to 5
+/// minutes; a refused local network permission shows the recovery screen. Scanning runs while the
+/// view is on screen and the app is in the foreground.
 ///
 /// The view shows its own title. In the add-a-TV flow, wrap it in a `NavigationStack` with a
 /// cancel button in the toolbar and an inline, empty navigation title.
@@ -27,6 +28,8 @@ struct DiscoveryListView: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     model.appBecameActive()
+                } else if phase == .background {
+                    model.appWentToBackground()
                 }
             }
             .onChange(of: model.tvs.count) { previous, count in

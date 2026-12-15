@@ -31,13 +31,13 @@
       }
     },
     "discovery.slow.body": {
-      "comment": "TV search screen after a few seconds without a result: text under the title. A button to enter the IP address is shown below.",
+      "comment": "TV search screen after a few seconds without a result: text under the title. The search goes on for up to 5 minutes. A button to enter the IP address is shown below.",
       "values": {
-        "en": "This can take a moment. If your TV doesn’t appear, enter its IP address.",
-        "fr": "Cela peut prendre un moment. Si votre téléviseur n’apparaît pas, saisissez son adresse IP.",
-        "es": "Esto puede tardar un poco. Si tu televisor no aparece, escribe su dirección IP.",
-        "tr": "Bu biraz zaman alabilir. Televizyonunuz görünmezse IP adresini girin.",
-        "ar": "قد يستغرق ذلك بعض الوقت. إذا لم يظهر تلفازك، فأدخل عنوان IP الخاص به."
+        "en": "This can take a few minutes. If your TV doesn’t appear, enter its IP address.",
+        "fr": "Cela peut prendre quelques minutes. Si votre téléviseur n’apparaît pas, saisissez son adresse IP.",
+        "es": "Esto puede tardar unos minutos. Si tu televisor no aparece, escribe su dirección IP.",
+        "tr": "Bu birkaç dakika sürebilir. Televizyonunuz görünmezse IP adresini girin.",
+        "ar": "قد يستغرق ذلك بضع دقائق. إذا لم يظهر تلفازك، فأدخل عنوان IP الخاص به."
       }
     },
     "discovery.empty.title": {

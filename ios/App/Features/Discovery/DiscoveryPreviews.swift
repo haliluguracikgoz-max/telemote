@@ -15,14 +15,16 @@ enum DiscoveryPreviewData {
         TVDevice(tvProtocol: .philipsJointSpace, name: "Office", host: "192.168.1.23"),
     ]
 
-    /// Dependencies whose scans report `devices` after `delay`.
+    /// Dependencies whose scans report `devices` after `delay`. With no TV, the empty state shows
+    /// after 15 seconds instead of minutes.
     static func dependencies(
         devices: [TVDevice] = DiscoveryPreviewData.devices,
         delay: Duration = .zero
     ) -> DiscoveryDependencies {
         DiscoveryDependencies(
             discovery: StaticTVDiscovery(devices: devices, delay: delay),
-            supportedProtocols: supportedProtocols
+            supportedProtocols: supportedProtocols,
+            timings: .short
         )
     }
 

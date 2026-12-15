@@ -76,27 +76,13 @@ struct DiscoveryListModelTests {
         await expectEventually { harness.discovery.endedScanCount == 1 }
     }
 
-    @Test func movesToSlowThenEmptyWhileNothingAnswers() async {
-        let harness = Harness()
-        await harness.start()
-        await harness.waitForTimers(1)
-        harness.clock.advance(by: .seconds(4))
-        await expectEventually { harness.model.phase == .slow }
-
-        await harness.waitForTimers(1)
-        harness.clock.advance(by: .seconds(11))
-        await expectEventually { harness.model.phase == .empty }
-        #expect(harness.model.isScanning)
-        await harness.stop()
-    }
-
     @Test func aTVFoundLateEndsTheEmptyState() async {
         let harness = Harness()
         await harness.start()
         await harness.waitForTimers(1)
         harness.clock.advance(by: .seconds(4))
         await harness.waitForTimers(1)
-        harness.clock.advance(by: .seconds(11))
+        harness.clock.advance(by: .seconds(296))
         await expectEventually { harness.model.phase == .empty }
 
         harness.discovery.send(.devices([Samples.roku]))
@@ -267,6 +253,112 @@ struct DiscoveryListModelTests {
         second.cancel()
         await second.value
         #expect(!model.isScanning)
+        await harness.stop()
+    }
+}
+
+/// The search goes on for 5 minutes of foreground time (#28).
+@MainActor
+@Suite("Discovery list search window")
+struct DiscoveryListSearchWindowTests {
+    @Test func theEmptyStateComesAtFiveMinutesNotBefore() async {
+        let harness = Harness()
+        await harness.start()
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(4))
+        await expectEventually { harness.model.phase == .slow }
+
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(295))
+        #expect(harness.clock.sleeperCount == 1)
+        #expect(harness.model.phase == .slow)
+        #expect(harness.model.isScanning)
+
+        harness.clock.advance(by: .seconds(1))
+        await expectEventually { harness.model.phase == .empty }
+        #expect(!harness.model.isScanning)
+        await harness.stop()
+    }
+
+    @Test func aTVFoundAtFourFiftyNineIsListed() async {
+        let harness = Harness()
+        await harness.start()
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(4))
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(295))
+        harness.discovery.send(.devices([Samples.samsung]))
+        await expectEventually { harness.model.phase == .found }
+
+        // The window ends: the list stays, and the search is over.
+        harness.clock.advance(by: .seconds(1))
+        await expectEventually { !harness.model.isScanning }
+        #expect(harness.model.phase == .found)
+        #expect(harness.model.tvs.map(\.name) == ["Living Room TV"])
+        await harness.stop()
+    }
+
+    @Test func searchAgainStartsAFreshFiveMinutes() async {
+        let harness = Harness()
+        await harness.start()
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(4))
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(236))
+        #expect(harness.model.phase == .slow)
+
+        harness.model.searchAgain()
+        #expect(harness.model.phase == .searching)
+        await expectEventually { harness.discovery.scanCount == 2 }
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(4))
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(295))
+        #expect(harness.clock.sleeperCount == 1)
+        #expect(harness.model.phase == .slow)
+
+        harness.clock.advance(by: .seconds(1))
+        await expectEventually { harness.model.phase == .empty }
+        await harness.stop()
+    }
+
+    @Test func theWindowWaitsWhileTheAppIsInTheBackground() async {
+        let harness = Harness()
+        await harness.start()
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(4))
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(116))
+
+        // Two minutes in, the app goes to the background for ten minutes: the scan stops.
+        harness.model.appWentToBackground()
+        await expectEventually { harness.discovery.endedScanCount == 1 }
+        await harness.waitForTimers(0)
+        harness.clock.advance(by: .seconds(600))
+        #expect(harness.model.phase == .slow)
+
+        // Back in the foreground, a new scan runs for the three minutes left.
+        harness.model.appBecameActive()
+        await expectEventually { harness.discovery.scanCount == 2 }
+        await harness.waitForTimers(1)
+        harness.clock.advance(by: .seconds(179))
+        #expect(harness.clock.sleeperCount == 1)
+        #expect(harness.model.phase == .slow)
+
+        harness.clock.advance(by: .seconds(1))
+        await expectEventually { harness.model.phase == .empty }
+        await harness.stop()
+    }
+
+    @Test func theScannersOwnSearchEndDoesNotEmptyTheList() async {
+        let harness = Harness()
+        await harness.start()
+        harness.discovery.send(.searchFinished)
+        // Updates arrive in order: once access shows as granted, the end of the search came in too.
+        harness.discovery.send(.access(.granted))
+        await expectEventually { harness.model.state.permission.status == .granted }
+        #expect(harness.model.phase == .searching)
+        #expect(harness.model.isScanning)
         await harness.stop()
     }
 }

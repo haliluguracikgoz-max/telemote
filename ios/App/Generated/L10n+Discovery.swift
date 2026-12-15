@@ -240,9 +240,9 @@ extension L10n {
         }
 
         nonisolated enum Slow {
-            /// This can take a moment. If your TV doesn’t appear, enter its IP address.
+            /// This can take a few minutes. If your TV doesn’t appear, enter its IP address.
             static var body: LocalizedStringResource {
-                LocalizedStringResource("discovery.slow.body", defaultValue: "This can take a moment. If your TV doesn’t appear, enter its IP address.", table: "Discovery")
+                LocalizedStringResource("discovery.slow.body", defaultValue: "This can take a few minutes. If your TV doesn’t appear, enter its IP address.", table: "Discovery")
             }
 
             /// Still Looking…

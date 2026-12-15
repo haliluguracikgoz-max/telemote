@@ -25,7 +25,8 @@ public enum DiscoveryUpdate: Hashable, Sendable {
     /// Whether the device has a usable local network (Wi-Fi or Ethernet).
     case network(isAvailable: Bool)
     /// The active search is over. The scan goes on watching in the background, so TVs can still
-    /// arrive after it.
+    /// arrive after it. The discovery list does not end its search on this: its own search window
+    /// (`DiscoveryTimings.emptyAfter`) does, which waits while the app is in the background.
     case searchFinished
 }
 
@@ -44,7 +45,8 @@ public enum ProbeResult: Hashable, Sendable {
 public protocol TVDiscovering: Sendable {
     /// Starts a scan (Bonjour, SSDP where allowed, unicast probes). Updates arrive until the
     /// consuming task is cancelled, which must stop the scan, or until the scan ends on its own,
-    /// which finishes the stream.
+    /// which finishes the stream. The discovery list cancels its scan while the app is in the
+    /// background and starts a new one when the app comes back, so each scan starts a fresh search.
     func scan() -> AsyncStream<DiscoveryUpdate>
 
     /// Identifies the TV at an address the user typed: a normalized IP literal that

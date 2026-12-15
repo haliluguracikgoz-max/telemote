@@ -5,7 +5,9 @@ import RemoteCore
 public struct DiscoveryTimings: Hashable, Sendable {
     /// No TV after this long: "still looking", with manual entry and help moved up.
     public var slowAfter: Duration
-    /// No TV after this long: the empty state.
+    /// The search window: no TV after this long, the empty state. Only time in the foreground
+    /// counts (the window waits while the app is in the background), and "Search Again" starts it
+    /// over. A TV found at any time is listed at once.
     public var emptyAfter: Duration
     /// Back from Settings, how long a scan must run without a refusal to count as allowed.
     public var recheckGrace: Duration
@@ -14,7 +16,7 @@ public struct DiscoveryTimings: Hashable, Sendable {
 
     public init(
         slowAfter: Duration = .seconds(4),
-        emptyAfter: Duration = .seconds(15),
+        emptyAfter: Duration = .seconds(5 * 60),
         recheckGrace: Duration = .seconds(2),
         probeTimeout: Duration = .seconds(10)
     ) {
@@ -24,7 +26,11 @@ public struct DiscoveryTimings: Hashable, Sendable {
         self.probeTimeout = probeTimeout
     }
 
+    /// The app's timings: the search goes on for up to 5 minutes.
     public static let standard = DiscoveryTimings()
+
+    /// For UI tests and previews, which cannot wait minutes: the empty state after 15 seconds.
+    public static let short = DiscoveryTimings(emptyAfter: .seconds(15))
 }
 
 /// What the discovery screen needs. The app builds it once, at the composition root.

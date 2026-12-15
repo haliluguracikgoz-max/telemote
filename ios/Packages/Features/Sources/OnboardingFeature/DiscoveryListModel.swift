@@ -3,9 +3,10 @@ import Observation
 import RemoteCore
 
 /// The live discovery list (spec §5, §8.1): TVs appear as they are found; after a few seconds
-/// without one, manual entry and help move up; a refused local network permission shows the
-/// recovery screen, and coming back from Settings checks again. Used in onboarding and whenever
-/// the user adds a TV.
+/// without one, manual entry and help move up while the search goes on, for up to 5 minutes of
+/// foreground time (`DiscoveryTimings.emptyAfter`) before the empty state; a refused local network
+/// permission shows the recovery screen, and coming back from Settings checks again. Used in
+/// onboarding and whenever the user adds a TV.
 @MainActor
 @Observable
 public final class DiscoveryListModel {
@@ -28,6 +29,10 @@ public final class DiscoveryListModel {
     @ObservationIgnored private var scanGeneration = 0
     @ObservationIgnored private var runCount = 0
     @ObservationIgnored private var pendingRoute: PendingRoute?
+    /// Foreground time the search window used before the app last went to the background.
+    @ObservationIgnored private var windowElapsed = Duration.zero
+    /// Foreground time since the search window started or went on.
+    @ObservationIgnored private var windowStopwatch: Stopwatch?
 
     private enum PendingRoute {
         case selectTV(TVDevice)
@@ -71,6 +76,9 @@ public final class DiscoveryListModel {
         for await generation in requests where generation == scanGeneration {
             current?.cancel()
             await current?.value
+            current = nil
+            // While the app is in the background, nothing scans until it comes back.
+            guard generation == scanGeneration, state.status != .paused else { continue }
             current = Task {
                 await self.scan(generation: generation)
             }
@@ -83,16 +91,30 @@ public final class DiscoveryListModel {
         state.apply(.scanStopped)
     }
 
-    /// "Search again": clears the list and starts a new scan.
+    /// "Search again": clears the list and starts a new scan, with a new search window.
     public func searchAgain() {
         requestScan(clearingList: true)
     }
 
+    /// Call when the app goes to the background (scene phase `.background`): the scan stops, and
+    /// the search window waits for `appBecameActive()`.
+    public func appWentToBackground() {
+        if state.apply(.appWentToBackground) == .pauseScan {
+            pauseScan()
+        }
+    }
+
     /// Call when the app becomes active (scene phase `.active`): checks access again after the
-    /// user visited Settings, and restarts a scan that ended in the background.
+    /// user visited Settings, goes on with a search that waited in the background, and starts a
+    /// new search when the last one is over.
     public func appBecameActive() {
-        if state.apply(.appBecameActive) == .restartScan {
+        switch state.apply(.appBecameActive) {
+        case .restartScan:
             requestScan(clearingList: false)
+        case .resumeScan:
+            resumeScan()
+        case .pauseScan, nil:
+            break
         }
     }
 
@@ -155,24 +177,53 @@ public final class DiscoveryListModel {
 
     // MARK: - Scanning
 
+    /// Starts a scan with a new search window.
     private func requestScan(clearingList: Bool) {
         guard let scanRequests else { return }
         scanGeneration += 1
+        windowElapsed = .zero
+        startWindowStopwatch()
         state.apply(.scanStarted(clearsList: clearingList))
         scanRequests.yield(scanGeneration)
+    }
+
+    /// Stops the scan and keeps the foreground time the search window used.
+    private func pauseScan() {
+        windowElapsed += windowStopwatch?.elapsed ?? .zero
+        windowStopwatch = nil
+        scanGeneration += 1
+        scanRequests?.yield(scanGeneration)
+    }
+
+    /// Scans again for the rest of the search window.
+    private func resumeScan() {
+        guard let scanRequests else { return }
+        scanGeneration += 1
+        startWindowStopwatch()
+        state.apply(.scanResumed)
+        scanRequests.yield(scanGeneration)
+    }
+
+    private func startWindowStopwatch() {
+        let clock = clock
+        windowStopwatch = Stopwatch(clock: clock)
     }
 
     private func scan(generation: Int) async {
         let updates = discovery.scan()
         let clock = clock
         let timings = timings
+        // Foreground time the search window used before this scan: the timers fire after the rest.
+        let elapsed = windowElapsed
         let isRechecking = isRecheckingAccess
         await withDiscardingTaskGroup { group in
             group.addTask {
                 do {
-                    try await clock.sleep(for: timings.slowAfter)
-                    await self.timerFired(.slowThresholdPassed, generation: generation)
-                    try await clock.sleep(for: timings.emptyAfter - timings.slowAfter)
+                    if elapsed < timings.slowAfter {
+                        try await clock.sleep(for: timings.slowAfter - elapsed)
+                        await self.timerFired(.slowThresholdPassed, generation: generation)
+                    }
+                    try await clock.sleep(for: timings.emptyAfter - max(elapsed, timings.slowAfter))
                     await self.timerFired(.emptyThresholdPassed, generation: generation)
                 } catch {
                     return

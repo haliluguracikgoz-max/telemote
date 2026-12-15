@@ -20,6 +20,7 @@ struct DiscoveryListStateTests {
         #expect(state.phase == .slow)
         state.apply(.emptyThresholdPassed)
         #expect(state.phase == .empty)
+        #expect(state.status == .finished)
     }
 
     @Test func aFinishedScanWithoutTVsIsEmpty() {
@@ -125,7 +126,7 @@ struct DiscoveryListStateTests {
 
     @Test func aFinishedSearchStillListsTVsFoundLater() {
         var state = scanning()
-        state.apply(.received(.searchFinished))
+        state.apply(.emptyThresholdPassed)
         #expect(state.status == .finished)
         #expect(state.phase == .empty)
 
@@ -134,13 +135,49 @@ struct DiscoveryListStateTests {
         #expect(state.tvs.map(\.name) == ["Living Room TV"])
     }
 
-    @Test func aFinishedSearchDropsTheEarlierList() {
+    @Test func theScannersOwnSearchEndDoesNotEndTheSearch() {
+        // The search window ends the search: it waits in the background, the scanner's does not.
+        var state = scanning()
+        state.apply(.slowThresholdPassed)
+        state.apply(.received(.searchFinished))
+        #expect(state.status == .scanning)
+        #expect(state.phase == .slow)
+    }
+
+    @Test func theBackgroundPausesASearchAndComingBackGoesOn() {
+        var state = scanning()
+        state.apply(.slowThresholdPassed)
+        let pause = state.apply(.appWentToBackground)
+        #expect(pause == .pauseScan)
+        #expect(state.status == .paused)
+        #expect(state.phase == .slow)
+
+        let resume = state.apply(.appBecameActive)
+        #expect(resume == .resumeScan)
+        state.apply(.scanResumed)
+        #expect(state.status == .scanning)
+        #expect(state.waitStage == .slow)
+    }
+
+    @Test func aResumedScanKeepsTheTVsFoundBefore() {
         var state = scanning()
         state.apply(.received(.devices([Samples.samsung])))
-        state.apply(.scanStarted(clearsList: false))
-        state.apply(.received(.searchFinished))
-        #expect(state.tvs.isEmpty)
-        #expect(state.phase == .empty)
+        state.apply(.appWentToBackground)
+        state.apply(.scanResumed)
+        #expect(state.isListFromEarlierScan)
+        state.apply(.received(.devices([])))
+        #expect(state.tvs.map(\.name) == ["Living Room TV"])
+        #expect(state.phase == .found)
+    }
+
+    @Test func theBackgroundLeavesAFinishedSearchAlone() {
+        var state = scanning()
+        state.apply(.emptyThresholdPassed)
+        let pause = state.apply(.appWentToBackground)
+        #expect(pause == nil)
+        #expect(state.status == .finished)
+        let effect = state.apply(.appBecameActive)
+        #expect(effect == .restartScan)
     }
 
     @Test func ignoresDevicesWithoutAnAddress() {

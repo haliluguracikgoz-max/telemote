@@ -7,9 +7,11 @@ public enum DiscoveryPhase: Hashable, Sendable {
     case idle
     /// Scanning; nothing found yet.
     case searching
-    /// Still nothing after `DiscoveryTimings.slowAfter`: manual entry and help move up.
+    /// Still nothing after `DiscoveryTimings.slowAfter`: manual entry and help move up. The search
+    /// goes on.
     case slow
-    /// Nothing after `DiscoveryTimings.emptyAfter`, or the scan ended without a TV.
+    /// Nothing within the search window (`DiscoveryTimings.emptyAfter`), or the scan ended without
+    /// a TV.
     case empty
     /// At least one supported TV is listed; scanning may go on.
     case found
@@ -21,15 +23,20 @@ public enum DiscoveryPhase: Hashable, Sendable {
 
 /// Inputs of the discovery state machine.
 public enum DiscoveryEvent: Hashable, Sendable {
-    /// A scan starts. `clearsList` is true when the user asked to search again.
+    /// A scan starts a new search window. `clearsList` is true when the user asked to search again.
     case scanStarted(clearsList: Bool)
+    /// The app came back during a search: the scan starts again, and the search window goes on.
+    case scanResumed
     case received(DiscoveryUpdate)
     case slowThresholdPassed
+    /// The search window ended without a TV.
     case emptyThresholdPassed
     /// The scanner ended on its own.
     case scanFinished
     /// The screen went away, so scanning stopped.
     case scanStopped
+    /// The app went to the background.
+    case appWentToBackground
     case openSettingsTapped
     case appBecameActive
     case checkAgainTapped
@@ -38,8 +45,12 @@ public enum DiscoveryEvent: Hashable, Sendable {
 
 /// Work the state machine asks its owner to do.
 public enum DiscoveryEffect: Hashable, Sendable {
-    /// Restart discovery (to check local network access again, or after a scan ended).
+    /// Start a new search (to check local network access again, or after a search ended).
     case restartScan
+    /// Stop the scan while the app is in the background; the search window waits.
+    case pauseScan
+    /// Scan again, and let the search window go on.
+    case resumeScan
 }
 
 /// The discovery list as a value: everything the screen shows, changed only by `apply(_:)`, so
@@ -47,11 +58,16 @@ public enum DiscoveryEffect: Hashable, Sendable {
 public struct DiscoveryListState: Hashable, Sendable {
     public enum ScanStatus: Hashable, Sendable {
         case idle
+        /// Searching, within the search window.
         case scanning
+        /// The app is in the background: the scan is stopped, and the search window waits.
+        case paused
+        /// The search is over: its window ended, or the scanner stopped. A scan may still watch,
+        /// so TVs can still appear.
         case finished
     }
 
-    /// How long the current scan has gone on.
+    /// How far the current search has gone, in foreground time.
     public enum WaitStage: Int, Comparable, Hashable, Sendable {
         case brief
         case slow
@@ -98,7 +114,7 @@ public struct DiscoveryListState: Hashable, Sendable {
             return .idle
         case .finished:
             return .empty
-        case .scanning:
+        case .scanning, .paused:
             switch waitStage {
             case .brief:
                 return .searching
@@ -115,24 +131,27 @@ public struct DiscoveryListState: Hashable, Sendable {
         switch event {
         case .scanStarted(let clearsList):
             startScan(clearingList: clearsList)
+        case .scanResumed:
+            resumeScan()
         case .received(let update):
             receive(update)
         case .slowThresholdPassed:
             waitStage = max(waitStage, .slow)
         case .emptyThresholdPassed:
             waitStage = .long
+            status = .finished
             dropEarlierScanList()
         case .scanFinished:
             status = .finished
             dropEarlierScanList()
         case .scanStopped:
             status = .idle
+        case .appWentToBackground:
+            return pauseForBackground()
         case .openSettingsTapped:
             permission.handle(.openSettingsTapped)
         case .appBecameActive:
-            if permission.handle(.appBecameActive) || status == .finished {
-                return .restartScan
-            }
+            return becomeActive()
         case .checkAgainTapped:
             if permission.handle(.checkAgainTapped) {
                 return .restartScan
@@ -155,6 +174,32 @@ public struct DiscoveryListState: Hashable, Sendable {
         permission.handle(.scanStarted)
     }
 
+    /// The wait stage stays: the search window goes on from where it stopped.
+    private mutating func resumeScan() {
+        status = .scanning
+        isListFromEarlierScan = !tvs.isEmpty
+        permission.handle(.scanStarted)
+    }
+
+    /// A search in progress waits for the app to come back. Once a search is over, nothing waits.
+    private mutating func pauseForBackground() -> DiscoveryEffect? {
+        guard status == .scanning else { return nil }
+        status = .paused
+        return .pauseScan
+    }
+
+    /// Back from Settings, access is checked again. A search that is over starts again, and one
+    /// that waited in the background goes on.
+    private mutating func becomeActive() -> DiscoveryEffect? {
+        if permission.handle(.appBecameActive) || status == .finished {
+            return .restartScan
+        }
+        if status == .paused {
+            return .resumeScan
+        }
+        return nil
+    }
+
     private mutating func receive(_ update: DiscoveryUpdate) {
         switch update {
         case .devices(let devices):
@@ -166,8 +211,9 @@ public struct DiscoveryListState: Hashable, Sendable {
         case .network(let isAvailable):
             isNetworkAvailable = isAvailable
         case .searchFinished:
-            status = .finished
-            dropEarlierScanList()
+            // The search window decides when the search is over: it waits while the app is in the
+            // background, and the scanner's own search does not.
+            break
         }
     }
 
