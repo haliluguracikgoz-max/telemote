@@ -41,6 +41,14 @@ struct TroubleshootingChecksTests: AppModelTesting {
         }
     }
 
+    @Test func aScanThatIOSDoesNotRefuseMeansLocalNetworkAccess() async {
+        // The search may go on for minutes (#28); iOS refuses a browse at once.
+        let searching = ScriptedDiscovery(updates: [.access(.undetermined), .devices([])])
+        await withChecks(discovery: searching, accessGrace: .milliseconds(50)) { checks in
+            #expect(await checks.run(.localNetworkPermission, for: nil) == .passed)
+        }
+    }
+
     @Test func withoutATVAnyTVThatAnswersPasses() async {
         await withChecks(discovery: StaticTVDiscovery(devices: [livingRoom])) { checks in
             #expect(await checks.run(.sameNetwork, for: nil) == .passed)
@@ -146,6 +154,7 @@ struct TroubleshootingChecksTests: AppModelTesting {
         discovery: any TVDiscovering,
         isVPNActive: Bool = false,
         scanTimeout: Duration = .seconds(2),
+        accessGrace: Duration = .seconds(2),
         connectWithoutPairing: (@Sendable () async throws -> Void)? = nil,
         _ body: (TroubleshootingChecks) async -> Void
     ) async {
@@ -156,6 +165,7 @@ struct TroubleshootingChecksTests: AppModelTesting {
             discovery: discovery,
             isVPNActive: { isVPNActive },
             scanTimeout: scanTimeout,
+            accessGrace: accessGrace,
             connectWithoutPairing: connectWithoutPairing
         )
         await body(checks)

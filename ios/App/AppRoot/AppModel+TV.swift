@@ -199,6 +199,8 @@ extension AppModel {
             sessions: environment.sessions,
             discovery: environment.discovery,
             isVPNActive: { VPNStatus.isActive() },
+            // The grace the TV list gives a scan when the user comes back from Settings.
+            accessGrace: environment.discoveryDependencies.timings.recheckGrace,
             connectWithoutPairing: connectWithoutPairing
         )
     }

@@ -11,6 +11,9 @@ struct TroubleshootingChecks: Sendable {
     let isVPNActive: @Sendable () -> Bool
     /// How long a scan may take before the check gives up.
     var scanTimeout: Duration = .seconds(10)
+    /// How long a scan must run without iOS refusing it for the local network check to pass: iOS
+    /// refuses a browse at once, while the search itself may go on for minutes (#28).
+    var accessGrace: Duration = .seconds(2)
     /// For the TV being paired: connects its pairing controller without pairing UI, so the TV
     /// settings check sees what only a connection shows (Roku's "Control by mobile apps").
     var connectWithoutPairing: (@Sendable () async throws -> Void)?
@@ -93,10 +96,11 @@ struct TroubleshootingChecks: Sendable {
         }
     }
 
-    /// iOS lets the app use the local network: a TV answers, or the first search ends without iOS
-    /// refusing the browse (iOS has no API to ask; see `LocalNetworkAccess`).
+    /// iOS lets the app use the local network: a TV answers, or the scan runs for `accessGrace`
+    /// (or its first search ends) without iOS refusing the browse (iOS has no API to ask; see
+    /// `LocalNetworkAccess`).
     private func checkLocalNetworkAccess() async -> TroubleshootingTestResult {
-        await scan { updates in
+        await scan(timeout: accessGrace, undecided: .passed) { updates in
             for await update in updates {
                 switch update {
                 case .access(.granted), .searchFinished:
@@ -113,13 +117,15 @@ struct TroubleshootingChecks: Sendable {
         }
     }
 
-    /// Feeds a scan to `decide` until it decides, the scan ends, or `scanTimeout` passes; the scan
-    /// stops then. Undecided counts as failed.
+    /// Feeds a scan to `decide` until it decides, the scan ends, or `timeout` (by default
+    /// `scanTimeout`) passes; the scan stops then. Undecided counts as `undecided`.
     private func scan(
+        timeout: Duration? = nil,
+        undecided: TroubleshootingTestResult = .failed(nil),
         _ decide: @escaping @Sendable (AsyncStream<DiscoveryUpdate>) async -> TroubleshootingTestResult?
     ) async -> TroubleshootingTestResult {
         let discovery = discovery
-        let timeout = scanTimeout
+        let timeout = timeout ?? scanTimeout
         return await withTaskGroup(of: TroubleshootingTestResult?.self) { group in
             group.addTask { await decide(discovery.scan()) }
             group.addTask {
@@ -129,7 +135,7 @@ struct TroubleshootingChecks: Sendable {
             // The first child to finish: the decision, or nil (undecided or timed out).
             let first = await group.next()
             group.cancelAll()
-            return first.flatMap { $0 } ?? .failed(nil)
+            return first.flatMap { $0 } ?? undecided
         }
     }
 }
