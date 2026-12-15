@@ -24,6 +24,7 @@ struct LaunchOptionsTests {
             LaunchOptions.Argument.sharingUsage,
             LaunchOptions.Argument.askUsageSharing,
             LaunchOptions.Argument.stubTV,
+            LaunchOptions.Argument.stubTVAsksToPair,
         ]
         let options = LaunchOptions(arguments: arguments)
         #expect(options.usesStubBackend)
@@ -37,8 +38,16 @@ struct LaunchOptionsTests {
         #expect(options.startsSharingUsage)
         #expect(options.asksUsageSharing)
         #expect(options.usesStubTV)
+        #expect(options.stubTVAsksToPair)
         #expect(options.stubKillSwitches.isEmpty)
         #expect(options.stubMinimumAppVersion == nil)
+    }
+
+    @Test func aStubTVThatAsksToPairIsTheStubTV() {
+        let options = LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.stubTVAsksToPair])
+        #expect(options.stubTVAsksToPair)
+        #expect(options.usesStubTV)
+        #expect(!LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.stubTV]).stubTVAsksToPair)
     }
 
     @Test func stubPurchasesWorkWithTheRealBackendToo() {
