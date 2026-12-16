@@ -50,6 +50,12 @@ enum LaunchArgument {
     /// The stub TV asks to be allowed instead, as a new TV does: the pairing screen shows the TV's
     /// prompt and its countdown, and nobody answers it. Implies `stubTV`.
     static let stubTVAsksToPair = "--stub-tv-asks-to-pair"
+    /// The TV list finds three stub TVs of different brands instead, named in the app's language, for
+    /// the App Store screenshots; connecting to any of them fails at once. Implies `stubTV`.
+    static let stubTVLineup = "--stub-tv-lineup"
+    /// The stub account already subscribes, as after a purchase: once its purchases link, a moment
+    /// after launch, the app shows no free-window banner.
+    static let stubSubscribed = "--stub-subscribed"
     /// The default text size (Large), set for the app at launch.
     static let defaultTextSize = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
     /// The text size AX3 (accessibility extra large), set for the app at launch.

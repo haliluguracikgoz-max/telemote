@@ -73,6 +73,22 @@ struct StubTVTests {
         // 192.0.2.0/24 is reserved for documentation (RFC 5737).
         #expect(StubTV.device.host.hasPrefix("192.0.2."))
     }
+
+    @Test func theLineupHasThreeBrandsAtAddressesNoTVCanHave() {
+        let lineup = StubTV.lineup(language: "en")
+        let brands: Set<TVProtocol> = [.samsungTizen, .lgWebOS, .rokuECP]
+        #expect(Set(lineup.map(\.tvProtocol)) == brands)
+        #expect(Set(lineup.map(\.id.rawValue)).count == 3)
+        #expect(lineup.allSatisfy { $0.host.hasPrefix("192.0.2.") })
+    }
+
+    @Test func theLineupIsNamedInTheAppLanguage() {
+        let english = StubTV.lineup(language: "en").map(\.name)
+        #expect(english == ["Living Room TV", "Bedroom TV", "Kitchen TV"])
+        #expect(StubTV.lineup(language: "tr").map(\.name) == ["Salon TV", "Yatak Odası TV", "Mutfak TV"])
+        #expect(StubTV.lineup(language: "de").map(\.name) == english)
+        #expect(StubTV.lineup(language: nil).map(\.name) == english)
+    }
 }
 
 /// The UI-test environment picks the stub TV's adapter from the launch arguments.
@@ -91,6 +107,17 @@ struct StubTVEnvironmentTests: AppModelTesting {
         defer { remove(environment) }
         let controller = try await environment.sessions.makePairingController(for: StubTV.device)
         #expect(controller is AskingTVController)
+    }
+
+    @Test func theLineupsTVsDoNotAnswer() async throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.stubTVLineup])
+        defer { remove(environment) }
+        let lineup = AppEnvironment.stubTVDevices(for: environment.options)
+        #expect(lineup.count == 3)
+        for device in lineup {
+            let controller = try await environment.sessions.makePairingController(for: device)
+            #expect(controller is UnreachableTVController)
+        }
     }
 }
 

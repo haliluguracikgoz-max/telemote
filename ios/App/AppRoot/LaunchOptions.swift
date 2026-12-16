@@ -47,6 +47,15 @@ struct LaunchOptions: Hashable, Sendable {
     /// UI tests only: the stub TV asks to be allowed instead of failing, so the pairing screen shows
     /// the TV's prompt and its countdown (`AskingTVController`). Implies `usesStubTV`.
     var stubTVAsksToPair = false
+    #if DEBUG
+    /// UI tests only: the TV list finds three stub TVs of different brands, named in the app's
+    /// language (`StubTV.lineup`), for the App Store screenshots; connecting to any of them fails at
+    /// once. Implies `usesStubTV`.
+    var stubTVLineup = false
+    /// Stub backend only: the account already subscribes, as after a purchase
+    /// (`SubscribedStubPurchases`), so the app shows no free-window banner: the App Store screenshots.
+    var stubSubscribed = false
+    #endif
 
     /// A normal launch.
     static let standard = LaunchOptions()
@@ -72,6 +81,10 @@ struct LaunchOptions: Hashable, Sendable {
         static let askUsageSharing = "--ask-usage-sharing"
         static let stubTV = "--stub-tv"
         static let stubTVAsksToPair = "--stub-tv-asks-to-pair"
+        #if DEBUG
+        static let stubTVLineup = "--stub-tv-lineup"
+        static let stubSubscribed = "--stub-subscribed"
+        #endif
         /// Followed by `=<protocol>`, for example `--stub-kill-switch=samsung`; repeatable.
         static let stubKillSwitchPrefix = "--stub-kill-switch="
         /// Followed by `=<version>`, for example `--stub-minimum-version=99.0`.
@@ -101,7 +114,9 @@ extension LaunchOptions {
         startsSharingUsage = flags.contains(Argument.sharingUsage)
         asksUsageSharing = flags.contains(Argument.askUsageSharing)
         stubTVAsksToPair = flags.contains(Argument.stubTVAsksToPair)
-        usesStubTV = flags.contains(Argument.stubTV) || stubTVAsksToPair
+        stubTVLineup = flags.contains(Argument.stubTVLineup)
+        usesStubTV = flags.contains(Argument.stubTV) || stubTVAsksToPair || stubTVLineup
+        stubSubscribed = flags.contains(Argument.stubSubscribed)
         for argument in arguments where argument.hasPrefix(Argument.stubKillSwitchPrefix) {
             let value = argument.dropFirst(Argument.stubKillSwitchPrefix.count)
             if !value.isEmpty {

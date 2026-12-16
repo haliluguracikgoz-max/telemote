@@ -366,10 +366,11 @@ extension AppEnvironment {
 
     /// The UI-test environment: the in-process stub backend, and the session, the first-run progress,
     /// the measurement choice, the rating prompt's record and the TV secrets in memory, so a test
-    /// never reaches the backend or the user's data. The TV list finds no TV, or only the stub TV
-    /// (`--stub-tv`, or `--stub-tv-asks-to-pair` for one that asks to be allowed). Unit tests pass a
-    /// directory of their own, and may pass a store of their own (`store`) in place of
-    /// `StubPurchaseProvider` and TV identities of their own (`identities`).
+    /// never reaches the backend or the user's data. The TV list finds no TV, the stub TV (`--stub-tv`,
+    /// or `--stub-tv-asks-to-pair` for one that asks to be allowed), or three TVs of different brands
+    /// (`--stub-tv-lineup`). Unit tests pass a directory of their own, and may pass a store of their
+    /// own (`store`) in place of the stub's (`stubPurchases(for:)`) and TV identities of their own
+    /// (`identities`).
     static func uiTesting(
         configuration: AppConfiguration,
         options: LaunchOptions,
@@ -397,11 +398,9 @@ extension AppEnvironment {
             ),
             configuration: configuration
         )
-        // `--stub-tv`: the TV list finds the stub TV, and its stand-in adapter never reaches a TV. The
-        // TV does not answer, or with `--stub-tv-asks-to-pair` shows its Allow prompt and waits.
-        let stubTVs = options.usesStubTV ? [StubTV.device] : []
-        let stubAdapter: any TVAdapter.Type = options.stubTVAsksToPair ? AskingStubTVAdapter.self : StubTVAdapter.self
-        let adapters: [any TVAdapter.Type] = options.usesStubTV ? liveAdapters + [stubAdapter] : liveAdapters
+        let stubTVs = stubTVDevices(for: options)
+        // Made-up stub accounts never reach RevenueCat or the App Store.
+        let stubStore = store ?? stubPurchases(for: options)
         let environment = AppEnvironment(
             configuration: configuration,
             options: options,
@@ -409,7 +408,7 @@ extension AppEnvironment {
             tokenStore: tokenStore,
             onboardingProgress: InMemoryOnboardingProgressStore(progress),
             discovery: { _ in StaticTVDiscovery(devices: stubTVs) },
-            adapters: adapters,
+            adapters: stubTVAdapters(for: options),
             tv: tv,
             identities: identities,
             http: stub,
@@ -422,8 +421,7 @@ extension AppEnvironment {
             reviewRecords: InMemoryReviewRecordStore(),
             // Events go to the stub; the answer is `usageSharingAnswer(for:)`.
             usageSharing: InMemoryUsageSharingChoiceStore(usageSharingAnswer(for: options)),
-            // Made-up stub accounts never reach RevenueCat or the App Store.
-            purchases: { _, _ in store ?? StubPurchaseProvider() }
+            purchases: { _, _ in stubStore }
         )
         environment.analytics.setEnvironment(.development)
         if options.startsWithDemoTV, environment.devices.saved.lastUsed == nil {
@@ -436,6 +434,38 @@ extension AppEnvironment {
             }
         }
         return environment
+    }
+
+    /// The TVs the UI-test TV list finds: none, the stub TV (`--stub-tv`, `--stub-tv-asks-to-pair`), or
+    /// three TVs of different brands named in the app's language (`--stub-tv-lineup`).
+    static func stubTVDevices(for options: LaunchOptions) -> [TVDevice] {
+        if options.stubTVLineup {
+            return StubTV.lineup(language: Bundle.main.preferredLocalizations.first)
+        }
+        return options.usesStubTV ? [StubTV.device] : []
+    }
+
+    /// The brand adapters of a UI test. With stub TVs, stand-ins that never reach a TV take the place
+    /// of their brands' adapters: the stub TV does not answer, or with `--stub-tv-asks-to-pair` shows
+    /// its Allow prompt and waits; the lineup's LG and Roku TVs do not answer.
+    static func stubTVAdapters(for options: LaunchOptions) -> [any TVAdapter.Type] {
+        guard options.usesStubTV else { return liveAdapters }
+        let stubAdapter: any TVAdapter.Type = options.stubTVAsksToPair ? AskingStubTVAdapter.self : StubTVAdapter.self
+        var adapters: [any TVAdapter.Type] = liveAdapters + [stubAdapter]
+        if options.stubTVLineup {
+            let lineupAdapters: [any TVAdapter.Type] = [UnreachableLGAdapter.self, UnreachableRokuAdapter.self]
+            adapters += lineupAdapters
+        }
+        return adapters
+    }
+
+    /// The UI tests' store: the stub's fixed offer, or an account that already subscribes
+    /// (`--stub-subscribed`, the App Store screenshots).
+    static func stubPurchases(for options: LaunchOptions) -> any PurchaseProviding {
+        if options.stubSubscribed {
+            return SubscribedStubPurchases()
+        }
+        return StubPurchaseProvider()
     }
 
     /// The usage-sharing answer a UI test starts with: shared (`--sharing-usage`), unanswered so

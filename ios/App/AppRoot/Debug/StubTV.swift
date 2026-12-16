@@ -109,4 +109,91 @@ actor AskingTVController: TVController {
         throw TVError.pairingRequired
     }
 }
+
+extension StubTV {
+    /// Three TVs of different brands for the App Store screenshots (`--stub-tv-lineup`): a Samsung
+    /// and an LG TV, which ask to be allowed, and a Roku TV, which needs no pairing. They carry the
+    /// names owners give their TVs in `language` (the app's language; English for any other), as a
+    /// TV reports the name it was given: test data, not app copy. Their addresses are reserved for
+    /// documentation (RFC 5737), and stand-in adapters keep them off the network.
+    static func lineup(language: String?) -> [TVDevice] {
+        let names = lineupNames[language ?? ""] ?? englishLineupNames
+        return [
+            TVDevice(
+                id: DeviceID(rawValue: "ui-test-lineup-samsung"),
+                tvProtocol: .samsungTizen,
+                name: names.livingRoom,
+                host: "192.0.2.21"
+            ),
+            TVDevice(
+                id: DeviceID(rawValue: "ui-test-lineup-lg"),
+                tvProtocol: .lgWebOS,
+                name: names.bedroom,
+                host: "192.0.2.22"
+            ),
+            TVDevice(
+                id: DeviceID(rawValue: "ui-test-lineup-roku"),
+                tvProtocol: .rokuECP,
+                name: names.kitchen,
+                host: "192.0.2.23"
+            ),
+        ]
+    }
+
+    /// The names of three rooms' TVs.
+    private struct LineupNames {
+        let livingRoom: String
+        let bedroom: String
+        let kitchen: String
+    }
+
+    private static let englishLineupNames = LineupNames(
+        livingRoom: "Living Room TV",
+        bedroom: "Bedroom TV",
+        kitchen: "Kitchen TV"
+    )
+
+    /// By app language (`Bundle.preferredLocalizations`).
+    private static let lineupNames: [String: LineupNames] = [
+        "en": englishLineupNames,
+        "fr": LineupNames(
+            livingRoom: "TV du salon",
+            bedroom: "TV de la chambre",
+            kitchen: "TV de la cuisine"
+        ),
+        "es": LineupNames(
+            livingRoom: "TV de la sala",
+            bedroom: "TV del dormitorio",
+            kitchen: "TV de la cocina"
+        ),
+        "tr": LineupNames(
+            livingRoom: "Salon TV",
+            bedroom: "Yatak Odası TV",
+            kitchen: "Mutfak TV"
+        ),
+        "ar": LineupNames(
+            livingRoom: "تلفاز غرفة المعيشة",
+            bedroom: "تلفاز غرفة النوم",
+            kitchen: "تلفاز المطبخ"
+        ),
+    ]
+}
+
+/// Takes the place of the real LG adapter for `StubTV.lineup`: the TV never answers.
+enum UnreachableLGAdapter: TVAdapter {
+    static let tvProtocol = TVProtocol.lgWebOS
+
+    static func makeController(for device: TVDevice, dependencies: AdapterDependencies) -> any TVController {
+        UnreachableTVController(device: device)
+    }
+}
+
+/// Takes the place of the real Roku adapter for `StubTV.lineup`: the TV never answers.
+enum UnreachableRokuAdapter: TVAdapter {
+    static let tvProtocol = TVProtocol.rokuECP
+
+    static func makeController(for device: TVDevice, dependencies: AdapterDependencies) -> any TVController {
+        UnreachableTVController(device: device)
+    }
+}
 #endif

@@ -203,6 +203,15 @@ struct AppEnvironmentTests {
         #expect(launch([]).purchases is StubPurchaseProvider)
     }
 
+    @Test func aUITestCanStartWithAnAccountThatSubscribes() async throws {
+        let environment = launch([LaunchOptions.Argument.signedIn, LaunchOptions.Argument.stubSubscribed])
+        #expect(environment.purchases is SubscribedStubPurchases)
+        let linked = try await environment.purchases.logIn(appUserID: "test-user")
+        #expect(linked.isActive)
+        let status = try await environment.purchases.premiumStatus()
+        #expect(status.isActive)
+    }
+
     @Test func aSignedOutLaunchHasNoAccount() {
         let access = launch([]).access
         #expect(access.userID == nil)
