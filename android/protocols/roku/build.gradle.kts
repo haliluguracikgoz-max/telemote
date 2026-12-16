@@ -1,5 +1,12 @@
+// Roku ECP adapter (roku session). Protocol notes: docs/protocols/roku.md.
 plugins {
     alias(libs.plugins.kotlin.jvm)
+}
+
+kotlin {
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+    }
 }
 
 dependencies {
@@ -9,4 +16,15 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.test {
+    // The tests replay shared/protocol-fixtures/roku and run tools/mock-tvs/roku: a change there
+    // must rerun them.
+    inputs.dir(rootDir.resolve("../shared/protocol-fixtures/roku").normalize())
+        .withPropertyName("rokuFixtures")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootDir.resolve("../tools/mock-tvs/roku").normalize())
+        .withPropertyName("rokuMockTv")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
