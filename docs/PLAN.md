@@ -386,8 +386,8 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         grace period, 178 countries at Play's converted prices. RevenueCat side done 2026-12-16: app `Telemote (Play
         Store)`, product `app.telemote.premium.annual:annual` in entitlement `premium` and package `$rc_annual`.
         Service account `revenuecat-play@telemote-play.iam.gserviceaccount.com` created 2026-12-16 in the new Google
-        Cloud project `telemote-play`; its Play Console invitation waits for the owner's OK. Its JSON key upload
-        and `REVENUECAT_ANDROID_KEY`: owner.)
+        Cloud project `telemote-play` and active in Play Console with Telemote-only permissions. Its JSON key
+        upload and `REVENUECAT_ANDROID_KEY`: owner.)
   - [ ] Upload key (owner script `tools/play/new-upload-key.ps1`) + signed bundle (`tools/play/build-release.ps1`); internal testing track, tester list
         `telemote` (owner only), first release rolled out
         (upload key created; list `telemote` created 2026-12-16 with only the owner, the only list on the track;

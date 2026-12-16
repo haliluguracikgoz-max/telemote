@@ -168,8 +168,8 @@ All countries and regions where Google Play distributes paid content.
     API (for real-time developer notifications).
   - Service account `revenuecat-play@telemote-play.iam.gserviceaccount.com`, with the roles Pub/Sub Admin
     and Monitoring Viewer, as RevenueCat's setup guide asks.
-  - In Play Console > Users and permissions, the service account gets access to Telemote only. The
-    invitation was filled in on 2026-12-16 and is sent once the owner approves it. It has four
+  - In Play Console > Users and permissions, the service account has access to Telemote only and no
+    account-wide permissions. The owner approved the invitation, and it is active since 2026-12-16. It has four
     app permissions: view app information, view app quality information, view financial data, and manage
     orders and subscriptions. These are the same as Miraya's RevenueCat service account.
   - The JSON key is created by the owner (Google Cloud > IAM > Service accounts > `revenuecat-play` > Keys
