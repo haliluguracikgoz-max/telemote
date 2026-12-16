@@ -60,7 +60,11 @@ object JsonShape {
     private const val CLOSE_OBJECT = '}'.code.toByte()
 }
 
-/** How stored JSON is written and read: the shape the iOS JSONEncoder and JSONDecoder use. */
+/**
+ * How stored JSON is written and read: nulls left out, defaults written, unknown keys ignored, so a
+ * field added to the contract later never fails an older file. The keys are the Kotlin contract's
+ * own, not iOS's: the files never leave the device (ADR 0005, decision 4).
+ */
 @OptIn(ExperimentalSerializationApi::class)
 internal val storedJson: Json = Json {
     ignoreUnknownKeys = true
@@ -70,9 +74,10 @@ internal val storedJson: Json = Json {
 
 /**
  * The format of the saved TV list: a versioned JSON object, `{"version":1,"devices":[...],
- * "lastUsedID":"...","pendingRemovals":[...]}`, as on iOS. Decoding is defensive: size and nesting
- * are checked first, a TV that does not decode (damaged, or from a newer version) is skipped instead
- * of failing the whole list, and duplicate ids and dangling references are dropped.
+ * "lastUsedID":"...","pendingRemovals":[...]}`, the envelope of iOS (the TVs inside use [storedJson]
+ * keys). Decoding is defensive: size and nesting are checked first, a TV that does not decode
+ * (damaged, or from a newer version) is skipped instead of failing the whole list, and duplicate ids
+ * and dangling references are dropped.
  */
 object DeviceListCoding {
     const val VERSION: Int = 1

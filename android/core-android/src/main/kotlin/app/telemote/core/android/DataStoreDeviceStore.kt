@@ -16,9 +16,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 
 /**
- * The saved TVs ([DeviceStore]) in DataStore: the JSON of [DeviceListCoding], the format of iOS
- * `JSONFileDeviceStore`, in one file, [FILE_NAME]. Writes are atomic. A damaged or oversized file is
- * copied to [DAMAGED_FILE_NAME] and loads as an empty list, so the app never gets stuck.
+ * The saved TVs ([DeviceStore]) in DataStore, the twin of iOS `JSONFileDeviceStore`: the versioned
+ * JSON of [DeviceListCoding] in one file, [FILE_NAME]. Writes are atomic. A damaged or oversized file
+ * is copied to [DAMAGED_FILE_NAME] and loads as an empty list, so the app never gets stuck; the
+ * credentials, in their own file, stay.
  *
  * DataStore allows one store per file in a process: create it once, in the composition root. Unlike
  * iOS, nothing is read at launch: the app calls `DeviceRepository.load()`.

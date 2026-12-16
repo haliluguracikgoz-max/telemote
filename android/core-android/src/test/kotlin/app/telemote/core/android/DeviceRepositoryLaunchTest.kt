@@ -68,6 +68,26 @@ class DeviceRepositoryLaunchTest {
         assertTrue(File(folder.root, DataStoreDeviceStore.DAMAGED_FILE_NAME).exists())
     }
 
+    /** A damaged list starts empty, but the TVs' secrets are never deleted with it (#21). */
+    @Test
+    fun aDamagedListLeavesTheCredentialsAlone() = runTest {
+        val aead = newAead()
+        val secrets = DeviceCredentials(token = "token-1")
+        val first = StoreScope()
+        val credentials = KeystoreCredentialStore.create(folder.root, first.scope) { aead }
+        val saved = DeviceRepository(DataStoreDeviceStore.create(folder.root, first.scope), credentials).save(bedroom)
+        credentials.setCredentials(secrets, saved.id)
+        first.close()
+        File(folder.root, DataStoreDeviceStore.FILE_NAME).writeText("{ not json")
+
+        val next = StoreScope()
+        val reopened = KeystoreCredentialStore.create(folder.root, next.scope) { aead }
+        val repository = DeviceRepository(DataStoreDeviceStore.create(folder.root, next.scope), reopened)
+        assertEquals(SavedDevices(), repository.load())
+        assertEquals(secrets, reopened.credentials(saved.id))
+        next.close()
+    }
+
     @Test
     fun changesBuildOnWhatWasRead() = runTest {
         savedEarlier(SavedDevices(listOf(bedroom), lastUsedId = bedroom.id))

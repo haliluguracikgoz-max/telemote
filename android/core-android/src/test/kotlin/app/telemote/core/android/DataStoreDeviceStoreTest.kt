@@ -43,7 +43,7 @@ class DataStoreDeviceStoreTest {
             assertEquals(saved, store.load())
         }
 
-        // The next launch reads the same list, in the format of iOS.
+        // The file holds exactly the list's JSON, and the next launch reads the same list.
         val written = File(directory, DataStoreDeviceStore.FILE_NAME).readBytes()
         assertArrayEquals(DeviceListCoding.encode(saved), written)
         assertEquals(saved, withDeviceStore(directory) { it.load() })
