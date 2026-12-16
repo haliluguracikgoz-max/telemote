@@ -16,3 +16,10 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.robolectric)
 }
+
+tasks.withType<Test>().configureEach {
+    // The tests replay shared/protocol-fixtures: a change there must rerun them.
+    inputs.dir(rootDir.resolve("../shared/protocol-fixtures").normalize())
+        .withPropertyName("protocolFixtures")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

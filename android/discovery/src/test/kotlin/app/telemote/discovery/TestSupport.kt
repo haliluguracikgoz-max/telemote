@@ -29,7 +29,7 @@ class SeededGenerator(seed: Long) : Random() {
 fun <T> List<T>.pick(random: Random): T = this[random.nextInt(size)]
 
 /** What the parsers promise about what they accept. */
-object Guarantees {
+internal object Guarantees {
     /** A UUID as `HardwareId.uuidValue` returns it: 8 to 64 lower-case hex digits and dashes. */
     fun isCanonicalUuid(text: String): Boolean = text.length in 8..64 && text.all { it in "0123456789abcdef-" }
 
@@ -46,11 +46,37 @@ object Guarantees {
         return true
     }
 
+    fun isSafeName(name: RankedName?): Boolean = name == null || isDisplaySafe(name.text)
+
     /** A hardware id of a known kind with a lower-cased value. */
     fun isHardwareId(id: String): Boolean {
         val kind = listOf("uuid:", "serial:", "mac:", "bt:").firstOrNull { id.startsWith(it) } ?: return false
         val value = id.substring(kind.length)
         return value.isNotEmpty() && value == value.lowercase()
+    }
+
+    fun keepsGuarantees(info: SamsungDeviceInfo): Boolean {
+        val texts = listOf(info.name to 100, info.modelName to 40, info.modelCode to 40, info.powerState to 20)
+        for ((text, limit) in texts) {
+            if (text != null && !isDisplaySafe(text, limit)) return false
+        }
+        val isYearValid = info.modelYear?.let { it in 2010..2099 } ?: true
+        return isYearValid && (info.deviceUuid?.let(::isCanonicalUuid) ?: true)
+    }
+
+    /**
+     * A host of the subnet of [address] ([netmask] when it is a prefix of /22 or longer, else the /22
+     * that holds [address]), and never the network or broadcast address of that subnet.
+     */
+    fun isSweepable(host: String, address: IPv4Host, netmask: IPv4Host?): Boolean {
+        val parsed = IPv4Host.parse(host) ?: return false
+        if (netmask == null) return false
+        val inverted = netmask.value.inv() and 0xFFFF_FFFFL
+        val isPrefix = inverted and (inverted + 1) == 0L && java.lang.Long.bitCount(netmask.value) >= 22
+        val mask = if (isPrefix) netmask.value else 0xFFFF_FC00L
+        val network = address.value and mask
+        val broadcast = network or (mask.inv() and 0xFFFF_FFFFL)
+        return parsed.value and mask == network && parsed.value != network && parsed.value != broadcast
     }
 
     /** [text] with its ASCII digits written in the script whose zero is [zero]. */

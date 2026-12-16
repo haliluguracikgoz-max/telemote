@@ -95,6 +95,21 @@ internal object UnicodeText {
         return text.substring(0, end)
     }
 
+    /** The first [limit] user-perceived characters (grapheme clusters) of [text], each as a string. */
+    fun characters(text: String, limit: Int): List<String> {
+        val boundaries = BreakIterator.getCharacterInstance(Locale.ROOT)
+        boundaries.setText(text)
+        val characters = ArrayList<String>()
+        var start = boundaries.first()
+        while (characters.size < limit) {
+            val end = boundaries.next()
+            if (end == BreakIterator.DONE) break
+            characters.add(text.substring(start, end))
+            start = end
+        }
+        return characters
+    }
+
     /** The number of user-perceived characters (grapheme clusters) in [text]. */
     fun characterCount(text: String): Int {
         val boundaries = BreakIterator.getCharacterInstance(Locale.ROOT)
@@ -170,6 +185,65 @@ internal object HardwareId {
     }
 
     private fun Char.isAsciiHexDigit(): Boolean = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
+}
+
+/** The few Swift string operations the parsers were written against, with the same results. */
+internal object SwiftText {
+    /**
+     * Swift's `split(separator:maxSplits:)`: empty pieces are dropped (and do not count as splits);
+     * after [maxSplits] splits the rest, separators included, is the last piece.
+     */
+    fun split(text: String, separator: Char, maxSplits: Int = Int.MAX_VALUE): List<String> {
+        val pieces = ArrayList<String>()
+        var start = 0
+        var index = 0
+        while (index < text.length) {
+            if (text[index] == separator) {
+                val appended = index > start
+                if (appended) pieces.add(text.substring(start, index))
+                index += 1
+                start = index
+                if (appended && pieces.size == maxSplits) break
+                continue
+            }
+            index += 1
+        }
+        if (start < text.length) pieces.add(text.substring(start))
+        return pieces
+    }
+
+    /** Swift's `Int(String)`: an optional `+` or `-`, then ASCII digits only; null on overflow. */
+    fun int(text: String): Int? {
+        val digits = if (text.startsWith("+") || text.startsWith("-")) text.substring(1) else text
+        if (digits.isEmpty() || !digits.all { it in '0'..'9' }) return null
+        return text.toIntOrNull()
+    }
+
+    /**
+     * Swift's `removingPercentEncoding`: `%XX` sequences decoded as UTF-8; null when a `%` is not
+     * followed by two hex digits or the result is not UTF-8.
+     */
+    fun removingPercentEncoding(text: String): String? {
+        if (!text.contains('%')) return text
+        val raw = text.toByteArray(Charsets.UTF_8)
+        val out = java.io.ByteArrayOutputStream(raw.size)
+        var index = 0
+        while (index < raw.size) {
+            val byte = raw[index].toInt() and 0xFF
+            if (byte != '%'.code) {
+                out.write(byte)
+                index += 1
+                continue
+            }
+            if (index + 2 >= raw.size) return null
+            val high = Character.digit(raw[index + 1].toInt(), 16)
+            val low = Character.digit(raw[index + 2].toInt(), 16)
+            if (high < 0 || low < 0 || raw[index + 1] < 0 || raw[index + 2] < 0) return null
+            out.write(high * 16 + low)
+            index += 3
+        }
+        return Utf8.decode(out.toByteArray())
+    }
 }
 
 /** URLs for a host literal: IPv6 literals get brackets and an escaped zone. */

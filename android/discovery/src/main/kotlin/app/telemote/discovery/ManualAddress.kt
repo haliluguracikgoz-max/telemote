@@ -49,7 +49,7 @@ class ManualAddress private constructor(
          * [allowsLoopback] also accepts `127.0.0.0/8` and `::1`.
          */
         fun parse(input: String, allowsLoopback: Boolean = false): ManualAddressResult {
-            if (input.length > MAXIMUM_INPUT_BYTES || utf8Length(input) > MAXIMUM_INPUT_BYTES) {
+            if (input.length > MAXIMUM_INPUT_BYTES || Utf8.length(input) > MAXIMUM_INPUT_BYTES) {
                 return ManualAddressResult.Refused(ManualAddressError.InvalidFormat)
             }
             val text = normalized(input)
@@ -133,26 +133,6 @@ class ManualAddress private constructor(
                 zone = zone.dropLast(1)
             }
             return zone.length in 1..32 && zone.all { it.code < 128 && (it.isLetterOrDigit() || it in "._-") }
-        }
-
-        /** The UTF-8 size of [text] (a lone surrogate counts 3 bytes). */
-        private fun utf8Length(text: String): Int {
-            var bytes = 0
-            var index = 0
-            while (index < text.length) {
-                val char = text[index]
-                bytes += when {
-                    char.code < 0x80 -> 1
-                    char.code < 0x800 -> 2
-                    char.isHighSurrogate() && index + 1 < text.length && text[index + 1].isLowSurrogate() -> {
-                        index += 1
-                        4
-                    }
-                    else -> 3
-                }
-                index += 1
-            }
-            return bytes
         }
 
         private const val ARABIC_DECIMAL_SEPARATOR = 0x066B
