@@ -27,9 +27,8 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
 /**
- * End-to-end tests against the mock LG TV (`tools/mock-tvs/lg`, profile webos26) over real sockets and
- * TLS, with `TELEMOTE_INTEGRATION=1`. [JdkWebSocketConnector] stands in for the app's OkHttp connector
- * until :transport has it on main:
+ * End-to-end tests against the mock LG TV (`tools/mock-tvs/lg`, profile webos26) through the app's
+ * WebSocket and TLS transport ([OkHttpWebSocketConnector]), with `TELEMOTE_INTEGRATION=1`:
  *
  *     TELEMOTE_INTEGRATION=1 ./gradlew :protocols:lg:test --tests '*LgMockTvIntegrationTest*'
  *

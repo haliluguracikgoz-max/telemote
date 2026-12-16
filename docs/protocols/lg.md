@@ -903,10 +903,8 @@ not on version numbers, wherever possible.
   Swift test file, on virtual time (`runTest`) through the `:transport-testing` fakes. The fuzz
   tests keep the corpus, seeds, rounds and bounds, and yield every 50 rounds.
   - `LgMockTvIntegrationTest` and `LgMockProcessTest` (`TELEMOTE_INTEGRATION=1`, which CI sets) are
-    the macOS mock TV tests above, in real time against the same Node mock, ports and limits. The
-    variable is an input of the module's test task, so turning it on reruns them.
-  - Until `:transport` has its OkHttp WebSocket connector on main, they connect through
-    `JdkWebSocketConnector`, a test-only stand-in on `java.net.http.WebSocket` (part of the JDK).
-    It speaks ws and wss, applies trust on first use through `ServerTrust.evaluate`, enforces the
-    8 MiB limit and has a send time-out. So the `fuzz-frames.json` cases there check the adapter's
-    reaction to the JDK's frame handling, not yet the app's transport.
+    the macOS mock TV tests above. They run in real time against the same Node mock, ports and
+    limits. The variable is an input of the module's test task, so turning it on reruns them.
+  - They connect through the app's transport, `OkHttpWebSocketConnector` with an 8 MiB message
+    limit, as the iOS app sets it. Each `fuzz-frames.json` case ends the link or is ignored, and
+    the key stays.

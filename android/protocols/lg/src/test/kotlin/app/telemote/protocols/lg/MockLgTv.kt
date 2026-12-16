@@ -8,6 +8,7 @@ import app.telemote.core.TVDevice
 import app.telemote.core.TVProtocol
 import app.telemote.protocols.support.AdapterDependencies
 import app.telemote.protocols.support.JsonValue
+import app.telemote.transport.OkHttpWebSocketConnector
 import app.telemote.transport.ServerTrust
 import app.telemote.transport.TransportError
 import app.telemote.transport.WebSocketConnecting
@@ -33,9 +34,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The mock LG TV on this machine: controllers for it, over real sockets and TLS ([JdkWebSocketConnector]),
- * and its test-only control requests (`ssap://mock/<command>`, never part of the TV protocol). A mock already
- * answering on the test ports is reset and used; otherwise [start] runs one that [stop] ends.
+ * The mock LG TV on this machine: controllers for it on the app's WebSocket and TLS transport
+ * ([OkHttpWebSocketConnector]), and its test-only control requests (`ssap://mock/<command>`, never
+ * part of the TV protocol). A mock already answering on the test ports is reset and used; otherwise
+ * [start] runs one that [stop] ends.
  */
 internal class MockLgTv private constructor(
     private val webSockets: WebSocketConnecting,
@@ -126,7 +128,7 @@ internal class MockLgTv private constructor(
          */
         suspend fun start(): MockLgTv {
             // The app's limit for the LG main socket; fuzz-frames.json sends a 9 MiB frame (tv.oversized-announced).
-            val webSockets = JdkWebSocketConnector(maximumMessageSize = 8 shl 20)
+            val webSockets = OkHttpWebSocketConnector(OkHttpWebSocketConnector.Options(maximumMessageSize = 8 shl 20))
             var mock = MockLgTv(webSockets, process = null)
             if (!mock.answers()) {
                 mock = MockLgTv(webSockets, MockLgProcess.start())
