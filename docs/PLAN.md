@@ -339,22 +339,27 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
       Kotlin contracts (`:core`, `:transport`, `:protocols:support`) with tests, i18n Android output
       (`values-*`, plurals, `locales_config.xml`), tokens Kotlin output, `android.yml` CI, ADR 0005
 - [ ] B1 core engine + login + free remote (reuse fixtures, mock TVs, backend)
-  - [ ] core: command engine, session manager (silent reconnect < 2 s on foreground, backoff, pair once),
+  - [x] core: command engine, session manager (silent reconnect < 2 s on foreground, backoff, pair once),
         saved TVs (DataStore), Keystore + Tink credential store, kill switches
-  - [ ] transport: OkHttp WebSocket/HTTP, TCP/TLS sockets with TOFU (private literals only), UDP,
-        Wake-on-LAN, Keystore client identities, fixture-replay fakes
-  - [ ] discovery: NSD, SSDP, unicast probe, manual IP, 5-minute search, multicast lock,
-        Android 17 local network permission
-  - [ ] samsung, lg, roku, androidtv adapters against fixtures and the mock TVs; Demo TV
-  - [ ] auth: email-code sign-in, token refresh, settings, sign out, account deletion, language,
-        licenses, consent (ADR 0004)
-  - [ ] onboarding + discovery list + manual IP; pairing flows + troubleshooting center
+        (#33 closed: 8 commits, 377 tests. The app excludes every domain from backup and device transfer.)
+  - [x] transport: OkHttp WebSocket/HTTP, TCP/TLS sockets with TOFU (private literals only), UDP,
+        Wake-on-LAN, Keystore client identities, fixture-replay fakes (#34 closed: 12 commits)
+  - [x] discovery: NSD, SSDP, unicast probe, manual IP, 5-minute search, multicast lock,
+        Android 17 local network permission (#35 closed: 7 commits)
+  - [x] samsung, lg, roku, androidtv adapters against fixtures and the mock TVs; Demo TV
+        (Samsung #36, LG #37, Roku #38 and Android TV #39 closed; Demo TV with #43)
+  - [x] auth: email-code sign-in, token refresh, settings, sign out, account deletion, language,
+        licenses, consent (ADR 0004) (#40 closed: 4 commits)
+  - [x] onboarding + discovery list + manual IP; pairing flows + troubleshooting center
+        (pairing #42 closed; onboarding #41 closed after 2e54f5d, where the Android consent step names usage data
+        only, with its own keys, as Android sends no diagnostics; android.yml run 49753232205 is green)
+  - The other module commits above are in c1dbd46, where android.yml run 49748796222 is green.
   - [x] remote: capability-driven remote as on iOS 0.1.0 (D-pad, number pad, rockers, media transport, Source
         list, Wake TV, panels), haptics, RTL rules. The keyboard and the app and channel lists are B3, as on iOS.
         (bce6c5a, bb34149, 53e6785, 147ae23, b8ed819; android.yml green at bedced5; #43 closed)
 - [ ] B2 RevenueCat, design (Material 3 Expressive), localization
-  - [ ] entitlements: 24 h window with server clock, offline cache, RevenueCat after sign-in only
-  - [ ] paywall: hard paywall, plan status, manage subscription (Google Play)
+  - [x] entitlements: 24 h window with server clock, offline cache, RevenueCat after sign-in only
+  - [x] paywall: hard paywall, plan status, manage subscription (Google Play) (#44 closed: 4 commits, 175 tests)
   - [ ] app: composition root, navigation, minimum version, kill switches, rating (Play In-App
         Review after the owner's approval), store screenshots (Roborazzi: 5 languages, phone and tablets)
 - [ ] B3 premium input features: keyboard, app list, channel list (after their iOS counterparts)
@@ -374,8 +379,13 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         support, account deletion (website session)
         (privacy, terms and deletion checked live on 2026-12-16; the support page's Android local network steps
         are live since 5b00722)
-  - [ ] Android notices `android/legal/THIRD_PARTY_NOTICES.md` (534df6d) shown by the licenses screen; checked
+  - [ ] Real-TV checks through internal testing, which CI cannot cover: a TLS handshake with an Android
+        Keystore client key against a real Android TV, and whether a TV that refuses the phone sends a TLS alert
+        (#34, #39); Samsung, LG and Roku on real sets as on iOS (`docs/COMPATIBILITY.md`)
+  - [x] Android notices `android/legal/THIRD_PARTY_NOTICES.md` (534df6d) shown by the licenses screen; checked
         against `releaseRuntimeClasspath` before each upload; manifest removes `AD_ID`
+        (checked on 2026-12-16 at fac9d05: the notices now also name what the Billing Library and Tink bring;
+        the merged release manifest has no `AD_ID` and no location permission)
   - [x] App content: Data safety (mirrors `store/app-privacy.md`), content rating, target audience,
         ads, app access (demo sign-in: owner)
         (2026-12-16: all 11 declarations saved, including Data safety, trader status and the content rating:

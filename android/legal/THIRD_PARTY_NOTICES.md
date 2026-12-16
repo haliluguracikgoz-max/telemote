@@ -84,18 +84,32 @@ The full license text is in "Apache License 2.0" below.
   https://github.com/Kotlin/kotlinx.coroutines, https://github.com/Kotlin/kotlinx.serialization
 - OkHttp 5.5.1 and Okio (Square, Inc.): https://github.com/square/okhttp, https://github.com/square/okio
 - Tink 1.24.0 (Google LLC): https://github.com/tink-crypto/tink-java
+- Gson 2.13.2 (Google LLC), used by Tink: https://github.com/google/gson
+- Error Prone annotations 2.41.0 (Google LLC): https://github.com/google/error-prone
+- JSR 305 annotations 3.0.2: https://github.com/findbugsproject/findbugs
 - AndroidX and Jetpack Compose (The Android Open Source Project): core, appcompat, activity,
   lifecycle, navigation, DataStore, profileinstaller, startup, annotation, Compose UI, foundation
-  and Material 3, https://android.googlesource.com/platform/frameworks/support
+  and Material 3, and the AndroidX libraries they use (collection, arch core, concurrent, savedstate,
+  emoji2, window, graphics, tracing, fragment, customview, vectordrawable, autofill and others),
+  https://android.googlesource.com/platform/frameworks/support
+- Guava ListenableFuture 1.0 (Google LLC), used by AndroidX: https://github.com/google/guava
+- JSpecify annotations 1.0.0 (the JSpecify authors): https://github.com/jspecify/jspecify
+- JetBrains Java annotations 23.0.0 (JetBrains): https://github.com/JetBrains/java-annotations
 - Poko annotations (Drew Hamilton), used by RevenueCat: https://github.com/drewhamilton/Poko
+- Data Transport 3.1.8 and Firebase Encoders 17.0.0 (Google LLC), used by the Google Play Billing
+  Library: https://github.com/firebase/firebase-android-sdk
+- javax.inject 1 (the JSR-330 expert group), used by Data Transport:
+  https://github.com/javax-inject/javax-inject
 
 ## Google Play libraries
 
 RevenueCat uses the Google Play Billing Library (`com.android.billingclient:billing` 9.1.0) and
 Google Play services libraries (`play-services-ads-identifier`, `play-services-auth-blockstore` and
-the base libraries they need). They are not open source: Google provides them for use in Android
-apps under the Android Software Development Kit License (https://developer.android.com/studio/terms),
-and Google Play requires its billing system for selling subscriptions.
+the base libraries they need). The Billing Library itself brings `play-services-location` and
+`play-services-places-placereport`; the app asks for no location permission and never uses them. They
+are not open source: Google provides them for use in Android apps under the Android Software
+Development Kit License (https://developer.android.com/studio/terms), and Google Play requires its
+billing system for selling subscriptions.
 
 ## Android TV Remote protocol definitions
 

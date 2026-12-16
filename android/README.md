@@ -139,9 +139,14 @@ The iOS code is the specification. Port behaviour, edge cases and tests, not syn
 - **Permissions.** The release manifest asks only for what the app uses:
   - `INTERNET`
   - `ACCESS_NETWORK_STATE`
-  - `ACCESS_WIFI_STATE` and `CHANGE_WIFI_MULTICAST_STATE`, for discovery
-  - `NEARBY_WIFI_DEVICES` with `neverForLocation`, only if a discovery API needs it on Android 13+
+  - `ACCESS_WIFI_STATE` and `CHANGE_WIFI_MULTICAST_STATE`, for discovery (a multicast lock only while
+    scanning)
+  - `ACCESS_LOCAL_NETWORK`: Android 17's local network protection, asked for at runtime after the app's
+    own explainer (ADR 0005), as on iOS
   - `com.android.vending.BILLING`, which RevenueCat adds
+
+  The app does not ask for `NEARBY_WIFI_DEVICES` or any location permission: its discovery (NSD, SSDP,
+  unicast probe) needs neither.
 
   Every permission matches `store/play/README.md` (Data safety).
 
