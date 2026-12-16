@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -91,7 +93,8 @@ class OnboardingScreensTest {
         val answers = mutableListOf<Boolean>()
         show { AnalyticsConsentScreen(onAnswer = { answers += it }) }
 
-        compose.onNodeWithTag("onboarding.analytics.title").assertTextEquals(string(R.string.onboarding_analytics_title))
+        compose.onNodeWithTag("onboarding.analytics.title")
+            .assertTextEquals(string(R.string.onboarding_android_analytics_title))
         compose.onNodeWithText(string(R.string.onboarding_analytics_point_anonymous)).assertExists()
         val allow = compose.onNodeWithTag("onboarding.analytics.allow").getBoundsInRoot()
         val decline = compose.onNodeWithTag("onboarding.analytics.decline").getBoundsInRoot()
@@ -102,6 +105,21 @@ class OnboardingScreensTest {
         compose.onNodeWithTag("onboarding.analytics.allow").performClick()
         assertEquals(listOf(false, true), answers)
         assertEquals(listOf(HapticPattern.Selection, HapticPattern.Selection), haptics.played)
+    }
+
+    /** Android sends usage events only (ADR 0005): the step promises no diagnostics, crash or performance reports. */
+    @Test
+    fun theConsentStepNamesUsageDataOnly() {
+        show { AnalyticsConsentScreen(onAnswer = {}) }
+
+        compose.onNodeWithTag("onboarding.analytics.title").assertTextEquals("Share Usage Data")
+        compose.onNodeWithText("Anonymous usage events help us fix problems and make pairing with your TV more reliable.")
+            .assertExists()
+        for (word in listOf("Diagnostics", "crash", "performance")) {
+            val naming = hasText(word, substring = true, ignoreCase = true) or
+                hasContentDescription(word, substring = true, ignoreCase = true)
+            compose.onAllNodes(naming, useUnmergedTree = true).assertCountEquals(0)
+        }
     }
 
     @Test

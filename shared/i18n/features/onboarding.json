@@ -273,6 +273,16 @@
         "ar": "مشاركة بيانات الاستخدام والتشخيص"
       }
     },
+    "onboarding.android_analytics.title": {
+      "comment": "Android only (the iOS app uses onboarding.analytics.title, which also names diagnostics). Usage data consent (first launch, after sign-in, shown in every country): large title. The choice is whether anonymous usage events are sent to the developer. The Android app sends no crash or performance reports, so name usage data only. Use exactly the same words as settings.android_usage_sharing, the Settings switch for the same choice.",
+      "values": {
+        "en": "Share Usage Data",
+        "fr": "Partager les données d’utilisation",
+        "es": "Compartir datos de uso",
+        "tr": "Kullanım verilerini paylaş",
+        "ar": "مشاركة بيانات الاستخدام"
+      }
+    },
     "onboarding.analytics.body": {
       "comment": "Usage and diagnostics consent: the sentence under the title, naming what is shared and why. Pairing is connecting the phone to the TV for the first time.",
       "values": {
@@ -281,6 +291,16 @@
         "es": "Los eventos de uso anónimos y los informes de fallos y de rendimiento nos ayudan a corregir errores y a que la vinculación con tu televisor sea más fiable.",
         "tr": "Anonim kullanım olayları ile çökme ve performans raporları, çökmeleri gidermemize ve televizyonunuzla eşleştirmeyi daha güvenilir hâle getirmemize yardımcı olur.",
         "ar": "تساعدنا أحداث الاستخدام المجهولة الهوية وتقارير الأعطال والأداء على إصلاح الأعطال وجعل إقران تلفازك أكثر موثوقية."
+      }
+    },
+    "onboarding.android_analytics.body": {
+      "comment": "Android only (the iOS app uses onboarding.analytics.body). Usage data consent: the sentence under the title, naming what is shared and why. The Android app sends no crash or performance reports, so do not mention them. Pairing is connecting the phone to the TV for the first time.",
+      "values": {
+        "en": "Anonymous usage events help us fix problems and make pairing with your TV more reliable.",
+        "fr": "Des événements d’utilisation anonymes nous aident à corriger les problèmes et à rendre l’association avec votre téléviseur plus fiable.",
+        "es": "Los eventos de uso anónimos nos ayudan a corregir problemas y a que la vinculación con tu televisor sea más fiable.",
+        "tr": "Anonim kullanım olayları, sorunları gidermemize ve televizyonunuzla eşleştirmeyi daha güvenilir hâle getirmemize yardımcı olur.",
+        "ar": "تساعدنا أحداث الاستخدام المجهولة الهوية على إصلاح المشكلات وجعل إقران تلفازك أكثر موثوقية."
       }
     },
     "onboarding.analytics.point_events": {

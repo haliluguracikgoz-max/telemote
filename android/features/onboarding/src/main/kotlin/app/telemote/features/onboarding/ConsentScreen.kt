@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
-import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Text
@@ -77,18 +77,20 @@ internal fun ConsentScreen(
 }
 
 /**
- * The usage and diagnostics consent (ADR 0004, #25), shown once after sign-in in every storefront:
- * what is shared and why, that nothing is linked to the account, and two choices of equal weight.
- * Nothing is shared before the answer.
+ * The usage data consent (ADR 0004, #25), shown once after sign-in in every storefront: what is
+ * shared and why, that nothing is linked to the account, and two choices of equal weight. Nothing is
+ * shared before the answer. The Android app sends usage events only, no crash or performance reports
+ * (ADR 0005), so its title and message are Android's own, worded like the Settings switch; iOS also
+ * names diagnostics.
  *
  * @param onAnswer true for Share, false for Don't Share.
  */
 @Composable
 fun AnalyticsConsentScreen(onAnswer: (isAllowed: Boolean) -> Unit, modifier: Modifier = Modifier) {
     ConsentScreen(
-        icon = Icons.Rounded.MonitorHeart,
-        title = stringResource(R.string.onboarding_analytics_title),
-        message = stringResource(R.string.onboarding_analytics_body),
+        icon = Icons.Rounded.BarChart,
+        title = stringResource(R.string.onboarding_android_analytics_title),
+        message = stringResource(R.string.onboarding_android_analytics_body),
         points = listOf(
             ConsentPoint(Icons.AutoMirrored.Rounded.ListAlt, stringResource(R.string.onboarding_analytics_point_events)),
             ConsentPoint(Icons.Rounded.PanTool, stringResource(R.string.onboarding_analytics_point_anonymous)),

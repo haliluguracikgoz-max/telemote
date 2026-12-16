@@ -8,6 +8,8 @@
     <string name="onboarding_analytics_point_events">Les événements d’utilisation sont par exemple le résultat d’une association, l’affichage de l’offre d’abonnement ou un achat.</string>
     <string name="onboarding_analytics_point_settings">Vous pouvez modifier ce choix à tout moment dans Réglages.</string>
     <string name="onboarding_analytics_title">Partager les données d’utilisation et de diagnostic</string>
+    <string name="onboarding_android_analytics_body">Des événements d’utilisation anonymes nous aident à corriger les problèmes et à rendre l’association avec votre téléviseur plus fiable.</string>
+    <string name="onboarding_android_analytics_title">Partager les données d’utilisation</string>
     <string name="onboarding_android_local_network_next_step">Lorsque la demande s’affiche, autorisez l’accès aux appareils à proximité.</string>
     <string name="onboarding_local_network_body">Pour trouver et contrôler votre téléviseur, l’app doit accéder aux appareils de votre réseau local.</string>
     <string name="onboarding_local_network_continue_button">Continuer</string>

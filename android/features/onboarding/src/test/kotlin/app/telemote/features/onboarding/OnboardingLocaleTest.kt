@@ -1,6 +1,8 @@
 package app.telemote.features.onboarding
 
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.icu.text.ListFormatter
 import android.view.View
 import androidx.compose.ui.test.assertTextEquals
@@ -23,6 +25,8 @@ import java.util.Locale
 import kotlin.time.TimeSource
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -78,6 +82,50 @@ class OnboardingLocaleTest {
 
     private fun brandsBody(content: WelcomeContent, locale: Locale): String =
         string(R.string.onboarding_welcome_highlight_brands_body, ListFormatter.getInstance(locale).format(content.brandNames))
+
+    private fun resources(languageTag: String): Resources {
+        val configuration = Configuration(context.resources.configuration)
+        configuration.setLocale(Locale.forLanguageTag(languageTag))
+        return context.createConfigurationContext(configuration).resources
+    }
+
+    /**
+     * Android sends usage events only (ADR 0005). In every language the consent step's title is the
+     * Settings switch's label, and no text on the step names diagnostics, crash or performance
+     * reports, including the points and answers it shares with iOS.
+     */
+    @Test
+    fun theAndroidConsentNamesUsageDataOnlyInEveryLanguage() {
+        val diagnosticsWords = mapOf(
+            "en" to listOf("diagnos", "crash", "performance"),
+            "fr" to listOf("diagnostic", "plantage", "performance"),
+            "es" to listOf("diagnóstico", "fallo", "rendimiento"),
+            "tr" to listOf("tanılama", "çökme", "performans"),
+            "ar" to listOf("تشخيص", "أعطال", "أداء"),
+        )
+        val step = listOf(
+            R.string.onboarding_android_analytics_title,
+            R.string.onboarding_android_analytics_body,
+            R.string.onboarding_analytics_point_events,
+            R.string.onboarding_analytics_point_anonymous,
+            R.string.onboarding_analytics_point_settings,
+            R.string.onboarding_analytics_allow_button,
+            R.string.onboarding_analytics_decline_button,
+        )
+        val englishTitle = resources("en").getString(R.string.onboarding_android_analytics_title)
+        for ((language, words) in diagnosticsWords) {
+            val localized = resources(language)
+            val title = localized.getString(R.string.onboarding_android_analytics_title)
+            assertEquals(language, localized.getString(R.string.settings_android_usage_sharing), title)
+            if (language != "en") assertNotEquals("$language is translated", englishTitle, title)
+            for (id in step) {
+                val text = localized.getString(id)
+                for (word in words) {
+                    assertFalse("$language: \"$text\" names $word", text.contains(word, ignoreCase = true))
+                }
+            }
+        }
+    }
 
     @Test
     fun englishLinksLineUpOnTheLeft() {

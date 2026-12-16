@@ -46,6 +46,18 @@ extension L10n {
             }
         }
 
+        nonisolated enum AndroidAnalytics {
+            /// Anonymous usage events help us fix problems and make pairing with your TV more reliable.
+            static var body: LocalizedStringResource {
+                LocalizedStringResource("onboarding.android_analytics.body", defaultValue: "Anonymous usage events help us fix problems and make pairing with your TV more reliable.", table: "Onboarding")
+            }
+
+            /// Share Usage Data
+            static var title: LocalizedStringResource {
+                LocalizedStringResource("onboarding.android_analytics.title", defaultValue: "Share Usage Data", table: "Onboarding")
+            }
+        }
+
         nonisolated enum LocalNetwork {
             /// To find and control your TV, the app needs access to devices on your local network.
             static var body: LocalizedStringResource {

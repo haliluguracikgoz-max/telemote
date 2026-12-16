@@ -8,6 +8,8 @@
     <string name="onboarding_analytics_point_events">Kullanım olaylarına örnek olarak eşleştirme sonuçları, abonelik teklifinin gösterilmesi ve satın almalar sayılabilir.</string>
     <string name="onboarding_analytics_point_settings">Seçiminizi istediğiniz zaman Ayarlar’dan değiştirebilirsiniz.</string>
     <string name="onboarding_analytics_title">Kullanım ve tanılama verilerini paylaş</string>
+    <string name="onboarding_android_analytics_body">Anonim kullanım olayları, sorunları gidermemize ve televizyonunuzla eşleştirmeyi daha güvenilir hâle getirmemize yardımcı olur.</string>
+    <string name="onboarding_android_analytics_title">Kullanım verilerini paylaş</string>
     <string name="onboarding_android_local_network_next_step">İzin istendiğinde yakındaki cihazlara erişime izin verin.</string>
     <string name="onboarding_local_network_body">Televizyonunuzu bulmak ve kontrol etmek için uygulamanın yerel ağınızdaki cihazlara erişmesi gerekir.</string>
     <string name="onboarding_local_network_continue_button">Devam</string>
