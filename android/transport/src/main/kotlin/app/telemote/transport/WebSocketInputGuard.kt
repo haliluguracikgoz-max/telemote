@@ -131,7 +131,9 @@ internal class WebSocketInputGuard(
         while (index < end) {
             if (payloadRemaining > 0) {
                 val take = minOf(payloadRemaining, (end - index).toLong()).toInt()
-                if (frameIsText && !utf8.accept(bytes, index, take)) throw TransportFailure(TransportError.ConnectionFailed)
+                if (frameIsText && !utf8.accept(bytes, index, take)) {
+                    throw TransportFailure(TransportError.ConnectionFailed)
+                }
                 payloadRemaining -= take
                 index += take
                 if (payloadRemaining == 0L) frameDone()
@@ -167,7 +169,9 @@ internal class WebSocketInputGuard(
         if (!frameIsControl) {
             val before = if (opcode == CONTINUATION) messageSize else 0L
             // A negative length (the top bit set) is as fatal as a length past the limit.
-            if (length < 0 || length > maximumMessageSize - before) throw TransportFailure(TransportError.ConnectionFailed)
+            if (length < 0 || length > maximumMessageSize - before) {
+                throw TransportFailure(TransportError.ConnectionFailed)
+            }
             messageSize = before + length
             if (opcode != CONTINUATION) {
                 messageIsText = opcode == TEXT

@@ -2,10 +2,7 @@
 package app.telemote.transport
 
 import app.telemote.core.Bytes
-import java.net.InetAddress
 import java.net.Proxy
-import java.net.URI
-import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -27,9 +24,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ConnectionPool
-import okhttp3.Dns
-import okhttp3.Headers
-import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -78,7 +72,7 @@ class OkHttpWebSocketConnector(
             null
         }
         val route = OkHttpRoute.of(endpoint)
-        val url = httpUrl(request.url, route.urlHost, endpoint.port)
+        val url = OkHttpRequests.url(request.url, route.urlHost, endpoint.port)
         val keepAlive = request.idleTimeout?.let { options.keepAlive.copy(silenceTimeout = it) } ?: options.keepAlive
         val connectMillis = request.connectTimeout.inWholeMilliseconds.coerceIn(1, Int.MAX_VALUE.toLong())
         val connection = OkHttpWebSocketConnection(keepAlive, options.sendTimeout, record, dispatcher)
@@ -101,42 +95,9 @@ class OkHttpWebSocketConnector(
             .pingInterval(keepAlive.activePingInterval?.inWholeMilliseconds ?: 0, TimeUnit.MILLISECONDS)
             .addInterceptor(OfferNoExtensions)
             .build()
-        val headers = Headers.Builder()
-        for ((name, value) in request.headers) headers.addUnsafeNonAscii(name, value)
-        if (headers["Host"] == null) headers["Host"] = hostHeader(endpoint)
-        val okRequest = Request.Builder().url(url).headers(headers.build()).build()
+        val okRequest = Request.Builder().url(url).headers(OkHttpRequests.headers(request.headers, endpoint)).build()
         connection.open(client, okRequest, request.connectTimeout)
         connection
-    }
-
-    /**
-     * The URL OkHttp requests: always `http`, because TLS happens in the socket below it. The path and
-     * query stay percent-encoded as given.
-     */
-    private fun httpUrl(url: URI, host: String, port: Int): HttpUrl {
-        val path = url.rawPath?.takeIf { it.isNotEmpty() } ?: "/"
-        return try {
-            HttpUrl.Builder()
-                .scheme("http")
-                .host(host)
-                .port(port)
-                .encodedPath(path)
-                .encodedQuery(url.rawQuery)
-                .build()
-        } catch (_: IllegalArgumentException) {
-            throw TransportError.InvalidUrl
-        }
-    }
-
-    /**
-     * The Host header of the original `ws` or `wss` URL: the port only when it is not the default, and
-     * an IPv6 zone id never (it means nothing to the server).
-     */
-    private fun hostHeader(endpoint: UrlEndpoint): String {
-        val bare = endpoint.host.substringBefore('%')
-        val host = if (bare.contains(':')) "[$bare]" else bare
-        val defaultPort = if (endpoint.usesTls) 443 else 80
-        return if (endpoint.port == defaultPort) host else "$host:${endpoint.port}"
     }
 
     /**
@@ -347,36 +308,5 @@ internal class OkHttpWebSocketConnection(
         const val SWITCHING_PROTOCOLS = 101
         val CLOSE_GRACE = 1.seconds
         val MAX_SEND_POLL = 20.milliseconds
-    }
-}
-
-/** One OkHttp client whose dispatcher, threads and connection pool the transports share. */
-internal object SharedOkHttp {
-    val client: OkHttpClient by lazy { OkHttpClient.Builder().build() }
-}
-
-/**
- * How OkHttp reaches an endpoint. IP literals and host names go into the URL as they are. OkHttp's
- * URLs cannot carry an IPv6 zone id (`fe80::1%wlan0`), so such a literal is parsed here (no lookup)
- * and handed to OkHttp under a placeholder name that only this connection's resolver knows.
- */
-internal class OkHttpRoute private constructor(val urlHost: String, val dns: Dns?) {
-    companion object {
-        private const val ZONED_HOST = "zoned-address.telemote.invalid"
-
-        fun of(endpoint: UrlEndpoint): OkHttpRoute {
-            if (!endpoint.host.contains('%')) return OkHttpRoute(endpoint.host, null)
-            if (HostAddress.ipv6Bytes(endpoint.host) == null) throw TransportError.InvalidUrl
-            val address = try {
-                InetAddress.getByName(endpoint.host)
-            } catch (_: UnknownHostException) {
-                throw TransportError.ConnectionFailed // no such interface on this device
-            }
-            val dns = object : Dns {
-                override fun lookup(hostname: String): List<InetAddress> =
-                    if (hostname == ZONED_HOST) listOf(address) else throw UnknownHostException("unexpected host")
-            }
-            return OkHttpRoute(ZONED_HOST, dns)
-        }
     }
 }

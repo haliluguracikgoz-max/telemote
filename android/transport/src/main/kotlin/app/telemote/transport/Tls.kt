@@ -131,7 +131,9 @@ internal class TofuTrustManager(
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 
     private fun check(chain: Array<out X509Certificate>?) {
-        val leaf = chain?.firstOrNull()?.let { certificate -> runCatching { Bytes.wrap(certificate.encoded) }.getOrNull() }
+        val leaf = chain?.firstOrNull()?.let { certificate ->
+            runCatching { Bytes.wrap(certificate.encoded) }.getOrNull()
+        }
         when (val verdict = trust.verdict(host, leaf)) {
             is TlsVerdict.Accept -> record.accepted = verdict.certificate
             is TlsVerdict.Reject -> {

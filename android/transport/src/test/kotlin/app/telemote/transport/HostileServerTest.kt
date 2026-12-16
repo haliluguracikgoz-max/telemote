@@ -1,8 +1,8 @@
 // Ported from ios/Packages/Transport/Tests/TransportTests/Integration/HostileServerTests.swift.
-// Whatever answers on a TV's address can send anything. Garbage instead of a WebSocket upgrade, and
-// garbage frames after an upgrade, must end within the request's own limits in a TransportError (or,
-// where OkHttp accepts the bytes, a bounded result): no crash, no hang, and no message past its size
-// limit.
+// Whatever answers on a TV's address can send anything. Garbage instead of a WebSocket upgrade or an
+// HTTP response, and garbage frames after an upgrade, must end within the request's own limits in a
+// TransportError (or, where OkHttp accepts the bytes, a bounded result): no crash, no hang, and no
+// message or body past its size limit.
 package app.telemote.transport
 
 import app.telemote.transport.HandshakeBreaker.Behavior
@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -96,6 +97,24 @@ class HostileServerTest {
         }
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("httpAnswers")
+    fun garbageInsteadOfAnHttpResponse(answer: Answer): Unit = runBlocking {
+        HandshakeBreaker.started(Behavior.Answer(answer.bytes, answer.thenClose)).use { server ->
+            val request = HttpRequest(
+                url = URI("http://127.0.0.1:${server.port}/query/device-info"),
+                timeout = HTTP_TIMEOUT,
+                maximumResponseBytes = MAXIMUM_RESPONSE_BYTES,
+            )
+            val bodySize = AtomicInteger(-1)
+            val outcome = Waiting.outcome(background, HTTP_TIMEOUT + SLACK) {
+                bodySize.set(OkHttpHttpClient().send(request).body.size)
+            }
+            check(outcome, answer.mustFail, answer.expected, server)
+            assertTrue(bodySize.get() <= MAXIMUM_RESPONSE_BYTES, "a body of ${bodySize.get()} bytes")
+        }
+    }
+
     /**
      * The client finished within its limits after the server answered: with a TransportError (the
      * expected one, when there is one), or with a result when it need not fail.
@@ -116,15 +135,20 @@ class HostileServerTest {
     companion object {
         val CONNECT_TIMEOUT = 2.seconds
         val IDLE_TIMEOUT = 2.seconds
+        val HTTP_TIMEOUT = 2.seconds
 
         /** Room on top of a limit for a busy runner. */
         val SLACK = 3.seconds
         const val MAXIMUM_MESSAGE_SIZE = 1_024
+        const val MAXIMUM_RESPONSE_BYTES = 65_536
 
         private const val UPGRADE_HEAD = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
 
         /** A 512 KiB header value. */
         private val LONG_VALUE = pad(524_288)
+
+        /** A head declaring a body far past the limit. */
+        private const val HUGE_DECLARED_LENGTH = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 999999999\r\n\r\n"
 
         /** Answers to a WebSocket upgrade request. OkHttp checks the accept key and header sizes itself. */
         @JvmStatic
@@ -165,6 +189,51 @@ class HostileServerTest {
             FrameCase("random bytes", random(4_096, seed = 3)),
         )
 
+        /**
+         * Answers to an HTTP request. Bodies past the limit must fail as too large whether their size
+         * is declared, chunked or unknown; OkHttp judges header sizes and NUL bytes itself.
+         */
+        @JvmStatic
+        fun httpAnswers(): List<Answer> = listOf(
+            Answer("random bytes", random(64, seed = 4)),
+            Answer("random bytes, then close", random(4_096, seed = 5), thenClose = true, mustFail = false),
+            Answer("a cut-off head", text("HTTP/1.1 200 OK\r\nContent-Le")),
+            Answer("a cut-off head, then close", text("HTTP/1.1 200 OK\r\nContent-Le"), thenClose = true),
+            Answer("a short body", text("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nshort")),
+            Answer("a short body, then close", text("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nshort"), thenClose = true),
+            Answer(
+                "a declared length past the limit",
+                text(HUGE_DECLARED_LENGTH + pad(600)),
+                expected = TransportError.ResponseTooLarge,
+            ),
+            Answer(
+                "a body past the limit without a length",
+                text("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n" + pad(102_400)),
+                thenClose = true,
+                expected = TransportError.ResponseTooLarge,
+            ),
+            Answer(
+                "chunks past the limit",
+                text("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" + chunks(count = 3, size = 32_768)),
+                expected = TransportError.ResponseTooLarge,
+            ),
+            Answer(
+                "a chunk size that overflows",
+                text("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nFFFFFFFFFFFFFFFFFFFFFFFF\r\nabc"),
+            ),
+            Answer("a header line that never ends", text("HTTP/1.1 200 OK\r\nX-Pad: " + LONG_VALUE)),
+            Answer(
+                "a 512 KiB header",
+                text("HTTP/1.1 200 OK\r\nX-Pad: " + LONG_VALUE + "\r\nContent-Length: 0\r\n\r\n"),
+                mustFail = false,
+            ),
+            Answer(
+                "NUL bytes in the head",
+                text("HTTP/1.1 200 OK\r\nX-\u0000: \u0000\r\nContent-Length: 2\r\n\r\nok"),
+                mustFail = false,
+            ),
+        )
+
         private fun text(string: String): ByteArray = string.toByteArray()
 
         private fun pad(count: Int): String = "a".repeat(count)
@@ -174,6 +243,12 @@ class HostileServerTest {
         private fun random(count: Int, seed: Int): ByteArray = Random(seed).nextBytes(count)
 
         private fun frame(first: Int, payload: ByteArray): ByteArray = Frames.server(first, payload)
+
+        /** A chunked body of [count] chunks of [size] bytes, then the last chunk. */
+        private fun chunks(count: Int, size: Int): String {
+            val chunk = size.toString(16) + "\r\n" + pad(size) + "\r\n"
+            return chunk.repeat(count) + "0\r\n\r\n"
+        }
 
         /** One text message in [count] fragments of [size] bytes. */
         private fun fragments(count: Int, size: Int): ByteArray {

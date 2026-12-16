@@ -34,7 +34,30 @@ interface SocketBinding {
 }
 
 /**
- * Sockets for OkHttp's WebSocket client: each [LayeredSocket] connects a socket bound with
+ * Plain TCP sockets for OkHttp's HTTP client, bound with [binding] before they connect. One instance
+ * serves every plain request of a client, so OkHttp can keep its connections alive.
+ */
+internal class BindingSocketFactory(private val binding: SocketBinding) : SocketFactory() {
+    override fun createSocket(): Socket = Socket().also { socket ->
+        binding.bind(socket)
+        socket.tcpNoDelay = true // a key press goes out at once
+    }
+
+    override fun createSocket(host: String?, port: Int): Socket =
+        createSocket().apply { connect(InetSocketAddress(host, port)) }
+
+    override fun createSocket(host: String?, port: Int, localHost: InetAddress?, localPort: Int): Socket =
+        createSocket(host, port)
+
+    override fun createSocket(host: InetAddress?, port: Int): Socket =
+        createSocket().apply { connect(InetSocketAddress(host, port)) }
+
+    override fun createSocket(address: InetAddress?, port: Int, localAddress: InetAddress?, localPort: Int): Socket =
+        createSocket(address, port)
+}
+
+/**
+ * Sockets for OkHttp's WebSocket client and TLS requests: each [LayeredSocket] connects a socket bound with
  * [binding], completes TLS itself when [tls] is set (OkHttp then speaks plain HTTP/1.1 over it) and
  * reads through [inputFilter].
  */

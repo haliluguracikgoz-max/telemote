@@ -37,24 +37,31 @@ internal object TransportErrors {
 
     /**
      * The error for [error]. A TLS rejection recorded in [record] wins; then a [TransportFailure] or
-     * [TransportError] anywhere in the cause chain; then the platform exception. A peer that closes or
-     * resets the connection is [TransportError.Closed], even during a TLS handshake: an Android TV
-     * that drops a connection must not look like one that refused our certificate with an alert
-     * (docs/protocols/androidtv.md section 9). Alerts and other TLS failures are
-     * [TransportError.TlsHandshakeFailed].
+     * [TransportError] anywhere in the cause chain; then a timeout; then the platform exception. A
+     * peer that closes or resets the connection is [TransportError.Closed], even during a TLS
+     * handshake: an Android TV that drops a connection must not look like one that refused our
+     * certificate with an alert (docs/protocols/androidtv.md section 9). Alerts and other TLS failures
+     * are [TransportError.TlsHandshakeFailed].
      */
     fun from(error: Throwable, record: TlsHandshakeRecord? = null): TransportError {
         record?.rejection?.let { return it }
         val chain = generateSequence(error) { it.cause?.takeIf { cause -> cause !== it } }.take(16).toList()
         chain.firstNotNullOfOrNull { (it as? TransportFailure)?.error ?: it as? TransportError }?.let { return it }
-        if (chain.any { it is SocketTimeoutException }) return TransportError.TimedOut
+        // A timeout closes the socket, so "socket closed" is often the cause of OkHttp's "timeout":
+        // the timeout wins.
+        val timedOut = chain.any {
+            it is SocketTimeoutException || (it is InterruptedIOException && it.mentions("timeout"))
+        }
+        if (timedOut) return TransportError.TimedOut
         if (chain.any { it is SSLException }) return tlsError(chain)
         if (chain.any { it is ConnectException && it.mentions("refused") }) return TransportError.ConnectionRefused
         if (chain.any { it is EOFException || (it is SocketException && it.mentionsAny(closedMarkers)) }) {
             return TransportError.Closed
         }
-        if (chain.any { it is InterruptedIOException && it.mentions("timeout") }) return TransportError.TimedOut
-        if (chain.any { it is NoRouteToHostException || it is UnknownHostException || it is PortUnreachableException }) {
+        val unreachable = chain.any {
+            it is NoRouteToHostException || it is UnknownHostException || it is PortUnreachableException
+        }
+        if (unreachable) {
             return TransportError.ConnectionFailed
         }
         if (chain.any { it.mentionsAny(closedMarkers) }) return TransportError.Closed

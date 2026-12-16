@@ -51,6 +51,9 @@ class TransportErrorsTest {
         val cases = listOf(
             SocketTimeoutException("connect timed out") to TransportError.TimedOut,
             InterruptedIOException("timeout") to TransportError.TimedOut,
+            // OkHttp's call timeout closes the socket and wraps what that did to the exchange.
+            cause(InterruptedIOException("timeout"), SocketException("Socket closed")) to TransportError.TimedOut,
+            cause(InterruptedIOException("timeout"), SSLException("Connection closed by peer")) to TransportError.TimedOut,
             ConnectException("Connection refused") to TransportError.ConnectionRefused,
             cause(ConnectException("Failed to connect to /127.0.0.1:1"), ConnectException("Connection refused: connect")) to
                 TransportError.ConnectionRefused,
