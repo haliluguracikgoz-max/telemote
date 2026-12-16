@@ -805,7 +805,11 @@ implements this document as follows.
   - The Kotlin `Command` refuses an empty channel or app id when it is made, so those two cases are
     not adapter tests.
 
-  The mock TV integration tests wait for the Android transports.
+  The mock TV integration tests (`SamsungMockIntegrationTest`, `TELEMOTE_INTEGRATION=1`) run the
+  adapter against `tools/mock-tvs/samsung` through test-only JDK transports, until `:transport` has
+  its JVM connectors: the java.net.http WebSocket (the TOFU check runs in the TLS handshake, before
+  the upgrade request carries the token), HTTP and UDP. The reinstall test (`SamsungReinstallTest`,
+  #29) runs on core's `DeviceRepository`.
 
 ### 14.1 Owner observations
 
