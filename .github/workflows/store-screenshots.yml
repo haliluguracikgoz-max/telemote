@@ -1,15 +1,16 @@
 # App Store screenshots (#30). StoreScreenshotUITests runs the real app (Debug build, stub backend,
 # Demo TV and stub TVs, an account that already subscribes) on the iPhone 18 Pro (1206x2622, the
 # "iPhone with Dynamic Island, medium display" set) and the 13-inch iPad Pro (2064x2752), in every
-# app language, dark and light. tools/appstore/compose.swift then puts each shot of the chosen look
-# under its caption from store/screenshots/captions.json, once for every store locale in
-# store/fastlane/metadata.
+# app language, dark and light; the two devices run side by side, each on its own runner.
+# tools/appstore/compose.swift then puts each shot of the chosen look under its caption from
+# store/screenshots/captions.json, once for every store locale in store/fastlane/metadata.
 #
 # The artifact store-screenshots holds raw/ (the shots), composed/ (app-store.yml's layout:
 # composed/<locale>/<display type>/<nn>-<screen>.png) and sheets/ (a contact sheet per language and
-# device). Manual runs only; app-store.yml (mode screenshots) uploads a run's composed shots.
-# With shots_run, no simulator runs: the raw shots of that earlier run are composed again (after a
-# caption or store text change). Without captions or store text yet, the run keeps the raw shots.
+# device); store-raw-iphone and store-raw-ipad hold each device's raw shots. Manual runs only;
+# app-store.yml (mode screenshots) uploads a run's composed shots. With shots_run, no simulator runs:
+# the raw shots of those earlier runs are composed again (after a caption or store text change).
+# Without captions or store text yet, the run keeps the raw shots.
 name: Store screenshots
 
 on:
@@ -21,53 +22,55 @@ on:
         options: [dark, light]
         default: dark
       shots_run:
-        description: 'Compose the raw shots of this earlier run (its id) again, without taking new ones'
+        description: 'Compose the raw shots of these earlier runs (ids, comma-separated, later ones win) again, without taking new ones'
         default: ''
 
 permissions:
   contents: read
   actions: read
 
+# A new run waits for the one in progress instead of cancelling it; composing never waits for shots.
 concurrency:
-  group: store-screenshots
-  cancel-in-progress: true
+  group: store-screenshots-${{ inputs.shots_run == '' && 'shots' || 'compose' }}
+  cancel-in-progress: false
 
 defaults:
   run:
     shell: bash
 
 jobs:
-  screenshots:
-    name: Store screenshots (${{ inputs.look }})
+  shots:
+    name: Shots (${{ matrix.device }})
+    if: inputs.shots_run == ''
     # GitHub's Xcode 27 image, as in ios.yml; Xcode pinned below.
     runs-on: xcode-27
-    # The build takes about 15 minutes; each device about 20-30 minutes for 5 languages x 2 looks.
-    timeout-minutes: 120
+    # The build takes about 15 minutes; a device about 30-50 minutes for 5 languages x 2 looks.
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: iphone
+            names: 'iPhone 18 Pro|iPhone 17 Pro'
+            part: ''
+          - device: ipad
+            names: 'iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)'
+            part: 'iPad Pro 13-inch'
     env:
       XCODE_APP: /Applications/Xcode_27.2.app
-      LOOK: ${{ inputs.look }}
-      SHOTS_RUN: ${{ inputs.shots_run }}
+      DEVICE: ${{ matrix.device }}
     steps:
       - uses: actions/checkout@v7
-
-      - name: Raw shots of an earlier run
-        if: inputs.shots_run != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [[ "$SHOTS_RUN" =~ ^[0-9]+$ ]] || { echo "::error::shots_run must be a run id"; exit 1; }
-          gh run download "$SHOTS_RUN" --repo "$GITHUB_REPOSITORY" -n store-screenshots -D "$RUNNER_TEMP/earlier"
-          mkdir -p "$RUNNER_TEMP/store"
-          cp -R "$RUNNER_TEMP/earlier/raw" "$RUNNER_TEMP/store/raw"
-          find "$RUNNER_TEMP/store/raw" -name '*.png' | wc -l
 
       - name: Select Xcode
         run: |
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
 
-      - name: Pick and boot the simulators
-        if: inputs.shots_run == ''
+      - name: Pick and boot the simulator
+        env:
+          SIM_NAMES: ${{ matrix.names }}
+          SIM_PART: ${{ matrix.part }}
         run: |
           # pick <exact names, |-separated> [name part]: that device on the newest iOS runtime,
           # created when the runtime supports it but the image has none.
@@ -114,20 +117,15 @@ jobs:
           print(pick[1] + " on " + runtime["identifier"], file=sys.stderr)
           ' "$@"
           }
-          phone=$(pick "iPhone 18 Pro|iPhone 17 Pro")
-          pad=$(pick "iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)" "iPad Pro 13-inch")
-          echo "PHONE=$phone" >> "$GITHUB_ENV"
-          echo "PAD=$pad" >> "$GITHUB_ENV"
-          for udid in "$phone" "$pad"; do
-            xcrun simctl bootstatus "$udid" -b
-            # The same status bar in every shot.
-            xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi \
-              --wifiMode active --wifiBars 3 --cellularMode notSupported \
-              --batteryState charged --batteryLevel 100
-          done
+          sim=$(pick "$SIM_NAMES" "$SIM_PART")
+          echo "SIM=$sim" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$sim" -b
+          # The same status bar in every shot.
+          xcrun simctl status_bar "$sim" override --time 9:41 --dataNetwork wifi \
+            --wifiMode active --wifiBars 3 --cellularMode notSupported \
+            --batteryState charged --batteryLevel 100
 
-      - name: iPhone shots (build and test)
-        if: inputs.shots_run == ''
+      - name: Shots (build and test)
         run: |
           fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
           # xcodebuild hands TEST_RUNNER_* variables to the test runner without the prefix. Ad-hoc
@@ -135,40 +133,25 @@ jobs:
           export TEST_RUNNER_TELEMOTE_STORE_SCREENSHOTS=1
           xcodebuild test \
             -project ios/Telemote.xcodeproj -scheme Telemote -configuration Debug \
-            -destination "id=$PHONE" \
+            -destination "id=$SIM" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
-            -resultBundlePath "$RUNNER_TEMP/iphone.xcresult" \
+            -resultBundlePath "$RUNNER_TEMP/$DEVICE.xcresult" \
             -only-testing:TelemoteUITests/StoreScreenshotUITests \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
             COMPILER_INDEX_STORE_ENABLE=NO \
-            2>&1 | tee "$RUNNER_TEMP/xcodebuild-iphone.log" | $fmt
-
-      - name: iPad shots
-        # Also after a failed iPhone screen: the build is reused, and compose reports what is missing.
-        if: ${{ !cancelled() && inputs.shots_run == '' }}
-        run: |
-          [ -d "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator" ] || { echo "::error::no build to reuse"; exit 1; }
-          fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
-          export TEST_RUNNER_TELEMOTE_STORE_SCREENSHOTS=1
-          xcodebuild test-without-building \
-            -project ios/Telemote.xcodeproj -scheme Telemote -configuration Debug \
-            -destination "id=$PAD" \
-            -derivedDataPath "$RUNNER_TEMP/dd" \
-            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult" \
-            -only-testing:TelemoteUITests/StoreScreenshotUITests \
-            2>&1 | tee "$RUNNER_TEMP/xcodebuild-ipad.log" | $fmt
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild-$DEVICE.log" | $fmt
 
       - name: Export the shots
-        if: ${{ !cancelled() && inputs.shots_run == '' }}
+        # Also after a failed screen: compose reports what is missing.
+        if: ${{ !cancelled() }}
         run: |
-          for device in iphone ipad; do
-            bundle="$RUNNER_TEMP/$device.xcresult"
-            raw="$RUNNER_TEMP/attachments-$device"
-            out="$RUNNER_TEMP/store/raw/$device"
-            mkdir -p "$raw" "$out"
-            if [ ! -d "$bundle" ]; then echo "::warning::no $device result bundle"; continue; fi
-            xcrun xcresulttool export attachments --path "$bundle" --output-path "$raw"
-            python3 - "$raw" "$out" <<'PY'
+          bundle="$RUNNER_TEMP/$DEVICE.xcresult"
+          raw="$RUNNER_TEMP/attachments"
+          out="$RUNNER_TEMP/store/raw/$DEVICE"
+          mkdir -p "$raw" "$out"
+          if [ ! -d "$bundle" ]; then echo "::warning::no $DEVICE result bundle"; exit 0; fi
+          xcrun xcresulttool export attachments --path "$bundle" --output-path "$raw"
+          python3 - "$raw" "$out" <<'PY'
           import json, pathlib, re, shutil, sys
           raw, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
           manifest = raw / "manifest.json"
@@ -187,10 +170,80 @@ jobs:
                       count += 1
           print(f"{count} shots in {out}")
           PY
+
+      - name: Upload the raw shots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-raw-${{ matrix.device }}
+          path: ${{ runner.temp }}/store
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Pack the result bundle (on failure)
+        if: failure()
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -d "$DEVICE.xcresult" ] && zip -qry "$DEVICE.xcresult.zip" "$DEVICE.xcresult" || true
+
+      - name: Upload the log and result bundle (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-screenshots-failure-${{ matrix.device }}
+          path: |
+            ${{ runner.temp }}/xcodebuild-${{ matrix.device }}.log
+            ${{ runner.temp }}/${{ matrix.device }}.xcresult.zip
+          if-no-files-found: ignore
+          retention-days: 7
+
+  compose:
+    name: Compose (${{ inputs.look }})
+    needs: shots
+    # Also when a device failed (compose names what is missing) and when shots were skipped (shots_run).
+    if: ${{ !cancelled() }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      XCODE_APP: /Applications/Xcode_27.2.app
+      LOOK: ${{ inputs.look }}
+      SHOTS_RUN: ${{ inputs.shots_run }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Raw shots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # This run's store-raw-* artifacts, or those of the runs in shots_run (a run from before
+          # the split has a single store-screenshots artifact with raw/ in it). Later runs win.
+          mkdir -p "$RUNNER_TEMP/store/raw"
+          for id in ${SHOTS_RUN//,/ }; do
+            [[ "$id" =~ ^[0-9]+$ ]] || { echo "::error::shots_run must be run ids, comma-separated"; exit 1; }
+          done
+          ids="${SHOTS_RUN//,/ }"
+          [ -n "${ids// /}" ] || ids="$GITHUB_RUN_ID"
+          for id in $ids; do
+            dir="$RUNNER_TEMP/earlier/$id"
+            mkdir -p "$dir"
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" -p 'store-raw-*' -D "$dir" || true
+            if ! find "$dir" -type d -name raw | grep -q .; then
+              gh run download "$id" --repo "$GITHUB_REPOSITORY" -n store-screenshots -D "$dir"
+            fi
+            find "$dir" -type d -name raw -prune -print0 | while IFS= read -r -d '' r; do
+              cp -R "$r/." "$RUNNER_TEMP/store/raw/"
+            done
+          done
+          for device in iphone ipad; do
+            echo "$device: $(find "$RUNNER_TEMP/store/raw/$device" -name '*.png' 2>/dev/null | wc -l | tr -d ' ') shots"
           done
 
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
       - name: Compose
-        if: ${{ !cancelled() }}
         run: |
           if [ ! -f store/screenshots/captions.json ] || ! ls store/fastlane/metadata/*/name.txt > /dev/null 2>&1; then
             echo "::warning::No captions or store text yet: the artifact has the raw shots only."
@@ -220,22 +273,3 @@ jobs:
           path: ${{ runner.temp }}/store
           if-no-files-found: error
           retention-days: 30
-
-      - name: Pack the result bundles (on failure)
-        if: failure()
-        run: |
-          cd "$RUNNER_TEMP"
-          for b in iphone.xcresult ipad.xcresult; do [ -d "$b" ] && zip -qry "$b.zip" "$b" || true; done
-
-      - name: Upload logs and result bundles (on failure)
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: store-screenshots-failure
-          path: |
-            ${{ runner.temp }}/xcodebuild-iphone.log
-            ${{ runner.temp }}/xcodebuild-ipad.log
-            ${{ runner.temp }}/iphone.xcresult.zip
-            ${{ runner.temp }}/ipad.xcresult.zip
-          if-no-files-found: ignore
-          retention-days: 7
