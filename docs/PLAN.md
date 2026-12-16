@@ -247,6 +247,14 @@
 - [ ] Instruments profiling: cold start < 1 s, tap -> write < 30 ms, reconnect < 2 s
 - [ ] Battery and memory (broadcast extension limits)
 - [ ] Accessibility audit: VoiceOver labels, 44 pt targets, contrast AA, Reduce Motion, Dynamic Type XXL
+  (code audit 2026-12-16 against Apple's Accessibility Nutrition Label criteria, iPhone and iPad alike: Voice Control,
+  Dark Interface and Differentiate Without Color Alone pass. Open, mostly in the Demo TV, #31. VoiceOver: the Demo TV
+  is one element that never speaks its focus, menus, typed digits or playback; the current TV in the TV menu is a
+  checkmark only. Larger Text: Demo TV text has a fixed size; the OK word and VOL/CH stop at xxxLarge, the
+  free-window banner at AX1. Contrast in the light look: Settings headers, footers and values use the system
+  secondary label (3.3-4.1:1), placeholders 1.7:1, the disabled "Resend code" 1.9:1, white names on four Demo tiles
+  3.2-3.8:1. Reduced Motion: nothing in the Demo TV reads the setting (the drifting channel, springing tiles, sliding
+  bars); the remote's toast and scroll and the paywall's phase change animate too. No performAccessibilityAudit test)
 - [ ] Security review: credentials, TLS pinning scope, backend auth and rate limits
 - [ ] Per-request WebSocket message cap (`WebSocketRequest.maximumMessageBytes`, a Transport contract change):
   an adapter with a smaller cap (Samsung 1 MiB) stops the transport buffering up to the app's 8 MiB first
@@ -306,6 +314,20 @@
   review submission on 2026-12-16 at 03:15 UTC, Waiting for Review (audit 49708537606); automatic release after
   approval in 174 storefronts (not China mainland). Left for the next version: #31 (the app's privacy manifest,
   device-neutral "phone" copy, the iPad layout, the cut welcome text, optional App Store Connect items)
+- [ ] Store extras (#31): App Store Server Notifications to RevenueCat, the subscription image, the product page
+  header and the Accessibility Nutrition Labels
+  (2026-12-16. Server notifications: RevenueCat asks for the owner's password before it shows the URL or applies it,
+  so this step is the owner's: RevenueCat > Telemote > Apps > Telemote (App Store) > Apple Server to Server
+  notification settings > Reveal > Apply in App Store Connect. "Track new purchases from server-to-server
+  notifications" stays off: the SDK reports every purchase. Art: `store/art/subscription-1024.png` and
+  `store/art/header-3840x1646.png` (8339e1c, drawn by `tools/appstore/render_store_art.py` from the icon's remote,
+  no text). The subscription's image field is locked while the subscription is in review: it goes up after approval
+  and is reviewed on its own. The header is in Asset Library as a Product Page Header (Prepare for Submission);
+  Apple takes a standalone asset submission only once the app has an approved version, and the header shows on iOS 27
+  and later. Accessibility Nutrition Labels: the iPhone and iPad drafts declare Voice Control, Dark Interface and
+  Differentiate Without Color Alone (the code audit in Phase 9); App Store Connect publishes support only for devices
+  with a released version, so they go live after approval. VoiceOver, Larger Text, Sufficient Contrast and Reduced
+  Motion wait for the fixes in #31; Captions and Audio Descriptions do not apply: the app plays no audio or video)
 
 ## Track B: Android (after iOS ships)
 
