@@ -273,7 +273,7 @@ export default {
         title: 'Contactar con soporte',
         body: 'Escríbenos a {email} y te responderemos.',
         tips:
-          'Indícanos el modelo de tu iPhone, la marca y el modelo de tu televisor, y lo que ves en la pantalla. Así podremos encontrar la solución más rápido.',
+          'Indícanos el modelo de tu teléfono, la marca y el modelo de tu televisor, y lo que ves en la pantalla. Así podremos encontrar la solución más rápido.',
       },
       sectionsLabel: 'Temas',
       sections: [
@@ -298,7 +298,7 @@ export default {
                 {
                   list: [
                     'El televisor está encendido o configurado para seguir conectado en modo de espera.',
-                    'Tu iPhone y el televisor están en la misma red. Las redes de invitados y las redes separadas de 2,4 GHz y 5 GHz pueden aislarlos.',
+                    'Tu teléfono y el televisor están en la misma red. Las redes de invitados y las redes separadas de 2,4 GHz y 5 GHz pueden aislarlos.',
                     'No hay ninguna VPN activa o, si la hay, permite el acceso a la red local.',
                     'Tu router no aísla los dispositivos entre sí (aislamiento de AP o de clientes), algo habitual en las redes de invitados.',
                   ],
@@ -400,27 +400,35 @@ export default {
             {
               q: '¿Cómo me suscribo?',
               a:
-                'En Telemote, abre Ajustes y toca Suscribirse, o suscríbete en la pantalla que aparece cuando terminan tus horas gratis. Apple se encarga del pago.',
+                'En Telemote, abre Ajustes y toca Suscribirse, o suscríbete en la pantalla que aparece cuando terminan tus horas gratis. Apple (en el iPhone) o Google Play (en Android) se encarga del pago.',
             },
             {
-              q: '¿Cómo restauro mi suscripción en un iPhone nuevo?',
+              q: '¿Cómo restauro mi suscripción en un teléfono nuevo?',
               a:
-                'Inicia sesión con el mismo correo electrónico y toca Restaurar compras en la pantalla de suscripción o en Ajustes. Usa la cuenta de Apple con la que te suscribiste.',
+                'Inicia sesión con el mismo correo electrónico y toca Restaurar compras en la pantalla de suscripción o en Ajustes. Usa la cuenta de Apple (en el iPhone) o la cuenta de Google (en Android) con la que te suscribiste.',
             },
             {
               q: '¿Cómo cancelo o gestiono mi suscripción?',
-              a:
-                'En Telemote, abre Ajustes y toca Gestionar suscripción. O bien, en tu iPhone, abre Ajustes, toca tu nombre y luego Suscripciones, y elige Telemote. Cancela al menos 24 horas antes de la fecha de renovación para evitar el siguiente cobro. Conservas el acceso hasta el final del año que pagaste.',
+              a: [
+                'En Telemote, abre Ajustes y toca Gestionar suscripción. También puedes cancelarla en la tienda donde te suscribiste:',
+                {
+                  list: [
+                    '**iPhone:** abre Ajustes, toca tu nombre y luego Suscripciones, y elige Telemote. Cancela al menos 24 horas antes de la fecha de renovación para evitar el siguiente cobro.',
+                    '**Android:** abre la app Play Store, toca el icono de tu perfil y luego Pagos y suscripciones > Suscripciones, y elige Telemote, o ve a [play.google.com/store/account/subscriptions](https://play.google.com/store/account/subscriptions). Cancela antes de la fecha de renovación para evitar el siguiente cobro.',
+                  ],
+                },
+                'Conservas el acceso hasta el final del año que pagaste.',
+              ],
             },
             {
               q: '¿Cómo solicito un reembolso?',
               a:
-                'Apple gestiona todos los pagos, así que los reembolsos se solicitan a Apple en [reportaproblem.apple.com](https://reportaproblem.apple.com). Nosotros no podemos emitir reembolsos.',
+                'En el iPhone, Apple gestiona todos los pagos, así que los reembolsos se solicitan a Apple en [reportaproblem.apple.com](https://reportaproblem.apple.com); nosotros no podemos emitir reembolsos del App Store. En Android, los reembolsos se rigen por las [políticas de reembolso de Google Play](https://support.google.com/googleplay/answer/2479637), que explican cómo solicitarlos.',
             },
             {
               q: '¿Eliminar mi cuenta cancela mi suscripción?',
               a:
-                'No. Apple factura la suscripción, así que cancélala en los ajustes de suscripciones de tu cuenta de Apple, como se explica más arriba.',
+                'No. Apple o Google Play factura la suscripción, así que cancélala en los ajustes de suscripciones de tu cuenta de Apple o de tu cuenta de Google Play, como se explica más arriba.',
             },
           ],
         },
@@ -450,10 +458,10 @@ export default {
     privacy: {
       title: 'Política de privacidad · Telemote',
       description:
-        'Cómo trata Telemote tus datos: una cuenta con solo tu correo, sin anuncios ni rastreo, los datos del televisor en tu iPhone y tus derechos según el RGPD.',
+        'Cómo trata Telemote tus datos: una cuenta con solo tu correo, sin anuncios ni rastreo, los datos del televisor en tu dispositivo y tus derechos según el RGPD.',
       h1: 'Política de privacidad',
       intro:
-        'Telemote es un control remoto de TV para iPhone. Recopilamos el mínimo de datos posible: una dirección de correo electrónico para que puedas iniciar sesión y el estado de tu suscripción. Esta política explica qué datos tratamos, con qué fin y qué opciones tienes.',
+        'Telemote es un control remoto de TV para iPhone y Android. Recopilamos el mínimo de datos posible: una dirección de correo electrónico para que puedas iniciar sesión y el estado de tu suscripción. Esta política explica qué datos tratamos, con qué fin y qué opciones tienes.',
       sections: [
         {
           id: 'who-we-are',
@@ -471,8 +479,8 @@ export default {
               list: [
                 'Tu cuenta es solo tu dirección de correo electrónico. La usamos para que inicies sesión con códigos de un solo uso.',
                 'Sin anuncios, sin rastreo, sin identificadores publicitarios y sin venta de datos.',
-                'Los nombres, las direcciones y las claves de vinculación de tus televisores se quedan en tu iPhone.',
-                'Los comandos van directamente de tu iPhone a tu televisor por tu red doméstica y nunca pasan por nuestros servidores.',
+                'Los nombres, las direcciones y las claves de vinculación de tus televisores se quedan en tu dispositivo.',
+                'Los comandos van directamente de tu teléfono a tu televisor por tu red doméstica y nunca pasan por nuestros servidores.',
                 'Puedes eliminar tu cuenta en cualquier momento, desde la app o en nuestro sitio web.',
               ],
             },
@@ -490,10 +498,10 @@ export default {
             '**Finalidad:** evitar que eliminar la cuenta y volver a registrarse con la misma dirección de correo electrónico dé derecho a nuevas horas gratis. **Base jurídica:** nuestro interés legítimo en prevenir el uso abusivo de las horas gratis (artículo 6, apartado 1, letra f), del RGPD). **Plazo de conservación:** 12 meses desde la eliminación; después, el registro se elimina automáticamente. ¿Tienes alguna pregunta al respecto? Escribe a {email}.',
             { h3: 'Códigos de inicio de sesión y sesiones' },
             'Los códigos de inicio de sesión nunca se almacenan de forma legible, sino únicamente como un hash con clave. Cada código es válido durante 10 minutos, y los registros de códigos se eliminan pasadas 24 horas. Estos registros también contienen hashes con clave de tu dirección de correo electrónico y de la dirección IP desde la que se solicitó el código, que utilizamos para limitar los abusos. Los códigos que confirman la eliminación de una cuenta en nuestro sitio web se tratan de la misma manera.',
-            'Mientras tienes la sesión iniciada, la app guarda un token de sesión en el llavero de iOS. Nuestro servidor almacena un hash de ese token, la plataforma, la versión y la compilación de la app con la que se inició la sesión, y cuándo comenzó la sesión y cuándo se usó por última vez.',
+            'Mientras tienes la sesión iniciada, la app guarda un token de sesión en tu dispositivo: en el iPhone, en el llavero de iOS; en Android, cifrado con una clave guardada en el sistema Android Keystore. Nuestro servidor almacena un hash de ese token, la plataforma, la versión y la compilación de la app con la que se inició la sesión, y cuándo comenzó la sesión y cuándo se usó por última vez.',
             '**Finalidad:** mantener tu sesión iniciada de forma segura y evitar usos indebidos. **Base jurídica:** el contrato que tenemos contigo y nuestro interés legítimo en proteger el servicio (artículo 6, apartado 1, letra f), del RGPD).',
             { h3: 'Tu suscripción' },
-            'Compras la suscripción a Apple a través del App Store. Apple procesa el pago; nosotros nunca vemos tus datos de pago. RevenueCat, nuestro proveedor de servicios de suscripción, recibe de Apple tus registros de compra y de suscripción, junto con información técnica básica sobre la app y tu dispositivo, y los asocia a un identificador de cuenta aleatorio, no a tu dirección de correo electrónico. Nuestro servidor conserva una copia del estado de tu suscripción (si está activa o no, hasta cuándo y si se renueva) y un registro de los eventos de suscripción que ha procesado.',
+            'En el iPhone, compras la suscripción a Apple a través del App Store; en Android, a Google, a través del sistema de facturación de Google Play. Apple o Google procesa el pago; nosotros nunca vemos tus datos de pago. RevenueCat, nuestro proveedor de servicios de suscripción, recibe de Apple o de Google tus registros de compra y de suscripción, junto con información técnica básica sobre la app y tu dispositivo, y los asocia a un identificador de cuenta aleatorio, no a tu dirección de correo electrónico. Nuestro servidor conserva una copia del estado de tu suscripción (si está activa o no, hasta cuándo y si se renueva) y un registro de los eventos de suscripción que ha procesado.',
             '**Finalidad:** darte acceso mientras tu suscripción esté activa. **Base jurídica:** el contrato que tenemos contigo.',
             { h3: 'Datos de conexión' },
             'Cuando la app se comunica con nuestro servidor, se tratan tu dirección IP y los detalles de la solicitud para enviar la respuesta y proteger el servicio, por ejemplo, limitando el número de solicitudes. Nuestros propios registros nunca contienen tu dirección de correo electrónico, tus códigos, tus tokens ni tu dirección IP. Nuestro proveedor de alojamiento conserva durante un tiempo limitado registros estándar de las solicitudes, que incluyen direcciones IP.',
@@ -502,29 +510,29 @@ export default {
             'Si escribes a {emailAddress}, usamos tu dirección de correo electrónico y tu mensaje para responderte, y solo los conservamos durante el tiempo necesario para ayudarte y dejar constancia de tu solicitud.',
             '**Base jurídica:** nuestro interés legítimo en responderte o, si tu mensaje se refiere a tu cuenta o a tu suscripción, el contrato que tenemos contigo.',
             { h3: 'Medición de instalaciones de Apple Ads' },
-            'Cuando la medición de Apple Ads está activada, la app obtiene un token del framework AdServices de Apple, y RevenueCat lo envía a Apple. Apple responde si instalaste Telemote desde un anuncio de Apple Ads y, en ese caso, aporta datos de ese anuncio, como los identificadores de su campaña, su grupo de anuncios y su palabra clave. RevenueCat conserva esa respuesta junto con tus registros de compra, asociada a tu identificador de cuenta aleatorio. La app no usa el identificador de publicidad de tu dispositivo (IDFA), no te rastrea en otras apps ni sitios web y no muestra anuncios.',
+            'Esto solo se aplica a la app para iPhone. Cuando la medición de Apple Ads está activada, la app obtiene un token del framework AdServices de Apple, y RevenueCat lo envía a Apple. Apple responde si instalaste Telemote desde un anuncio de Apple Ads y, en ese caso, aporta datos de ese anuncio, como los identificadores de su campaña, su grupo de anuncios y su palabra clave. RevenueCat conserva esa respuesta junto con tus registros de compra, asociada a tu identificador de cuenta aleatorio. La app para Android no realiza ninguna medición publicitaria. Telemote no usa el identificador de publicidad de tu dispositivo (el IDFA en el iPhone, el ID de publicidad en Android), no te rastrea en otras apps ni sitios web y no muestra anuncios.',
             '**Finalidad:** saber si nuestros anuncios en el App Store funcionan. **Base jurídica:** en el Espacio Económico Europeo, el Reino Unido y Suiza, tu consentimiento (artículo 6, apartado 1, letra a), del RGPD); en los demás países, nuestro interés legítimo en medir nuestro propio marketing (artículo 6, apartado 1, letra f), del RGPD).',
             '**Tu elección:** si el país de tu cuenta del App Store está en el Espacio Económico Europeo, el Reino Unido o Suiza, o si la app no puede determinarlo, la app te pide tu consentimiento una sola vez y no mide nada sin él. En los demás países, la medición está activada salvo que la desactives. Para cambiar tu elección en cualquier momento, abre Ajustes en Telemote y activa o desactiva **Medición de Apple Ads** en la sección Privacidad. Si la desactivas, se detiene a partir de ese momento; un token que ya se haya enviado no se puede recuperar.',
             { h3: 'Datos de uso y diagnóstico' },
             'La app te pregunta una sola vez, mientras la configuras, si quieres compartir con nosotros datos de uso y diagnóstico. Lo pregunta en todos los países, y la opción está desactivada hasta que aceptes: antes de que respondas, y si no aceptas, la app no registra ni envía ningún dato de uso ni de diagnóstico. Si aceptas, envía a nuestro servidor lo siguiente:',
             {
               list: [
-                '**Eventos de uso:** registros breves de lo que ocurre en la app, como el éxito o el fallo de una vinculación con un televisor (con la marca del televisor y cuánto tardó o el tipo de error), el fallo de un comando, la aparición de la pantalla de suscripción o la finalización de una compra. También incluyen datos técnicos como la versión de la app, la versión de iOS y el idioma de la app.',
-                '**Informes de diagnóstico:** informes sobre fallos, bloqueos y rendimiento que iOS prepara para la app (MetricKit). Incluyen datos técnicos como la versión de la app, la versión de iOS, el modelo de iPhone y el punto del código de la app en el que se produjo un problema. Antes de enviar un informe, la app elimina de él el texto de los mensajes de error.',
+                '**Eventos de uso:** registros breves de lo que ocurre en la app, como el éxito o el fallo de una vinculación con un televisor (con la marca del televisor y cuánto tardó o el tipo de error), el fallo de un comando, la aparición de la pantalla de suscripción o la finalización de una compra. También incluyen datos técnicos como la versión de la app, la versión de iOS o de Android y el idioma de la app.',
+                '**Informes de diagnóstico:** informes sobre los fallos, los bloqueos y el rendimiento de la app (en el iPhone, iOS los prepara para la app mediante MetricKit). Incluyen datos técnicos como la versión de la app, la versión de iOS o de Android, el modelo del dispositivo y el punto del código de la app en el que se produjo un problema. Antes de enviar un informe, la app elimina de él el texto de los mensajes de error.',
               ],
             },
             'Estos datos nunca incluyen tu dirección de correo electrónico, direcciones IP o MAC, nombres de redes Wi-Fi o de dispositivos, ni los nombres, modelos o identificadores de tus televisores. Nuestro servidor los guarda sin tu identificador de cuenta, sin tu dirección IP y sin ningún identificador de dispositivo, así que no están vinculados a ti.',
             '**Finalidad:** detectar y corregir fallos, y hacer que la vinculación y las conexiones sean más fiables. **Base jurídica:** tu consentimiento (artículo 6, apartado 1, letra a), del RGPD). **Plazo de conservación:** los eventos de uso se eliminan automáticamente 12 meses después de llegar a nuestro servidor, y los informes de diagnóstico, pasados 90 días.',
-            '**Tu elección:** para cambiar tu respuesta en cualquier momento, abre Ajustes en Telemote y activa o desactiva la opción **Compartir datos de uso y diagnóstico** en la sección Privacidad. Si la desactivas, se deja de compartir a partir de ese momento y se eliminan los eventos de uso que aún estén pendientes de envío en tu iPhone. Los datos que ya nos han llegado no están vinculados a ti, así que no podemos localizar los tuyos para darte una copia o eliminarlos; se eliminan según los plazos indicados arriba. Esta elección es independiente de la medición de Apple Ads.',
-            'Aparte de la medición de instalaciones de Apple Ads descrita más arriba, Telemote no contiene software publicitario ni de analítica de terceros: los eventos de uso y los informes de diagnóstico solo se envían a nuestro propio servidor. Por otra parte, si activas en los ajustes de tu iPhone la opción de compartir datos con los desarrolladores de apps, Apple puede compartir con nosotros informes de fallos y estadísticas de uso conforme a su propia política de privacidad.',
+            '**Tu elección:** para cambiar tu respuesta en cualquier momento, abre Ajustes en Telemote y activa o desactiva la opción **Compartir datos de uso y diagnóstico** en la sección Privacidad. Si la desactivas, se deja de compartir a partir de ese momento y se eliminan los eventos de uso que aún estén pendientes de envío en tu dispositivo. Los datos que ya nos han llegado no están vinculados a ti, así que no podemos localizar los tuyos para darte una copia o eliminarlos; se eliminan según los plazos indicados arriba. Esta elección es independiente de la medición de Apple Ads.',
+            'Aparte de la medición de instalaciones de Apple Ads descrita más arriba, Telemote no contiene software publicitario ni de analítica de terceros: los eventos de uso y los informes de diagnóstico solo se envían a nuestro propio servidor. Por otra parte, si activas en los ajustes de tu iPhone la opción de compartir datos con los desarrolladores de apps, Apple puede compartir con nosotros informes de fallos y estadísticas de uso conforme a su propia política de privacidad. Del mismo modo, si permites que tu dispositivo Android comparta datos de uso y diagnóstico con Google, Google puede compartir con nosotros, a través de Google Play, informes de fallos y estadísticas de rendimiento de la app conforme a su propia política de privacidad.',
           ],
         },
         {
-          id: 'on-your-iphone',
-          title: 'Lo que se queda en tu iPhone',
+          id: 'on-your-device',
+          title: 'Lo que se queda en tu dispositivo',
           blocks: [
-            'Los televisores que guardas, con sus nombres, direcciones de red y direcciones de hardware, así como las claves, los tokens y los certificados que se usan para vincularlos, se almacenan únicamente en tu iPhone. Los secretos de vinculación se guardan en el llavero de iOS. Nunca se nos envían.',
-            'Telemote usa el permiso de red local únicamente para encontrar y controlar los televisores de tu casa. Los comandos van directamente de tu iPhone a tu televisor; el nombre de tu red Wi-Fi y otros datos de tu red nunca se nos envían. Tu televisor y los servicios de su fabricante tratan los datos conforme a la política de privacidad del propio fabricante.',
+            'Los televisores que guardas, con sus nombres, direcciones de red y direcciones de hardware, así como las claves, los tokens y los certificados que se usan para vincularlos, se almacenan únicamente en tu dispositivo y nunca se nos envían. En el iPhone, los secretos de vinculación se guardan en el llavero de iOS. En Android, se cifran con una clave guardada en el sistema Android Keystore, y la app desactiva las copias de seguridad de sus datos, así que nada de ello acaba en las copias de seguridad de Google.',
+            'En el iPhone, Telemote usa el permiso de red local únicamente para encontrar y controlar los televisores de tu casa. En Android, usa el acceso a internet y a la red, con multidifusión Wi-Fi para descubrir televisores; cuando tu versión de Android lo exige, también pide acceso a tu red local o a los dispositivos Wi-Fi cercanos, que usa únicamente para encontrar y controlar tus televisores y nunca para determinar tu ubicación. Los comandos van directamente de tu teléfono a tu televisor; el nombre de tu red Wi-Fi y otros datos de tu red nunca se nos envían. Tu televisor y los servicios de su fabricante tratan los datos conforme a la política de privacidad del propio fabricante.',
           ],
         },
         {
@@ -551,11 +559,11 @@ export default {
                 rows: [
                   ['Railway', 'Aloja nuestro servidor, nuestra base de datos y este sitio web', 'Datos de cuenta, de sesión y de suscripción; eventos de uso e informes de diagnóstico; registros de solicitudes', 'Estados Unidos (región US West)'],
                   ['Resend', 'Envía los correos con tus códigos de inicio de sesión y de eliminación, y recibe los correos enviados a soporte', 'Dirección de correo electrónico, correos con tus códigos, correos enviados a soporte y registros de entrega', 'Unión Europea (Irlanda)'],
-                  ['RevenueCat', 'Gestiona el estado de las suscripciones y mide las instalaciones de Apple Ads', 'Identificador de cuenta aleatorio, registros de compra, información básica de la app y del dispositivo, token e información de instalación de Apple Ads', 'Estados Unidos'],
+                  ['RevenueCat', 'Gestiona el estado de las suscripciones y, en el iPhone, mide las instalaciones de Apple Ads', 'Identificador de cuenta aleatorio, registros de compra, información básica de la app y del dispositivo y, en el iPhone, token e información de instalación de Apple Ads', 'Estados Unidos'],
                 ],
               },
             },
-            'Apple vende la suscripción en el App Store, procesa tu pago y gestiona Apple Ads como responsable del tratamiento independiente, conforme a su propia política de privacidad.',
+            'Apple vende la suscripción en el App Store, procesa tu pago y gestiona Apple Ads; Google vende la suscripción en Google Play y procesa tu pago. Cada una actúa como responsable del tratamiento independiente, conforme a su propia política de privacidad.',
           ],
         },
         {
@@ -596,7 +604,7 @@ export default {
           id: 'security',
           title: 'Seguridad',
           blocks: [
-            'Las conexiones entre la app y nuestro servidor están cifradas. Los códigos de inicio de sesión y los tokens de sesión se almacenan en nuestro servidor solo como hashes, y los secretos de tu sesión y de vinculación con tus televisores se guardan en el llavero de iOS. Ningún sistema es completamente seguro, pero trabajamos para proteger tus datos y solucionar los problemas con rapidez.',
+            'Las conexiones entre la app y nuestro servidor están cifradas. Los códigos de inicio de sesión y los tokens de sesión se almacenan en nuestro servidor solo como hashes. En tu dispositivo, los secretos de tu sesión y de vinculación con tus televisores se guardan en el llavero de iOS en el iPhone y, en Android, se cifran con una clave guardada en el sistema Android Keystore. Ningún sistema es completamente seguro, pero trabajamos para proteger tus datos y solucionar los problemas con rapidez.',
           ],
         },
         {
@@ -635,14 +643,14 @@ export default {
           id: 'agreement',
           title: 'El contrato',
           blocks: [
-            'Si descargas Telemote del App Store, tu uso de la app también se rige por el [Contrato de licencia de usuario final estándar de Apple](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (el «EULA estándar»). Estos términos lo complementan. Si existe un conflicto entre estos términos y el EULA estándar en relación con la app, prevalece el EULA estándar.',
+            'Si descargas Telemote del App Store, tu uso de la app también se rige por el [Contrato de licencia de usuario final estándar de Apple](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (el «EULA estándar»). Estos términos lo complementan. Si existe un conflicto entre estos términos y el EULA estándar en relación con la app, prevalece el EULA estándar. Si descargas Telemote de Google Play, el EULA estándar no se aplica, y las [Condiciones de Servicio de Google Play](https://play.google.com/about/play-terms/) rigen tu uso de Google Play, incluida la compra de la suscripción.',
           ],
         },
         {
           id: 'license',
           title: 'Tu licencia y uso aceptable',
           blocks: [
-            'Te concedemos una licencia personal, no exclusiva e intransferible para usar Telemote en los dispositivos Apple que poseas o controles, conforme a lo permitido por las reglas de uso del App Store. No puedes:',
+            'Te concedemos una licencia personal, no exclusiva e intransferible para usar Telemote en los dispositivos Apple o Android que poseas o controles, conforme a lo permitido por las reglas de uso del App Store o de Google Play. No puedes:',
             {
               list: [
                 'controlar televisores o dispositivos que no tengas permiso para controlar;',
@@ -667,12 +675,12 @@ export default {
           blocks: [
             {
               list: [
-                '**Horas gratis:** las primeras {hours} horas después de tu primer inicio de sesión son gratis, con todas las funciones, una sola vez por dirección de correo electrónico: si eliminas tu cuenta y vuelves a registrarte con la misma dirección, las horas gratis no empiezan de nuevo. Este periodo no es una prueba gratuita del App Store, y no se cobra nada cuando termina.',
-                '**Suscripción:** después de las horas gratis, Telemote requiere una suscripción de renovación automática adquirida a través del App Store. Dura un año y cuesta {price} al año en Estados Unidos; el precio en tu país, incluidos los impuestos que correspondan, se muestra en la app antes de la compra.',
-                '**Pago y renovación:** el pago se carga en tu cuenta de Apple cuando confirmas la compra. La suscripción se renueva automáticamente cada año, salvo que la canceles al menos 24 horas antes del final del periodo en curso, y la renovación se cobra dentro de las 24 horas anteriores al final del periodo.',
-                '**Cancelación:** cancela la suscripción en los ajustes de suscripciones de tu cuenta de Apple (en el iPhone: Ajustes > tu nombre > Suscripciones) o desde Gestionar suscripción en la app. Conservas el acceso hasta el final del periodo que hayas pagado.',
-                '**Reembolsos:** Apple gestiona los pagos y las solicitudes de reembolso conforme a sus propias condiciones, en [reportaproblem.apple.com](https://reportaproblem.apple.com). Esto no afecta a los derechos que te reconoce la ley, como el derecho de desistimiento en la UE, cuando sea aplicable.',
-                '**Cambios de precio:** si el precio cambia, Apple te informa y, cuando la ley lo exige, te pide tu conformidad antes de la siguiente renovación.',
+                '**Horas gratis:** las primeras {hours} horas después de tu primer inicio de sesión son gratis, con todas las funciones, una sola vez por dirección de correo electrónico: si eliminas tu cuenta y vuelves a registrarte con la misma dirección, las horas gratis no empiezan de nuevo. Este periodo no es una prueba gratuita del App Store ni de Google Play, y no se cobra nada cuando termina.',
+                '**Suscripción:** después de las horas gratis, Telemote requiere una suscripción de renovación automática adquirida a través del App Store en el iPhone o de Google Play en Android. Dura un año y cuesta {price} al año en Estados Unidos. En otros países, el precio lo fija el App Store o Google Play; el precio en tu país, incluidos los impuestos que correspondan, se muestra en la app antes de la compra.',
+                '**Pago y renovación:** el pago se carga en tu cuenta de Apple o en tu cuenta de Google Play cuando confirmas la compra. La suscripción se renueva automáticamente cada año hasta que la canceles. En el App Store, cancélala al menos 24 horas antes del final del periodo en curso, porque la renovación se cobra dentro de las 24 horas anteriores al final del periodo; en Google Play, cancélala antes de la fecha de renovación.',
+                '**Cancelación:** cancela la suscripción en los ajustes de suscripciones de tu cuenta de Apple o de tu cuenta de Google Play, o desde Gestionar suscripción en la app. En el iPhone: Ajustes > tu nombre > Suscripciones. En Android: app Play Store > icono de tu perfil > Pagos y suscripciones > Suscripciones, o [play.google.com/store/account/subscriptions](https://play.google.com/store/account/subscriptions). Conservas el acceso hasta el final del periodo que hayas pagado.',
+                '**Reembolsos:** en el App Store, Apple gestiona los pagos y las solicitudes de reembolso conforme a sus propias condiciones, en [reportaproblem.apple.com](https://reportaproblem.apple.com). En Google Play, los reembolsos se rigen por las [políticas de reembolso de Google Play](https://support.google.com/googleplay/answer/2479637). Esto no afecta a los derechos que te reconoce la ley, como el derecho de desistimiento en la UE, cuando sea aplicable.',
+                '**Cambios de precio:** si el precio cambia, Apple o Google te informa y, cuando la ley lo exige, te pide tu conformidad antes de la siguiente renovación.',
               ],
             },
           ],
@@ -711,7 +719,7 @@ export default {
           id: 'termination',
           title: 'Terminación del contrato',
           blocks: [
-            'Puedes dejar de usar Telemote y eliminar tu cuenta en cualquier momento. Podemos suspender o cerrar una cuenta que incumpla estos términos de forma grave o reiterada y, cuando sea posible, te explicaremos el motivo. Eliminar una cuenta no cancela una suscripción facturada por Apple: cancélala en los ajustes de tu cuenta de Apple.',
+            'Puedes dejar de usar Telemote y eliminar tu cuenta en cualquier momento. Podemos suspender o cerrar una cuenta que incumpla estos términos de forma grave o reiterada y, cuando sea posible, te explicaremos el motivo. Eliminar una cuenta no cancela una suscripción facturada por Apple o por Google Play: cancélala en los ajustes de tu cuenta de Apple o en Google Play.',
           ],
         },
         {
@@ -774,18 +782,24 @@ export default {
                 'Tu cuenta, tu dirección de correo electrónico, tus sesiones y el estado de tu suscripción en nuestros servidores, de inmediato. Si la app sigue con la sesión iniciada, la cerrará la próxima vez que se conecte.',
                 'Los códigos de inicio de sesión y de eliminación pendientes asociados a tu dirección.',
                 'Tus registros de compra en RevenueCat, que gestiona las compras por nosotros.',
-                'Si la eliminas desde la app: los televisores guardados en ese iPhone, con sus claves de vinculación. Si la eliminas en esta página, elimina también la app para borrarlos.',
+                'Si la eliminas desde la app: los televisores guardados en ese dispositivo, con sus claves de vinculación. Si la eliminas en esta página, elimina también la app para borrarlos.',
               ],
             },
             'Para que eliminar tu cuenta no dé derecho a nuevas horas gratis, conservamos durante 12 meses, sin vínculo con ningún otro dato, un hash con clave e irreversible de tu dirección de correo electrónico y la fecha de fin de tus horas gratis, y después los eliminamos automáticamente.',
-            'Los registros de los eventos de suscripción procesados se conservan hasta 180 días sin ningún vínculo contigo, y los datos eliminados pueden permanecer en las copias de seguridad de nuestra base de datos hasta que estas caduquen, como máximo tres meses después. Los datos de uso y diagnóstico que hayas decidido compartir no están vinculados a tu cuenta; se eliminan automáticamente en un plazo de 12 meses. Apple conserva sus propios registros de compra.',
+            'Los registros de los eventos de suscripción procesados se conservan hasta 180 días sin ningún vínculo contigo, y los datos eliminados pueden permanecer en las copias de seguridad de nuestra base de datos hasta que estas caduquen, como máximo tres meses después. Los datos de uso y diagnóstico que hayas decidido compartir no están vinculados a tu cuenta; se eliminan automáticamente en un plazo de 12 meses. Apple y Google conservan sus propios registros de compra.',
           ],
         },
         {
           id: 'subscription',
           title: 'Cancela tu suscripción',
           blocks: [
-            'Eliminar tu cuenta **no** cancela tu suscripción, porque la factura Apple. Para que no se renueve, abre Ajustes en tu iPhone, toca tu nombre y luego Suscripciones, elige Telemote y cancélala al menos 24 horas antes de la fecha de renovación.',
+            'Eliminar tu cuenta **no** cancela tu suscripción, porque la factura Apple o Google Play. Para que no se renueve, cancélala donde la compraste:',
+            {
+              list: [
+                '**iPhone:** abre Ajustes, toca tu nombre y luego Suscripciones, elige Telemote y cancélala al menos 24 horas antes de la fecha de renovación.',
+                '**Android:** abre la app Play Store, toca el icono de tu perfil y luego Pagos y suscripciones > Suscripciones, elige Telemote y cancélala antes de la fecha de renovación. También puedes cancelarla en [play.google.com/store/account/subscriptions](https://play.google.com/store/account/subscriptions).',
+              ],
+            },
           ],
         },
       ],
@@ -798,14 +812,14 @@ export default {
           'Si existe una cuenta con {address}, acabamos de enviarle un código de 6 dígitos por correo electrónico. Introdúcelo abajo en los próximos 10 minutos.',
         codeLabel: 'Código de 6 dígitos',
         warning:
-          'Tu cuenta y sus datos se eliminarán de forma permanente. Esta acción no se puede deshacer. Si tienes una suscripción facturada por Apple, no se cancela automáticamente: cancélala en los ajustes de tu cuenta de Apple.',
+          'Tu cuenta y sus datos se eliminarán de forma permanente. Esta acción no se puede deshacer. Si tienes una suscripción facturada por Apple o por Google Play, no se cancela automáticamente: cancélala en los ajustes de tu cuenta de Apple o en Google Play.',
         confirm: 'Eliminar mi cuenta',
         hint: '¿No encuentras el correo? Revisa la carpeta de spam o envía un código nuevo.',
         resend: 'Enviar un código nuevo',
         changeEmail: 'Usar otra dirección de correo electrónico',
         done: 'Tu cuenta se ha eliminado',
         doneDetail:
-          'Si Telemote sigue en tu iPhone, la app cerrará la sesión la próxima vez que se conecte. Si tienes una suscripción, recuerda [cancelarla](#subscription): eliminar la cuenta no la cancela.',
+          'Si Telemote sigue en tu teléfono, la app cerrará la sesión la próxima vez que se conecte. Si tienes una suscripción, recuerda [cancelarla](#subscription): eliminar la cuenta no la cancela.',
         messages: {
           resent: 'Si existe una cuenta con esta dirección, le hemos enviado un código nuevo. Solo funciona el código más reciente.',
           resendWait: 'Podrás pedir un código nuevo {when}.',

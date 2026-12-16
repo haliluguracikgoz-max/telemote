@@ -55,10 +55,14 @@ Everything else is escaped. Change the English text and every translation togeth
 when a language misses a key, a placeholder, a link target or a bold label, or still holds English
 text. Typography is checked too: French puts U+202F before `! ? ;` and U+00A0 before `:` and inside
 guillemets; Spanish opens questions with `¿`; Arabic uses `؟` and `،`; every language uses the
-typographic apostrophe (’).
+typographic apostrophe (’). French also puts U+00A0 between a number and its unit (`24 heures`); no
+test checks that one.
 
-Claims must stay true to the shipped iOS app: no ratings, reviews, download counts or testimonials,
-and "coming soon" only next to a store badge. TV brand names appear only as plain text next to the
+Claims must stay true to the shipped apps: no ratings, reviews, download counts or testimonials,
+and "coming soon" only next to a store badge. The privacy policy, terms, support and account
+deletion pages cover the iPhone and the Android app (ADR 0005), per platform where they differ
+(billing, cancellation, refunds, on-device storage, permissions); the home page stays iPhone-only
+until the public Android launch. TV brand names appear only as plain text next to the
 non-affiliation disclaimer, never as logos and not in the social images.
 
 ## The account deletion form

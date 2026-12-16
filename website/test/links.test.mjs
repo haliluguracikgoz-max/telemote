@@ -25,7 +25,13 @@ const docOfUrl = (urlPath) => {
 };
 
 /** Hosts the site may link to (never load from). */
-const EXTERNAL_HOSTS = new Set(['www.apple.com', 'reportaproblem.apple.com', 'www.dataprotection.ie']);
+const EXTERNAL_HOSTS = new Set([
+  'www.apple.com',
+  'reportaproblem.apple.com',
+  'play.google.com',
+  'support.google.com',
+  'www.dataprotection.ie',
+]);
 
 test('every internal link, image and script resolves, fragments included', () => {
   const problems = [];

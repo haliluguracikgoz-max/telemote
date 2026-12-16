@@ -273,7 +273,7 @@ export default {
         title: 'Destekle iletişime geçin',
         body: '{email} adresine e-posta gönderin, size dönüş yapalım.',
         tips:
-          'iPhone modelinizi, TV’nizin marka ve modelini ve ekranda ne gördüğünüzü belirtin. Böylece yanıtı daha hızlı bulabiliriz.',
+          'Telefonunuzun modelini, TV’nizin marka ve modelini ve ekranda ne gördüğünüzü belirtin. Böylece yanıtı daha hızlı bulabiliriz.',
       },
       sectionsLabel: 'Konular',
       sections: [
@@ -298,7 +298,7 @@ export default {
                 {
                   list: [
                     'TV açık ya da bekleme modunda bağlı kalacak şekilde ayarlanmış.',
-                    'iPhone’unuz ve TV aynı ağda. Misafir ağları ve ayrı 2,4 GHz ile 5 GHz ağları cihazları birbirinden ayırabilir.',
+                    'Telefonunuz ve TV aynı ağda. Misafir ağları ve ayrı 2,4 GHz ile 5 GHz ağları cihazları birbirinden ayırabilir.',
                     'VPN kapalı ya da yerel ağ erişimine izin veriyor.',
                     'Yönlendiriciniz cihazları birbirinden yalıtmıyor (AP izolasyonu ya da istemci izolasyonu); misafir ağlarında bu yaygın bir durumdur.',
                   ],
@@ -400,27 +400,35 @@ export default {
             {
               q: 'Nasıl abone olurum?',
               a:
-                'Telemote’ta Ayarlar’ı açın ve Abone ol düğmesine dokunun ya da ücretsiz süreniz bittiğinde açılan ekrandan abone olun. Ödeme Apple üzerinden yapılır.',
+                'Telemote’ta Ayarlar’ı açın ve Abone ol düğmesine dokunun ya da ücretsiz süreniz bittiğinde açılan ekrandan abone olun. Ödeme iPhone’da Apple, Android’de Google Play üzerinden yapılır.',
             },
             {
-              q: 'Aboneliğimi yeni bir iPhone’da nasıl geri yüklerim?',
+              q: 'Aboneliğimi yeni bir telefonda nasıl geri yüklerim?',
               a:
-                'Aynı e-posta adresiyle giriş yapın, ardından abonelik ekranında veya Ayarlar’da Satın alımları geri yükle düğmesine dokunun. Aboneliği hangi Apple Hesabıyla satın aldıysanız o hesabı kullanın.',
+                'Aynı e-posta adresiyle giriş yapın, ardından abonelik ekranında veya Ayarlar’da Satın alımları geri yükle düğmesine dokunun. Aboneliği iPhone’da hangi Apple Hesabıyla, Android’de hangi Google hesabıyla satın aldıysanız o hesabı kullanın.',
             },
             {
               q: 'Aboneliğimi nasıl iptal eder veya yönetirim?',
-              a:
-                'Telemote’ta Ayarlar’ı açın ve Aboneliği yönet düğmesine dokunun. Dilerseniz iPhone’unuzda Ayarlar’ı açıp adınıza, ardından Abonelikler’e dokunun ve Telemote’u seçin. Bir sonraki ücretin alınmaması için yenileme tarihinden en az 24 saat önce iptal edin. Ödemesini yaptığınız yılın sonuna kadar erişiminiz devam eder.',
+              a: [
+                'Telemote’ta Ayarlar’ı açın ve Aboneliği yönet düğmesine dokunun. Aboneliği satın aldığınız mağazadan da iptal edebilirsiniz:',
+                {
+                  list: [
+                    '**iPhone:** Ayarlar’ı açıp adınıza, ardından Abonelikler’e dokunun ve Telemote’u seçin. Bir sonraki ücretin alınmaması için yenileme tarihinden en az 24 saat önce iptal edin.',
+                    '**Android:** Play Store uygulamasını açıp profil simgenize, ardından Ödemeler ve abonelikler > Abonelikler’e dokunun ve Telemote’u seçin ya da [play.google.com/store/account/subscriptions](https://play.google.com/store/account/subscriptions) adresine gidin. Bir sonraki ücretin alınmaması için yenileme tarihinden önce iptal edin.',
+                  ],
+                },
+                'Ödemesini yaptığınız yılın sonuna kadar erişiminiz devam eder.',
+              ],
             },
             {
               q: 'Nasıl para iadesi alabilirim?',
               a:
-                'Tüm ödemeler Apple üzerinden yapıldığından iade talepleri [reportaproblem.apple.com](https://reportaproblem.apple.com) adresinden Apple’a iletilir. Para iadesini biz yapamıyoruz.',
+                'iPhone’da tüm ödemeler Apple üzerinden yapıldığından iade talepleri [reportaproblem.apple.com](https://reportaproblem.apple.com) adresinden Apple’a iletilir; App Store iadelerini biz yapamıyoruz. Android’de iadeler, nasıl talep edileceklerini de açıklayan [Google Play iade politikalarına](https://support.google.com/googleplay/answer/2479637) tabidir.',
             },
             {
               q: 'Hesabımı silmek aboneliğimi iptal eder mi?',
               a:
-                'Hayır. Abonelik Apple tarafından faturalandırıldığından aboneliği yukarıda anlatıldığı gibi Apple Hesabınızın abonelik ayarlarından iptal edin.',
+                'Hayır. Abonelik Apple veya Google Play tarafından faturalandırıldığından aboneliği yukarıda anlatıldığı gibi Apple Hesabınızın ya da Google Play hesabınızın abonelik ayarlarından iptal edin.',
             },
           ],
         },
@@ -450,10 +458,10 @@ export default {
     privacy: {
       title: 'Gizlilik Politikası · Telemote',
       description:
-        'Telemote verilerinizi nasıl işler: yalnızca e-postayla açılan hesap, reklamsız ve takipsiz kullanım, iPhone’da kalan TV bilgileri ve GDPR haklarınız.',
+        'Telemote verilerinizi nasıl işler: yalnızca e-postayla açılan hesap, reklamsız ve takipsiz kullanım, cihazınızda kalan TV bilgileri ve GDPR haklarınız.',
       h1: 'Gizlilik Politikası',
       intro:
-        'Telemote, iPhone için bir TV kumandasıdır. Mümkün olan en az veriyi topluyoruz: giriş yapmanız için bir e-posta adresi ve aboneliğinizin durumu. Bu politika, hangi verileri neden işlediğimizi ve sahip olduğunuz seçenekleri açıklar.',
+        'Telemote, iPhone ve Android için bir TV kumandasıdır. Mümkün olan en az veriyi topluyoruz: giriş yapmanız için bir e-posta adresi ve aboneliğinizin durumu. Bu politika, hangi verileri neden işlediğimizi ve sahip olduğunuz seçenekleri açıklar.',
       sections: [
         {
           id: 'who-we-are',
@@ -471,8 +479,8 @@ export default {
               list: [
                 'Hesabınız yalnızca e-posta adresinizden oluşur. Bu adresi, tek kullanımlık kodlarla giriş yapmanızı sağlamak için kullanırız.',
                 'Reklam yok, takip yok, reklam kimliği yok, veri satışı yok.',
-                'TV’lerinizin adları, adresleri ve eşleştirme anahtarları iPhone’unuzda kalır.',
-                'Komutlar ev ağınız üzerinden doğrudan iPhone’unuzdan TV’nize gider; asla sunucularımızdan geçmez.',
+                'TV’lerinizin adları, adresleri ve eşleştirme anahtarları cihazınızda kalır.',
+                'Komutlar ev ağınız üzerinden doğrudan telefonunuzdan TV’nize gider; asla sunucularımızdan geçmez.',
                 'Hesabınızı istediğiniz zaman uygulamadan veya web sitemizden silebilirsiniz.',
               ],
             },
@@ -490,10 +498,10 @@ export default {
             '**Amaç:** hesabınızı silip aynı e-posta adresiyle yeniden kaydolmanın yeni bir ücretsiz süre sağlamasını önlemek. **Hukuki dayanak:** ücretsiz sürenin kötüye kullanılmasını önleme konusundaki meşru menfaatimiz (GDPR madde 6(1)(f)). **Saklama süresi:** silme işleminden sonra 12 ay; ardından kayıt otomatik olarak silinir. Bu konuda sorunuz mu var? {email} adresine yazın.',
             { h3: 'Giriş kodları ve oturumlar' },
             'Giriş kodları hiçbir zaman okunabilir biçimde saklanmaz; yalnızca anahtarlı bir özet (hash) değeri olarak tutulur. Bir kod 10 dakika geçerlidir ve kod kayıtları 24 saat sonra silinir. Bu kayıtlar ayrıca e-posta adresinizin ve kodu talep eden IP adresinin anahtarlı özet değerlerini içerir; bunları kötüye kullanımı sınırlamak için kullanırız. Web sitemizde hesap silme işlemini onaylayan kodlar da aynı şekilde işlenir.',
-            'Oturumunuz açık olduğu sürece uygulama, iOS Anahtar Zinciri’nde bir oturum belirteci (token) saklar. Sunucumuz bu belirtecin özet değerini, giriş yapan uygulamanın platformunu, sürümünü ve derleme numarasını, ayrıca oturumun ne zaman başladığını ve en son ne zaman kullanıldığını saklar.',
+            'Oturumunuz açık olduğu sürece uygulama, cihazınızda bir oturum belirteci (token) saklar: iPhone’da iOS Anahtar Zinciri’nde, Android’de ise Android Keystore’da tutulan bir anahtarla şifrelenmiş olarak. Sunucumuz bu belirtecin özet değerini, giriş yapan uygulamanın platformunu, sürümünü ve derleme numarasını, ayrıca oturumun ne zaman başladığını ve en son ne zaman kullanıldığını saklar.',
             '**Amaç:** oturumunuzu güvenli biçimde açık tutmak ve kötüye kullanımı önlemek. **Hukuki dayanak:** sizinle yaptığımız sözleşme ve hizmeti koruma konusundaki meşru menfaatimiz (GDPR madde 6(1)(f)).',
             { h3: 'Aboneliğiniz' },
-            'Aboneliği App Store aracılığıyla Apple’dan satın alırsınız. Ödemeyi Apple işler; ödeme bilgilerinizi hiçbir zaman görmeyiz. Abonelik hizmet sağlayıcımız RevenueCat, satın alma ve abonelik kayıtlarınızı uygulama ve cihazınızla ilgili temel teknik bilgilerle birlikte Apple’dan alır ve bunları e-posta adresinizle değil, rastgele bir hesap kimliğiyle ilişkilendirir. Sunucumuz, abonelik durumunuzun bir kopyasını (etkin olup olmadığı, ne zamana kadar geçerli olduğu, yenilenip yenilenmeyeceği) ve işlediği abonelik olaylarının kaydını tutar.',
+            'Aboneliği iPhone’da App Store aracılığıyla Apple’dan, Android’de ise Google Play’in faturalandırma sistemi aracılığıyla Google’dan satın alırsınız. Ödemeyi Apple veya Google işler; ödeme bilgilerinizi hiçbir zaman görmeyiz. Abonelik hizmet sağlayıcımız RevenueCat, satın alma ve abonelik kayıtlarınızı uygulama ve cihazınızla ilgili temel teknik bilgilerle birlikte Apple’dan veya Google’dan alır ve bunları e-posta adresinizle değil, rastgele bir hesap kimliğiyle ilişkilendirir. Sunucumuz, abonelik durumunuzun bir kopyasını (etkin olup olmadığı, ne zamana kadar geçerli olduğu, yenilenip yenilenmeyeceği) ve işlediği abonelik olaylarının kaydını tutar.',
             '**Amaç:** aboneliğiniz etkin olduğu sürece size erişim sağlamak. **Hukuki dayanak:** sizinle yaptığımız sözleşme.',
             { h3: 'Bağlantı verileri' },
             'Uygulama sunucumuzla iletişim kurduğunda, yanıtı iletmek ve hizmeti korumak (örneğin istek sayısını sınırlayarak) için IP adresiniz ve istek ayrıntılarınız işlenir. Kendi log kayıtlarımız hiçbir zaman e-posta adresinizi, kodlarınızı, belirteçlerinizi veya IP adresinizi içermez. Barındırma sağlayıcımız, IP adreslerini de içeren standart istek log kayıtlarını sınırlı bir süre saklar.',
@@ -502,29 +510,29 @@ export default {
             '{emailAddress} adresine yazarsanız, size yanıt vermek için e-posta adresinizi ve mesajınızı kullanırız ve bunları yalnızca size yardımcı olmak ve talebinizin kaydını tutmak için gerekli olduğu süre boyunca saklarız.',
             '**Hukuki dayanak:** size yanıt verme konusundaki meşru menfaatimiz veya mesajınız hesabınız ya da aboneliğinizle ilgiliyse sizinle yaptığımız sözleşme.',
             { h3: 'Apple Ads yükleme ölçümü' },
-            'Apple Ads ölçümü açıkken uygulama, Apple’ın AdServices çerçevesinden bir belirteç alır ve RevenueCat bu belirteci Apple’a gönderir. Apple, Telemote’u bir Apple Ads reklamından yükleyip yüklemediğinizi ve yüklediyseniz o reklama ait kampanya, reklam grubu ve anahtar kelime kimlikleri gibi bilgileri bildirir. RevenueCat bu yanıtı satın alma kayıtlarınızla birlikte, rastgele hesap kimliğiniz altında saklar. Uygulama, cihazınızın reklam tanımlayıcısını (IDFA) kullanmaz, sizi başka uygulamalarda veya web sitelerinde izlemez ve reklam göstermez.',
+            'Bu yalnızca iPhone uygulaması için geçerlidir. Apple Ads ölçümü açıkken uygulama, Apple’ın AdServices çerçevesinden bir belirteç alır ve RevenueCat bu belirteci Apple’a gönderir. Apple, Telemote’u bir Apple Ads reklamından yükleyip yüklemediğinizi ve yüklediyseniz o reklama ait kampanya, reklam grubu ve anahtar kelime kimlikleri gibi bilgileri bildirir. RevenueCat bu yanıtı satın alma kayıtlarınızla birlikte, rastgele hesap kimliğiniz altında saklar. Android uygulaması hiçbir reklam ölçümü yapmaz. Telemote, cihazınızın reklam tanımlayıcısını (iPhone’da IDFA, Android’de reklam kimliği) kullanmaz, sizi başka uygulamalarda veya web sitelerinde izlemez ve reklam göstermez.',
             '**Amaç:** App Store’daki reklamlarımızın işe yarayıp yaramadığını görmek. **Hukuki dayanak:** Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre’de rızanız (GDPR madde 6(1)(a)); diğer ülkelerde kendi pazarlamamızı ölçme konusundaki meşru menfaatimiz (GDPR madde 6(1)(f)).',
             '**Tercihiniz:** App Store hesabınızın ülkesi Avrupa Ekonomik Alanı’nda, Birleşik Krallık’ta veya İsviçre’deyse ya da uygulama bu ülkeyi belirleyemiyorsa uygulama rızanızı bir kez sorar ve rızanız olmadan hiçbir ölçüm yapmaz. Diğer ülkelerde ölçüm, siz kapatmadığınız sürece açıktır. Tercihinizi istediğiniz zaman değiştirmek için Telemote’ta Ayarlar’ı açın ve Gizlilik bölümündeki **Apple Ads ölçümü** seçeneğini açın veya kapatın. Kapattığınızda ölçüm o andan itibaren durur; daha önce gönderilmiş bir belirteç geri alınamaz.',
             { h3: 'Kullanım ve tanılama verileri' },
             'Uygulama, ilk kurulum sırasında kullanım ve tanılama verilerini bizimle paylaşmak isteyip istemediğinizi bir kez sorar. Bu soruyu her ülkede sorar ve siz kabul edene kadar paylaşım kapalı kalır: siz yanıt vermeden önce ve reddederseniz uygulama hiçbir kullanım veya tanılama verisi kaydetmez ve göndermez. Kabul ederseniz sunucumuza şunları gönderir:',
             {
               list: [
-                '**Kullanım olayları:** uygulamada olanlara dair kısa kayıtlar; örneğin bir TV eşleştirmesinin başarılı ya da başarısız olması (TV markası ve eşleştirmenin ne kadar sürdüğü ya da hata türüyle birlikte), bir komutun başarısız olması, abonelik ekranının gösterilmesi veya bir satın alma işleminin tamamlanması. Bu kayıtlar ayrıca uygulama sürümü, iOS sürümü ve uygulamanın dili gibi teknik bilgiler içerir.',
-                '**Tanılama raporları:** uygulama için iOS tarafından hazırlanan çökme, donma ve performans raporları (MetricKit). Bu raporlar uygulama sürümü, iOS sürümü, iPhone modeli ve sorunun uygulama kodunun neresinde oluştuğu gibi teknik bilgiler içerir. Uygulama, bir raporu göndermeden önce içindeki hata mesajlarının metnini siler.',
+                '**Kullanım olayları:** uygulamada olanlara dair kısa kayıtlar; örneğin bir TV eşleştirmesinin başarılı ya da başarısız olması (TV markası ve eşleştirmenin ne kadar sürdüğü ya da hata türüyle birlikte), bir komutun başarısız olması, abonelik ekranının gösterilmesi veya bir satın alma işleminin tamamlanması. Bu kayıtlar ayrıca uygulama sürümü, iOS veya Android sürümü ve uygulamanın dili gibi teknik bilgiler içerir.',
+                '**Tanılama raporları:** uygulamanın çökmeleri, donmaları ve performansıyla ilgili raporlar (iPhone’da bunları uygulama için MetricKit aracılığıyla iOS hazırlar). Bu raporlar uygulama sürümü, iOS veya Android sürümü, cihaz modeli ve sorunun uygulama kodunun neresinde oluştuğu gibi teknik bilgiler içerir. Uygulama, bir raporu göndermeden önce içindeki hata mesajlarının metnini siler.',
               ],
             },
             'Bu veriler hiçbir zaman e-posta adresinizi, IP veya MAC adreslerini, Wi-Fi ağ adlarını, cihaz adlarını ya da TV’lerinizin adlarını, modellerini veya tanımlayıcılarını içermez. Sunucumuz bu verileri hesap kimliğiniz, IP adresiniz veya herhangi bir cihaz tanımlayıcısı olmadan saklar; bu nedenle veriler sizinle ilişkilendirilmez.',
             '**Amaç:** çökmeleri bulup düzeltmek, eşleştirmeyi ve bağlantıları daha güvenilir hâle getirmek. **Hukuki dayanak:** rızanız (GDPR madde 6(1)(a)). **Saklama süresi:** kullanım olayları bize ulaştıktan 12 ay sonra, tanılama raporları ise 90 gün sonra otomatik olarak silinir.',
-            '**Tercihiniz:** yanıtınızı istediğiniz zaman değiştirmek için Telemote’ta Ayarlar’ı açın ve Gizlilik bölümündeki **Kullanım ve tanılama verilerini paylaş** seçeneğini açın veya kapatın. Paylaşımı kapattığınızda veri gönderimi o andan itibaren durur ve iPhone’unuzda gönderilmeyi bekleyen kullanım olayları silinir. Bize daha önce ulaşmış veriler sizinle ilişkilendirilmediği için size ait olanları bulup size bir kopyasını veremez ya da silemeyiz; bu veriler yukarıdaki sürelerin sonunda silinir. Bu tercih, Apple Ads ölçümünden bağımsızdır.',
-            'Yukarıda açıklanan Apple Ads yükleme ölçümü dışında Telemote reklam veya üçüncü taraf analiz yazılımı içermez: kullanım olayları ve tanılama raporları yalnızca kendi sunucumuza gönderilir. Bundan ayrı olarak, iPhone’unuzun ayarlarında uygulama geliştiricileriyle paylaşımı açarsanız Apple, kendi gizlilik politikası kapsamında çökme raporlarını ve kullanım istatistiklerini bizimle paylaşabilir.',
+            '**Tercihiniz:** yanıtınızı istediğiniz zaman değiştirmek için Telemote’ta Ayarlar’ı açın ve Gizlilik bölümündeki **Kullanım ve tanılama verilerini paylaş** seçeneğini açın veya kapatın. Paylaşımı kapattığınızda veri gönderimi o andan itibaren durur ve cihazınızda gönderilmeyi bekleyen kullanım olayları silinir. Bize daha önce ulaşmış veriler sizinle ilişkilendirilmediği için size ait olanları bulup size bir kopyasını veremez ya da silemeyiz; bu veriler yukarıdaki sürelerin sonunda silinir. Bu tercih, Apple Ads ölçümünden bağımsızdır.',
+            'Yukarıda açıklanan Apple Ads yükleme ölçümü dışında Telemote reklam veya üçüncü taraf analiz yazılımı içermez: kullanım olayları ve tanılama raporları yalnızca kendi sunucumuza gönderilir. Bundan ayrı olarak, iPhone’unuzun ayarlarında uygulama geliştiricileriyle paylaşımı açarsanız Apple, kendi gizlilik politikası kapsamında çökme raporlarını ve kullanım istatistiklerini bizimle paylaşabilir. Benzer şekilde, Android cihazınızın kullanım ve teşhis verilerini Google ile paylaşmasına izin verirseniz Google da kendi gizlilik politikası kapsamında uygulamanın çökme raporlarını ve performans istatistiklerini Google Play üzerinden bizimle paylaşabilir.',
           ],
         },
         {
-          id: 'on-your-iphone',
-          title: 'iPhone’unuzda kalanlar',
+          id: 'on-your-device',
+          title: 'Cihazınızda kalanlar',
           blocks: [
-            'Kaydettiğiniz TV’ler (adları, ağ adresleri ve donanım adresleriyle birlikte) ve bu TV’lerle eşleştirme için kullanılan anahtarlar, belirteçler ve sertifikalar yalnızca iPhone’unuzda saklanır. Eşleştirmeye ilişkin gizli bilgiler iOS Anahtar Zinciri’nde tutulur. Bunlar hiçbir zaman bize gönderilmez.',
-            'Telemote, yerel ağ iznini yalnızca evinizdeki TV’leri bulmak ve kontrol etmek için kullanır. Komutlar doğrudan iPhone’unuzdan TV’nize gider; Wi-Fi ağınızın adı ve diğer ağ bilgileriniz hiçbir zaman bize gönderilmez. TV’niz ve üreticisinin hizmetleri, verileri TV üreticisinin kendi gizlilik politikası kapsamında işler.',
+            'Kaydettiğiniz TV’ler (adları, ağ adresleri ve donanım adresleriyle birlikte) ve bu TV’lerle eşleştirme için kullanılan anahtarlar, belirteçler ve sertifikalar yalnızca cihazınızda saklanır ve hiçbir zaman bize gönderilmez. iPhone’da eşleştirmeye ilişkin gizli bilgiler iOS Anahtar Zinciri’nde tutulur. Android’de bu bilgiler Android Keystore’da tutulan bir anahtarla şifrelenir; ayrıca uygulama, verilerinin yedeklenmesini kapatır, bu nedenle bu verilerin hiçbiri Google yedeklerine girmez.',
+            'Telemote, iPhone’da yerel ağ iznini yalnızca evinizdeki TV’leri bulmak ve kontrol etmek için kullanır. Android’de internet ve ağ erişimini, TV’leri bulmak için de Wi-Fi çoklu yayınını kullanır; Android sürümünüz gerektirdiğinde ayrıca yerel ağınıza veya yakındaki Wi-Fi cihazlarına erişim izni ister ve bu izni yalnızca TV’lerinizi bulmak ve kontrol etmek için kullanır, konumunuzu belirlemek için asla kullanmaz. Komutlar doğrudan telefonunuzdan TV’nize gider; Wi-Fi ağınızın adı ve diğer ağ bilgileriniz hiçbir zaman bize gönderilmez. TV’niz ve üreticisinin hizmetleri, verileri TV üreticisinin kendi gizlilik politikası kapsamında işler.',
           ],
         },
         {
@@ -551,11 +559,11 @@ export default {
                 rows: [
                   ['Railway', 'Sunucumuzu, veritabanımızı ve bu web sitesini barındırır', 'Hesap, oturum ve abonelik verileri; kullanım olayları ve tanılama raporları; istek log kayıtları', 'Amerika Birleşik Devletleri (ABD Batı bölgesi)'],
                   ['Resend', 'Giriş ve hesap silme kodlarınızı içeren e-postaları gönderir ve desteğe gönderilen e-postaları alır', 'E-posta adresi, kodlarınızı içeren e-postalar, desteğe gönderilen e-postalar ve teslim kayıtları', 'Avrupa Birliği (İrlanda)'],
-                  ['RevenueCat', 'Abonelik durumunu yönetir ve Apple Ads yüklemelerini ölçer', 'Rastgele hesap kimliği, satın alma kayıtları, temel uygulama ve cihaz bilgileri, Apple Ads belirteci ve yükleme bilgileri', 'Amerika Birleşik Devletleri'],
+                  ['RevenueCat', 'Abonelik durumunu yönetir ve iPhone’da Apple Ads yüklemelerini ölçer', 'Rastgele hesap kimliği, satın alma kayıtları, temel uygulama ve cihaz bilgileri; iPhone’da ayrıca Apple Ads belirteci ve yükleme bilgileri', 'Amerika Birleşik Devletleri'],
                 ],
               },
             },
-            'Apple, aboneliği App Store’da satar, ödemenizi işler ve Apple Ads’i yönetir; bunları kendi gizlilik politikası kapsamında bağımsız bir veri sorumlusu olarak yapar.',
+            'Apple, aboneliği App Store’da satar, ödemenizi işler ve Apple Ads’i yönetir; Google ise aboneliği Google Play’de satar ve ödemenizi işler. Her ikisi de bunları kendi gizlilik politikası kapsamında bağımsız birer veri sorumlusu olarak yapar.',
           ],
         },
         {
@@ -596,7 +604,7 @@ export default {
           id: 'security',
           title: 'Güvenlik',
           blocks: [
-            'Uygulama ile sunucumuz arasındaki bağlantılar şifrelenir. Giriş kodları ve oturum belirteçleri sunucumuzda yalnızca özet değeri olarak saklanır; oturumunuza ve TV eşleştirmelerinize ait gizli bilgiler iOS Anahtar Zinciri’nde tutulur. Hiçbir sistem tam anlamıyla güvenli değildir; ancak verilerinizi korumak ve sorunları hızla gidermek için çalışıyoruz.',
+            'Uygulama ile sunucumuz arasındaki bağlantılar şifrelenir. Giriş kodları ve oturum belirteçleri sunucumuzda yalnızca özet değeri olarak saklanır. Cihazınızda ise oturumunuza ve TV eşleştirmelerinize ait gizli bilgiler iPhone’da iOS Anahtar Zinciri’nde tutulur, Android’de Android Keystore’da tutulan bir anahtarla şifrelenir. Hiçbir sistem tam anlamıyla güvenli değildir; ancak verilerinizi korumak ve sorunları hızla gidermek için çalışıyoruz.',
           ],
         },
         {
@@ -635,14 +643,14 @@ export default {
           id: 'agreement',
           title: 'Sözleşme',
           blocks: [
-            'Telemote’u App Store’dan indirirseniz, uygulamayı kullanımınız [Apple Standart Son Kullanıcı Lisans Sözleşmesi](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (Standart EULA) hükümlerine de tabidir. Bu koşullar, Standart EULA’ya ek olarak uygulanır. Uygulamaya ilişkin olarak bu koşullar ile Standart EULA arasında çelişki bulunması hâlinde Standart EULA esas alınır.',
+            'Telemote’u App Store’dan indirirseniz, uygulamayı kullanımınız [Apple Standart Son Kullanıcı Lisans Sözleşmesi](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (Standart EULA) hükümlerine de tabidir. Bu koşullar, Standart EULA’ya ek olarak uygulanır. Uygulamaya ilişkin olarak bu koşullar ile Standart EULA arasında çelişki bulunması hâlinde Standart EULA esas alınır. Telemote’u Google Play’den indirirseniz Standart EULA uygulanmaz; Google Play’i kullanımınız, abonelik satın alma da dahil olmak üzere [Google Play Hizmet Şartları](https://play.google.com/about/play-terms/) hükümlerine tabidir.',
           ],
         },
         {
           id: 'license',
           title: 'Lisansınız ve kabul edilebilir kullanım',
           blocks: [
-            'Size, Telemote’u sahip olduğunuz veya kontrolünüzdeki Apple cihazlarında App Store kullanım kurallarının izin verdiği şekilde kullanmanız için kişisel, münhasır olmayan ve devredilemez bir lisans veriyoruz. Şunları yapamazsınız:',
+            'Size, Telemote’u sahip olduğunuz veya kontrolünüzdeki Apple veya Android cihazlarda App Store ya da Google Play kullanım kurallarının izin verdiği şekilde kullanmanız için kişisel, münhasır olmayan ve devredilemez bir lisans veriyoruz. Şunları yapamazsınız:',
             {
               list: [
                 'kontrol etme izniniz olmayan TV’leri veya cihazları kontrol etmek;',
@@ -667,12 +675,12 @@ export default {
           blocks: [
             {
               list: [
-                '**Ücretsiz süre:** İlk kez giriş yaptıktan sonraki {hours} saat boyunca tüm özellikler ücretsizdir. Bu süre her e-posta adresi için yalnızca bir kez verilir; hesabınızı silip aynı adresle yeniden kaydolursanız ücretsiz süre yeniden başlamaz. Bu bir App Store ücretsiz deneme süresi değildir ve sona erdiğinde herhangi bir ücret alınmaz.',
-                '**Abonelik:** Ücretsiz süreden sonra Telemote, App Store üzerinden satın alınan ve otomatik olarak yenilenen bir abonelik gerektirir. Abonelik bir yıl sürer ve Amerika Birleşik Devletleri’nde yıllık {price} tutarındadır; ülkenizdeki fiyat, varsa vergiler dahil olarak, satın almadan önce uygulamada gösterilir.',
-                '**Ödeme ve yenileme:** Ödeme, satın alma işlemini onayladığınızda Apple Hesabınızdan tahsil edilir. Abonelik, geçerli dönemin bitiminden en az 24 saat önce iptal etmediğiniz sürece her yıl otomatik olarak yenilenir; yenileme ücreti dönemin bitiminden önceki 24 saat içinde tahsil edilir.',
-                '**İptal:** Apple Hesabınızın abonelik ayarlarından (iPhone’da: Ayarlar > adınız > Abonelikler) veya uygulamadaki Aboneliği yönet bölümünden iptal edin. Ödemesini yaptığınız dönemin sonuna kadar erişiminiz devam eder.',
-                '**İadeler:** Ödemeler ve iade talepleri, Apple tarafından kendi koşulları çerçevesinde [reportaproblem.apple.com](https://reportaproblem.apple.com) adresinde yürütülür. Bu durum, uygulanabildiği hâllerde AB’deki cayma hakkı gibi sahip olduğunuz yasal hakları etkilemez.',
-                '**Fiyat değişiklikleri:** Fiyat değişirse Apple sizi bilgilendirir ve yasanın gerektirdiği durumlarda bir sonraki yenilemeden önce onayınızı ister.',
+                '**Ücretsiz süre:** İlk kez giriş yaptıktan sonraki {hours} saat boyunca tüm özellikler ücretsizdir. Bu süre her e-posta adresi için yalnızca bir kez verilir; hesabınızı silip aynı adresle yeniden kaydolursanız ücretsiz süre yeniden başlamaz. Bu, App Store’un veya Google Play’in sunduğu bir ücretsiz deneme süresi değildir ve sona erdiğinde herhangi bir ücret alınmaz.',
+                '**Abonelik:** Ücretsiz süreden sonra Telemote, iPhone’da App Store, Android’de ise Google Play üzerinden satın alınan ve otomatik olarak yenilenen bir abonelik gerektirir. Abonelik bir yıl sürer ve Amerika Birleşik Devletleri’nde yıllık {price} tutarındadır. Diğer ülkelerdeki fiyatları App Store veya Google Play belirler; ülkenizdeki fiyat, varsa vergiler dahil olarak, satın almadan önce uygulamada gösterilir.',
+                '**Ödeme ve yenileme:** Ödeme, satın alma işlemini onayladığınızda Apple Hesabınızdan veya Google Play hesabınızdan tahsil edilir. Abonelik, siz iptal edene kadar her yıl otomatik olarak yenilenir. App Store’da yenileme ücreti dönemin bitiminden önceki 24 saat içinde tahsil edildiğinden aboneliği geçerli dönemin bitiminden en az 24 saat önce iptal edin; Google Play’de ise yenileme tarihinden önce iptal edin.',
+                '**İptal:** Aboneliği Apple Hesabınızın veya Google Play hesabınızın abonelik ayarlarından ya da uygulamadaki Aboneliği yönet bölümünden iptal edin. iPhone’da: Ayarlar > adınız > Abonelikler. Android’de: Play Store uygulaması > profil simgeniz > Ödemeler ve abonelikler > Abonelikler veya [play.google.com/store/account/subscriptions](https://play.google.com/store/account/subscriptions). Ödemesini yaptığınız dönemin sonuna kadar erişiminiz devam eder.',
+                '**İadeler:** App Store’da ödemeler ve iade talepleri, Apple tarafından kendi koşulları çerçevesinde [reportaproblem.apple.com](https://reportaproblem.apple.com) adresinde yürütülür. Google Play’de iadeler [Google Play iade politikalarına](https://support.google.com/googleplay/answer/2479637) tabidir. Bu durum, uygulanabildiği hâllerde AB’deki cayma hakkı gibi sahip olduğunuz yasal hakları etkilemez.',
+                '**Fiyat değişiklikleri:** Fiyat değişirse Apple veya Google sizi bilgilendirir ve yasanın gerektirdiği durumlarda bir sonraki yenilemeden önce onayınızı ister.',
               ],
             },
           ],
@@ -711,7 +719,7 @@ export default {
           id: 'termination',
           title: 'Sözleşmenin sona ermesi',
           blocks: [
-            'Telemote’u kullanmayı istediğiniz zaman bırakabilir ve hesabınızı silebilirsiniz. Bu koşulları ciddi biçimde veya tekrar tekrar ihlal eden bir hesabı askıya alabilir veya kapatabiliriz; mümkün olduğunda bunun nedenini size bildiririz. Bir hesabın silinmesi, Apple tarafından faturalandırılan bir aboneliği iptal etmez; aboneliği Apple Hesabı ayarlarınızdan iptal edin.',
+            'Telemote’u kullanmayı istediğiniz zaman bırakabilir ve hesabınızı silebilirsiniz. Bu koşulları ciddi biçimde veya tekrar tekrar ihlal eden bir hesabı askıya alabilir veya kapatabiliriz; mümkün olduğunda bunun nedenini size bildiririz. Bir hesabın silinmesi, Apple veya Google Play tarafından faturalandırılan bir aboneliği iptal etmez; aboneliği Apple Hesabı ayarlarınızdan ya da Google Play’den iptal edin.',
           ],
         },
         {
@@ -774,18 +782,24 @@ export default {
                 'Sunucularımızdaki hesabınız, e-posta adresiniz, oturumlarınız ve abonelik durumunuz hemen silinir. Oturumu hâlâ açık olan uygulama, sunucularımıza bir sonraki bağlanışında oturumu kapatır.',
                 'Adresinize gönderilmiş, henüz kullanılmamış giriş ve silme kodları silinir.',
                 'Satın alma işlemlerini bizim adımıza yöneten RevenueCat’teki satın alma kayıtlarınız silinir.',
-                'Uygulamadan sildiğinizde o iPhone’a kaydedilen TV’ler, eşleştirme anahtarlarıyla birlikte silinir. Bu sayfadan sildiyseniz bunları kaldırmak için uygulamayı da silin.',
+                'Uygulamadan sildiğinizde o cihaza kaydedilen TV’ler, eşleştirme anahtarlarıyla birlikte silinir. Bu sayfadan sildiyseniz bunları kaldırmak için uygulamayı da silin.',
               ],
             },
             'Hesap silmenin yeni bir ücretsiz süre sağlamaması için e-posta adresinizin anahtarlı, tek yönlü bir özet (hash) değerini ve ücretsiz sürenizin bitiş zamanını başka hiçbir veriyle ilişkilendirmeden 12 ay boyunca saklar, ardından otomatik olarak sileriz.',
-            'İşlenen abonelik olaylarının kayıtları, sizinle herhangi bir bağlantısı olmaksızın en fazla 180 gün saklanır; silinen veriler ise veritabanı yedeklerimizin süresi dolana kadar (en geç üç ay sonra) bu yedeklerde kalabilir. Paylaşmayı seçtiğiniz kullanım ve tanılama verileri hesabınızla ilişkilendirilmez; bu veriler en geç 12 ay içinde otomatik olarak silinir. Apple kendi satın alma kayıtlarını saklar.',
+            'İşlenen abonelik olaylarının kayıtları, sizinle herhangi bir bağlantısı olmaksızın en fazla 180 gün saklanır; silinen veriler ise veritabanı yedeklerimizin süresi dolana kadar (en geç üç ay sonra) bu yedeklerde kalabilir. Paylaşmayı seçtiğiniz kullanım ve tanılama verileri hesabınızla ilişkilendirilmez; bu veriler en geç 12 ay içinde otomatik olarak silinir. Apple ve Google kendi satın alma kayıtlarını saklar.',
           ],
         },
         {
           id: 'subscription',
           title: 'Aboneliğinizi iptal edin',
           blocks: [
-            'Aboneliğiniz Apple tarafından faturalandırıldığı için hesabınızı silmek aboneliğinizi **iptal etmez**. Yenilenmesini durdurmak için yenileme tarihinden en az 24 saat önce iPhone’unuzda Ayarlar’ı açın, adınıza ve ardından Abonelikler’e dokunun, Telemote’u seçin ve aboneliği iptal edin.',
+            'Aboneliğiniz Apple veya Google Play tarafından faturalandırıldığı için hesabınızı silmek aboneliğinizi **iptal etmez**. Yenilenmesini durdurmak için aboneliği satın aldığınız yerden iptal edin:',
+            {
+              list: [
+                '**iPhone:** Yenileme tarihinden en az 24 saat önce Ayarlar’ı açın, adınıza ve ardından Abonelikler’e dokunun, Telemote’u seçin ve aboneliği iptal edin.',
+                '**Android:** Yenileme tarihinden önce Play Store uygulamasını açın, profil simgenize ve ardından Ödemeler ve abonelikler > Abonelikler’e dokunun, Telemote’u seçin ve aboneliği iptal edin. Aboneliği [play.google.com/store/account/subscriptions](https://play.google.com/store/account/subscriptions) adresinden de iptal edebilirsiniz.',
+              ],
+            },
           ],
         },
       ],
@@ -798,7 +812,7 @@ export default {
           '{address} adresine ait bir hesap varsa bu adrese az önce 6 haneli bir kod gönderdik. Kodu 10 dakika içinde aşağıya girin.',
         codeLabel: '6 haneli kod',
         warning:
-          'Hesabınız ve verileri kalıcı olarak silinecek. Bu işlem geri alınamaz. Apple tarafından faturalandırılan bir abonelik otomatik olarak iptal edilmez; aboneliği Apple Hesabı ayarlarınızdan iptal edin.',
+          'Hesabınız ve verileri kalıcı olarak silinecek. Bu işlem geri alınamaz. Apple veya Google Play tarafından faturalandırılan bir abonelik otomatik olarak iptal edilmez; aboneliği Apple Hesabı ayarlarınızdan ya da Google Play’den iptal edin.',
         confirm: 'Hesabımı sil',
         hint:
           'E-postayı bulamıyor musunuz? İstenmeyen e-posta klasörünüze bakın veya yeni bir kod isteyin.',
@@ -806,7 +820,7 @@ export default {
         changeEmail: 'Başka bir e-posta adresi kullan',
         done: 'Hesabınız silindi',
         doneDetail:
-          'Telemote hâlâ iPhone’unuzdaysa uygulama, sunucularımıza bir sonraki bağlanışında oturumu kapatır. Aboneliğiniz varsa [iptal etmeyi](#subscription) unutmayın; hesabı silmek aboneliği iptal etmez.',
+          'Telemote hâlâ telefonunuzdaysa uygulama, sunucularımıza bir sonraki bağlanışında oturumu kapatır. Aboneliğiniz varsa [iptal etmeyi](#subscription) unutmayın; hesabı silmek aboneliği iptal etmez.',
         messages: {
           resent: 'Bu adrese ait bir hesap varsa yeni bir kod gönderdik. Yalnızca en son gönderilen kod geçerlidir.',
           resendWait: '{when} yeni bir kod isteyebilirsiniz.',

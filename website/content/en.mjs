@@ -1,7 +1,8 @@
 // English content (the reference language). Every other language has exactly the same keys and
 // list lengths (the tests check this). Markup: **bold**, [label](page:id#fragment | https://...),
 // {email} (support address as a link), {price}, {hours}, {appName}, {publisher}, {emailAddress}.
-// Describe only what the iOS app ships (docs/PLAN.md, ADR 0001, ADR 0002).
+// Describe only what the apps ship (docs/PLAN.md, ADR 0001, ADR 0002, ADR 0005): the legal, support and account
+// deletion pages cover the iPhone and the Android app; the home page stays iPhone-only until the public Android launch.
 
 export default {
   meta: {
@@ -276,7 +277,7 @@ export default {
         title: 'Contact support',
         body: 'Email {email} and we’ll get back to you.',
         tips:
-          'Tell us your iPhone model, your TV brand and model, and what you see on the screen. It helps us find the answer faster.',
+          'Tell us your phone model, your TV brand and model, and what you see on the screen. It helps us find the answer faster.',
       },
       sectionsLabel: 'Topics',
       sections: [
@@ -301,7 +302,7 @@ export default {
                 {
                   list: [
                     'The TV is on, or set to stay connected in standby.',
-                    'Your iPhone and the TV are on the same network. Guest networks and separate 2.4 GHz and 5 GHz networks can keep them apart.',
+                    'Your phone and the TV are on the same network. Guest networks and separate 2.4 GHz and 5 GHz networks can keep them apart.',
                     'A VPN is off, or allows local network access.',
                     'Your router doesn’t isolate devices from each other (AP or client isolation), which is common on guest networks.',
                   ],
@@ -403,27 +404,35 @@ export default {
             {
               q: 'How do I subscribe?',
               a:
-                'In Telemote, open Settings and tap Subscribe, or subscribe on the screen that appears when your free hours end. Apple handles the payment.',
+                'In Telemote, open Settings and tap Subscribe, or subscribe on the screen that appears when your free hours end. Apple (on iPhone) or Google Play (on Android) handles the payment.',
             },
             {
-              q: 'How do I restore my subscription on a new iPhone?',
+              q: 'How do I restore my subscription on a new phone?',
               a:
-                'Sign in with the same email address, then tap Restore Purchases on the subscription screen or in Settings. Use the Apple Account you subscribed with.',
+                'Sign in with the same email address, then tap Restore Purchases on the subscription screen or in Settings. Use the Apple Account (on iPhone) or the Google account (on Android) you subscribed with.',
             },
             {
               q: 'How do I cancel or manage my subscription?',
-              a:
-                'In Telemote, open Settings and tap Manage Subscription. Or, on your iPhone, open Settings, tap your name, then Subscriptions, and choose Telemote. Cancel at least 24 hours before the renewal date to avoid the next charge. You keep access until the end of the year you paid for.',
+              a: [
+                'In Telemote, open Settings and tap Manage Subscription. You can also cancel in the store you subscribed in:',
+                {
+                  list: [
+                    '**iPhone:** open Settings, tap your name, then Subscriptions, and choose Telemote. Cancel at least 24 hours before the renewal date to avoid the next charge.',
+                    '**Android:** open the Play Store app, tap your profile icon, then Payments & subscriptions > Subscriptions, and choose Telemote, or go to [play.google.com/store/account/subscriptions](https://play.google.com/store/account/subscriptions). Cancel before the renewal date to avoid the next charge.',
+                  ],
+                },
+                'You keep access until the end of the year you paid for.',
+              ],
             },
             {
               q: 'How do I get a refund?',
               a:
-                'Apple handles all payments, so refunds are requested from Apple at [reportaproblem.apple.com](https://reportaproblem.apple.com). We can’t issue refunds ourselves.',
+                'On iPhone, Apple handles all payments, so refunds are requested from Apple at [reportaproblem.apple.com](https://reportaproblem.apple.com); we can’t issue App Store refunds ourselves. On Android, refunds follow [Google Play’s refund policies](https://support.google.com/googleplay/answer/2479637), which explain how to request one.',
             },
             {
               q: 'Does deleting my account cancel my subscription?',
               a:
-                'No. The subscription is billed by Apple, so cancel it in your Apple Account’s subscription settings as described above.',
+                'No. The subscription is billed by Apple or Google Play, so cancel it in your Apple Account’s or Google Play account’s subscription settings as described above.',
             },
           ],
         },
@@ -453,10 +462,10 @@ export default {
     privacy: {
       title: 'Privacy Policy · Telemote',
       description:
-        'How Telemote handles your data: an email-only account, no ads or tracking, TV details kept on your iPhone, and your rights under the GDPR.',
+        'How Telemote handles your data: an email-only account, no ads or tracking, TV details kept on your device, and your rights under the GDPR.',
       h1: 'Privacy Policy',
       intro:
-        'Telemote is a TV remote for iPhone. We collect as little as we can: an email address to sign you in and the status of your subscription. This policy explains what we process, why, and the choices you have.',
+        'Telemote is a TV remote for iPhone and Android. We collect as little as we can: an email address to sign you in and the status of your subscription. This policy explains what we process, why, and the choices you have.',
       sections: [
         {
           id: 'who-we-are',
@@ -474,8 +483,8 @@ export default {
               list: [
                 'Your account is just your email address. We use it to sign you in with one-time codes.',
                 'No ads, no tracking, no advertising identifiers, no selling of data.',
-                'Your TV names, addresses and pairing keys stay on your iPhone.',
-                'Commands go directly from your iPhone to your TV over your home network, never through our servers.',
+                'Your TV names, addresses and pairing keys stay on your device.',
+                'Commands go directly from your phone to your TV over your home network, never through our servers.',
                 'You can delete your account at any time, in the app or on our website.',
               ],
             },
@@ -493,10 +502,10 @@ export default {
             '**Why:** so that deleting your account and signing up again with the same email address doesn’t give new free hours. **Legal basis:** our legitimate interest in preventing abuse of the free hours (Article 6(1)(f) GDPR). **How long:** 12 months after the deletion; then the record is deleted automatically. Questions about it? Write to {email}.',
             { h3: 'Sign-in codes and sessions' },
             'Sign-in codes are never stored in readable form, only as a keyed hash. A code is valid for 10 minutes, and code records are deleted after 24 hours. They also hold keyed hashes of your email address and of the IP address that asked for the code, which we use to limit abuse. Codes that confirm an account deletion on our website are handled the same way.',
-            'When you are signed in, the app keeps a session token in the iOS Keychain. Our server stores a hash of it, the platform, version and build of the app that signed in, and when the session started and was last used.',
+            'When you are signed in, the app keeps a session token on your device: on iPhone in the iOS Keychain, on Android encrypted with a key held in the Android Keystore. Our server stores a hash of it, the platform, version and build of the app that signed in, and when the session started and was last used.',
             '**Why:** to keep you signed in securely and to stop misuse. **Legal basis:** our contract with you, and our legitimate interest in protecting the service (Article 6(1)(f) GDPR).',
             { h3: 'Your subscription' },
-            'You buy the subscription from Apple through the App Store. Apple processes the payment; we never see your payment details. RevenueCat, our subscription service provider, receives your purchase and subscription records from Apple, together with basic technical information about the app and your device, and links them to a random account ID, not to your email address. Our server keeps a copy of your subscription status (active or not, until when, whether it renews) and a record of the subscription events it processed.',
+            'On iPhone, you buy the subscription from Apple through the App Store; on Android, from Google through Google Play’s billing system. Apple or Google processes the payment; we never see your payment details. RevenueCat, our subscription service provider, receives your purchase and subscription records from Apple or Google, together with basic technical information about the app and your device, and links them to a random account ID, not to your email address. Our server keeps a copy of your subscription status (active or not, until when, whether it renews) and a record of the subscription events it processed.',
             '**Why:** to give you access while your subscription is active. **Legal basis:** our contract with you.',
             { h3: 'Connection data' },
             'When the app talks to our server, your IP address and request details are processed to deliver the response and to protect the service, for example with rate limits. Our own logs never contain your email address, codes, tokens or IP address. Our hosting provider keeps standard request logs, which include IP addresses, for a limited time.',
@@ -505,29 +514,29 @@ export default {
             'If you write to {emailAddress}, we use your email address and your message to answer you, and keep them only as long as we need to help you and to keep a record of your request.',
             '**Legal basis:** our legitimate interest in answering you, or our contract with you when your message is about your account or subscription.',
             { h3: 'Apple Ads install measurement' },
-            'When Apple Ads measurement is on, the app gets a token from Apple’s AdServices framework, and RevenueCat sends it to Apple. Apple answers whether you installed Telemote from an Apple Ads ad and, if so, gives details of that ad, such as the IDs of its campaign, ad group and keyword. RevenueCat keeps the answer with your purchase records, under your random account ID. The app doesn’t use your device’s advertising identifier (IDFA), doesn’t track you across other apps or websites and shows no ads.',
+            'This applies only to the iPhone app. When Apple Ads measurement is on, the app gets a token from Apple’s AdServices framework, and RevenueCat sends it to Apple. Apple answers whether you installed Telemote from an Apple Ads ad and, if so, gives details of that ad, such as the IDs of its campaign, ad group and keyword. RevenueCat keeps the answer with your purchase records, under your random account ID. The Android app doesn’t measure ads at all. Telemote doesn’t use your device’s advertising identifier (the IDFA on iPhone, the advertising ID on Android), doesn’t track you across other apps or websites and shows no ads.',
             '**Why:** to see whether our ads in the App Store work. **Legal basis:** in the European Economic Area, the United Kingdom and Switzerland, your consent (Article 6(1)(a) GDPR); elsewhere, our legitimate interest in measuring our own marketing (Article 6(1)(f) GDPR).',
             '**Your choice:** if your App Store country is in the European Economic Area, the United Kingdom or Switzerland, or the app can’t tell the country, the app asks once for your consent and measures nothing without it. Elsewhere, it is on unless you turn it off. To change your choice at any time, open Settings in Telemote and turn **Apple Ads Measurement** on or off in the Privacy section. Turning it off stops it from then on; a token that was already sent can’t be taken back.',
             { h3: 'Usage and diagnostics' },
             'The app asks you once, while you set it up, whether you want to share usage and diagnostics with us. It asks in every country, and sharing stays off until you agree: before you answer, and if you say no, the app records and sends no usage or diagnostic data. If you agree, it sends the following to our server:',
             {
               list: [
-                '**Usage events:** short records of what happens in the app, such as a successful or failed TV pairing (with the TV brand and how long it took or the type of error), a failed command, the subscription screen being shown or a completed purchase. They also contain technical details such as the app version, the iOS version and the app’s language.',
-                '**Diagnostic reports:** reports on crashes, hangs and performance that iOS prepares for the app (MetricKit). They contain technical details such as the app version, the iOS version, the iPhone model and where in the app’s code a problem occurred. Before sending a report, the app removes the text of any error messages from it.',
+                '**Usage events:** short records of what happens in the app, such as a successful or failed TV pairing (with the TV brand and how long it took or the type of error), a failed command, the subscription screen being shown or a completed purchase. They also contain technical details such as the app version, the iOS or Android version and the app’s language.',
+                '**Diagnostic reports:** reports on the app’s crashes, hangs and performance (on iPhone, iOS prepares them for the app through MetricKit). They contain technical details such as the app version, the iOS or Android version, the device model and where in the app’s code a problem occurred. Before sending a report, the app removes the text of any error messages from it.',
               ],
             },
             'This data never contains your email address, IP or MAC addresses, Wi-Fi network names, device names, or the names, models or identifiers of your TVs. Our server stores it without your account ID, IP address or any device identifier, so it isn’t linked to you.',
             '**Why:** to find and fix crashes and to make pairing and connections more reliable. **Legal basis:** your consent (Article 6(1)(a) GDPR). **How long:** usage events are deleted automatically 12 months after they reach us, diagnostic reports after 90 days.',
-            '**Your choice:** to change your answer at any time, open Settings in Telemote and turn **Share Usage and Diagnostics** on or off in the Privacy section. Turning sharing off stops it from then on and deletes the usage events still waiting on your iPhone. Data that has already reached us isn’t linked to you, so we can’t find yours to give you a copy or delete it; it is deleted on the schedule above. This choice is separate from Apple Ads measurement.',
-            'Apart from the Apple Ads install measurement above, Telemote contains no advertising or third-party analytics software: usage events and diagnostic reports go only to our own server. Separately, if you turn on sharing with app developers in your iPhone’s settings, Apple may share crash reports and usage statistics with us under Apple’s own privacy policy.',
+            '**Your choice:** to change your answer at any time, open Settings in Telemote and turn **Share Usage and Diagnostics** on or off in the Privacy section. Turning sharing off stops it from then on and deletes the usage events still waiting on your device. Data that has already reached us isn’t linked to you, so we can’t find yours to give you a copy or delete it; it is deleted on the schedule above. This choice is separate from Apple Ads measurement.',
+            'Apart from the Apple Ads install measurement above, Telemote contains no advertising or third-party analytics software: usage events and diagnostic reports go only to our own server. Separately, if you turn on sharing with app developers in your iPhone’s settings, Apple may share crash reports and usage statistics with us under Apple’s own privacy policy. Likewise, if you let your Android device share usage and diagnostics data with Google, Google may share crash reports and performance statistics about the app with us through Google Play, under Google’s own privacy policy.',
           ],
         },
         {
-          id: 'on-your-iphone',
-          title: 'What stays on your iPhone',
+          id: 'on-your-device',
+          title: 'What stays on your device',
           blocks: [
-            'The TVs you save, with their names, network addresses and hardware addresses, and the keys, tokens and certificates used to pair with them, are stored only on your iPhone. Pairing secrets are kept in the iOS Keychain. They are never sent to us.',
-            'Telemote uses the local network permission only to find and control the TVs in your home. Commands go directly from your iPhone to your TV; your Wi-Fi network name and other network details are never sent to us. Your TV and its maker’s services handle data under the TV maker’s own privacy policy.',
+            'The TVs you save, with their names, network addresses and hardware addresses, and the keys, tokens and certificates used to pair with them, are stored only on your device and are never sent to us. On iPhone, pairing secrets are kept in the iOS Keychain. On Android, they are encrypted with a key held in the Android Keystore, and the app turns off backups of its data, so none of it ends up in Google backups.',
+            'On iPhone, Telemote uses the local network permission only to find and control the TVs in your home. On Android, it uses internet and network access, with Wi-Fi multicast to discover TVs; where your Android version requires it, it also asks for access to your local network or to nearby Wi-Fi devices, which it uses only to find and control your TVs and never to determine your location. Commands go directly from your phone to your TV; your Wi-Fi network name and other network details are never sent to us. Your TV and its maker’s services handle data under the TV maker’s own privacy policy.',
           ],
         },
         {
@@ -554,11 +563,11 @@ export default {
                 rows: [
                   ['Railway', 'Hosts our server, database and this website', 'Account, session and subscription data; usage events and diagnostic reports; request logs', 'United States (US West)'],
                   ['Resend', 'Sends the emails with your sign-in and deletion codes, and receives emails to support', 'Email address, the emails with your codes, emails to support and delivery records', 'European Union (Ireland)'],
-                  ['RevenueCat', 'Manages subscription status and measures Apple Ads installs', 'Random account ID, purchase records, basic app and device information, the Apple Ads token and install details', 'United States'],
+                  ['RevenueCat', 'Manages subscription status and, on iPhone, measures Apple Ads installs', 'Random account ID, purchase records, basic app and device information and, on iPhone, the Apple Ads token and install details', 'United States'],
                 ],
               },
             },
-            'Apple sells the subscription in the App Store, processes your payment and runs Apple Ads, as an independent controller under its own privacy policy.',
+            'Apple sells the subscription in the App Store, processes your payment and runs Apple Ads; Google sells the subscription in Google Play and processes your payment. Each acts as an independent controller under its own privacy policy.',
           ],
         },
         {
@@ -599,7 +608,7 @@ export default {
           id: 'security',
           title: 'Security',
           blocks: [
-            'Connections between the app and our server are encrypted. Sign-in codes and session tokens are stored on our server only as hashes, and your session and TV pairing secrets are kept in the iOS Keychain. No system is perfectly secure, but we work to protect your data and to fix problems quickly.',
+            'Connections between the app and our server are encrypted. Sign-in codes and session tokens are stored on our server only as hashes. On your device, your session and TV pairing secrets are kept in the iOS Keychain on iPhone and, on Android, encrypted with a key held in the Android Keystore. No system is perfectly secure, but we work to protect your data and to fix problems quickly.',
           ],
         },
         {
@@ -638,14 +647,14 @@ export default {
           id: 'agreement',
           title: 'The agreement',
           blocks: [
-            'If you download Telemote from the App Store, Apple’s [Licensed Application End User License Agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (the Standard EULA) also applies to your use of the app. These terms add to it. If they conflict with the Standard EULA about the app, the Standard EULA prevails.',
+            'If you download Telemote from the App Store, Apple’s [Licensed Application End User License Agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (the Standard EULA) also applies to your use of the app. These terms add to it. If they conflict with the Standard EULA about the app, the Standard EULA prevails. If you download Telemote from Google Play, the Standard EULA doesn’t apply, and the [Google Play Terms of Service](https://play.google.com/about/play-terms/) govern your use of Google Play, including buying the subscription.',
           ],
         },
         {
           id: 'license',
           title: 'Your license and acceptable use',
           blocks: [
-            'We give you a personal, non-exclusive, non-transferable license to use Telemote on Apple devices you own or control, as the App Store usage rules allow. You may not:',
+            'We give you a personal, non-exclusive, non-transferable license to use Telemote on Apple or Android devices you own or control, as the usage rules of the App Store or Google Play allow. You may not:',
             {
               list: [
                 'control TVs or devices that you are not allowed to control;',
@@ -670,12 +679,12 @@ export default {
           blocks: [
             {
               list: [
-                '**Free hours:** the first {hours} hours after your first sign-in are free, with every feature, once per email address: if you delete your account and sign up again with the same address, the free hours don’t start over. This is not an App Store free trial, and nothing is charged when it ends.',
-                '**Subscription:** after the free hours, Telemote requires an auto-renewable subscription bought through the App Store. It lasts one year and costs {price} per year in the United States; the price in your country, including any taxes, is shown in the app before you buy.',
-                '**Payment and renewal:** payment is charged to your Apple Account when you confirm the purchase. The subscription renews automatically every year unless you cancel it at least 24 hours before the end of the current period, and the renewal is charged within the 24 hours before the period ends.',
-                '**Cancellation:** cancel in your Apple Account’s subscription settings (on iPhone: Settings > your name > Subscriptions) or from Manage Subscription in the app. You keep access until the end of the period you paid for.',
-                '**Refunds:** Apple handles payments and refund requests under its own terms, at [reportaproblem.apple.com](https://reportaproblem.apple.com). This does not affect any statutory rights you have, such as the right of withdrawal in the EU where it applies.',
-                '**Price changes:** if the price changes, Apple informs you and, where the law requires it, asks for your agreement before the next renewal.',
+                '**Free hours:** the first {hours} hours after your first sign-in are free, with every feature, once per email address: if you delete your account and sign up again with the same address, the free hours don’t start over. This is not a free trial of the App Store or Google Play, and nothing is charged when it ends.',
+                '**Subscription:** after the free hours, Telemote requires an auto-renewable subscription bought through the App Store on iPhone or through Google Play on Android. It lasts one year and costs {price} per year in the United States. Prices in other countries are set by the App Store or Google Play; the price in your country, including any taxes, is shown in the app before you buy.',
+                '**Payment and renewal:** payment is charged to your Apple Account or Google Play account when you confirm the purchase. The subscription renews automatically every year until you cancel it. In the App Store, cancel at least 24 hours before the end of the current period, because the renewal is charged within the 24 hours before the period ends; in Google Play, cancel before the renewal date.',
+                '**Cancellation:** cancel in your Apple Account’s or Google Play account’s subscription settings, or from Manage Subscription in the app. On iPhone: Settings > your name > Subscriptions. On Android: Play Store app > profile icon > Payments & subscriptions > Subscriptions, or [play.google.com/store/account/subscriptions](https://play.google.com/store/account/subscriptions). You keep access until the end of the period you paid for.',
+                '**Refunds:** for the App Store, Apple handles payments and refund requests under its own terms, at [reportaproblem.apple.com](https://reportaproblem.apple.com). For Google Play, refunds follow [Google Play’s refund policies](https://support.google.com/googleplay/answer/2479637). This does not affect any statutory rights you have, such as the right of withdrawal in the EU where it applies.',
+                '**Price changes:** if the price changes, Apple or Google informs you and, where the law requires it, asks for your agreement before the next renewal.',
               ],
             },
           ],
@@ -714,7 +723,7 @@ export default {
           id: 'termination',
           title: 'Ending the agreement',
           blocks: [
-            'You can stop using Telemote and delete your account at any time. We may suspend or close an account that seriously or repeatedly breaks these terms, and will tell you why where we can. Deleting an account does not cancel a subscription billed by Apple: cancel it in your Apple Account settings.',
+            'You can stop using Telemote and delete your account at any time. We may suspend or close an account that seriously or repeatedly breaks these terms, and will tell you why where we can. Deleting an account does not cancel a subscription billed by Apple or Google Play: cancel it in your Apple Account settings or in Google Play.',
           ],
         },
         {
@@ -777,18 +786,24 @@ export default {
                 'Your account, your email address, your sessions and your subscription status on our servers, immediately. An app that is still signed in signs out the next time it connects.',
                 'Pending sign-in and deletion codes for your address.',
                 'Your purchase records at RevenueCat, which handles purchases for us.',
-                'When you delete in the app: the TVs saved on that iPhone, with their pairing keys. After deleting on this page, delete the app to remove them.',
+                'When you delete in the app: the TVs saved on that device, with their pairing keys. After deleting on this page, delete the app to remove them.',
               ],
             },
             'So that deleting your account doesn’t give new free hours, we keep a keyed, one-way hash of your email address and the end of your free hours for 12 months, linked to nothing else, and then delete both automatically.',
-            'Records of processed subscription events stay for up to 180 days without any link to you, and deleted data can remain in our database backups until they expire, at most three months later. Usage and diagnostic data that you chose to share isn’t linked to your account; it is deleted automatically within 12 months. Apple keeps its own purchase records.',
+            'Records of processed subscription events stay for up to 180 days without any link to you, and deleted data can remain in our database backups until they expire, at most three months later. Usage and diagnostic data that you chose to share isn’t linked to your account; it is deleted automatically within 12 months. Apple and Google keep their own purchase records.',
           ],
         },
         {
           id: 'subscription',
           title: 'Cancel your subscription',
           blocks: [
-            'Deleting your account does **not** cancel your subscription, because Apple bills it. To stop it renewing, open Settings on your iPhone, tap your name, then Subscriptions, choose Telemote and cancel, at least 24 hours before the renewal date.',
+            'Deleting your account does **not** cancel your subscription, because Apple or Google Play bills it. To stop it renewing, cancel it where you bought it:',
+            {
+              list: [
+                '**iPhone:** open Settings, tap your name, then Subscriptions, choose Telemote and cancel, at least 24 hours before the renewal date.',
+                '**Android:** open the Play Store app, tap your profile icon, then Payments & subscriptions > Subscriptions, choose Telemote and cancel, before the renewal date. You can also cancel at [play.google.com/store/account/subscriptions](https://play.google.com/store/account/subscriptions).',
+              ],
+            },
           ],
         },
       ],
@@ -800,14 +815,14 @@ export default {
         sent: 'If an account exists for {address}, we just emailed it a 6-digit code. Enter it below within 10 minutes.',
         codeLabel: '6-digit code',
         warning:
-          'Your account and its data will be deleted permanently. This can’t be undone. A subscription billed by Apple isn’t canceled automatically: cancel it in your Apple Account settings.',
+          'Your account and its data will be deleted permanently. This can’t be undone. A subscription billed by Apple or Google Play isn’t canceled automatically: cancel it in your Apple Account settings or in Google Play.',
         confirm: 'Delete my account',
         hint: 'Can’t find the email? Check your spam folder, or send a new code.',
         resend: 'Send a new code',
         changeEmail: 'Use a different email address',
         done: 'Your account has been deleted',
         doneDetail:
-          'If Telemote is still on your iPhone, it signs out the next time it connects. If you have a subscription, remember to [cancel it](#subscription): deleting your account doesn’t cancel it.',
+          'If Telemote is still on your phone, it signs out the next time it connects. If you have a subscription, remember to [cancel it](#subscription): deleting your account doesn’t cancel it.',
         messages: {
           resent: 'If an account exists for this address, we emailed it a new code. Only the newest code works.',
           resendWait: 'You can ask for a new code {when}.',
