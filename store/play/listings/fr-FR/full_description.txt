@@ -1,0 +1,51 @@
+Votre téléphone ou tablette Android devient une télécommande rapide et simple pour votre téléviseur connecté, via le Wi-Fi de la maison. Compatible avec Samsung, LG, Roku, Android TV et Google TV.
+
+Telemote détecte votre téléviseur tout seul, s’y associe une fois pour toutes et met chaque touche à portée de pouce. Aucun matériel supplémentaire, rien à installer sur le téléviseur.
+
+TROUVE VOTRE TÉLÉVISEUR
+• Les téléviseurs de votre réseau Wi-Fi apparaissent d’eux-mêmes, prêts à être connectés
+• Le vôtre n’apparaît pas ? Connectez-vous avec son adresse IP
+• Une seule association : la première fois, votre téléviseur peut vous demander d’autoriser la connexion ou afficher un code à saisir. Ensuite, Telemote se reconnecte tout seul
+• Enregistrez les téléviseurs de la maison et passez de l’un à l’autre depuis le menu des téléviseurs
+
+LA TÉLÉCOMMANDE COMPLÈTE
+• Pavé directionnel avec OK, Retour, Accueil et Menu
+• Réglage du volume et coupure du son
+• Chaîne suivante et précédente, pavé numérique
+• Lecture : retour rapide, lecture/pause, avance rapide et arrêt, ainsi que saut arrière et saut avant si votre téléviseur les propose
+• Source : passez d’une entrée à l’autre
+• Touche marche/arrêt pour éteindre le téléviseur
+• Seules les touches prises en charge par votre téléviseur s’affichent : chaque bouton visible fonctionne
+• Un retour haptique à chaque pression, et un message clair si une commande échoue
+
+ESSAYEZ SANS TÉLÉVISEUR
+Le téléviseur de démonstration intégré réagit à chaque touche : découvrez toute la télécommande avant de connecter le vôtre.
+
+DE L’AIDE SI VOTRE TÉLÉVISEUR N’APPARAÎT PAS
+Un dépannage pas à pas passe en revue les causes habituelles, avec des conseils adaptés à la marque de votre téléviseur : même réseau Wi-Fi, VPN, routeur et réglages du téléviseur. Vous pouvez aussi vous connecter avec l’adresse IP du téléviseur.
+
+LA CONFIDENTIALITÉ AVANT TOUT
+• Ni publicité ni pistage
+• La télécommande communique directement avec votre téléviseur via votre réseau domestique. Les commandes ne transitent jamais par nos serveurs
+• Les données d’utilisation et de diagnostic ne sont partagées qu’avec votre accord, et ne sont jamais liées à votre compte
+
+LANGUES ET APPARENCE
+• Français, anglais, espagnol, turc et arabe
+• Mode clair ou sombre
+
+COMPATIBILITÉ
+• Téléviseurs connectés Samsung sous Tizen (à partir de 2016)
+• Téléviseurs connectés LG sous webOS
+• Téléviseurs et lecteurs de streaming Roku
+• Téléviseurs et appareils de streaming sous Android TV ou Google TV
+Votre téléphone ou tablette Android et votre téléviseur doivent être connectés au même réseau Wi-Fi. Telemote passe par votre réseau, pas par l’infrarouge.
+
+COMPTE ET ABONNEMENT
+Connectez-vous avec votre adresse e-mail et un code à 6 chiffres, sans mot de passe. Telemote est gratuit pendant 24 heures après votre première connexion, avec toutes les fonctionnalités, une seule fois par adresse e-mail. Ensuite, un abonnement annuel à renouvellement automatique est nécessaire pour utiliser l’app. Les prix varient selon les pays : l’app affiche le vôtre avant l’achat. Rien n’est facturé à la fin des heures gratuites.
+
+Le paiement est débité de votre compte Google Play lors de la confirmation de l’achat. L’abonnement se renouvelle automatiquement chaque année jusqu’à sa résiliation. Vous pouvez le résilier à tout moment dans Google Play (Paiements et abonnements) et vous conservez l’accès jusqu’à la fin de la période payée. Vous pouvez supprimer votre compte dans l’app à tout moment.
+
+Conditions d’utilisation : https://www.telemote.help/fr/terms/
+Politique de confidentialité : https://www.telemote.help/fr/privacy/
+
+Telemote n’est pas affilié à Samsung, LG, Roku ou Google, ni approuvé par ces sociétés. Toutes les marques appartiennent à leurs propriétaires respectifs.

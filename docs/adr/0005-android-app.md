@@ -132,8 +132,12 @@ they are on, and for every Google Play setting: store listing, ASO, prices and c
      `JAVA_HOME` is stale. The Bash tool's sandbox blocks Gradle's loopback socket.
    - **CI:** `.github/workflows/android.yml` runs the debug build, the JVM and Robolectric tests and
      Android Lint on Linux.
-   - **Release:** `.github/workflows/android-release.yml` builds the signed AAB and uploads it. It
-     uses the upload key and a Play service account, both from GitHub secrets set by the owner.
+   - **Release:** `tools/play/build-release.ps1` builds the signed AAB on the owner's machine. The
+     upload key never leaves that machine: the owner creates it once with
+     `tools/play/new-upload-key.ps1`, and its password is stored encrypted with Windows DPAPI for the
+     owner's Windows account. The bundle is uploaded in Play Console. Google Play App Signing holds
+     the app signing key, so a lost upload key can be reset. The repository is public, so no CI job
+     builds or publishes release binaries.
 10. **Google Play.**
     - App "Telemote - Universal TV Remote" (30 characters), package `app.telemote`, in the owner's
       developer account. Free download with the in-app subscription.
@@ -163,5 +167,5 @@ they are on, and for every Google Play setting: store listing, ASO, prices and c
   example `*.android_*`), and the other platform does not use them.
 - Every iOS lesson in PLAN.md applies to Android too: persistent pairing, the RevenueCat customer
   rule, discovery that keeps searching for 5 minutes, and Samsung's slow token answers.
-- Play requires the first upload to come from the Play Console UI. Later uploads go through
-  `android-release.yml`.
+- Every upload goes through the Play Console UI: the first one has to, and the later ones need no
+  Play service account until uploads are automated.

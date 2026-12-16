@@ -1,0 +1,51 @@
+Android telefonunuzu veya tabletinizi akıllı TV’niz için hızlı ve kolay bir kumandaya dönüştürün. Telemote, ev Wi-Fi ağınız üzerinden Samsung, LG, Roku, Android TV ve Google TV ile çalışır.
+
+TV’nizi kendiliğinden algılar, bir kez eşleşir ve ihtiyacınız olan her tuşu parmağınızın ucuna getirir. Ek donanım yok, TV’ye kurulacak bir şey yok.
+
+TV’NİZİ BULUR
+• Wi-Fi ağınızdaki televizyonlar kendiliğinden görünür ve bağlanmaya hazır olur
+• TV’niz listede yok mu? IP adresiyle bağlanın
+• Tek seferlik eşleştirme: İlk bağlantıda TV’niz bu cihaza izin vermenizi isteyebilir ya da yazmanız için bir kod gösterebilir. Sonrasında Telemote kendiliğinden yeniden bağlanır
+• Evinizdeki televizyonları kaydedin ve TV menüsünden aralarında geçiş yapın
+
+KUMANDANIN TAMAMI
+• Yön tuşları, OK, Geri, Ana Ekran ve Menü
+• Sesi artırma, azaltma ve sessize alma
+• Sonraki ve önceki kanal, sayı tuşları
+• Oynatma kontrolleri: geri sarma, oynatma/duraklatma, ileri sarma ve durdurma; TV’niz destekliyorsa geri ve ileri atlama
+• Kaynak: TV’nizin kaynakları arasında geçiş yapın
+• TV’nizi kapatmak için güç tuşu
+• Yalnızca TV’nizin desteklediği tuşlar görünür; gördüğünüz her tuş çalışır
+• Her basışta titreşimli geri bildirim, bir komut başarısız olursa net bir uyarı
+
+TELEVİZYON OLMADAN DENEYİN
+Yerleşik Demo TV her tuşa tepki verir; böylece kendi TV’nizi bağlamadan önce kumandanın tamamını keşfedebilirsiniz.
+
+TV’NİZ GÖRÜNMÜYORSA YARDIM
+Adım adım sorun giderme, TV’nizin markasına özel ipuçlarıyla en olası nedenleri kontrol eder: aynı Wi-Fi ağı, VPN, yönlendirici ve TV ayarları. TV’nize IP adresiyle de bağlanabilirsiniz.
+
+ÖNCE GİZLİLİK
+• Reklam yok, takip yok
+• Kumanda, ev ağınız üzerinden doğrudan TV’nizle iletişim kurar. Komutlar asla sunucularımızdan geçmez
+• Kullanım ve tanılama verileri yalnızca izin verirseniz paylaşılır ve hiçbir zaman hesabınızla ilişkilendirilmez
+
+DİLLER VE GÖRÜNÜM
+• Türkçe, İngilizce, Fransızca, İspanyolca ve Arapça
+• Açık ve koyu mod
+
+UYUMLULUK
+• Tizen işletim sistemli Samsung akıllı TV’ler (2016 ve sonrası)
+• webOS işletim sistemli LG akıllı TV’ler
+• Roku TV’ler ve Roku yayın oynatıcıları
+• Android TV veya Google TV’li televizyonlar ve yayın cihazları
+Android telefonunuz ya da tabletiniz ile TV’niz aynı Wi-Fi ağında olmalıdır. Telemote kızılötesiyle değil, ağ üzerinden çalışır.
+
+HESAP VE ABONELİK
+E-posta adresiniz ve 6 haneli bir kodla, şifre olmadan giriş yaparsınız. Telemote, ilk girişinizden sonraki 24 saat boyunca tüm özellikleriyle ücretsizdir; bu süre her e-posta adresi için yalnızca bir kez tanınır. Bu sürenin ardından uygulamayı kullanmaya devam etmek için otomatik olarak yenilenen yıllık bir abonelik gerekir. Fiyatlar ülkeye göre değişir; uygulama, satın almadan önce size geçerli fiyatı gösterir. Ücretsiz süre bittiğinde hiçbir ücret alınmaz.
+
+Ödeme, satın alma işlemini onayladığınızda Google Play hesabınızdan tahsil edilir. Abonelik, iptal edene kadar her yıl otomatik olarak yenilenir. Aboneliğinizi istediğiniz zaman Google Play’de (Ödemeler ve abonelikler) iptal edebilirsiniz; erişiminiz ödediğiniz dönemin sonuna kadar sürer. Hesabınızı istediğiniz zaman uygulamadan silebilirsiniz.
+
+Kullanım Koşulları: https://www.telemote.help/tr/terms/
+Gizlilik Politikası: https://www.telemote.help/tr/privacy/
+
+Telemote ile Samsung, LG, Roku veya Google arasında herhangi bir bağlantı bulunmamaktadır ve Telemote bu şirketler tarafından onaylanmamıştır. Tüm ticari markalar sahiplerine aittir.

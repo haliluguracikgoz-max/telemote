@@ -64,7 +64,8 @@ def decide(paths: list[str], graph: dict[str, set[str]], run_all: bool = False) 
 
     swift = any(p.startswith("ios/") and p.endswith(".swift") for p in paths)
     generators = swift or any(
-        _starts(p, "tools/i18n-gen/", "tools/tokens-gen/", "shared/i18n/", "shared/design-tokens/")
+        _starts(p, "tools/i18n-gen/", "tools/tokens-gen/", "tools/play/", "shared/i18n/", "shared/design-tokens/",
+                "store/play/", "android/l10n/", "android/designsystem/src/main/kotlin/app/telemote/designsystem/generated/")
         or (p.startswith("ios/App/Resources/") and p.endswith(".xcstrings"))
         for p in paths
     )

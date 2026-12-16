@@ -369,5 +369,5 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         ads, app access (demo sign-in: owner)
   - [ ] Subscription `app.telemote.premium.annual`, base plan `annual`, 3.99 USD with local prices;
         RevenueCat Play app + service account (owner) + product in offering `default`
-  - [ ] Upload key (owner script) + `android-release.yml`; internal testing track, tester list
+  - [ ] Upload key (owner script `tools/play/new-upload-key.ps1`) + signed bundle (`tools/play/build-release.ps1`); internal testing track, tester list
         `telemote` (owner only), first release rolled out

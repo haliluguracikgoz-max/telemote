@@ -1,0 +1,51 @@
+Your Android phone or tablet becomes a fast, simple remote for your smart TV. Telemote works over your home Wi-Fi with Samsung, LG, Roku, Android TV and Google TV.
+
+It spots your TV on its own, pairs once and puts every button you need under your thumb. No extra hardware, nothing to install on the TV.
+
+FINDS YOUR TV
+• TVs on your Wi-Fi network show up on their own, ready to connect
+• Not in the list? Connect with your TV’s IP address
+• Pair once: the first time, your TV may ask you to allow the connection or show a code to type in. After that, Telemote reconnects on its own
+• Save the TVs in your home and switch between them from the TV menu
+
+THE FULL REMOTE
+• D-pad with OK, Back, Home and Menu
+• Volume up and down, and mute
+• Channel up and down, with a number pad
+• Playback: rewind, play/pause, fast forward and stop, plus skip back and skip forward where your TV offers them
+• Source: switch between your TV’s inputs
+• Power key to switch the TV off
+• Only the buttons your TV supports are shown, so every button you see works
+• A haptic tap on every press, and a clear message if a command fails
+
+TRY IT WITHOUT A TV
+The built-in Demo TV reacts to every button, so you can explore the whole remote before you connect your own TV.
+
+HELP WHEN YOUR TV DOESN’T SHOW UP
+Step-by-step troubleshooting checks the usual causes, with tips for your TV brand: the same Wi-Fi network, VPN, router and TV settings. You can also connect with the TV’s IP address.
+
+PRIVATE BY DESIGN
+• No ads, no tracking
+• The remote talks to your TV directly over your home network. Commands never pass through our servers
+• Usage and diagnostic data is shared only if you agree, and is never linked to your account
+
+LANGUAGES AND APPEARANCE
+• English, French, Spanish, Turkish and Arabic
+• Light and dark mode
+
+COMPATIBILITY
+• Samsung smart TVs with Tizen (2016 and later)
+• LG smart TVs with webOS
+• Roku TVs and Roku streaming players
+• TVs and streaming devices with Android TV or Google TV
+Your Android phone or tablet and your TV need to be on the same Wi-Fi network. Telemote works over your network, not infrared.
+
+ACCOUNT AND SUBSCRIPTION
+Sign in with your email address and a 6-digit code, no password needed. Telemote is free for 24 hours after your first sign-in, with every feature, once per email address. After that, a yearly auto-renewable subscription unlocks the app. Prices vary by country, and the app shows the price before you buy. Nothing is charged when the free hours end.
+
+Payment is charged to your Google Play account when you confirm the purchase. The subscription renews automatically every year until you cancel it. You can cancel at any time in Google Play (Payments & subscriptions), and you keep access until the end of the period you paid for. You can delete your account in the app at any time.
+
+Terms of Use: https://www.telemote.help/terms/
+Privacy Policy: https://www.telemote.help/privacy/
+
+Telemote is not affiliated with or endorsed by Samsung, LG, Roku or Google. All trademarks belong to their owners.
