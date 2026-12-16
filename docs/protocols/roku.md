@@ -838,6 +838,54 @@ TELEMOTE_INTEGRATION=1 swift test --package-path ios/Packages/Protocols --filter
 `TELEMOTE_ROKU_MOCK=<host:port>` points them at a mock on another address. CI runs them on macOS
 in `.github/workflows/macos-packages.yml`, which starts the mock with the command above.
 
+## 17. Kotlin adapter (`:protocols:roku`, Android)
+
+[`android/protocols/roku/`](../../android/protocols/roku/), a JVM module (issue #38). It is a port
+of section 16: the same rules, the same fixtures, and a Kotlin test for every Swift test.
+
+| File | Contents |
+| --- | --- |
+| `RokuAdapter.kt` | `object RokuAdapter : TVAdapter` (`TVProtocol.RokuEcp`, `DEFAULT_PORT` 8060). |
+| `RokuEcpController.kt` | `RokuEcpController : TVController`: connecting, state, the command gate, lists and queries, HTTP exchanges. |
+| `RokuEcpCommands.kt` | `perform` for each `Command`. |
+| `EcpXml.kt`, `EcpParser.kt`, `EcpModels.kt` | The parser of section 9.3 and the answer models. |
+| `EcpRequest.kt` | Request targets, `Lit_` and deep-link encoding, timeouts, classification, image check. |
+| `EcpFeatures.kt` | Key names and capabilities (section 8). |
+
+Where it differs from the Swift adapter:
+
+- Concurrency: the state lives on `dispatcher.limitedParallelism(1)` (the injected
+  `AdapterDependencies.dispatcher`), so calls interleave only where they suspend, like the actor.
+  HTTP runs on the dispatcher itself. The command gate is a fair `Mutex`.
+- Cancellation: a cancelled caller gets its own `CancellationException`, never
+  `TVError.Cancelled`. A `connect` that `disconnect()` ends still throws `TVError.Cancelled`.
+  `disconnect()` runs to the end even in a cancelled coroutine (a `finally` block).
+- `Command` refuses empty ids, text over 1,000 code points and delete counts outside 1..1,000 when
+  it is made, so the controller never sees them. The Swift tests that send them check the
+  construction instead.
+- Names follow Kotlin: `iconData(appId)`, `isTv`, `wifiMac`, `TVApp.iconUrl` (a string).
+  Numbers read from the TV are `Long`.
+- Wake-on-LAN is the same as in Swift: the adapter sends no packet itself. The session manager
+  wakes the TV with the MAC address `refreshedDevice()` reports, and an integration test plays
+  that path against the mock.
+
+Tests in [`android/protocols/roku/src/test/`](../../android/protocols/roku/src/test/):
+
+- Every Swift suite has a Kotlin twin: fixture replay, parsing, fuzzing (`EcpFuzzTest`,
+  `EcpHostileInputTest`), controller, commands, session rules, inputs and hostile answers.
+- `FixtureTv` answers with the fixtures and runs on the test scheduler, so latencies take no real
+  time.
+- `RokuEcpIntegrationTest` runs only when `TELEMOTE_INTEGRATION=1` (CI sets it in
+  `.github/workflows/android.yml`). Each test starts its own mock on ephemeral ports and stops it
+  at the end.
+  - The tests use a client built on the JDK's `java.net.http` until `:transport` has the app's
+    OkHttp client.
+  - They also play Wake TV against the mock's Wake-on-LAN listener.
+
+```powershell
+$env:TELEMOTE_INTEGRATION = "1"; & android/gw.ps1 -Tag roku :protocols:roku:test
+```
+
 [ecp-doc]: https://developer.roku.com/dev/docs/external-control-api
 [ecp-doc-alias]: https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md
 [ecp-doc-2017]: https://github.com/tispratik/docs-1/blob/master/develop/guides/remote-api-ecp.md
