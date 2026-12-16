@@ -55,6 +55,7 @@ import app.telemote.designsystem.alignedWithText
 import app.telemote.designsystem.generated.Tokens
 import app.telemote.designsystem.generated.TypographyToken
 import app.telemote.designsystem.isAccessibilityFontScale
+import app.telemote.designsystem.screenBackground
 import app.telemote.designsystem.textStyle
 import java.text.NumberFormat
 import kotlin.math.max
@@ -79,7 +80,7 @@ internal fun OnboardingScaffold(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(TelemoteTheme.colors.background)
+            .screenBackground()
             .windowInsetsPadding(WindowInsets.safeDrawing),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
