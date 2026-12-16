@@ -173,7 +173,7 @@ class FreshInstallTest {
     /** A service as NSD reports it, and what resolving it gives (the TXT record comes with that). */
     data class ResolvableService(val service: MdnsService, val resolution: MdnsResolution)
 
-    private companion object {
+    companion object {
         const val TV_HOST = "192.168.1.20"
 
         /** An Apple TV's AirPlay service: not a TV to probe. */
