@@ -119,6 +119,15 @@ they are on, and for every Google Play setting: store listing, ASO, prices and c
      - JUnit 4, Robolectric, Compose UI test and Roborazzi in Android modules. JUnit is EPL and is
        not shipped.
      - Turbine, OkHttp `mockwebserver3` and `okhttp-tls`.
+   - **Comes with RevenueCat:**
+     - The Google Play Billing Library.
+     - Google Play services: ads identifier, Block Store, and their base libraries.
+
+     These are under Google's Android SDK license, not an open-source license. Google Play's payments
+     policy requires Play Billing for subscriptions, so these are the platform's equivalent of StoreKit
+     on iOS. The app does not read the advertising ID: the manifest removes the `AD_ID` permission.
+     Notices for the Android app are in `android/legal/THIRD_PARTY_NOTICES.md`, which the licenses
+     screen shows. The root `THIRD_PARTY_NOTICES.md` stays the iOS list.
    - **Pending the owner's approval:** Play In-App Review (`com.google.android.play:review-ktx`,
      under the Play Core SDK terms) for the rating prompt. Until it is approved, Settings' "Rate"
      opens the Play listing and the app never prompts.

@@ -123,6 +123,28 @@ The iOS code is the specification. Port behaviour, edge cases and tests, not syn
     `createComposeRule` is deprecated.
   - Locales: test with `@Config(qualifiers = "ar")` (RTL) and `"tr"`.
 
+## Licenses, permissions and privacy
+
+- **Notices.** The Android app's open-source notices are `android/legal/THIRD_PARTY_NOTICES.md` (CEO).
+  - `:app` serves the `android/legal` folder as an asset folder.
+  - The licenses screen in Settings shows the file. It uses the same Markdown format as the iOS one: `##`
+    sections, list items and fenced license texts.
+  - Before each Play upload, the CEO checks the file against
+    `& android/gw.ps1 -Tag release :app:dependencies --configuration releaseRuntimeClasspath`.
+  - A new runtime library needs the owner's approval and a notice here.
+- **No advertising ID.** Telemote never reads the advertising ID.
+  - `android/app/src/main/AndroidManifest.xml` removes `com.google.android.gms.permission.AD_ID` with
+    `tools:node="remove"`, in case a library adds it.
+  - The code never calls RevenueCat's `collectDeviceIdentifiers()`.
+- **Permissions.** The release manifest asks only for what the app uses:
+  - `INTERNET`
+  - `ACCESS_NETWORK_STATE`
+  - `ACCESS_WIFI_STATE` and `CHANGE_WIFI_MULTICAST_STATE`, for discovery
+  - `NEARBY_WIFI_DEVICES` with `neverForLocation`, only if a discovery API needs it on Android 13+
+  - `com.android.vending.BILLING`, which RevenueCat adds
+
+  Every permission matches `store/play/README.md` (Data safety).
+
 ## Committing
 
 Follow `CLAUDE.md`:

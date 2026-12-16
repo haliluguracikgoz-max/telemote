@@ -41,7 +41,7 @@ Each session edits only its own paths; anything else is requested through the CE
 
 | Owner | Paths |
 | --- | --- |
-| CEO (main session) | root files, `CLAUDE.md`, `docs/{PLAN,ARCHITECTURE,PROTOCOLS,REVIEW_NOTES}.md`, `docs/adr/**`, `.github/workflows/{ci,ios,ios-release,macos-packages,app-icon,app-store,store-screenshots,android}.yml`, Android build files (`android/{settings.gradle.kts,build.gradle.kts,gradle.properties,gradle/**,gradlew*,gw.ps1,README.md}`, the versioning and signing block of `android/app/build.gradle.kts`), the Android contracts (below), the Play Console app, `tools/{ci,appstore,play}/**`, `tools/{i18n-gen,tokens-gen}/**`, `store/**`, `shared/i18n/strings.json`, `ios/Telemote.xcodeproj/**`, `ios/Config/**`, `ios/scripts/**`, `ios/.swiftlint.yml`, `ios/.swift-format`, every `ios/Packages/*/Package.swift`, the contracts (below), `THIRD_PARTY_NOTICES.md` |
+| CEO (main session) | root files, `CLAUDE.md`, `docs/{PLAN,ARCHITECTURE,PROTOCOLS,REVIEW_NOTES}.md`, `docs/adr/**`, `.github/workflows/{ci,ios,ios-release,macos-packages,app-icon,app-store,store-screenshots,android}.yml`, Android build files (`android/{settings.gradle.kts,build.gradle.kts,gradle.properties,gradle/**,gradlew*,gw.ps1,README.md,legal/**}`, the versioning and signing block of `android/app/build.gradle.kts`), the Android contracts (below), the Play Console app, `tools/{ci,appstore,play}/**`, `tools/{i18n-gen,tokens-gen}/**`, `store/**`, `shared/i18n/strings.json`, `ios/Telemote.xcodeproj/**`, `ios/Config/**`, `ios/scripts/**`, `ios/.swiftlint.yml`, `ios/.swift-format`, every `ios/Packages/*/Package.swift`, the contracts (below), `THIRD_PARTY_NOTICES.md` |
 | backend | `backend/**`, `docs/API.md`, `.github/workflows/backend.yml`, the Railway project `telemote` (except the service `web`) |
 | brand `<b>` (samsung, lg, roku, androidtv, ...) | `docs/protocols/<b>.md`, `shared/protocol-fixtures/<b>/**`, `tools/mock-tvs/<b>/**`, `ios/Packages/Protocols/{Sources,Tests}/<Target>{,Tests}/**`; Android: `android/protocols/<b>/**` |
 | core | `ios/Packages/RemoteCore/**` and `ios/Packages/Protocols/{Sources,Tests}/ProtocolSupport{,Tests}/**`, except contracts and manifests; Android: `android/core/**` (not the contracts), `android/core-android/**`, `android/protocols/support/**` (not `AdapterDependencies.kt`). |
@@ -82,7 +82,9 @@ only if your brief says so. Never rewrite history on `main`.
 - Defensive, fuzz-tested parsing. No force unwraps (`!`, `try!`, `as!`) in production Swift.
 - Verify protocols against current reference implementations; record findings + links in `docs/protocols/`.
 - Licenses: MIT, Apache-2.0, BSD, ISC, zlib only. No GPL/LGPL/AGPL code or data. Attribution goes in
-  `THIRD_PARTY_NOTICES.md` (via the CEO) and the in-app licenses screen.
+  `THIRD_PARTY_NOTICES.md` (iOS) or `android/legal/THIRD_PARTY_NOTICES.md` (Android), via the CEO, and the
+  in-app licenses screen. Exception: the Google Play Billing Library and Google Play services that RevenueCat
+  needs on Android (Google's SDK license, ADR 0005).
 - Ask (CEO -> user) before adding a dependency that is not listed below.
 - Conventional Commits, small and reviewable. Tests green before a phase is called done.
 
