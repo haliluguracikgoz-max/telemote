@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tokens.Color.background (dark). ThemeResourcesTest keeps it equal to the token. -->
+    <color name="telemote_background">#FF060A1E</color>
+</resources>

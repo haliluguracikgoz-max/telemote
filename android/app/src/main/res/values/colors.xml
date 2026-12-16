@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window behind the first Compose frame and the splash screen: Tokens.Color.background
+         (light), so nothing flashes white. ThemeResourcesTest keeps it equal to the token. -->
+    <color name="telemote_background">#FFEDF0F7</color>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The activity window under the Compose UI, which draws everything else (the design system's
+         theme). AppCompat applies the per-app language below Android 13. -->
+    <style name="Theme.Telemote" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/telemote_background</item>
+    </style>
+
+    <!-- The starting window until the first screen is known (Android 8 to 11): the icon on the
+         background. Android 12 and later draw their splash screen from values-v31. -->
+    <style name="Theme.Telemote.Starting">
+        <item name="android:windowBackground">@drawable/splash</item>
+    </style>
+</resources>

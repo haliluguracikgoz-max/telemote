@@ -37,6 +37,42 @@
         }
       }
     },
+    "app.android_update_body" : {
+      "comment" : "Android only (the iOS app uses app.update.body). Full-screen notice when this version of the app is too old for the service: the text under the title. \"Google Play\" is Google's store name: keep it in Latin letters, as Google does. \"Remote\" is this app's TV remote.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعد هذا الإصدار من التطبيق مدعومًا. حدِّث التطبيق إلى أحدث إصدار من Google Play لمواصلة استخدام جهاز التحكم."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of the app is no longer supported. Update to the latest version from Google Play to keep using your remote."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de la app ya no es compatible. Actualiza a la versión más reciente desde Google Play para seguir usando tu control remoto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette version de l’app n’est plus prise en charge. Installez la dernière version depuis Google Play pour continuer à utiliser votre télécommande."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulamanın bu sürümü artık desteklenmiyor. Kumandanızı kullanmaya devam etmek için Google Play’den en son sürüme güncelleyin."
+          }
+        }
+      }
+    },
     "app.checking_access" : {
       "comment" : "VoiceOver label of the spinner shown for a moment after sign-in while the app confirms whether the account can use the app (free access period or subscription).",
       "extractionState" : "manual",

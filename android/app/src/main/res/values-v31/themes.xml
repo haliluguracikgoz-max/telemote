@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and later: the system splash screen shows the launcher icon on the background
+         until the first screen is known (MainActivity holds the first frame until then). -->
+    <style name="Theme.Telemote.Starting">
+        <item name="android:windowBackground">@color/telemote_background</item>
+        <item name="android:windowSplashScreenBackground">@color/telemote_background</item>
+    </style>
+</resources>

@@ -79,6 +79,16 @@
         "tr": "Güncelle",
         "ar": "تحديث"
       }
+    },
+    "app.android_update_body": {
+      "comment": "Android only (the iOS app uses app.update.body). Full-screen notice when this version of the app is too old for the service: the text under the title. \"Google Play\" is Google's store name: keep it in Latin letters, as Google does. \"Remote\" is this app's TV remote.",
+      "values": {
+        "en": "This version of the app is no longer supported. Update to the latest version from Google\u00a0Play to keep using your remote.",
+        "fr": "Cette version de l’app n’est plus prise en charge. Installez la dernière version depuis Google\u00a0Play pour continuer à utiliser votre télécommande.",
+        "es": "Esta versión de la app ya no es compatible. Actualiza a la versión más reciente desde Google\u00a0Play para seguir usando tu control remoto.",
+        "tr": "Uygulamanın bu sürümü artık desteklenmiyor. Kumandanızı kullanmaya devam etmek için Google\u00a0Play’den en son sürüme güncelleyin.",
+        "ar": "لم يعد هذا الإصدار من التطبيق مدعومًا. حدِّث التطبيق إلى أحدث إصدار من Google\u00a0Play لمواصلة استخدام جهاز التحكم."
+      }
     }
   }
 }

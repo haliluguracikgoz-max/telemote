@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier (Android 12 and later read data_extraction_rules.xml). Backups are off
+     (allowBackup="false"); should a device back up anyway, nothing of the app's goes with it: the
+     TV secrets and the session are encrypted under a key that never leaves this device. -->
+<full-backup-content>
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
+</full-backup-content>

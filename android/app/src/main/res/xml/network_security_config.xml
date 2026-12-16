@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TVs answer on their local network address over plain HTTP and WebSocket (Roku ECP on port 8060,
+     ws:// for Samsung and LG), so cleartext is allowed; a network security config cannot limit it to
+     private address ranges. The transport enforces that instead: certificate pinning on first use
+     only for private, link-local and unique-local addresses (CLAUDE.md). Our own domains (the
+     backend and the website) never use cleartext, and only the system's certificate authorities are
+     trusted. -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">telemote.help</domain>
+    </domain-config>
+</network-security-config>

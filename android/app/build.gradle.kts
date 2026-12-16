@@ -38,6 +38,29 @@ android {
     }
 }
 
+// App session block: the build values the app reads (AppConfiguration). None is secret: the
+// RevenueCat key is the public SDK key every copy of the app carries, set by the release workflow
+// or the owner's machine (empty when unset: the paywall then says purchases are unavailable).
+val revenueCatAndroidKey: String = providers.environmentVariable("TELEMOTE_REVENUECAT_ANDROID_KEY").orNull
+    ?.trim()
+    ?.takeIf { it.matches(Regex("[A-Za-z0-9_]{1,128}")) }
+    .orEmpty()
+
+android {
+    defaultConfig {
+        buildConfigField("String", "API_BASE_URL", "\"https://api.telemote.help\"")
+        buildConfigField("String", "SUPPORT_EMAIL", "\"support@telemote.help\"")
+        buildConfigField("String", "PRIVACY_URL", "\"https://www.telemote.help/privacy/\"")
+        buildConfigField("String", "TERMS_URL", "\"https://www.telemote.help/terms/\"")
+        buildConfigField("String", "REVENUECAT_API_KEY", "\"$revenueCatAndroidKey\"")
+    }
+    sourceSets {
+        // The open-source notices (android/legal, CEO) ship as an asset: the licenses screen in
+        // Settings reads THIRD_PARTY_NOTICES.md (README.md, "Licenses, permissions and privacy").
+        getByName("main") { assets.directories.add(rootProject.file("legal").path) }
+    }
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":core-android"))
@@ -76,5 +99,10 @@ dependencies {
 
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

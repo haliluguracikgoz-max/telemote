@@ -4,6 +4,11 @@ import Foundation
 
 extension L10n {
     nonisolated enum App {
+        /// This version of the app is no longer supported. Update to the latest version from Google Play to keep using your remote.
+        static var androidUpdateBody: LocalizedStringResource {
+            LocalizedStringResource("app.android_update_body", defaultValue: "This version of the app is no longer supported. Update to the latest version from Google Play to keep using your remote.", table: "App")
+        }
+
         /// Checking your subscription…
         static var checkingAccess: LocalizedStringResource {
             LocalizedStringResource("app.checking_access", defaultValue: "Checking your subscription…", table: "App")
