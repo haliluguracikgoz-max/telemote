@@ -129,7 +129,7 @@ the country from the IP address, which Google counts as approximate location. Th
 no location permission. Changed in Play Console on 2026-12-16. RevenueCat's Apple guidance
 (https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy, read on 2026-12-16)
 asks for no location there ("only locale and currency code") but for both App Functionality and Analytics on
-Purchase History; the iOS answers (`store/app-privacy.md`) still list App Functionality only.
+Purchase History; the iOS answers (`store/app-privacy.md`) list both since 2026-12-16.
 
 Not collected:
 

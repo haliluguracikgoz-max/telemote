@@ -294,7 +294,8 @@
   sign-in in App Store Connect on 2026-12-16 (checked: set, an address on telemote.help and a 6-digit code). No
   screen recording: the Demo TV shows every remote feature without a TV)
 - [ ] `PrivacyInfo.xcprivacy`, App Privacy answers, privacy policy + terms in 5 languages (served by the website, #17)
-  (App Privacy answers published 2026-12-15, `store/app-privacy.md`; privacy policy and terms live in 5 languages.
+  (App Privacy answers published 2026-12-15, `store/app-privacy.md`; Purchase History also for Analytics since
+  2026-12-16, as RevenueCat's guidance asks. Privacy policy and terms live in 5 languages.
   Open: the app has no `PrivacyInfo.xcprivacy` of its own. Build 9 passed App Store Connect's checks, and RevenueCat
   ships its own manifest; the next version adds the app's manifest: UserDefaults reason CA92.1, the collected data
   types, #31)
