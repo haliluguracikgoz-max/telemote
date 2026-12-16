@@ -11,3 +11,14 @@ dependencies {
     testImplementation(libs.turbine)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
+
+tasks.test {
+    // The tests replay shared/protocol-fixtures/lg and run tools/mock-tvs/lg: a change there must
+    // rerun them.
+    inputs.dir(rootDir.resolve("../shared/protocol-fixtures/lg").normalize())
+        .withPropertyName("lgFixtures")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootDir.resolve("../tools/mock-tvs/lg").normalize())
+        .withPropertyName("lgMockTv")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
