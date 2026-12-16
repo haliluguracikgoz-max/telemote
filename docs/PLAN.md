@@ -357,7 +357,8 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
   - The other module commits above are in c1dbd46, where android.yml run 49748796222 is green.
   - [x] remote: capability-driven remote as on iOS 0.1.0 (D-pad, number pad, rockers, media transport, Source
         list, Wake TV, panels), haptics, RTL rules. The keyboard and the app and channel lists are B3, as on iOS.
-        (bce6c5a, bb34149, 53e6785, 147ae23, b8ed819; android.yml green at bedced5; #43 closed)
+        (bce6c5a, bb34149, 53e6785, 147ae23, b8ed819; android.yml green at bedced5; #43 closed. Number pad fixes
+        after the first Play build: 3286284 and 38899b9, android.yml runs 49762071010 and 49769528941 green)
 - [x] B2 RevenueCat, design (Material 3 Expressive), localization
   - [x] entitlements: 24 h window with server clock, offline cache, RevenueCat after sign-in only
   - [x] paywall: hard paywall, plan status, manage subscription (Google Play) (#44 closed: 4 commits, 175 tests)
@@ -415,5 +416,6 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         `main` at 3286284, signed bundle 9.0 MiB) rolled out to internal testing on 2026-12-16 at 09:33 UTC
         with release notes in all 10 listing languages. Checked first: the minified first-launch check on
         the emulator at 3286284 (7 fresh installs to the TV list, no crash) and the signed universal APK (fresh
-        install to sign-in, cold start 387 ms, no crash). Testers see "app.telemote (unreviewed)" until
-        Google's review of the listing ends.)
+        install to sign-in, cold start 387 ms, no crash). Version code 3 (`main` at 38899b9, the number pad
+        fade fix) replaced it at 10:17 UTC after the same checks. Testers see "app.telemote (unreviewed)"
+        until Google's review of the listing ends.)

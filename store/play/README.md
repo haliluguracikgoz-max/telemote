@@ -241,6 +241,13 @@ All countries and regions where Google Play distributes paid content.
     installs to the TV list, no crash), and the signed universal APK installed on the emulator opened
     to sign-in with no crash (cold start 791 ms on the first launch, 387 ms after). Play attached the
     R8 mapping file from the bundle.
+  - Version code 3 (0.1.0, `main` at 38899b9), 2026-12-16. Rolled out to internal testing at 10:17 UTC as
+    release "3 (0.1.0)", replacing version code 2. It adds the number pad fade fix (#43); its release notes
+    in the 10 languages say only that. Before the upload: the minified first-launch check at 38899b9
+    passed: 3 fresh installs, the number pad shown and hidden 6 times, and the fade to the "TV is off"
+    panel and back with the pad open, using the Samsung mock TV, all without a crash. The signed universal
+    APK opened to sign-in on the emulator with no crash (cold start 738 ms, then 387 ms). Play reported no
+    device lost or gained, and a 1.29 MB update.
 - **Review.** The listing, app content and store settings (18 changes) were sent for review on 2026-12-16.
   Until the review ends, testers see the temporary name "app.telemote (unreviewed)".
 - **Production.** Not available yet: production access is applied for from the Play Console dashboard.
