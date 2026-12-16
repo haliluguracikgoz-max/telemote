@@ -718,6 +718,8 @@ def cmd_sync(args) -> None:
         fail("the store text has errors: run `python3 tools/appstore/asc.py check`")
     c = client_from_env()
     write = Writer(c, args.dry_run)
+    # What could not be written; the sync goes on and fails at the end.
+    problems: list[str] = []
     app = find_app(c)
     app_id = app["id"]
     out(f"# Sync to App Store Connect ({'dry run' if args.dry_run else 'writing'})")
@@ -755,23 +757,21 @@ def cmd_sync(args) -> None:
     for locale in sorted(set(existing) - set(meta["locales"])):
         warn(f"{locale} is in App Store Connect but not in the repository: left as is")
 
-    # Age rating: every unanswered question that has a "none" answer.
+    # Age rating: every unanswered question that has a "none" answer, in one request (App Store
+    # Connect refuses a declaration that leaves a required question out). A refusal is reported
+    # and the sync goes on: the questionnaire can then be answered in App Store Connect.
     declaration = related_one(c, f"/v1/appInfos/{info['id']}/ageRatingDeclaration")
     if declaration:
         attributes = declaration["attributes"]
         answers = {k: AGE_RATING_NONE[k] for k, v in attributes.items() if v is None and k in AGE_RATING_NONE}
         unknown = sorted(k for k, v in attributes.items() if v is None and k not in AGE_RATING_NONE and k not in AGE_RATING_LEAVE_EMPTY)
-        for name, value in sorted(answers.items()):
-            # The questionnaire changes over time: a question that is a yes/no in one version is
-            # a frequency in another, so the other "none" answer is tried when one is refused.
-            for candidate in (value, "NONE" if value is False else False):
-                try:
-                    write("PATCH", f"/v1/ageRatingDeclarations/{declaration['id']}",
-                          {"data": {"type": "ageRatingDeclarations", "id": declaration["id"], "attributes": {name: candidate}}},
-                          f"age rating: {name} = {candidate}")
-                    break
-                except ApiError as error:
-                    warn(f"age rating {name} = {candidate!r} refused: {error}")
+        if answers:
+            try:
+                write("PATCH", f"/v1/ageRatingDeclarations/{declaration['id']}",
+                      {"data": {"type": "ageRatingDeclarations", "id": declaration["id"], "attributes": answers}},
+                      f"age rating: {len(answers)} questions answered with none/no")
+            except ApiError as error:
+                problems.append(f"age rating refused: {error}")
         for name in unknown:
             warn(f"age rating question {name} is unanswered and has no default here: answer it in App Store Connect")
 
@@ -829,9 +829,9 @@ def cmd_sync(args) -> None:
                   {"data": {"type": "appStoreReviewDetails", "id": review["id"], "attributes": change}},
                   f"App Review information: {', '.join(change)}")
         else:
-            write("POST", "/v1/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": change,
-                  "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}},
-                  f"App Review information: {', '.join(change)}")
+            # App Store Connect creates it only with the contact phone, which is the owner's to enter.
+            problems.append("App Review information does not exist yet: enter the contact phone and the sign-in in "
+                            "App Store Connect, then sync again for the notes")
 
     # Price: the app is free (the subscription is the purchase).
     if not manual_prices(c, app_id)[0]:
@@ -871,6 +871,10 @@ def cmd_sync(args) -> None:
         }, f"availability: {len(codes)} territories, all but {', '.join(sorted(EXCLUDED_TERRITORIES))}")
 
     out(f"\n{write.changes} change(s){' planned' if args.dry_run else ' written'}.")
+    for problem in problems:
+        print(f"::error::{problem}")
+    if problems:
+        sys.exit(1)
 
 
 # ---------------------------------------------------------------------------------------------
