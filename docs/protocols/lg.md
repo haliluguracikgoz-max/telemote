@@ -882,3 +882,31 @@ not on version numbers, wherever possible.
     - stopping sends SIGTERM, then SIGKILL after 3 s;
     - `LGMockProcessTests` checks these limits with node processes that ignore SIGTERM, never get
       ready, or end first.
+
+## 18. Telemote implementation (Android adapter)
+
+- Code: [`android/protocols/lg/`](../../android/protocols/lg/) (#37), a JVM module without Android
+  dependencies: the same adapter in Kotlin, with the same rules, fixtures and tests. Entry point
+  `LgAdapter` (`TVProtocol.LgWebOs`), which creates `LgController`. One Kotlin file per Swift file
+  (`SsapCodec.kt`, `LgPayloads.kt`, `LgLists.kt`, `LgPointer.kt`, `LgVocabulary.kt`, `LgTiming.kt`,
+  `LgLink.kt`, `LgController*.kt`), with the same limits and the section 13 values.
+- Everything in section 17 holds: the lifecycle, pair once (#21) and the decisions. The controller
+  keeps its state on one serial dispatcher (`limitedParallelism(1)` of the injected dispatcher), as
+  the Swift actor does, and publishes it through a `StateFlow`. Differences from iOS:
+  - A caller that is cancelled gets its `CancellationException`, not `TVError.Cancelled`. A connect
+    or a prompt that `disconnect()` ends still throws `TVError.Cancelled`.
+  - There is no deinit: the owner calls `disconnect()`, and tests give the controller a parent job
+    that the end of the test cancels.
+  - The Kotlin `Command` refuses `DeleteBackward(0)`, text over 1,000 characters and an empty app id
+    when it is made. The adapter keeps its own checks, but those cases are not adapter tests.
+- Tests: [`android/protocols/lg/src/test/`](../../android/protocols/lg/src/test/), one file per
+  Swift test file, on virtual time (`runTest`) through the `:transport-testing` fakes. The fuzz
+  tests keep the corpus, seeds, rounds and bounds, and yield every 50 rounds.
+  - `LgMockTvIntegrationTest` and `LgMockProcessTest` (`TELEMOTE_INTEGRATION=1`, which CI sets) are
+    the macOS mock TV tests above, in real time against the same Node mock, ports and limits. The
+    variable is an input of the module's test task, so turning it on reruns them.
+  - Until `:transport` has its OkHttp WebSocket connector on main, they connect through
+    `JdkWebSocketConnector`, a test-only stand-in on `java.net.http.WebSocket` (part of the JDK).
+    It speaks ws and wss, applies trust on first use through `ServerTrust.evaluate`, enforces the
+    8 MiB limit and has a send time-out. So the `fuzz-frames.json` cases there check the adapter's
+    reaction to the JDK's frame handling, not yet the app's transport.
