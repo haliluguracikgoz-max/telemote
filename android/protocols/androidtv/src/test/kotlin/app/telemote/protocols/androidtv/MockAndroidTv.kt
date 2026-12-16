@@ -5,15 +5,24 @@ import app.telemote.core.CredentialStore
 import app.telemote.core.TVDevice
 import app.telemote.core.TVProtocol
 import app.telemote.protocols.support.AdapterDependencies
+import app.telemote.transport.ClientIdentity
 import app.telemote.transport.ClientIdentityProviding
+import app.telemote.transport.PrivateKeyClientIdentity
+import app.telemote.transport.SocketStreamConnector
 import app.telemote.transport.TransportError
 import app.telemote.transport.testing.FakeDatagramSender
 import app.telemote.transport.testing.FakeHttpClient
 import app.telemote.transport.testing.FakeWebSocketConnector
 import app.telemote.transport.testing.Fixtures
+import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.security.KeyFactory
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import java.security.spec.PKCS8EncodedKeySpec
+import java.util.Base64
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -36,11 +45,11 @@ internal class MockAndroidTv private constructor(
 ) : AutoCloseable {
     val device = TVDevice(tvProtocol = TVProtocol.AndroidTvRemote, name = "Mock TV", host = HOST, port = controlPort)
 
-    /** Real TLS streams with [identities]; the other transports are not used. */
+    /** Transport's socket streams with [identities]; the other transports are not used. */
     fun dependencies(identities: ClientIdentityProviding, store: CredentialStore): AdapterDependencies = AdapterDependencies(
         webSockets = FakeWebSocketConnector(failingWith = TransportError.UnsupportedOnThisPlatform),
         http = FakeHttpClient { throw TransportError.UnsupportedOnThisPlatform },
-        streams = JdkTlsStreamConnector(),
+        streams = SocketStreamConnector(),
         datagrams = FakeDatagramSender(),
         clientIdentities = identities,
         credentials = store,
@@ -145,5 +154,31 @@ internal class MockAndroidTv private constructor(
         }
 
         private const val MAXIMUM_PORT = 65_535
+    }
+}
+
+/** Hands out one of the mock's TEST-ONLY client identities under every label, and records deletions. */
+internal class PemClientIdentityProvider(prefix: String) : ClientIdentityProviding {
+    private val identity = load(prefix)
+    private val lock = Any()
+    private val deleted = ArrayList<String>()
+
+    val deletedLabels: List<String> get() = synchronized(lock) { deleted.toList() }
+
+    override suspend fun identity(label: String, commonName: String): ClientIdentity = identity
+
+    override suspend fun deleteIdentity(label: String) {
+        synchronized(lock) { deleted.add(label) }
+    }
+
+    private companion object {
+        /** `<prefix>.cert.pem` and its PKCS #8 key `<prefix>.TEST-ONLY.key.pem`, relative to the repository. */
+        fun load(prefix: String): PrivateKeyClientIdentity {
+            val der = Fixtures.pemCertificate("$prefix.cert.pem").toByteArray()
+            val certificate = CertificateFactory.getInstance("X.509").generateCertificate(ByteArrayInputStream(der)) as X509Certificate
+            val keyBase64 = Fixtures.string("$prefix.TEST-ONLY.key.pem").lines().filterNot { it.startsWith("-----") }.joinToString("")
+            val key = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(keyBase64)))
+            return PrivateKeyClientIdentity(key, listOf(certificate))
+        }
     }
 }

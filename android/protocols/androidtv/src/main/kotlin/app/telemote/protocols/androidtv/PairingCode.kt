@@ -2,11 +2,10 @@ package app.telemote.protocols.androidtv
 
 import app.telemote.core.Bytes
 import app.telemote.core.TVError
-import java.io.ByteArrayInputStream
-import java.math.BigInteger
+import app.telemote.transport.DerError
+import app.telemote.transport.RsaPublicKey
+import app.telemote.transport.X509
 import java.security.MessageDigest
-import java.security.cert.CertificateFactory
-import java.security.interfaces.RSAPublicKey
 
 /** Why a code cannot be used. [code] matches `invalid_codes[].error` in `pairing-secret-vectors.json`. */
 internal enum class PairingCodeError(val code: String) {
@@ -61,19 +60,17 @@ internal class PairingCode private constructor(
 /**
  * The pairing secret (§6.3): alpha = SHA-256(client modulus ‖ client exponent ‖ server modulus ‖
  * server exponent ‖ nonce), each number big-endian without leading zero bytes. The RSA keys come
- * from the DER certificates through the platform's X.509 parser, which TLS uses for the same
- * certificates. The secret is a credential: never log it.
+ * from the DER certificates through Transport's [X509] parser, as on iOS, so the JVM tests run the
+ * parser the phone runs. The secret is a credential: never log it.
  */
 internal object PairingSecret {
     fun alpha(clientCertificate: Bytes, serverCertificate: Bytes, nonce: Bytes): Bytes {
         val client = rsaPublicKey(clientCertificate)
         val server = rsaPublicKey(serverCertificate)
         val digest = MessageDigest.getInstance("SHA-256")
-        digest.update(unsignedBytes(client.modulus))
-        digest.update(unsignedBytes(client.publicExponent))
-        digest.update(unsignedBytes(server.modulus))
-        digest.update(unsignedBytes(server.publicExponent))
-        digest.update(nonce.toByteArray())
+        for (part in listOf(client.modulus, client.exponent, server.modulus, server.exponent, nonce)) {
+            digest.update(part.toByteArray())
+        }
         return Bytes.wrap(digest.digest())
     }
 
@@ -88,26 +85,11 @@ internal object PairingSecret {
         return digest
     }
 
-    private fun rsaPublicKey(certificate: Bytes): RSAPublicKey {
-        val key = try {
-            CertificateFactory.getInstance("X.509")
-                .generateCertificate(ByteArrayInputStream(certificate.toByteArray()))
-                .publicKey
-        } catch (_: Exception) {
-            null
-        }
-        val rsa = key as? RSAPublicKey
-        if (rsa == null || rsa.modulus.signum() <= 0 || rsa.publicExponent.signum() <= 0) {
-            throw TVError.ProtocolViolation("Unsupported certificate")
-        }
-        return rsa
-    }
-
-    /** A positive number as big-endian bytes without leading zero bytes. */
-    private fun unsignedBytes(value: BigInteger): ByteArray {
-        val bytes = value.toByteArray()
-        var start = 0
-        while (start < bytes.size - 1 && bytes[start] == 0.toByte()) start += 1
-        return bytes.copyOfRange(start, bytes.size)
+    /** Modulus and exponent of the certificate's RSA key, without leading zero bytes. */
+    private fun rsaPublicKey(certificate: Bytes): RsaPublicKey = try {
+        X509.rsaPublicKey(certificate)
+    } catch (_: DerError) {
+        // Malformed, or not an RSA key.
+        throw TVError.ProtocolViolation("Unsupported certificate")
     }
 }

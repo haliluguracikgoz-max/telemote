@@ -826,9 +826,8 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 - **Kotlin twin** (`android/protocols/androidtv`, `object AndroidTvAdapter`, #39):
   `& android/gw.ps1 -Tag androidtv :protocols:androidtv:test`. It is a port of the Swift adapter. The
   files and test classes have the same names (`WireTest`, `FuzzTest`, `FuzzLimitTest`,
-  `ControllerReconnectTest`, ...), so the parser table below holds for both. Differences:
-  - The TV certificate's RSA key is read with the JDK's `CertificateFactory`, not Transport's `X509`.
-    The same mutated certificates are fuzzed in `FuzzLimitTest`.
+  `ControllerReconnectTest`, ...), so the parser table below holds for both; the certificates' RSA
+  keys also come from Transport's `X509` (`DerTest`, `DerFuzzTest` in `:transport`). Differences:
   - The timers are `:protocols:support` helpers (`KeepAliveSupervisor`, `mapTVErrors`). They run on the
     adapter's scope and time source, so the controller tests use virtual time.
   - A cancelled caller gets its own `CancellationException`, not `TVError.Cancelled`. Only a connect
@@ -840,11 +839,9 @@ If a device asks to pair again and again, clear the Remote Service storage on th
     only when the socket closes (`pairingEndsReadsThatWaitOnTheSocket`).
   - `MockTvIntegrationTest` (with `TELEMOTE_INTEGRATION=1`, as `android.yml` sets it) starts the mock
     itself, on two consecutive free ports with `--nonce a1b2`. It pairs, sends commands and
-    reconnects, then checks the refusal without an alert.
-
-    For now it uses JDK TLS streams in test code (`JdkTlsStreams.kt`), as `:protocols:roku` uses a
-    JDK HTTP client. The identities are the mock's TEST-ONLY `client-a` and `client-b`. Once
-    `:transport`'s JVM stream connector is on `main`, the test switches to it.
+    reconnects, then checks the refusal without an alert. It runs over Transport's
+    `SocketStreamConnector`. The mock's TEST-ONLY `client-a` and `client-b` keys come in as
+    `PrivateKeyClientIdentity`.
 
   111 tests passed locally on 2026-12-16 with the integration tests on.
 - **Parsers and their fuzz tests.** Everything that reads TV data, and what tests it. Nothing may trap,
