@@ -284,12 +284,21 @@ export default {
             {
               q: '¿Por qué Telemote pide acceso a la red local?',
               a:
-                'Para encontrar tu televisor y enviarle comandos, Telemote se comunica con los dispositivos de tu red Wi-Fi. La primera vez, iOS te pide que lo permitas. Este acceso solo se usa para los televisores de tu casa, y los datos de tu red nunca salen de tu iPhone.',
+                'Para encontrar tu televisor y enviarle comandos, Telemote se comunica con los dispositivos de tu red Wi-Fi. En el iPhone y en Android 17 o versiones posteriores, el teléfono te pide que lo permitas la primera vez. Este acceso solo se usa para los televisores de tu casa, y los datos de tu red nunca salen de tu teléfono.',
             },
             {
               q: 'No permití el acceso a la red local. ¿Cómo lo activo?',
-              a:
-                'Abre la app Ajustes en tu iPhone, ve a Privacidad y seguridad > Red local y activa Telemote. En Telemote, la pantalla de solución de problemas también tiene un botón que te lleva directamente a esa opción.',
+              a: [
+                'Los pasos dependen de tu teléfono:',
+                {
+                  list: [
+                    '**iPhone:** abre la app Ajustes, ve a Privacidad y seguridad > Red local y activa Telemote.',
+                    '**Android 17 o versiones posteriores:** abre la configuración del teléfono, ve a Aplicaciones > Telemote > Permisos > Dispositivos cercanos y elige Permitir.',
+                    '**Android 16 o versiones anteriores:** Telemote no necesita ningún permiso para acceder a tu red local, así que no hay nada que activar.',
+                  ],
+                },
+                'En Telemote, la pantalla de solución de problemas también tiene un botón que abre la página de Telemote en la configuración del teléfono.',
+              ],
             },
             {
               q: 'Mi televisor no aparece en la lista.',
@@ -532,7 +541,7 @@ export default {
           title: 'Lo que se queda en tu dispositivo',
           blocks: [
             'Los televisores que guardas, con sus nombres, direcciones de red y direcciones de hardware, así como las claves, los tokens y los certificados que se usan para vincularlos, se almacenan únicamente en tu dispositivo y nunca se nos envían. En el iPhone, los secretos de vinculación se guardan en el llavero de iOS. En Android, se cifran con una clave guardada en el sistema Android Keystore, y la app desactiva las copias de seguridad de sus datos, así que nada de ello acaba en las copias de seguridad de Google.',
-            'En el iPhone, Telemote usa el permiso de red local únicamente para encontrar y controlar los televisores de tu casa. En Android, usa el acceso a internet y a la red, con multidifusión Wi-Fi para descubrir televisores; cuando tu versión de Android lo exige, también pide acceso a tu red local o a los dispositivos Wi-Fi cercanos, que usa únicamente para encontrar y controlar tus televisores y nunca para determinar tu ubicación. Los comandos van directamente de tu teléfono a tu televisor; el nombre de tu red Wi-Fi y otros datos de tu red nunca se nos envían. Tu televisor y los servicios de su fabricante tratan los datos conforme a la política de privacidad del propio fabricante.',
+            'En el iPhone, Telemote usa el permiso de red local únicamente para encontrar y controlar los televisores de tu casa. En Android, usa el acceso a internet y a la red, con multidifusión Wi-Fi para descubrir televisores; en Android 17 o versiones posteriores, también pide permiso para acceder a tu red local (Dispositivos cercanos, en la configuración de Android), que usa únicamente para encontrar y controlar tus televisores y nunca para determinar tu ubicación. Los comandos van directamente de tu teléfono a tu televisor; el nombre de tu red Wi-Fi y otros datos de tu red nunca se nos envían. Tu televisor y los servicios de su fabricante tratan los datos conforme a la política de privacidad del propio fabricante.',
           ],
         },
         {

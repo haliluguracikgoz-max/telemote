@@ -284,12 +284,21 @@ export default {
             {
               q: 'Telemote neden yerel ağ erişimi istiyor?',
               a:
-                'Telemote, TV’nizi bulmak ve ona komut göndermek için Wi-Fi ağınızdaki cihazlarla iletişim kurar; iOS da ilk seferde buna izin vermenizi ister. Bu erişim yalnızca evinizdeki TV’ler için kullanılır ve ağ bilgileriniz iPhone’unuzdan asla çıkmaz.',
+                'Telemote, TV’nizi bulmak ve ona komut göndermek için Wi-Fi ağınızdaki cihazlarla iletişim kurar. iPhone’da ve Android 17 ya da sonraki sürümlerde telefonunuz ilk seferde buna izin vermenizi ister. Bu erişim yalnızca evinizdeki TV’ler için kullanılır ve ağ bilgileriniz telefonunuzdan asla çıkmaz.',
             },
             {
               q: 'Yerel ağ erişimine izin vermedim. Nasıl açabilirim?',
-              a:
-                'iPhone’unuzda Ayarlar uygulamasını açın, Gizlilik ve Güvenlik > Yerel Ağ bölümüne gidin ve Telemote seçeneğini açın. Telemote’taki sorun giderme ekranında da sizi doğrudan ilgili ayara götüren bir düğme bulunur.',
+              a: [
+                'Adımlar telefonunuza göre değişir:',
+                {
+                  list: [
+                    '**iPhone:** Ayarlar uygulamasını açın, Gizlilik ve Güvenlik > Yerel Ağ bölümüne gidin ve Telemote seçeneğini açın.',
+                    '**Android 17 ve sonraki sürümler:** Ayarlar uygulamasını açın, Uygulamalar > Telemote > İzinler > Yakındaki cihazlar bölümüne gidin ve İzin ver’i seçin.',
+                    '**Android 16 ve önceki sürümler:** Telemote’un yerel ağınıza erişmek için izne ihtiyacı yoktur, bu nedenle açmanız gereken bir ayar yok.',
+                  ],
+                },
+                'Telemote’taki sorun giderme ekranında da Ayarlar’da Telemote’un sayfasını açan bir düğme bulunur.',
+              ],
             },
             {
               q: 'TV’m listede görünmüyor.',
@@ -532,7 +541,7 @@ export default {
           title: 'Cihazınızda kalanlar',
           blocks: [
             'Kaydettiğiniz TV’ler (adları, ağ adresleri ve donanım adresleriyle birlikte) ve bu TV’lerle eşleştirme için kullanılan anahtarlar, belirteçler ve sertifikalar yalnızca cihazınızda saklanır ve hiçbir zaman bize gönderilmez. iPhone’da eşleştirmeye ilişkin gizli bilgiler iOS Anahtar Zinciri’nde tutulur. Android’de bu bilgiler Android Keystore’da tutulan bir anahtarla şifrelenir; ayrıca uygulama, verilerinin yedeklenmesini kapatır, bu nedenle bu verilerin hiçbiri Google yedeklerine girmez.',
-            'Telemote, iPhone’da yerel ağ iznini yalnızca evinizdeki TV’leri bulmak ve kontrol etmek için kullanır. Android’de internet ve ağ erişimini, TV’leri bulmak için de Wi-Fi çoklu yayınını kullanır; Android sürümünüz gerektirdiğinde ayrıca yerel ağınıza veya yakındaki Wi-Fi cihazlarına erişim izni ister ve bu izni yalnızca TV’lerinizi bulmak ve kontrol etmek için kullanır, konumunuzu belirlemek için asla kullanmaz. Komutlar doğrudan telefonunuzdan TV’nize gider; Wi-Fi ağınızın adı ve diğer ağ bilgileriniz hiçbir zaman bize gönderilmez. TV’niz ve üreticisinin hizmetleri, verileri TV üreticisinin kendi gizlilik politikası kapsamında işler.',
+            'Telemote, iPhone’da yerel ağ iznini yalnızca evinizdeki TV’leri bulmak ve kontrol etmek için kullanır. Android’de internet ve ağ erişimini, TV’leri bulmak için de Wi-Fi çoklu yayınını kullanır; Android 17 ve sonraki sürümlerde ayrıca yerel ağınıza erişim izni (Android ayarlarındaki adıyla Yakındaki cihazlar) ister ve bu izni yalnızca TV’lerinizi bulmak ve kontrol etmek için kullanır, konumunuzu belirlemek için asla kullanmaz. Komutlar doğrudan telefonunuzdan TV’nize gider; Wi-Fi ağınızın adı ve diğer ağ bilgileriniz hiçbir zaman bize gönderilmez. TV’niz ve üreticisinin hizmetleri, verileri TV üreticisinin kendi gizlilik politikası kapsamında işler.',
           ],
         },
         {

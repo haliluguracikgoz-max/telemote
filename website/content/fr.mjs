@@ -284,12 +284,21 @@ export default {
             {
               q: 'Pourquoi Telemote demande-t-il l’accès au réseau local ?',
               a:
-                'Pour trouver votre téléviseur et lui envoyer des commandes, Telemote communique avec les appareils de votre réseau Wi-Fi, et iOS vous demande de l’autoriser la première fois. Cet accès sert uniquement aux téléviseurs de votre domicile, et les informations de votre réseau ne quittent jamais votre iPhone.',
+                'Pour trouver votre téléviseur et lui envoyer des commandes, Telemote communique avec les appareils de votre réseau Wi-Fi. Sur iPhone et sur Android 17 ou version ultérieure, votre téléphone vous demande la première fois d’autoriser cet accès, qui sert uniquement aux téléviseurs de votre domicile. Les informations de votre réseau ne quittent jamais votre téléphone.',
             },
             {
               q: 'Je n’ai pas autorisé l’accès au réseau local. Comment l’activer ?',
-              a:
-                'Ouvrez l’app Réglages de votre iPhone, accédez à Confidentialité et sécurité > Réseau local et activez Telemote. Dans Telemote, l’écran de dépannage propose aussi un bouton qui ouvre directement le bon réglage.',
+              a: [
+                'La marche à suivre dépend de votre téléphone :',
+                {
+                  list: [
+                    '**iPhone :** ouvrez l’app Réglages, accédez à Confidentialité et sécurité > Réseau local et activez Telemote.',
+                    '**Android 17 ou version ultérieure :** ouvrez l’application Paramètres, accédez à Applications > Telemote > Autorisations > Appareils à proximité et sélectionnez Autoriser.',
+                    '**Android 16 ou version antérieure :** aucune autorisation n’est nécessaire pour accéder à votre réseau local, il n’y a donc rien à activer.',
+                  ],
+                },
+                'Dans Telemote, l’écran de dépannage propose aussi un bouton qui ouvre la page de Telemote dans les réglages du téléphone.',
+              ],
             },
             {
               q: 'Mon téléviseur n’apparaît pas dans la liste.',
@@ -532,7 +541,7 @@ export default {
           title: 'Ce qui reste sur votre appareil',
           blocks: [
             'Les téléviseurs que vous enregistrez, avec leurs noms, adresses réseau et adresses matérielles, ainsi que les clés, jetons et certificats utilisés pour les associer, sont stockés uniquement sur votre appareil et ne nous sont jamais transmis. Sur iPhone, les secrets d’association sont conservés dans le trousseau iOS. Sur Android, ils sont chiffrés avec une clé conservée dans le système Android Keystore, et l’application désactive la sauvegarde de ses données : rien ne se retrouve donc dans les sauvegardes Google.',
-            'Sur iPhone, Telemote utilise l’autorisation d’accès au réseau local uniquement pour trouver et contrôler les téléviseurs de votre domicile. Sur Android, l’application utilise l’accès à Internet et au réseau, avec la multidiffusion Wi-Fi pour découvrir les téléviseurs ; lorsque votre version d’Android l’exige, elle demande aussi l’accès à votre réseau local ou aux appareils Wi-Fi à proximité, qu’elle utilise uniquement pour trouver et contrôler vos téléviseurs, et jamais pour déterminer votre position. Les commandes passent directement de votre téléphone à votre téléviseur ; le nom de votre réseau Wi-Fi et les autres informations réseau ne nous sont jamais transmis. Votre téléviseur et les services de son fabricant traitent les données conformément à la politique de confidentialité de ce fabricant.',
+            'Sur iPhone, Telemote utilise l’autorisation d’accès au réseau local uniquement pour trouver et contrôler les téléviseurs de votre domicile. Sur Android, l’application utilise l’accès à Internet et au réseau, avec la multidiffusion Wi-Fi pour découvrir les téléviseurs ; sur Android 17 ou version ultérieure, elle demande aussi l’accès à votre réseau local (appelé Appareils à proximité dans les paramètres d’Android), qu’elle utilise uniquement pour trouver et contrôler vos téléviseurs, et jamais pour déterminer votre position. Les commandes passent directement de votre téléphone à votre téléviseur ; le nom de votre réseau Wi-Fi et les autres informations réseau ne nous sont jamais transmis. Votre téléviseur et les services de son fabricant traitent les données conformément à la politique de confidentialité de ce fabricant.',
           ],
         },
         {

@@ -288,12 +288,21 @@ export default {
             {
               q: 'Why does Telemote ask for local network access?',
               a:
-                'To find your TV and send it commands, Telemote talks to devices on your Wi-Fi network, and iOS asks you to allow this the first time. It’s used only for the TVs in your home, and your network details never leave your iPhone.',
+                'To find your TV and send it commands, Telemote talks to devices on your Wi-Fi network. On iPhone and on Android 17 and later, you’re asked to allow this the first time. It’s used only for the TVs in your home, and your network details never leave your phone.',
             },
             {
               q: 'I didn’t allow local network access. How do I turn it on?',
-              a:
-                'Open the Settings app on your iPhone, go to Privacy & Security > Local Network and turn on Telemote. In Telemote, the troubleshooting screen also has a button that opens the right place.',
+              a: [
+                'The steps depend on your phone:',
+                {
+                  list: [
+                    '**iPhone:** open the Settings app, go to Privacy & Security > Local Network and turn on Telemote.',
+                    '**Android 17 and later:** open the Settings app, go to Apps > Telemote > Permissions > Nearby devices and choose Allow.',
+                    '**Android 16 and earlier:** Telemote needs no permission to reach your local network, so there’s nothing to turn on.',
+                  ],
+                },
+                'In Telemote, the troubleshooting screen also has a button that opens Telemote’s page in Settings.',
+              ],
             },
             {
               q: 'My TV doesn’t appear in the list.',
@@ -536,7 +545,7 @@ export default {
           title: 'What stays on your device',
           blocks: [
             'The TVs you save, with their names, network addresses and hardware addresses, and the keys, tokens and certificates used to pair with them, are stored only on your device and are never sent to us. On iPhone, pairing secrets are kept in the iOS Keychain. On Android, they are encrypted with a key held in the Android Keystore, and the app turns off backups of its data, so none of it ends up in Google backups.',
-            'On iPhone, Telemote uses the local network permission only to find and control the TVs in your home. On Android, it uses internet and network access, with Wi-Fi multicast to discover TVs; where your Android version requires it, it also asks for access to your local network or to nearby Wi-Fi devices, which it uses only to find and control your TVs and never to determine your location. Commands go directly from your phone to your TV; your Wi-Fi network name and other network details are never sent to us. Your TV and its maker’s services handle data under the TV maker’s own privacy policy.',
+            'On iPhone, Telemote uses the local network permission only to find and control the TVs in your home. On Android, it uses internet and network access, with Wi-Fi multicast to discover TVs; on Android 17 and later, it also asks for local network access (called Nearby devices in Android’s settings), which it uses only to find and control your TVs and never to determine your location. Commands go directly from your phone to your TV; your Wi-Fi network name and other network details are never sent to us. Your TV and its maker’s services handle data under the TV maker’s own privacy policy.',
           ],
         },
         {
