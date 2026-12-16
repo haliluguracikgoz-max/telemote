@@ -149,3 +149,19 @@ internal fun foundSamsung(
     macAddress = mac,
     hardwareIds = setOf(uuid),
 )
+
+/** A TV with every field set: DeviceStoreTests.fullDevice on iOS. */
+internal val FULL_DEVICE: TVDevice = TVDevice(
+    tvProtocol = TVProtocol.SamsungTizen,
+    manufacturer = "Samsung",
+    model = "QN90",
+    name = "Samsung TV",
+    customName = "Den",
+    host = "192.168.1.50",
+    port = 8_002,
+    macAddress = MacAddress.parse("AA:BB:CC:DD:EE:03"),
+    room = "Basement",
+    capabilities = setOf(Capability.Dpad, Capability.Volume, Capability.Keyboard),
+    lastSeenEpochMillis = 1_800_000_000_000,
+    hardwareIds = setOf("uuid:x", "serial:y"),
+)
