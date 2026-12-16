@@ -43,8 +43,8 @@ The listing texts follow these rules:
 ## Store settings
 
 - **App name and type.** App "Telemote - Universal TV Remote", free. Default language en-US.
-- **Category.** Tools. Tags are chosen in Play Console from Google's list: remote control and smart-home
-  related tags only.
+- **Category.** Tools. Tags (Play Console offers a fixed list): Tools, Home automation, Wireless, TV and
+  Remote control.
 - **Contact details.**
   - Email: support@telemote.help
   - Website: https://www.telemote.help/
@@ -59,13 +59,18 @@ The listing texts follow these rules:
 - **App access.** Every feature needs sign-in. Reviewers use the demo address and its fixed code, the same
   as for App Review (backend config `REVIEW_DEMO_*`). The owner types both into Play Console. They are never
   written here.
-  - Instructions text: "Sign in with the email address below, then enter the 6-digit code below. The Demo TV
-    on the first screen shows every remote feature without a TV."
-- **Content rating.** Answered through the IARC questionnaire, category "Utility, Productivity,
-  Communication or Other":
+  - Entry name: "Telemote review account". The box "these credentials give full access" is ticked, and
+    Android may use them for performance and compatibility testing.
+  - Instructions text: "Enter the email address above on the sign-in screen, then type the 6-digit code
+    above. No email is sent for this address and the code is fixed. Every sign-in with this account opens a
+    fresh 24-hour free window, so every feature is unlocked without a purchase. No TV is needed: the Demo TV
+    on the first screen shows every remote feature."
+- **Content rating.** Answered through the IARC questionnaire, category "All other app types". The contact
+  address for the rating certificate is support@telemote.help.
   - No violence, sexual content, profanity, drugs, gambling or user-generated content.
   - No sharing of location.
   - No user-to-user interaction.
+  - No unrestricted web browser.
   - Digital purchases: yes.
 - **Target audience.** 18 and over. The app is not designed for children and does not appeal to them.
 - **News app.** No.
@@ -74,23 +79,32 @@ The listing texts follow these rules:
 - **Health.** None.
 - **Advertising ID.** Not used. The manifest has no `AD_ID` permission, and RevenueCat device
   identifier collection is off.
+- **Trader status.** Trader, inherited from the developer account (EU and UK consumer law applies).
+  Terms of Service: https://www.telemote.help/terms/
 
 ### Data safety (mirrors `store/app-privacy.md`)
 
-These answers describe what the Android app does today. Consented analytics and diagnostics (#25) are
-not built yet, so they are not declared. Add them here when they ship.
+The Android app works like iOS (ADR 0005). Usage events go to our backend only after the user agrees
+(ADR 0004, #25), so they are declared as optional. Android sends no diagnostics: the backend accepts
+only MetricKit (iOS) reports. Declare crash logs and diagnostics here before Android sends any.
 
 - **Collects or shares required user data types?** Yes.
 - **Encrypted in transit?** Yes. Everything sent to our backend and to RevenueCat uses HTTPS. Commands go
   straight from the phone to the TV on the home network and are not collected.
-- **Users can request deletion?** Yes: in the app (Settings > Delete account) and at the account deletion
-  URL above.
+- **Account creation.** "Username and other authentication": the email address, then a one-time code.
+- **Account deletion.** Users can delete the account in the app (Settings > Delete account) and at the
+  account deletion URL above.
+- **Deleting some data without deleting the account?** No.
 
-| Data type | Collected | Shared | Required | Purposes |
-| --- | --- | --- | --- | --- |
-| Personal info > Email address | Yes | No | Required | App functionality, Account management |
-| Personal info > User IDs | Yes | No | Required | App functionality, Account management |
-| Financial info > Purchase history | Yes | No | Required | App functionality |
+| Data type | Collected | Shared | Ephemeral | Required | Purposes |
+| --- | --- | --- | --- | --- | --- |
+| Personal info > Email address | Yes | No | No | Required | App functionality, Account management, Fraud prevention, security and compliance |
+| Personal info > User IDs | Yes | No | No | Required | App functionality, Account management |
+| Financial info > Purchase history | Yes | No | No | Required | App functionality |
+| App activity > App interactions | Yes | No | No | Optional (consent) | Analytics |
+
+The email address also protects sign-in: the code request is rate-limited per address, and the free
+window is given once per address (ADR 0003).
 
 Not collected:
 
@@ -98,10 +112,11 @@ Not collected:
 - location
 - contacts
 - photos, files, messages
-- app activity, web browsing
+- in-app search history, installed apps, other user-generated content, other actions
+- web browsing
 - device or other IDs
 - health and fitness data
-- crash logs
+- crash logs, diagnostics
 
 TV names, addresses and pairing keys stay on the device. Service providers (Railway hosting, Resend for
 email, RevenueCat for purchases) process data for us, which Google Play does not count as sharing.
@@ -130,8 +145,8 @@ All countries and regions where Google Play distributes paid content.
 
 ## Testing tracks
 
-- **Internal testing.** Email list `telemote`. Its only member is the owner's address, which is entered in
-  Play Console and never written here.
+- **Internal testing.** Email list `telemote` (created 2026-12-16), the only list selected for the track.
+  Its only member is the owner's address, which is entered in Play Console and never written here.
 - **Builds.** `tools/play/build-release.ps1 -VersionCode <n>` builds the signed bundle on the owner's machine,
   with the upload key from `tools/play/new-upload-key.ps1`.
   - The version code must grow with every upload. Record each one in `docs/PLAN.md`.
