@@ -85,18 +85,17 @@ internal class PairingFlow(
             clientIdentity = identity,
         )
         val connection = mapTVErrors { streams.connect(request) }
-        try {
-            val inbox = MessageInbox<PoloOuterMessage>()
-            return coroutineScope {
-                val reader = launch { read(connection, inbox) }
-                try {
-                    converse(connection, inbox)
-                } finally {
-                    reader.cancel()
-                }
+        val inbox = MessageInbox<PoloOuterMessage>()
+        return coroutineScope {
+            val reader = launch { read(connection, inbox) }
+            try {
+                converse(connection, inbox)
+            } finally {
+                reader.cancel()
+                // Before the scope waits for the reader: a read that waits on a socket ends only when
+                // the socket closes, not when its coroutine is cancelled.
+                withContext(NonCancellable) { connection.close() }
             }
-        } finally {
-            withContext(NonCancellable) { connection.close() }
         }
     }
 

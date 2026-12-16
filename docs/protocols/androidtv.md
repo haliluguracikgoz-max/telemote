@@ -823,6 +823,30 @@ If a device asks to pair again and again, clear the Remote Service storage on th
   reconnects with the stored pin. Another checks the mock's refusal of an unknown client, a close
   without an alert: it ends in `.unreachable`, and nothing is deleted. With them, 103 tests in 14 suites
   passed on macOS CI on 2026-12-13.
+- **Kotlin twin** (`android/protocols/androidtv`, `object AndroidTvAdapter`, #39):
+  `& android/gw.ps1 -Tag androidtv :protocols:androidtv:test`. It is a port of the Swift adapter. The
+  files and test classes have the same names (`WireTest`, `FuzzTest`, `FuzzLimitTest`,
+  `ControllerReconnectTest`, ...), so the parser table below holds for both. Differences:
+  - The TV certificate's RSA key is read with the JDK's `CertificateFactory`, not Transport's `X509`.
+    The same mutated certificates are fuzzed in `FuzzLimitTest`.
+  - The timers are `:protocols:support` helpers (`KeepAliveSupervisor`, `mapTVErrors`). They run on the
+    adapter's scope and time source, so the controller tests use virtual time.
+  - A cancelled caller gets its own `CancellationException`, not `TVError.Cancelled`. Only a connect
+    that `disconnect()` ended reports `TVError.Cancelled`.
+  - Sometimes a `connect()` comes while a connect that `disconnect()` cancelled is still closing (the
+    app goes to the background and comes straight back). It waits for that connect to finish, then
+    starts anew; Swift reports `.cancelled` there.
+  - Pairing closes its connection before it waits for its reader: a read blocked on a socket ends
+    only when the socket closes (`pairingEndsReadsThatWaitOnTheSocket`).
+  - `MockTvIntegrationTest` (with `TELEMOTE_INTEGRATION=1`, as `android.yml` sets it) starts the mock
+    itself, on two consecutive free ports with `--nonce a1b2`. It pairs, sends commands and
+    reconnects, then checks the refusal without an alert.
+
+    For now it uses JDK TLS streams in test code (`JdkTlsStreams.kt`), as `:protocols:roku` uses a
+    JDK HTTP client. The identities are the mock's TEST-ONLY `client-a` and `client-b`. Once
+    `:transport`'s JVM stream connector is on `main`, the test switches to it.
+
+  111 tests passed locally on 2026-12-16 with the integration tests on.
 - **Parsers and their fuzz tests.** Everything that reads TV data, and what tests it. Nothing may trap,
   hang or take more than linear time.
 

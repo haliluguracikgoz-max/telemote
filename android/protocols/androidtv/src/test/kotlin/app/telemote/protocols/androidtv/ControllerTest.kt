@@ -60,6 +60,27 @@ class ControllerPairingTest {
         assertEquals(listOf(AndroidTvAdapter.CLIENT_IDENTITY_LABEL), harness.identityRequests)
     }
 
+    /**
+     * A read that waits on a socket ends only when the socket closes, not when its coroutine is
+     * cancelled: pairing closes its connection before it waits for its reader.
+     */
+    @Test
+    fun pairingEndsReadsThatWaitOnTheSocket() = runTest {
+        val harness = ControllerHarness(this, FakeAndroidTv.Script(blockingReads = true))
+        val connecting = async { runCatching { harness.controller.connect(ScriptedPairing(listOf("FCA1B2"))) } }
+        try {
+            runCurrent()
+            assertTrue(connecting.isCompleted, "connect waits for a read that never ends")
+            assertNull(connecting.await().exceptionOrNull())
+            assertEquals(ConnectionState.Connected, harness.connection)
+            assertTrue(harness.tv.pairingConnections.first().closed)
+            harness.controller.disconnect()
+            assertTrue(harness.control().closed)
+        } finally {
+            harness.tv.releaseBlockedReads()
+        }
+    }
+
     @Test
     fun aCodeWithAWrongCheckByteIsAskedAgainLocally() = runTest {
         val harness = ControllerHarness(this)

@@ -13,7 +13,13 @@ import app.telemote.transport.TransportError
 import app.telemote.transport.testing.FakeStreamConnection
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withContext
 
 /**
  * How a [FakeAndroidTv]'s control port turns away a client it does not know. Only the TLS alerts
@@ -65,6 +71,8 @@ internal class FakeAndroidTv(vector: SecretVector, script: Script = Script()) {
         val controlCertificate: PeerCertificate? = null,
         /** Control connections wait, like a TLS handshake that never ends, until they are cancelled. */
         val holdsControlConnect: Boolean = false,
+        /** Connections read like sockets: cancelling a read does not end it, closing does. */
+        val blockingReads: Boolean = false,
     )
 
     val certificate: PeerCertificate = PeerCertificate(der = vector.serverCertificate, sha256 = Bytes.wrap(ByteArray(32) { 0x5A }))
@@ -74,6 +82,7 @@ internal class FakeAndroidTv(vector: SecretVector, script: Script = Script()) {
     private val requestLog = ArrayList<StreamRequest>()
     private val pairingLog = ArrayList<FakeStreamConnection>()
     private val controlLog = ArrayList<FakeStreamConnection>()
+    private val blockingLog = ArrayList<BlockingReadConnection>()
 
     val requests: List<StreamRequest> get() = synchronized(lock) { requestLog.toList() }
     val ports: List<Int> get() = requests.map { it.port }
@@ -85,7 +94,7 @@ internal class FakeAndroidTv(vector: SecretVector, script: Script = Script()) {
             requestLog.add(request)
             script
         }
-        return when (request.port) {
+        val connection = when (request.port) {
             6_467 -> pairingConnection()
             6_466 -> {
                 if (script.holdsControlConnect) waitUntilCancelled()
@@ -97,6 +106,13 @@ internal class FakeAndroidTv(vector: SecretVector, script: Script = Script()) {
             }
             else -> throw TransportError.ConnectionRefused
         }
+        if (!script.blockingReads) return connection
+        return BlockingReadConnection(connection).also { synchronized(lock) { blockingLog.add(it) } }
+    }
+
+    /** Ends every read that waits in a [Script.blockingReads] connection, as closing all sockets would. */
+    fun releaseBlockedReads() {
+        synchronized(lock) { blockingLog.toList() }.forEach { it.release() }
     }
 
     /** The TV forgets this client, as when the user removes the remote in the TV's settings. */
@@ -267,5 +283,48 @@ internal class ManualPairing : PairingInteraction {
         } finally {
             synchronized(lock) { if (pending === request) pending = null }
         }
+    }
+}
+
+/**
+ * Reads like a socket: cancelling the reader does not end a read that waits for data; data, an
+ * error or [close] do. A [FakeStreamConnection]'s flow ends as soon as its reader is cancelled.
+ */
+internal class BlockingReadConnection(private val inner: FakeStreamConnection) : StreamConnection {
+    private val closed = CompletableDeferred<Unit>()
+
+    override val peerCertificate: PeerCertificate? get() = inner.peerCertificate
+
+    override val incoming: Flow<Bytes> = channelFlow {
+        val ended = CompletableDeferred<Throwable?>()
+        launch {
+            try {
+                inner.incoming.collect { send(it) }
+                ended.complete(null)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ended.complete(error)
+            }
+        }
+        val failure = withContext(NonCancellable) {
+            select {
+                ended.onAwait { it }
+                closed.onAwait { null }
+            }
+        }
+        if (failure != null) throw failure
+    }
+
+    override suspend fun send(data: Bytes) = inner.send(data)
+
+    override suspend fun close() {
+        release()
+        inner.close()
+    }
+
+    /** Ends a read that waits for data, without closing [inner]. */
+    fun release() {
+        closed.complete(Unit)
     }
 }
