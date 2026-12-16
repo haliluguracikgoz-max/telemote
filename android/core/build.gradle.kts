@@ -1,6 +1,9 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
+    // The fakes in src/testFixtures (FakeTVController, FakeFactory...), the twin of iOS
+    // RemoteCoreTesting: other modules use testImplementation(testFixtures(project(":core"))).
+    `java-test-fixtures`
 }
 
 dependencies {
