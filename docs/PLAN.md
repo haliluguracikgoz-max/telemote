@@ -365,9 +365,16 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
 - [ ] B10 Google Play readiness
   - [ ] Play Console app `app.telemote` ("Telemote - Universal TV Remote"), store listing in 10 locales
         with ASO (`store/play/`), graphics, category, contact, privacy policy
+        (texts, checker and graphics: 4d0367c; the app record waits for the owner's OK on Play's two declarations)
+  - [ ] Website legal pages cover Android: privacy (Google Play billing, Keystore storage, no ad id), terms,
+        support, account deletion (website session)
+  - [ ] Android notices `android/legal/THIRD_PARTY_NOTICES.md` (534df6d) shown by the licenses screen; checked
+        against `releaseRuntimeClasspath` before each upload; manifest removes `AD_ID`
   - [ ] App content: Data safety (mirrors `store/app-privacy.md`), content rating, target audience,
         ads, app access (demo sign-in: owner)
   - [ ] Subscription `app.telemote.premium.annual`, base plan `annual`, 3.99 USD with local prices;
         RevenueCat Play app + service account (owner) + product in offering `default`
+        (RevenueCat side done 2026-12-16: app `Telemote (Play Store)`, product `app.telemote.premium.annual:annual`
+        in entitlement `premium` and package `$rc_annual`; service account JSON and `REVENUECAT_ANDROID_KEY`: owner)
   - [ ] Upload key (owner script `tools/play/new-upload-key.ps1`) + signed bundle (`tools/play/build-release.ps1`); internal testing track, tester list
         `telemote` (owner only), first release rolled out
