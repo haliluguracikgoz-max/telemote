@@ -11,6 +11,8 @@ import androidx.lifecycle.Lifecycle
 import app.telemote.core.PairingPrompt
 import app.telemote.core.TVError
 import app.telemote.core.TVProtocol
+import app.telemote.core.testing.FakeTVController
+import app.telemote.core.testing.Suspension
 import app.telemote.designsystem.RecordingHaptics
 import app.telemote.designsystem.TelemoteTheme
 import app.telemote.features.pairing.troubleshooting.TroubleshootingTestResult
@@ -78,7 +80,7 @@ class PairingScreenLifecycleTest {
 
     @Test
     fun rokuLimitedModeIsTestedAgainWhenTheAppReturnsFromTheTv() {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.RokuEcp)) { attempt, _ ->
+        val controller = pairingController(fixtureDevice(TVProtocol.RokuEcp)) { attempt, _ ->
             if (attempt == 1) throw TVError.LimitedMode
         }
         val model = show(controller)
@@ -91,7 +93,7 @@ class PairingScreenLifecycleTest {
 
     @Test
     fun otherFailuresWaitForTheUserWhenTheAppReturns() {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.SamsungTizen)) { _, _ -> throw TVError.PairingRejected }
+        val controller = pairingController(fixtureDevice(TVProtocol.SamsungTizen)) { _, _ -> throw TVError.PairingRejected }
         val model = show(controller)
         leaveAndReturn()
         assertEquals(1, model.attemptCount)
@@ -100,7 +102,7 @@ class PairingScreenLifecycleTest {
 
     @Test
     fun theOpenTroubleshootingCenterRunsItsOwnCheckOnReturn() {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.RokuEcp)) { _, _ -> throw TVError.LimitedMode }
+        val controller = pairingController(fixtureDevice(TVProtocol.RokuEcp)) { _, _ -> throw TVError.LimitedMode }
         val checks = Recorder<TroubleshootingTopic>()
         val model = show(controller, test = { topic ->
             checks.append(topic)
@@ -116,8 +118,8 @@ class PairingScreenLifecycleTest {
 
     @Test
     fun backCancelsTheAttemptAndLeaves() {
-        val neverAnswers = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.LgWebOs)) { _, pairing ->
+        val neverAnswers = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.LgWebOs)) { _, pairing ->
             pairing.show(PairingPrompt.AcceptOnTV)
             neverAnswers.await()
         }
@@ -130,7 +132,7 @@ class PairingScreenLifecycleTest {
 
     @Test
     fun backClosesTheTroubleshootingCenterFirst() {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.LgWebOs)) { _, _ -> throw TVError.Unreachable }
+        val controller = pairingController(fixtureDevice(TVProtocol.LgWebOs)) { _, _ -> throw TVError.Unreachable }
         var closed = 0
         show(controller, onClose = { closed++ })
         compose.onNodeWithTag("pairing.action.troubleshoot").performClick()

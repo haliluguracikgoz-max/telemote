@@ -15,6 +15,8 @@ import app.telemote.core.InMemoryCredentialStore
 import app.telemote.core.PairingPrompt
 import app.telemote.core.TVError
 import app.telemote.core.TVProtocol
+import app.telemote.core.testing.FakeTVController
+import app.telemote.core.testing.Suspension
 import app.telemote.features.pairing.troubleshooting.TroubleshootingContext
 import app.telemote.features.pairing.troubleshooting.TroubleshootingTestResult
 import app.telemote.features.pairing.troubleshooting.TroubleshootingTopic
@@ -44,7 +46,7 @@ class PairingViewModelRecoveryTest {
 
     @Test
     fun `an unreachable TV fails with retry and help, and retry disconnects, then connects again`() = runTest {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.SamsungTizen)) { attempt, _ ->
+        val controller = pairingController(fixtureDevice(TVProtocol.SamsungTizen)) { attempt, _ ->
             if (attempt == 1) throw TVError.Unreachable
         }
         val model = makeModel(controller)
@@ -61,17 +63,17 @@ class PairingViewModelRecoveryTest {
         runCurrent()
         assertEquals(PairingPhase.Paired, model.phase)
         assertEquals(2, model.attemptCount)
-        assertEquals(2, controller.connectCount)
-        assertEquals(1, controller.disconnectCount)
+        assertEquals(2, controller.connects.value)
+        assertEquals(1, controller.disconnects.value)
         assertNull(model.troubleshootingContext.issue)
     }
 
     @Test
     fun `callbacks from a cancelled attempt never reach the screen`() = runTest {
         val staleCode = Recorder<TVError>()
-        val firstAttemptResumes = Gate()
-        val secondAttemptFinishes = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { attempt, pairing ->
+        val firstAttemptResumes = Suspension()
+        val secondAttemptFinishes = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { attempt, pairing ->
             if (attempt == 1) {
                 // An adapter that calls back after it was cancelled.
                 withContext(NonCancellable) {
@@ -90,19 +92,19 @@ class PairingViewModelRecoveryTest {
         val model = makeModel(controller)
         model.start()
         runCurrent()
-        assertEquals(1, controller.connectCount)
+        assertEquals(1, controller.connects.value)
         model.cancel()
         assertEquals(PairingPhase.Cancelled, model.phase)
         model.retry()
         runCurrent()
-        assertEquals(2, controller.connectCount)
+        assertEquals(2, controller.connects.value)
 
-        firstAttemptResumes.open()
+        firstAttemptResumes.resume()
         runCurrent()
         assertEquals(listOf<TVError>(TVError.Cancelled), staleCode.values)
         assertEquals(PairingPhase.Connecting, model.phase)
 
-        secondAttemptFinishes.open()
+        secondAttemptFinishes.resume()
         runCurrent()
         assertEquals(PairingPhase.Paired, model.phase)
     }
@@ -113,7 +115,7 @@ class PairingViewModelRecoveryTest {
         val stored = DeviceCredentials(clientKey = "stored-key", pinnedCertificateSha256 = Bytes.of(1, 2, 3))
         val store = InMemoryCredentialStore(mapOf(device.id to stored))
         val seen = Recorder<DeviceCredentials?>()
-        val controller = FakeTVController(device) { attempt, pairing ->
+        val controller = pairingController(device) { attempt, pairing ->
             seen.append(store.credentials(device.id))
             if (attempt == 1) throw TVError.Unauthorized
             pairing.show(PairingPrompt.AcceptOnTV)
@@ -130,7 +132,7 @@ class PairingViewModelRecoveryTest {
         assertEquals(listOf(stored, stored), seen.values)
         assertEquals(stored, store.credentials(device.id))
         assertEquals(2, model.attemptCount)
-        assertEquals(1, controller.disconnectCount)
+        assertEquals(1, controller.disconnects.value)
     }
 
     @Test
@@ -143,7 +145,7 @@ class PairingViewModelRecoveryTest {
         )
         val store = InMemoryCredentialStore(mapOf(device.id to stored))
         val seen = Recorder<DeviceCredentials?>()
-        val controller = FakeTVController(device) { attempt, _ ->
+        val controller = pairingController(device) { attempt, _ ->
             seen.append(store.credentials(device.id))
             if (attempt <= 2) throw TVError.CertificateChanged
         }
@@ -171,7 +173,7 @@ class PairingViewModelRecoveryTest {
     fun `changed certificate - a pin stored with nothing else is deleted`() = runTest {
         val device = fixtureDevice(TVProtocol.SamsungTizen)
         val store = InMemoryCredentialStore(mapOf(device.id to DeviceCredentials(pinnedCertificateSha256 = Bytes.of(1, 2, 3))))
-        val controller = FakeTVController(device) { attempt, _ ->
+        val controller = pairingController(device) { attempt, _ ->
             if (attempt == 1) throw TVError.CertificateChanged
         }
         val model = makeModel(controller, credentials = store)
@@ -200,7 +202,7 @@ class PairingViewModelRecoveryTest {
 
     @Test
     fun `Roku Limited mode tests again when the app returns to the foreground`() = runTest {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.RokuEcp)) { attempt, _ ->
+        val controller = pairingController(fixtureDevice(TVProtocol.RokuEcp)) { attempt, _ ->
             if (attempt == 1) throw TVError.LimitedMode
         }
         val model = makeModel(controller)
@@ -217,7 +219,7 @@ class PairingViewModelRecoveryTest {
 
     @Test
     fun `other failures wait for the user instead of retrying on foreground`() = runTest {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.SamsungTizen)) { _, _ ->
+        val controller = pairingController(fixtureDevice(TVProtocol.SamsungTizen)) { _, _ ->
             throw TVError.PairingRejected
         }
         val model = makeModel(controller)
@@ -232,8 +234,8 @@ class PairingViewModelRecoveryTest {
 
     @Test
     fun `a connection that never answers times out and closes`() = runTest {
-        val neverAnswers = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.RokuEcp)) { _, _ -> neverAnswers.await() }
+        val neverAnswers = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.RokuEcp)) { _, _ -> neverAnswers.await() }
         val model = makeModel(controller, timing = PairingTiming(acceptWindow = 60.seconds, connectTimeout = 5.seconds))
         model.start()
         runCurrent()
@@ -243,12 +245,12 @@ class PairingViewModelRecoveryTest {
         advanceTimeBy(1.seconds)
         runCurrent()
         assertEquals(PairingFailure.Reason.TimedOut, model.phase.failure?.reason)
-        assertEquals(1, controller.disconnectCount)
+        assertEquals(1, controller.disconnects.value)
     }
 
     @Test
     fun `an adapter that reports a cancellation ends as cancelled, not as an error`() = runTest {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, _ -> throw TVError.Cancelled }
+        val controller = pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, _ -> throw TVError.Cancelled }
         val model = makeModel(controller)
         model.start()
         runCurrent()
@@ -257,7 +259,7 @@ class PairingViewModelRecoveryTest {
 
     @Test
     fun `an adapter's own coroutine timeout counts as a timeout, not as a cancellation`() = runTest {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.LgWebOs)) { _, _ ->
+        val controller = pairingController(fixtureDevice(TVProtocol.LgWebOs)) { _, _ ->
             withTimeout(2.seconds) { awaitCancellation() }
         }
         val model = makeModel(controller)
@@ -270,8 +272,8 @@ class PairingViewModelRecoveryTest {
 
     @Test
     fun `start, retry and cancel are ignored when they do not apply`() = runTest {
-        val tvAnswer = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.SamsungTizen)) { _, pairing ->
+        val tvAnswer = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.SamsungTizen)) { _, pairing ->
             pairing.show(PairingPrompt.AcceptOnTV)
             tvAnswer.await()
         }
@@ -291,17 +293,17 @@ class PairingViewModelRecoveryTest {
         assertNotNull(model.phase.countdown)
         assertEquals(1, model.attemptCount)
 
-        tvAnswer.open()
+        tvAnswer.resume()
         runCurrent()
         assertEquals(PairingPhase.Paired, model.phase)
         model.cancel()
         assertEquals(PairingPhase.Paired, model.phase)
-        assertEquals(0, controller.disconnectCount)
+        assertEquals(0, controller.disconnects.value)
     }
 
     @Test
     fun `the connected TV is handed over once`() = runTest {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.RokuEcp)) { _, _ -> }
+        val controller = pairingController(fixtureDevice(TVProtocol.RokuEcp)) { _, _ -> }
         val model = makeModel(controller)
         assertFalse(model.takeHandOff())
         model.start()
@@ -312,12 +314,12 @@ class PairingViewModelRecoveryTest {
 
     @Test
     fun `leaving the screen during an attempt closes the connection, and a paired TV stays connected`() = runTest {
-        val neverAnswers = Gate()
-        val pending = FakeTVController(fixtureDevice(TVProtocol.SamsungTizen)) { _, pairing ->
+        val neverAnswers = Suspension()
+        val pending = pairingController(fixtureDevice(TVProtocol.SamsungTizen)) { _, pairing ->
             pairing.show(PairingPrompt.AcceptOnTV)
             neverAnswers.await()
         }
-        val paired = FakeTVController(fixtureDevice(TVProtocol.RokuEcp)) { _, _ -> }
+        val paired = pairingController(fixtureDevice(TVProtocol.RokuEcp)) { _, _ -> }
         for ((controller, expectedDisconnects) in listOf(pending to 1, paired to 0)) {
             val store = ViewModelStore()
             val scope = screenScope()
@@ -327,13 +329,13 @@ class PairingViewModelRecoveryTest {
             runCurrent()
             store.clear()
             runCurrent()
-            assertEquals(expectedDisconnects, controller.disconnectCount)
+            assertEquals(expectedDisconnects, controller.disconnects.value)
         }
     }
 
     @Test
     fun `the troubleshooting center opens from a failure and retries pairing when a check passed`() = runTest {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.RokuEcp)) { attempt, _ ->
+        val controller = pairingController(fixtureDevice(TVProtocol.RokuEcp)) { attempt, _ ->
             if (attempt == 1) throw TVError.Unreachable
         }
         val checks = Recorder<TroubleshootingTopic>()
@@ -369,7 +371,7 @@ class PairingViewModelRecoveryTest {
 
     @Test
     fun `Pair again in the troubleshooting center pairs again after it closes`() = runTest {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.SamsungTizen)) { attempt, _ ->
+        val controller = pairingController(fixtureDevice(TVProtocol.SamsungTizen)) { attempt, _ ->
             if (attempt == 1) throw TVError.PairingRejected
         }
         val model = makeModel(controller)
@@ -388,7 +390,7 @@ class PairingViewModelRecoveryTest {
 
     @Test
     fun `closing the troubleshooting center without a passed check leaves the failure`() = runTest {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.LgWebOs)) { _, _ -> throw TVError.ConnectionRefused }
+        val controller = pairingController(fixtureDevice(TVProtocol.LgWebOs)) { _, _ -> throw TVError.ConnectionRefused }
         val model = makeModel(controller)
         model.start()
         runCurrent()

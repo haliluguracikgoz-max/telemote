@@ -4,7 +4,7 @@ package app.telemote.features.pairing.troubleshooting
 
 import app.telemote.core.TVError
 import app.telemote.core.TVProtocol
-import app.telemote.features.pairing.Gate
+import app.telemote.core.testing.Suspension
 import app.telemote.features.pairing.Recorder
 import app.telemote.features.pairing.TVBrandFamily
 import app.telemote.features.pairing.screenScope
@@ -151,7 +151,7 @@ class TroubleshootingModelTest {
     @Test
     fun `Test again runs the injected check and shows its progress and result`() = runTest {
         val checks = Recorder<TroubleshootingTopic>()
-        val release = Gate()
+        val release = Suspension()
         val model = makeModel(TroubleshootingContext(EntryPoint.Remote, TVProtocol.SamsungTizen, TVError.Unreachable)) { topic ->
             checks.append(topic)
             release.await()
@@ -165,7 +165,7 @@ class TroubleshootingModelTest {
         model.testAgain(Vpn)
         assertEquals(TroubleshootingTestStatus.NotTested, model.item(Vpn)?.status)
 
-        release.open()
+        release.resume()
         runCurrent()
         assertFalse(model.isTesting)
         assertEquals(TroubleshootingTestStatus.Passed, model.item(SameNetwork)?.status)
@@ -237,7 +237,7 @@ class TroubleshootingModelTest {
 
     @Test
     fun `cancel stops a running check and ignores its late result`() = runTest {
-        val release = Gate()
+        val release = Suspension()
         val model = makeModel(TroubleshootingContext(EntryPoint.Discovery)) {
             release.await()
             TroubleshootingTestResult.Passed
@@ -248,7 +248,7 @@ class TroubleshootingModelTest {
         model.cancel()
         assertFalse(model.isTesting)
         assertEquals(TroubleshootingTestStatus.NotTested, model.item(LocalNetworkPermission)?.status)
-        release.open()
+        release.resume()
         runCurrent()
         assertFalse(model.isResolved)
     }

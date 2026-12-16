@@ -1,10 +1,6 @@
 package app.telemote.features.pairing
 
 import android.content.Context
-import android.text.TextUtils
-import android.view.View
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -14,10 +10,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.unit.LayoutDirection
 import app.telemote.core.CodeFormat
 import app.telemote.core.PairingPrompt
 import app.telemote.core.TVProtocol
+import app.telemote.core.testing.FakeTVController
+import app.telemote.core.testing.Suspension
 import app.telemote.designsystem.RecordingHaptics
 import app.telemote.designsystem.TelemoteTheme
 import app.telemote.features.pairing.troubleshooting.TroubleshootingTestResult
@@ -54,32 +51,22 @@ class PairingScreenLocaleTest {
 
     private fun show(controller: FakeTVController) {
         val model = PairingViewModel(controller, credentials = null, timing = null, scope = scope)
-        // The app declares supportsRtl; this library's test manifest does not, so the locale's
-        // direction is set here, as the app's window sets it.
-        val locale = context.resources.configuration.locales[0]
-        val direction = if (TextUtils.getLayoutDirectionFromLocale(locale) == View.LAYOUT_DIRECTION_RTL) {
-            LayoutDirection.Rtl
-        } else {
-            LayoutDirection.Ltr
-        }
         compose.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                TelemoteTheme(haptics = RecordingHaptics()) {
-                    PairingScreen(
-                        model = model,
-                        troubleshootingTest = { TroubleshootingTestResult.Passed },
-                        openSettings = {},
-                        onPaired = {},
-                        onClose = {},
-                    )
-                }
+            TelemoteTheme(haptics = RecordingHaptics()) {
+                PairingScreen(
+                    model = model,
+                    troubleshootingTest = { TroubleshootingTestResult.Passed },
+                    openSettings = {},
+                    onPaired = {},
+                    onClose = {},
+                )
             }
         }
         compose.waitForIdle()
     }
 
     private fun codeController(received: Recorder<String>) =
-        FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
+        pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
             pairing.show(PairingPrompt.EnterCode(CodeFormat.SIX_HEX))
             received.append(pairing.requestCode(CodeFormat.SIX_HEX, 1))
             pairing.finish()
@@ -111,9 +98,9 @@ class PairingScreenLocaleTest {
     @Test
     @Config(qualifiers = "ar")
     fun arabicCountsDownWithItsPluralForms() {
-        val tvAnswer = Gate()
+        val tvAnswer = Suspension()
         show(
-            FakeTVController(fixtureDevice(TVProtocol.LgWebOs)) { _, pairing ->
+            pairingController(fixtureDevice(TVProtocol.LgWebOs)) { _, pairing ->
                 pairing.show(PairingPrompt.AcceptOnTV)
                 tvAnswer.await()
             },

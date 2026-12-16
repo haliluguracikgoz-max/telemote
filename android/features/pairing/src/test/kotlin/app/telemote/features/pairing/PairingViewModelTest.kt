@@ -8,6 +8,8 @@ import app.telemote.core.CredentialStore
 import app.telemote.core.PairingPrompt
 import app.telemote.core.TVError
 import app.telemote.core.TVProtocol
+import app.telemote.core.testing.FakeTVController
+import app.telemote.core.testing.Suspension
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,8 +36,8 @@ class PairingViewModelTest {
 
     @Test
     fun `Samsung - Allow on the TV pairs and ends connected`() = runTest {
-        val tvAnswer = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.SamsungTizen)) { _, pairing ->
+        val tvAnswer = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.SamsungTizen)) { _, pairing ->
             pairing.show(PairingPrompt.AcceptOnTV)
             tvAnswer.await()
             pairing.finish()
@@ -49,18 +51,18 @@ class PairingViewModelTest {
         assertEquals(30.seconds, model.phase.countdown?.total)
         assertEquals(30, model.phase.countdown?.secondsRemaining)
 
-        tvAnswer.open()
+        tvAnswer.resume()
         runCurrent()
         assertEquals(PairingPhase.Paired, model.phase)
         assertEquals(1, model.attemptCount)
-        assertEquals(1, controller.connectCount)
-        assertEquals(0, controller.disconnectCount)
+        assertEquals(1, controller.connects.value)
+        assertEquals(0, controller.disconnects.value)
     }
 
     @Test
     fun `the countdown ticks every second, waits a grace period, then reports an expired request`() = runTest {
-        val neverAnswered = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.LgWebOs)) { _, pairing ->
+        val neverAnswered = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.LgWebOs)) { _, pairing ->
             pairing.show(PairingPrompt.AcceptOnTV)
             neverAnswered.await()
         }
@@ -85,14 +87,14 @@ class PairingViewModelTest {
         runCurrent()
         assertEquals(PairingFailure.Reason.PromptExpired, model.phase.failure?.reason)
         assertEquals(PairingAction.TryAgain, model.phase.failure?.primaryAction)
-        assertEquals(1, controller.disconnectCount)
+        assertEquals(1, controller.disconnects.value)
     }
 
     @Test
     fun `after the TV accepts, the screen shows the connection finishing`() = runTest {
-        val tvAnswer = Gate()
-        val capabilities = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.LgWebOs)) { _, pairing ->
+        val tvAnswer = Suspension()
+        val capabilities = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.LgWebOs)) { _, pairing ->
             pairing.show(PairingPrompt.AcceptOnTV)
             tvAnswer.await()
             pairing.finish()
@@ -102,10 +104,10 @@ class PairingViewModelTest {
         model.start()
         runCurrent()
         assertNotNull(model.phase.countdown)
-        tvAnswer.open()
+        tvAnswer.resume()
         runCurrent()
         assertEquals(PairingPhase.Connecting, model.phase)
-        capabilities.open()
+        capabilities.resume()
         runCurrent()
         assertEquals(PairingPhase.Paired, model.phase)
     }
@@ -115,7 +117,7 @@ class PairingViewModelTest {
     @Test
     fun `Android TV - the typed code is normalized and sent automatically when complete`() = runTest {
         val received = Recorder<String>()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
+        val controller = pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
             pairing.show(PairingPrompt.EnterCode(CodeFormat.SIX_HEX))
             received.append(pairing.requestCode(CodeFormat.SIX_HEX, 1))
             pairing.finish()
@@ -136,7 +138,7 @@ class PairingViewModelTest {
 
     @Test
     fun `a code pairing walks through its phases in order`() = runTest {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
+        val controller = pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
             pairing.show(PairingPrompt.EnterCode(CodeFormat.SIX_HEX))
             pairing.requestCode(CodeFormat.SIX_HEX, 1)
             pairing.finish()
@@ -159,7 +161,7 @@ class PairingViewModelTest {
     @Test
     fun `a wrong code asks for the new one with an empty field`() = runTest {
         val received = Recorder<String>()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
+        val controller = pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
             received.append(pairing.requestCode(CodeFormat.SIX_HEX, 1))
             received.append(pairing.requestCode(CodeFormat.SIX_HEX, 2))
             pairing.finish()
@@ -182,9 +184,9 @@ class PairingViewModelTest {
 
     @Test
     fun `a code typed before the adapter asks is kept and sent when it asks`() = runTest {
-        val adapterReady = Gate()
+        val adapterReady = Suspension()
         val received = Recorder<String>()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
+        val controller = pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
             pairing.show(PairingPrompt.EnterCode(CodeFormat.SIX_HEX))
             adapterReady.await()
             received.append(pairing.requestCode(CodeFormat.SIX_HEX, 1))
@@ -198,7 +200,7 @@ class PairingViewModelTest {
         assertEquals(true, model.codeEntry?.isComplete)
         assertNotNull(model.phase.codeRequest)
 
-        adapterReady.open()
+        adapterReady.resume()
         runCurrent()
         assertEquals(PairingPhase.Paired, model.phase)
         assertEquals(listOf("C0FFEE"), received.values)
@@ -207,7 +209,7 @@ class PairingViewModelTest {
     @Test
     fun `cancel during code entry tells the adapter and closes the connection`() = runTest {
         val outcome = Recorder<String>()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
+        val controller = pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
             try {
                 pairing.requestCode(CodeFormat.SIX_HEX, 1)
             } catch (error: TVError) {
@@ -230,14 +232,14 @@ class PairingViewModelTest {
         runCurrent()
         assertEquals(1, outcome.values.size)
         assertTrue(outcome.values.single() in listOf("tv: ${TVError.Cancelled}", "cancelled"))
-        assertEquals(1, controller.disconnectCount)
+        assertEquals(1, controller.disconnects.value)
         assertEquals(PairingPhase.Cancelled, model.phase)
     }
 
     @Test
     fun `a code that takes too long to check times out`() = runTest {
-        val neverChecked = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
+        val neverChecked = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
             pairing.requestCode(CodeFormat.SIX_HEX, 1)
             neverChecked.await()
         }

@@ -16,6 +16,8 @@ import app.telemote.core.CodeFormat
 import app.telemote.core.PairingPrompt
 import app.telemote.core.TVError
 import app.telemote.core.TVProtocol
+import app.telemote.core.testing.FakeTVController
+import app.telemote.core.testing.Suspension
 import app.telemote.designsystem.HapticPattern
 import app.telemote.designsystem.RecordingHaptics
 import app.telemote.designsystem.TelemoteTheme
@@ -77,8 +79,8 @@ class PairingScreenTest {
 
     @Test
     fun samsungAsksToAllowOnTheTvWithACountdownThenOpensTheRemote() {
-        val tvAnswer = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.SamsungTizen)) { _, pairing ->
+        val tvAnswer = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.SamsungTizen)) { _, pairing ->
             pairing.show(PairingPrompt.AcceptOnTV)
             tvAnswer.await()
             pairing.finish()
@@ -93,7 +95,7 @@ class PairingScreenTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, plural(R.plurals.pairing_accept_seconds_left, 30)))
         compose.onNodeWithTag("pairing.close").assertContentDescriptionEquals(string(R.string.pairing_action_cancel))
 
-        tvAnswer.open()
+        tvAnswer.resume()
         compose.waitForIdle()
         compose.onNodeWithTag("pairing.title").assertTextEquals(string(R.string.pairing_success_title))
         compose.onNodeWithTag("pairing.message").assertTextEquals(string(R.string.pairing_success_body, "Living Room TV"))
@@ -109,7 +111,7 @@ class PairingScreenTest {
     @Test
     fun theCodeIsNormalizedAsItIsTypedAndSentWhenComplete() {
         val received = Recorder<String>()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
+        val controller = pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
             pairing.show(PairingPrompt.EnterCode(CodeFormat.SIX_HEX))
             received.append(pairing.requestCode(CodeFormat.SIX_HEX, 1))
             pairing.finish()
@@ -133,8 +135,8 @@ class PairingScreenTest {
 
     @Test
     fun aWrongCodeAsksAgainWithAWarning() {
-        val checked = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
+        val checked = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.AndroidTvRemote)) { _, pairing ->
             pairing.requestCode(CodeFormat.SIX_HEX, 1)
             checked.await()
             pairing.requestCode(CodeFormat.SIX_HEX, 2)
@@ -146,7 +148,7 @@ class PairingScreenTest {
         compose.onNodeWithTag("pairing.code.checking").assertTextEquals(string(R.string.pairing_code_checking))
         compose.onNodeWithTag("pairing.code.field").assertDoesNotExist()
 
-        checked.open()
+        checked.resume()
         compose.waitForIdle()
         compose.onNodeWithTag("pairing.code.wrong").assertExists()
         compose.onNodeWithText(string(R.string.pairing_code_wrong)).assertExists()
@@ -156,7 +158,7 @@ class PairingScreenTest {
 
     @Test
     fun anUnreachableTvOffersRetryAndHelpAndTheCenterRetriesWhenACheckPasses() {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.LgWebOs)) { attempt, _ ->
+        val controller = pairingController(fixtureDevice(TVProtocol.LgWebOs)) { attempt, _ ->
             if (attempt == 1) throw TVError.Unreachable
         }
         val checks = Recorder<TroubleshootingTopic>()
@@ -189,7 +191,7 @@ class PairingScreenTest {
 
     @Test
     fun rokuLimitedModeShowsTheRokuStepsAndTestsAgain() {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.RokuEcp)) { attempt, _ ->
+        val controller = pairingController(fixtureDevice(TVProtocol.RokuEcp)) { attempt, _ ->
             if (attempt == 1) throw TVError.LimitedMode
         }
         show(controller)
@@ -206,7 +208,7 @@ class PairingScreenTest {
 
     @Test
     fun samsungReadsAnUnauthorizedTvAsADeclinedRequestWithTheDeviceList() {
-        val controller = FakeTVController(fixtureDevice(TVProtocol.SamsungTizen)) { _, _ -> throw TVError.Unauthorized }
+        val controller = pairingController(fixtureDevice(TVProtocol.SamsungTizen)) { _, _ -> throw TVError.Unauthorized }
         show(controller)
         compose.onNodeWithTag("pairing.title").assertTextEquals(string(R.string.pairing_failure_rejected_title))
         compose.onNodeWithTag("pairing.message").assertTextEquals(string(R.string.pairing_failure_rejected_body_device_list))
@@ -216,8 +218,8 @@ class PairingScreenTest {
 
     @Test
     fun cancelStopsTheAttemptAndLeaves() {
-        val neverAnswers = Gate()
-        val controller = FakeTVController(fixtureDevice(TVProtocol.LgWebOs)) { _, pairing ->
+        val neverAnswers = Suspension()
+        val controller = pairingController(fixtureDevice(TVProtocol.LgWebOs)) { _, pairing ->
             pairing.show(PairingPrompt.AcceptOnTV)
             neverAnswers.await()
         }
@@ -227,7 +229,7 @@ class PairingScreenTest {
         compose.waitForIdle()
         assertEquals(1, closed)
         assertEquals(PairingPhase.Cancelled, model.phase)
-        assertEquals(1, controller.disconnectCount)
+        assertEquals(1, controller.disconnects.value)
         assertTrue(haptics.played.contains(HapticPattern.KeyPress))
     }
 }

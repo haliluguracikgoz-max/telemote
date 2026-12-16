@@ -14,10 +14,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.telemote.core.TVError
 import app.telemote.core.TVProtocol
+import app.telemote.core.testing.Suspension
 import app.telemote.designsystem.HapticPattern
 import app.telemote.designsystem.RecordingHaptics
 import app.telemote.designsystem.TelemoteTheme
-import app.telemote.features.pairing.Gate
 import app.telemote.features.pairing.TVBrandFamily
 import app.telemote.features.pairing.troubleshooting.TroubleshootingContext.EntryPoint
 import app.telemote.l10n.R
@@ -108,7 +108,7 @@ class TroubleshootingScreenTest {
 
     @Test
     fun testAgainShowsItsProgressThenTheResultAndDoneCloses() {
-        val release = Gate()
+        val release = Suspension()
         var done = 0
         show(
             TroubleshootingContext(EntryPoint.Remote, TVProtocol.LgWebOs, TVError.Unreachable),
@@ -122,7 +122,7 @@ class TroubleshootingScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("troubleshooting.status").assertTextEquals(string(R.string.troubleshooting_status_testing))
 
-        release.open()
+        release.resume()
         compose.waitForIdle()
         compose.onNodeWithTag("troubleshooting.status").assertTextEquals(string(R.string.troubleshooting_status_passed))
         compose.onNodeWithTag("troubleshooting.resolved").assertExists()
