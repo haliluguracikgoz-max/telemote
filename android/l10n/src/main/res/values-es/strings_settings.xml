@@ -12,6 +12,10 @@
     <string name="settings_account_sign_out">Cerrar sesión</string>
     <string name="settings_account_sign_out_message">Para volver a iniciar sesión, necesitarás un código nuevo que te enviaremos por correo.</string>
     <string name="settings_account_sign_out_title">¿Cerrar sesión?</string>
+    <string name="settings_android_back">Atrás</string>
+    <string name="settings_android_delete_confirm_message">Tu cuenta y sus datos se eliminarán de forma permanente. Esta acción no se puede deshacer. Como el acceso gratis se concede una sola vez por dirección de correo, solo conservamos dos datos durante 12 meses: un código irreversible creado a partir de tu correo electrónico y la fecha de fin de tu acceso gratis. Si tienes una suscripción facturada por Google Play, no se cancela automáticamente: cancélala en Play Store, en Pagos y suscripciones.</string>
+    <string name="settings_android_language_footer">Cambia solo el idioma de esta app. Las demás apps mantienen el idioma de tu teléfono.</string>
+    <string name="settings_android_language_system">Predeterminado del sistema</string>
     <string name="settings_cancel">Cancelar</string>
     <string name="settings_delete_confirm_message">Tu cuenta y sus datos se eliminarán de forma permanente. Esta acción no se puede deshacer. Como el acceso gratis se concede una sola vez por dirección de correo, solo conservamos dos datos durante 12 meses: un código irreversible creado a partir de tu correo electrónico y la fecha de fin de tu acceso gratis. Si tienes una suscripción facturada por Apple, no se cancela automáticamente: cancélala en los ajustes de tu cuenta de Apple.</string>
     <string name="settings_delete_confirm_title">¿Eliminar tu cuenta?</string>

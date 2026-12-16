@@ -12,6 +12,10 @@
     <string name="settings_account_sign_out">Se déconnecter</string>
     <string name="settings_account_sign_out_message">Pour vous reconnecter, vous aurez besoin d’un nouveau code envoyé par e‑mail.</string>
     <string name="settings_account_sign_out_title">Se déconnecter ?</string>
+    <string name="settings_android_back">Retour</string>
+    <string name="settings_android_delete_confirm_message">Votre compte et ses données seront définitivement supprimés. Cette action est irréversible. L’accès gratuit n’étant accordé qu’une fois par adresse e‑mail, nous ne conservons que deux éléments pendant 12 mois : un code à sens unique créé à partir de votre adresse e‑mail et la date de fin de votre accès gratuit. Un abonnement facturé par Google Play n’est pas résilié automatiquement : résiliez-le dans le Play Store, sous Paiements et abonnements.</string>
+    <string name="settings_android_language_footer">Change uniquement la langue de cette app. Les autres apps gardent la langue de votre téléphone.</string>
+    <string name="settings_android_language_system">Langue par défaut du système</string>
     <string name="settings_cancel">Annuler</string>
     <string name="settings_delete_confirm_message">Votre compte et ses données seront définitivement supprimés. Cette action est irréversible. L’accès gratuit n’étant accordé qu’une fois par adresse e‑mail, nous ne conservons que deux éléments pendant 12 mois : un code à sens unique créé à partir de votre adresse e‑mail et la date de fin de votre accès gratuit. Un abonnement facturé par Apple n’est pas résilié automatiquement : résiliez-le dans les réglages de votre compte Apple.</string>
     <string name="settings_delete_confirm_title">Supprimer votre compte ?</string>

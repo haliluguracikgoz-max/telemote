@@ -4,6 +4,26 @@ import Foundation
 
 extension L10n {
     nonisolated enum Settings {
+        /// Back
+        static var androidBack: LocalizedStringResource {
+            LocalizedStringResource("settings.android_back", defaultValue: "Back", table: "Settings")
+        }
+
+        /// Your account and its data will be deleted permanently. This can’t be undone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends. A subscription billed by Google Play isn’t canceled automatically: cancel it in the Play Store, under Payments & subscriptions.
+        static var androidDeleteConfirmMessage: LocalizedStringResource {
+            LocalizedStringResource("settings.android_delete_confirm_message", defaultValue: "Your account and its data will be deleted permanently. This can’t be undone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends. A subscription billed by Google Play isn’t canceled automatically: cancel it in the Play Store, under Payments & subscriptions.", table: "Settings")
+        }
+
+        /// Changes the language of this app only. Other apps keep your phone’s language.
+        static var androidLanguageFooter: LocalizedStringResource {
+            LocalizedStringResource("settings.android_language_footer", defaultValue: "Changes the language of this app only. Other apps keep your phone’s language.", table: "Settings")
+        }
+
+        /// System default
+        static var androidLanguageSystem: LocalizedStringResource {
+            LocalizedStringResource("settings.android_language_system", defaultValue: "System default", table: "Settings")
+        }
+
         /// Cancel
         static var cancel: LocalizedStringResource {
             LocalizedStringResource("settings.cancel", defaultValue: "Cancel", table: "Settings")

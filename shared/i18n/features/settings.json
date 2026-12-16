@@ -266,6 +266,16 @@
         "ar": "سيُحذف حسابك وبياناته نهائيًا، ولا يمكن التراجع عن ذلك. ولأن الوصول المجاني لا يُمنح إلا مرة واحدة لكل بريد إلكتروني، لا نحتفظ لمدة اثني عشر شهرًا إلا بمعلومتين: رمز لا يمكن عكسه مشتق من بريدك الإلكتروني، وتاريخ انتهاء وصولك المجاني. لا يُلغى الاشتراك الذي تحاسبك عليه Apple تلقائيًا، لذا ألغِه من إعدادات حساب Apple."
       }
     },
+    "settings.android_delete_confirm_message": {
+      "comment": "Android only (the iOS app uses settings.delete.confirm_message). Text of the question shown before the account is deleted. Says what the server keeps for 12 months (a one-way code made from the email address and the date the free access ends, because free access is given once per email address), and that a subscription billed by Google Play continues until the user cancels it in the Play Store. Payments & subscriptions is the Play Store's own menu item: use Google's label for it in this language.",
+      "values": {
+        "en": "Your account and its data will be deleted permanently. This can’t be undone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends. A subscription billed by Google Play isn’t canceled automatically: cancel it in the Play Store, under Payments & subscriptions.",
+        "fr": "Votre compte et ses données seront définitivement supprimés. Cette action est irréversible. L’accès gratuit n’étant accordé qu’une fois par adresse e‑mail, nous ne conservons que deux éléments pendant 12 mois : un code à sens unique créé à partir de votre adresse e‑mail et la date de fin de votre accès gratuit. Un abonnement facturé par Google Play n’est pas résilié automatiquement : résiliez-le dans le Play Store, sous Paiements et abonnements.",
+        "es": "Tu cuenta y sus datos se eliminarán de forma permanente. Esta acción no se puede deshacer. Como el acceso gratis se concede una sola vez por dirección de correo, solo conservamos dos datos durante 12 meses: un código irreversible creado a partir de tu correo electrónico y la fecha de fin de tu acceso gratis. Si tienes una suscripción facturada por Google Play, no se cancela automáticamente: cancélala en Play Store, en Pagos y suscripciones.",
+        "tr": "Hesabınız ve verileri kalıcı olarak silinecek. Bu işlem geri alınamaz. Ücretsiz erişim her e‑posta adresine bir kez verildiği için 12 ay boyunca yalnızca iki bilgi saklarız: e‑posta adresinizden üretilen tek yönlü bir kod ve ücretsiz erişiminizin bitiş tarihi. Google Play tarafından faturalandırılan bir abonelik otomatik olarak iptal edilmez; aboneliği Play Store’da Ödemeler ve abonelikler bölümünden iptal edin.",
+        "ar": "سيُحذف حسابك وبياناته نهائيًا، ولا يمكن التراجع عن ذلك. ولأن الوصول المجاني لا يُمنح إلا مرة واحدة لكل بريد إلكتروني، لا نحتفظ لمدة اثني عشر شهرًا إلا بمعلومتين: رمز لا يمكن عكسه مشتق من بريدك الإلكتروني، وتاريخ انتهاء وصولك المجاني. لا يُلغى الاشتراك الذي تدفعه عبر Google Play تلقائيًا، لذا ألغِه من متجر Play ضمن «الدفعات والاشتراكات»."
+      }
+    },
     "settings.delete.deleting": {
       "comment": "Settings screen: progress text (also read by VoiceOver) while the account is being deleted.",
       "values": {
@@ -316,6 +326,16 @@
         "ar": "إغلاق"
       }
     },
+    "settings.android_back": {
+      "comment": "Android only. TalkBack label of the arrow at the top of the Settings and Open-Source Licenses screens that goes back to the previous screen.",
+      "values": {
+        "en": "Back",
+        "fr": "Retour",
+        "es": "Atrás",
+        "tr": "Geri",
+        "ar": "رجوع"
+      }
+    },
     "settings.language.header": {
       "comment": "Settings screen: header of the section about the app's language.",
       "values": {
@@ -354,6 +374,26 @@
         "es": "Abre Ajustes.",
         "tr": "Ayarlar’ı açar.",
         "ar": "يفتح الإعدادات."
+      }
+    },
+    "settings.android_language_footer": {
+      "comment": "Android only (the iOS app uses settings.language.footer). Settings screen: footer under the app language row, which opens a list of languages inside the app. The choice applies to this app only.",
+      "values": {
+        "en": "Changes the language of this app only. Other apps keep your phone’s language.",
+        "fr": "Change uniquement la langue de cette app. Les autres apps gardent la langue de votre téléphone.",
+        "es": "Cambia solo el idioma de esta app. Las demás apps mantienen el idioma de tu teléfono.",
+        "tr": "Yalnızca bu uygulamanın dilini değiştirir. Diğer uygulamalar telefonunuzun dilinde kalır.",
+        "ar": "يغيّر لغة هذا التطبيق فقط، وتبقى التطبيقات الأخرى بلغة هاتفك."
+      }
+    },
+    "settings.android_language_system": {
+      "comment": "Android only. Settings screen: the first choice in the list of app languages, and the value shown on the app language row while it is chosen. The app then follows the phone's language. Use the label Android itself shows for this choice on its App languages page in this language.",
+      "values": {
+        "en": "System default",
+        "fr": "Langue par défaut du système",
+        "es": "Predeterminado del sistema",
+        "tr": "Sistem varsayılanı",
+        "ar": "الإعداد التلقائي للنظام"
       }
     },
     "settings.privacy.header": {

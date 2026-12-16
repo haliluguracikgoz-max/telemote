@@ -4,6 +4,11 @@ import Foundation
 
 extension L10n {
     nonisolated enum Auth {
+        /// Back
+        static var androidBack: LocalizedStringResource {
+            LocalizedStringResource("auth.android_back", defaultValue: "Back", table: "Auth")
+        }
+
         nonisolated enum Code {
             /// Use a different email
             static var changeEmail: LocalizedStringResource {
