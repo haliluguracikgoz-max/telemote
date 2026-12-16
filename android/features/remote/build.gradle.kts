@@ -8,8 +8,10 @@ android {
 }
 
 dependencies {
-    implementation(project(":core"))
-    implementation(project(":protocols:demotv"))
+    // The screens' API speaks core (TVDevice, ControllerState, SessionManager) and the Demo TV
+    // (DemoRemoteScreen's DemoTvStation): the app gets them too.
+    api(project(":core"))
+    api(project(":protocols:demotv"))
     implementation(project(":designsystem"))
     implementation(project(":l10n"))
     implementation(platform(libs.compose.bom))
@@ -20,6 +22,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    testImplementation(testFixtures(project(":core")))
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
