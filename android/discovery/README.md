@@ -26,8 +26,8 @@ the UDP socket and releases the multicast lock.
 - **Local network permission.** On Android 17 and later, with targetSdk 37, the scan reads
   `ACCESS_LOCAL_NETWORK` at the start and on every interface check (2 s). While it is missing, the
   snapshot says `Access.PermissionNeeded`, `isSearching` stays true and **nothing** is sent: no NSD
-  browse, no SSDP, no sweep, no known-TV probe. Once it is granted, the scan starts at once and the
-  5-minute window starts then. Android 16 and earlier need no runtime permission.
+  browse, no SSDP, no sweep, no known-TV probe. Once it is granted, the scan starts at the next check
+  (within 2 s), and the 5-minute window starts then. Android 16 and earlier need no runtime permission.
 - **NSD** (`NsdBrowser`) browses `MdnsServiceType.ALL` (`_androidtvremote2._tcp`, `_samsungmsf._tcp`,
   `_airplay._tcp`, `_googlecast._tcp`) for the whole scan, one discovery per type, started again after
   a failed start (2, 4, 8, 16, then 30 s apart). Android gives the TXT record only with the
