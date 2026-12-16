@@ -1,6 +1,6 @@
 package app.telemote.approot
 
-import android.content.Context
+import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.telemote.BuildConfig
@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 /** The composition root of the running app. */
 @RunWith(AndroidJUnit4::class)
 class AppEnvironmentTest {
-    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val context: Application = ApplicationProvider.getApplicationContext()
 
     @Test
     fun readsTheConfigurationFromTheBuild() {
