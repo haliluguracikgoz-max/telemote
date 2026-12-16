@@ -3,6 +3,7 @@ package app.telemote.protocols.lg
 
 import app.telemote.core.Bytes
 import app.telemote.core.CodeFormat
+import app.telemote.core.ConnectionState
 import app.telemote.core.ControllerState
 import app.telemote.core.DeviceCredentials
 import app.telemote.core.DeviceId
@@ -29,12 +30,21 @@ import app.telemote.transport.testing.FakeWebSocketConnector
 import app.telemote.transport.testing.FixtureJson
 import app.telemote.transport.testing.Fixtures
 import java.net.URI
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions.fail
 
 /** Fixture files of this brand, under `shared/protocol-fixtures/lg/`. */
@@ -190,6 +200,28 @@ internal class RecordingPairing : PairingInteraction {
 /** Waits until the controller publishes a state that satisfies [condition]. */
 internal suspend fun LgController.waitForState(condition: (ControllerState) -> Boolean): ControllerState =
     state.first(condition)
+
+/** Waits on virtual time until [condition] holds; fails after [timeout]. */
+internal suspend fun waitUntil(timeout: Duration = 10.seconds, condition: () -> Boolean) {
+    withTimeout(timeout) {
+        while (!condition()) {
+            delay(1.milliseconds)
+        }
+    }
+}
+
+/**
+ * Every connection state the controller publishes from now on, in order: the collector runs
+ * unconfined, so no state is skipped. The list grows while the test runs.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun LgController.recordConnections(test: TestScope): List<ConnectionState> {
+    val seen = Collections.synchronizedList(ArrayList<ConnectionState>())
+    test.backgroundScope.launch(UnconfinedTestDispatcher(test.testScheduler)) {
+        state.collect { seen.add(it.connection) }
+    }
+    return seen
+}
 
 /**
  * An LG TV played from the fixtures behind [FakeWebSocketConnection]s: requests get the reply of a
