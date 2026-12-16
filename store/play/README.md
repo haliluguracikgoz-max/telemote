@@ -127,15 +127,26 @@ All countries and regions where Google Play distributes paid content.
 
 ## Monetization
 
-- **Subscription.**
-  - Product id `app.telemote.premium.annual`, name "Telemote Premium".
-  - Base plan `annual`: auto-renewing, billing period 1 year.
+- **Subscription** (created 2026-12-16).
+  - Product id `app.telemote.premium.annual`, name "Telemote Premium" in every language. The icon is
+    `graphics/icon-512.png`.
+  - Benefits, the same as the paywall's four titles (`paywall.value.*.title`), at most 40 characters:
+    en-US, ar, fr-FR, fr-CA, es-ES, es-419 and tr-TR. French and Spanish use shorter wording for the
+    first benefit: "Toute la télécommande dans votre poche" and "Todo el control remoto en tu teléfono".
+    Play shows English to every other language.
+  - Tax category "Digital app sales". EU and UK classification: service.
+  - Base plan `annual`: auto-renewing, billing period 1 year, active.
   - No offers, no free trial. The 24 h free window is enforced by our server (ADR 0002).
-- **Price.** 3.99 USD in the United States. Every other country gets Google Play's converted price at the
-  current exchange rate, rounded to local price conventions. Changing these local prices later is a
+- **Price.** 3.99 USD in the United States. All 178 countries and regions get Google Play's converted
+  price, rounded to local price conventions and including VAT where it applies. Examples: TRY 244.99,
+  EUR 4.39 (Germany), GBP 3.69, JPY 720, INR 430, SAR 16.99. Changing these local prices later is a
   separate decision: change the base price and let Play convert again.
-- **Grace period.** Off, per ADR 0002 decision 6. Account hold allows no access, so it may stay on.
-  Resubscribe is allowed.
+  - Play Console in Turkish reads "3.99" as 399: type the price as "3,99".
+- **Grace period.** 0 days, per ADR 0002 decision 6. Account hold is computed automatically (60 days). It
+  gives no access while Google retries the payment. Resubscribe is allowed.
+- **Real-time developer notifications.** After the owner uploads the service account credentials,
+  connect them in RevenueCat ("Google developer notifications"). Then enter the Pub/Sub topic it shows
+  in Play Console > Monetization setup.
 - **RevenueCat.**
   - The Play app `app.telemote` is in the same project as iOS.
   - Product `app.telemote.premium.annual:annual` is attached to entitlement `premium` and to package
@@ -151,3 +162,13 @@ All countries and regions where Google Play distributes paid content.
   with the upload key from `tools/play/new-upload-key.ps1`.
   - The version code must grow with every upload. Record each one in `docs/PLAN.md`.
   - Every bundle is uploaded in Play Console. The first upload has to be done that way.
+  - Build from a clean snapshot (`git archive`) of `main`: sessions share the checkout, and half-written
+    files break the build.
+  - Play App Signing is on (Google holds the app signing key; ours is the upload key). Automatic
+    protection is on. Google's machine translation of app text stays off: the app ships its own
+    translations.
+- **Uploaded bundles.**
+  - Version code 1 (0.1.0, `main` at 841154e), 2026-12-16. Uploaded to a draft internal release only so
+    that Play would allow the subscription. Never rolled out: the first rolled-out build replaces it.
+- **Production.** Not available yet: production access is applied for from the Play Console dashboard.
+  Newer personal developer accounts need a closed test first. Countries for production are set then.

@@ -365,16 +365,27 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
 - [ ] B10 Google Play readiness
   - [ ] Play Console app `app.telemote` ("Telemote - Universal TV Remote"), store listing in 10 locales
         with ASO (`store/play/`), graphics, category, contact, privacy policy
-        (texts, checker and graphics: 4d0367c; the app record waits for the owner's OK on Play's two declarations)
+        (texts, checker and graphics: 4d0367c. Entered and checked after a reload on 2026-12-16: 10 listings,
+        icon, feature graphic, category Tools, tags, contact. Phone and tablet screenshots come from the app
+        session's Roborazzi shots.)
   - [ ] Website legal pages cover Android: privacy (Google Play billing, Keystore storage, no ad id), terms,
         support, account deletion (website session)
+        (privacy, terms and deletion checked live on 2026-12-16; the support page's local network answer still
+        has only the iPhone path)
   - [ ] Android notices `android/legal/THIRD_PARTY_NOTICES.md` (534df6d) shown by the licenses screen; checked
         against `releaseRuntimeClasspath` before each upload; manifest removes `AD_ID`
   - [ ] App content: Data safety (mirrors `store/app-privacy.md`), content rating, target audience,
         ads, app access (demo sign-in: owner)
+        (2026-12-16: 10 of 11 declarations saved, including Data safety, trader status and app access without the
+        demo address and code. The content rating questionnaire waits for the owner's OK to accept the IARC terms.)
   - [ ] Subscription `app.telemote.premium.annual`, base plan `annual`, 3.99 USD with local prices;
         RevenueCat Play app + service account (owner) + product in offering `default`
-        (RevenueCat side done 2026-12-16: app `Telemote (Play Store)`, product `app.telemote.premium.annual:annual`
-        in entitlement `premium` and package `$rc_annual`; service account JSON and `REVENUECAT_ANDROID_KEY`: owner)
+        (Play side done 2026-12-16: subscription with benefits in 7 languages, base plan `annual` active, 0-day
+        grace period, 178 countries at Play's converted prices. RevenueCat side done 2026-12-16: app `Telemote (Play
+        Store)`, product `app.telemote.premium.annual:annual` in entitlement `premium` and package `$rc_annual`.
+        Service account JSON and `REVENUECAT_ANDROID_KEY`: owner.)
   - [ ] Upload key (owner script `tools/play/new-upload-key.ps1`) + signed bundle (`tools/play/build-release.ps1`); internal testing track, tester list
         `telemote` (owner only), first release rolled out
+        (upload key created; list `telemote` created 2026-12-16 with only the owner, the only list on the track;
+        version code 1 from 841154e sits in a draft release only to unlock the subscription. The rollout waits
+        for the integrated app.)
