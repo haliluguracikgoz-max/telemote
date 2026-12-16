@@ -1,5 +1,6 @@
 package app.telemote.core
 
+import app.telemote.core.testing.mutate
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.assertContentEquals
@@ -142,6 +143,10 @@ class CommandFuzzTest {
             assertNull(MacAddress.parse(lookingAlike), lookingAlike)
         }
     }
+
+    /** Whether [character] is 0-9, a-f or A-F: never a look-alike from another script. */
+    private fun isAsciiHexDigit(character: Char): Boolean =
+        character in '0'..'9' || character in 'a'..'f' || character in 'A'..'F'
 
     private fun encode(command: Command): ByteArray =
         storedJson.encodeToString<Command>(command).toByteArray(Charsets.UTF_8)

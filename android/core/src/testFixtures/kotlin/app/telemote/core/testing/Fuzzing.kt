@@ -1,4 +1,4 @@
-package app.telemote.core
+package app.telemote.core.testing
 
 import kotlin.math.min
 import kotlin.random.Random
@@ -8,10 +8,10 @@ private val STRUCTURAL: ByteArray = "[]{}\",:\\".toByteArray(Charsets.UTF_8)
 
 /**
  * One to four random edits of [data]: a changed, flipped, deleted, duplicated or inserted byte, a
- * structural character, or a cut. The twin of `DecoderFuzzTests.mutate` on iOS; [random] is seeded,
- * so a failure always reproduces.
+ * structural JSON character, or a cut. The twin of `DecoderFuzzTests.mutate` on iOS, for the fuzz
+ * tests of any parser; [random] is seeded, so a failure always reproduces.
  */
-internal fun mutate(data: ByteArray, random: Random): ByteArray {
+fun mutate(data: ByteArray, random: Random): ByteArray {
     val bytes = data.toMutableList()
     repeat(random.nextInt(1, 5)) {
         if (bytes.isEmpty()) return bytes.toByteArray()
@@ -30,7 +30,3 @@ internal fun mutate(data: ByteArray, random: Random): ByteArray {
     }
     return bytes.toByteArray()
 }
-
-/** Whether [character] is 0-9, a-f or A-F: never a look-alike from another script. */
-internal fun isAsciiHexDigit(character: Char): Boolean =
-    character in '0'..'9' || character in 'a'..'f' || character in 'A'..'F'

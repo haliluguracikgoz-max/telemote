@@ -16,9 +16,9 @@ import kotlinx.serialization.json.intOrNull
 /**
  * A cheap check before decoding stored JSON: the size and the nesting depth of arrays and objects, so
  * damaged or hostile data can never exhaust memory or the stack. It does not validate the JSON; the
- * decoder does.
+ * decoder does. The stores in :core-android use it for their own files.
  */
-internal object JsonShape {
+object JsonShape {
     /**
      * Whether [bytes] is at most [maximumBytes] long, nests at most [maximumDepth] deep and closes
      * every bracket and string. Brackets inside strings do not count.
@@ -126,12 +126,18 @@ object DeviceListCoding {
     }
 }
 
-/** Why credentials could not be stored. Safe to log: it never carries a secret. */
-sealed class CredentialStoreError(message: String) : Exception(message) {
+/** Why credentials could not be read or stored. Safe to log: it never carries a secret. */
+sealed class CredentialStoreError(message: String, cause: Throwable? = null) : Exception(message, cause) {
     override fun fillInStackTrace(): Throwable = this
 
     /** The credentials are larger than one entry may be (64 KiB once encoded). */
     data object TooLarge : CredentialStoreError("credentials too large")
+
+    /**
+     * The secure storage cannot be used now (on Android, the Keystore or the file failed): nothing was
+     * read or written, and the next call tries again. It never means the TV must pair again (#21).
+     */
+    class Unavailable(cause: Throwable) : CredentialStoreError("credential storage unavailable", cause)
 }
 
 /**
