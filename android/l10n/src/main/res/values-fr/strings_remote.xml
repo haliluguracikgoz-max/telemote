@@ -5,6 +5,9 @@
     <string name="remote_action_reconnect">Réessayer</string>
     <string name="remote_action_troubleshoot">Obtenir de l’aide</string>
     <string name="remote_action_wake">Allumer</string>
+    <string name="remote_android_input_action">basculer votre téléviseur sur cette source</string>
+    <string name="remote_android_source_key_action">envoyer Source à votre téléviseur</string>
+    <string name="remote_android_source_list_action">afficher les sources de votre téléviseur</string>
     <string name="remote_issue_certificate_changed">Le certificat de sécurité de votre téléviseur a changé. Consultez l’aide avant de vous reconnecter.</string>
     <string name="remote_issue_limited_mode">Votre téléviseur limite le contrôle depuis les téléphones. Activez le contrôle complet dans ses réglages.</string>
     <string name="remote_issue_pairing_lost">Votre téléviseur n’accepte plus ce téléphone. Associez-les à nouveau pour continuer à utiliser la télécommande.</string>

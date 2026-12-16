@@ -4,6 +4,21 @@ import Foundation
 
 extension L10n {
     nonisolated enum Remote {
+        /// switch your TV to this source
+        static var androidInputAction: LocalizedStringResource {
+            LocalizedStringResource("remote.android_input_action", defaultValue: "switch your TV to this source", table: "Remote")
+        }
+
+        /// send Source to your TV
+        static var androidSourceKeyAction: LocalizedStringResource {
+            LocalizedStringResource("remote.android_source_key_action", defaultValue: "send Source to your TV", table: "Remote")
+        }
+
+        /// show your TV’s sources
+        static var androidSourceListAction: LocalizedStringResource {
+            LocalizedStringResource("remote.android_source_list_action", defaultValue: "show your TV’s sources", table: "Remote")
+        }
+
         nonisolated enum Action {
             /// Pair Again
             static var pairAgain: LocalizedStringResource {

@@ -800,6 +800,36 @@
         "tr": "Kapat",
         "ar": "إغلاق"
       }
+    },
+    "remote.android_source_list_action": {
+      "comment": "Android only. TalkBack action of the Source key on a TV whose sources the app can list. TalkBack reads it after its own words, as in English “Double-tap to show your TV’s sources”: write the action so that it completes that phrase in your language (an infinitive, or a verbal noun in Arabic), without a final period.",
+      "values": {
+        "en": "show your TV’s sources",
+        "fr": "afficher les sources de votre téléviseur",
+        "es": "mostrar las entradas de tu televisor",
+        "tr": "TV’nizin kaynaklarını göstermek",
+        "ar": "عرض مصادر التلفاز"
+      }
+    },
+    "remote.android_source_key_action": {
+      "comment": "Android only. TalkBack action of the Source key on a TV whose sources the app cannot list: it sends the TV the press of its own Source button, whatever the TV then shows. TalkBack reads it after its own words, as in English “Double-tap to send Source to your TV”: write the action so that it completes that phrase in your language (an infinitive, or a verbal noun in Arabic), without a final period. Name the key as in “remote.key.source”.",
+      "values": {
+        "en": "send Source to your TV",
+        "fr": "envoyer Source à votre téléviseur",
+        "es": "enviar Entrada a tu televisor",
+        "tr": "TV’nize Kaynak tuşunu göndermek",
+        "ar": "إرسال زر المصدر إلى التلفاز"
+      }
+    },
+    "remote.android_input_action": {
+      "comment": "Android only. TalkBack action of a source in the source list (for example HDMI 1). TalkBack reads it after its own words, as in English “Double-tap to switch your TV to this source”: write the action so that it completes that phrase in your language (an infinitive, or a verbal noun in Arabic), without a final period.",
+      "values": {
+        "en": "switch your TV to this source",
+        "fr": "basculer votre téléviseur sur cette source",
+        "es": "cambiar tu televisor a esta entrada",
+        "tr": "TV’nizi bu kaynağa geçirmek",
+        "ar": "تحويل التلفاز إلى هذا المصدر"
+      }
     }
   }
 }

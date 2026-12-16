@@ -5,6 +5,9 @@
     <string name="remote_action_reconnect">Try Again</string>
     <string name="remote_action_troubleshoot">Get Help</string>
     <string name="remote_action_wake">Turn On</string>
+    <string name="remote_android_input_action">switch your TV to this source</string>
+    <string name="remote_android_source_key_action">send Source to your TV</string>
+    <string name="remote_android_source_list_action">show your TV’s sources</string>
     <string name="remote_issue_certificate_changed">Your TV’s security certificate changed. Check what to do before you connect again.</string>
     <string name="remote_issue_limited_mode">Your TV allows only limited control from phones. Turn on full control in the TV’s settings.</string>
     <string name="remote_issue_pairing_lost">Your TV no longer accepts this phone. Pair them again to keep using the remote.</string>

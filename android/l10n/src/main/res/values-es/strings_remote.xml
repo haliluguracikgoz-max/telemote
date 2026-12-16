@@ -5,6 +5,9 @@
     <string name="remote_action_reconnect">Reintentar</string>
     <string name="remote_action_troubleshoot">Obtener ayuda</string>
     <string name="remote_action_wake">Encender</string>
+    <string name="remote_android_input_action">cambiar tu televisor a esta entrada</string>
+    <string name="remote_android_source_key_action">enviar Entrada a tu televisor</string>
+    <string name="remote_android_source_list_action">mostrar las entradas de tu televisor</string>
     <string name="remote_issue_certificate_changed">El certificado de seguridad de tu televisor cambió. Consulta la ayuda antes de volver a conectarte.</string>
     <string name="remote_issue_limited_mode">Tu televisor limita el control desde teléfonos. Activa el control completo en sus ajustes.</string>
     <string name="remote_issue_pairing_lost">Tu televisor ya no acepta este teléfono. Vuelve a vincularlos para seguir usando el control remoto.</string>

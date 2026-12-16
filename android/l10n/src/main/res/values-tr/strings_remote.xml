@@ -5,6 +5,9 @@
     <string name="remote_action_reconnect">Tekrar Dene</string>
     <string name="remote_action_troubleshoot">Yardım Al</string>
     <string name="remote_action_wake">Aç</string>
+    <string name="remote_android_input_action">TV’nizi bu kaynağa geçirmek</string>
+    <string name="remote_android_source_key_action">TV’nize Kaynak tuşunu göndermek</string>
+    <string name="remote_android_source_list_action">TV’nizin kaynaklarını göstermek</string>
     <string name="remote_issue_certificate_changed">Televizyonunuzun güvenlik sertifikası değişti. Yeniden bağlanmadan önce yapmanız gerekenlere göz atın.</string>
     <string name="remote_issue_limited_mode">Televizyonunuz telefonlardan yalnızca sınırlı kontrole izin veriyor. Tam kontrolü televizyonun ayarlarından açın.</string>
     <string name="remote_issue_pairing_lost">Televizyonunuz artık bu telefonu kabul etmiyor. Kumandayı kullanmaya devam etmek için yeniden eşleştirin.</string>

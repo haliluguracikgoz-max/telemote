@@ -5,6 +5,9 @@
     <string name="remote_action_reconnect">إعادة المحاولة</string>
     <string name="remote_action_troubleshoot">الحصول على مساعدة</string>
     <string name="remote_action_wake">تشغيل</string>
+    <string name="remote_android_input_action">تحويل التلفاز إلى هذا المصدر</string>
+    <string name="remote_android_source_key_action">إرسال زر المصدر إلى التلفاز</string>
+    <string name="remote_android_source_list_action">عرض مصادر التلفاز</string>
     <string name="remote_issue_certificate_changed">تغيّرت شهادة الأمان الخاصة بالتلفاز. اطّلع على المساعدة قبل الاتصال مجددًا.</string>
     <string name="remote_issue_limited_mode">يسمح التلفاز بتحكم محدود فقط من الهواتف. فعّل التحكم الكامل من إعدادات التلفاز.</string>
     <string name="remote_issue_pairing_lost">لم يعد التلفاز يقبل هذا الهاتف. أعد الإقران لمواصلة استخدام جهاز التحكم عن بُعد.</string>

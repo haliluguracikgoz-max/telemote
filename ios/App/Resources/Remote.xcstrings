@@ -145,6 +145,114 @@
         }
       }
     },
+    "remote.android_input_action" : {
+      "comment" : "Android only. TalkBack action of a source in the source list (for example HDMI 1). TalkBack reads it after its own words, as in English “Double-tap to switch your TV to this source”: write the action so that it completes that phrase in your language (an infinitive, or a verbal noun in Arabic), without a final period.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحويل التلفاز إلى هذا المصدر"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "switch your TV to this source"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cambiar tu televisor a esta entrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "basculer votre téléviseur sur cette source"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizi bu kaynağa geçirmek"
+          }
+        }
+      }
+    },
+    "remote.android_source_key_action" : {
+      "comment" : "Android only. TalkBack action of the Source key on a TV whose sources the app cannot list: it sends the TV the press of its own Source button, whatever the TV then shows. TalkBack reads it after its own words, as in English “Double-tap to send Source to your TV”: write the action so that it completes that phrase in your language (an infinitive, or a verbal noun in Arabic), without a final period. Name the key as in “remote.key.source”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إرسال زر المصدر إلى التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "send Source to your TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "enviar Entrada a tu televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "envoyer Source à votre téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nize Kaynak tuşunu göndermek"
+          }
+        }
+      }
+    },
+    "remote.android_source_list_action" : {
+      "comment" : "Android only. TalkBack action of the Source key on a TV whose sources the app can list. TalkBack reads it after its own words, as in English “Double-tap to show your TV’s sources”: write the action so that it completes that phrase in your language (an infinitive, or a verbal noun in Arabic), without a final period.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عرض مصادر التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "show your TV’s sources"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mostrar las entradas de tu televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "afficher les sources de votre téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’nizin kaynaklarını göstermek"
+          }
+        }
+      }
+    },
     "remote.issue.certificate_changed" : {
       "comment" : "Error message on the remote screen when the TV presented a different security certificate than before (possible impersonation or a factory reset).",
       "extractionState" : "manual",
