@@ -42,6 +42,32 @@ data class NetworkInterface(
 )
 
 fun interface NetworkInterfaceProviding {
-    /** The IPv4 interfaces of the device right now. */
+    /** The IPv4 interfaces of the device right now. Empty when they cannot be read. */
     fun currentInterfaces(): List<NetworkInterface>
+}
+
+/**
+ * The Wi-Fi multicast lock (`WifiManager.MulticastLock`): while it is held, the Wi-Fi chip passes
+ * multicast traffic to the app. A scan holds it only while it runs.
+ */
+interface MulticastLockHolding {
+    /** Takes the lock. False when it cannot be held (no Wi-Fi on this device, or not allowed). */
+    fun acquire(): Boolean
+
+    /** Lets the lock go. Safe to call when it is not held. */
+    fun release()
+}
+
+/** Whether the app may reach the local network right now. */
+fun interface LocalNetworkPermission {
+    /**
+     * Android 16 and earlier: always true. Android 17 and later: true when the `ACCESS_LOCAL_NETWORK`
+     * runtime permission is granted. Cheap enough to call every few seconds.
+     */
+    fun isGranted(): Boolean
+
+    companion object {
+        /** For platforms and tests without the runtime permission. */
+        val ALWAYS_GRANTED: LocalNetworkPermission = LocalNetworkPermission { true }
+    }
 }

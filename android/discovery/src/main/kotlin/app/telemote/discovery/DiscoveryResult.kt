@@ -64,11 +64,15 @@ data class DiscoverySnapshot(
     val results: List<DiscoveryResult> = emptyList(),
     val access: Access = Access.Undetermined,
     val network: NetworkStatus = NetworkStatus.Unknown,
-    /** True while multicast SSDP works: the scan holds the multicast lock and sending succeeds. */
+    /**
+     * True while multicast SSDP searches go out: sending to the SSDP group succeeds (the scan holds the
+     * Wi-Fi multicast lock meanwhile). Unicast searches go to each host either way.
+     */
     val isMulticastActive: Boolean = false,
     /**
      * True during the active search: the first `searchDuration` of running time (5 minutes by
-     * default). Scanning goes on at a slower pace afterwards.
+     * default), counted from when the scan may reach the local network (so also true while
+     * [Access.PermissionNeeded]). Scanning goes on at a slower pace afterwards.
      */
     val isSearching: Boolean = true,
 ) {

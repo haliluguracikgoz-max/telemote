@@ -10,14 +10,54 @@ import app.telemote.transport.testing.FakeStreamConnector
 import app.telemote.transport.testing.FakeWebSocketConnection
 import app.telemote.transport.testing.FakeWebSocketConnector
 import app.telemote.transport.testing.Fixtures
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 
-/** The transport fakes behind discovery. Everything fails unless a test says otherwise. */
+/**
+ * The fakes behind discovery. Everything fails or stays silent unless a test says otherwise; the
+ * local network permission is granted and multicast is off (the platform has none).
+ */
 class TestNetwork {
     var http = FakeHttpClient { throw TransportError.ConnectionFailed }
     var webSockets = FakeWebSocketConnector(failingWith = TransportError.ConnectionFailed)
     var streams = FakeStreamConnector(failingWith = TransportError.ConnectionFailed)
+    var mdns: MdnsBrowsing = FakeMdnsBrowser()
+    var interfaces = TestInterfaces()
+    var channel = FakeDatagramChannel()
+    var multicastLock: MulticastLockHolding? = null
+    var permission: LocalNetworkPermission = LocalNetworkPermission.ALWAYS_GRANTED
 
     internal fun prober(ports: ProbePorts = ProbePorts.STANDARD): BrandProber = BrandProber(http, webSockets, streams, ports)
+
+    fun dependencies(dispatcher: CoroutineDispatcher, timeSource: TimeSource.WithComparableMarks): LocalNetworkDiscovery.Dependencies {
+        val channel = channel
+        return LocalNetworkDiscovery.Dependencies(
+            http = http,
+            webSockets = webSockets,
+            streams = streams,
+            mdns = mdns,
+            interfaces = interfaces,
+            makeDatagramChannel = { channel },
+            multicastLock = multicastLock,
+            permission = permission,
+            dispatcher = dispatcher,
+            timeSource = timeSource,
+            wallClock = { LAST_SEEN },
+        )
+    }
+
+    /** The service on the test's virtual time. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun service(test: TestScope, configuration: LocalNetworkDiscovery.Configuration = TestConfiguration.FAST): LocalNetworkDiscovery =
+        LocalNetworkDiscovery(dependencies(StandardTestDispatcher(test.testScheduler), test.testScheduler.timeSource), configuration)
+
+    companion object {
+        /** The wall clock of every test scan, in milliseconds since the Unix epoch. */
+        const val LAST_SEEN = 1_800_000_000_000L
+    }
 }
 
 /** Answers the fixture's device-info for one Roku address; every other request fails. */
