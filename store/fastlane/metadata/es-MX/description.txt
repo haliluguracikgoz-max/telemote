@@ -1,0 +1,51 @@
+Convierte tu iPhone o iPad en un control remoto rápido y sencillo para tu Smart TV, a través del Wi-Fi de tu casa. Compatible con Samsung, LG, Roku, Android TV y Google TV.
+
+Telemote detecta tu televisor por sí solo, se vincula una sola vez y te pone todos los botones al alcance del pulgar. Sin hardware adicional y sin nada que instalar en la tele.
+
+ENCUENTRA TU TELEVISOR
+• Los televisores de tu red Wi-Fi aparecen solos, listos para conectarse
+• ¿No aparece el tuyo? Conéctate con su dirección IP
+• Vinculación única: la primera vez, el televisor puede pedirte que permitas la conexión o mostrarte un código para que lo escribas. Después, Telemote se reconecta solo
+• Guarda los televisores de tu casa y cambia de uno a otro desde el menú de televisores
+
+EL CONTROL REMOTO COMPLETO
+• Teclas de dirección con OK, Atrás, Inicio y Menú
+• Subir y bajar el volumen, y silenciar
+• Canal siguiente y anterior, y teclado numérico
+• Reproducción: retroceder, reproducir/pausar, avance rápido y detener, además de saltar hacia atrás o hacia adelante si tu televisor lo permite
+• Entrada: elige qué entrada muestra tu televisor
+• Botón de encendido para apagar el televisor
+• Solo aparecen los botones que admite tu televisor, así que todos funcionan
+• Respuesta háptica en cada toque y un aviso claro si un comando falla
+
+PRUÉBALO SIN TELEVISOR
+El televisor de demostración integrado responde a cada botón, para que explores todo el control remoto antes de conectar el tuyo.
+
+AYUDA SI TU TELEVISOR NO APARECE
+La solución de problemas paso a paso revisa las causas habituales, con consejos según la marca de tu televisor: la misma red Wi-Fi, la VPN, el router y los ajustes del televisor. También puedes conectarte con la dirección IP del televisor.
+
+PRIVACIDAD DESDE EL DISEÑO
+• Sin anuncios ni rastreo
+• El control remoto se comunica directamente con tu televisor a través de tu red doméstica. Los comandos nunca pasan por nuestros servidores
+• Los datos de uso y diagnóstico solo se comparten si lo aceptas, y nunca se asocian a tu cuenta
+
+IDIOMAS Y APARIENCIA
+• Español, inglés, francés, turco y árabe
+• Modo claro y oscuro
+
+COMPATIBILIDAD
+• Smart TV de Samsung con Tizen (desde 2016)
+• Smart TV de LG con webOS
+• Televisores y reproductores de streaming Roku
+• Televisores y dispositivos de streaming con Android TV o Google TV
+Tu iPhone o iPad y tu televisor deben estar en la misma red Wi-Fi. Telemote funciona a través de la red, no por infrarrojos.
+
+CUENTA Y SUSCRIPCIÓN
+Inicia sesión con tu correo electrónico y un código de 6 dígitos, sin contraseña. Telemote es gratis durante 24 horas desde tu primer inicio de sesión, con todas las funciones, una sola vez por dirección de correo. Después, necesitas una suscripción anual de renovación automática para seguir usando la app. Los precios varían según el país, y la app te muestra el precio antes de comprar. No se cobra nada cuando terminan las horas gratis.
+
+El pago se carga a tu cuenta de Apple cuando confirmas la compra. La suscripción se renueva automáticamente cada año, a menos que la canceles al menos 24 horas antes del final del periodo en curso, y la renovación se cobra dentro de las 24 horas anteriores al final del periodo. Administra o cancela tu suscripción en los ajustes de tu cuenta del App Store. Puedes eliminar tu cuenta desde la app cuando quieras.
+
+Términos de uso: https://www.telemote.help/es/terms/
+Política de privacidad: https://www.telemote.help/es/privacy/
+
+Telemote no está afiliado a Samsung, LG, Roku ni Google, ni cuenta con su respaldo. Todas las marcas comerciales pertenecen a sus respectivos propietarios.

@@ -1,0 +1,47 @@
+{
+  "en": {
+    "remote": "Your TV, in your hand",
+    "tv-list": "Finds your TV on your Wi-Fi",
+    "pairing": "Pair once, stay connected",
+    "numberpad": "Numbers, volume and channels",
+    "source": "Switch inputs in one tap",
+    "welcome": "No ads, no tracking",
+    "troubleshooting": "TV not showing? Get help"
+  },
+  "fr": {
+    "remote": "Votre TV, toujours à portée",
+    "tv-list": "Votre TV, détectée en Wi-Fi",
+    "pairing": "Associez une fois, restez connecté",
+    "numberpad": "Chiffres, volume et chaînes",
+    "source": "Changez de source, d’un geste",
+    "welcome": "Ni publicité ni pistage",
+    "troubleshooting": "TV introuvable ? On vous aide"
+  },
+  "es": {
+    "remote": "Tu TV, siempre a mano",
+    "tv-list": "Tu TV aparece sola por Wi-Fi",
+    "pairing": "Vincula una vez y listo",
+    "numberpad": "Números, volumen y canales",
+    "source": "Cambia de entrada con un toque",
+    "welcome": "Sin anuncios ni rastreo",
+    "troubleshooting": "¿Tu TV no aparece? Te ayudamos"
+  },
+  "tr": {
+    "remote": "TV’niz avucunuzun içinde",
+    "tv-list": "Wi-Fi ağında TV’nizi bulur",
+    "pairing": "Bir kez eşleştirin, yeter",
+    "numberpad": "Sayı tuşları, ses ve kanal",
+    "source": "Tek dokunuşla kaynak değiştirin",
+    "welcome": "Reklam yok, takip yok",
+    "troubleshooting": "TV görünmüyorsa yardım alın"
+  },
+  "ar": {
+    "remote": "تلفازك بين يديك",
+    "tv-list": "يعثر على تلفازك عبر Wi-Fi",
+    "pairing": "اقرن مرة واحدة وابقَ متصلًا",
+    "numberpad": "الأرقام والصوت والقنوات",
+    "source": "بدّل المصدر بلمسة واحدة",
+    "welcome": "لا إعلانات ولا تتبّع",
+    "troubleshooting": "لا يظهر تلفازك؟ إليك المساعدة"
+  }
+}

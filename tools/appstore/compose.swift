@@ -305,7 +305,7 @@ struct Composer {
                     let second = line(words[cut...].joined(separator: " "), font: captionFont)
                     let widest = max(lineWidth(first), lineWidth(second))
                     guard widest <= maxWidth else { continue }
-                    let afterPunctuation = [",", ":", ";", ".", "\u{2014}", "\u{2013}", "\u{060C}"]
+                    let afterPunctuation = [",", ":", ";", ".", "?", "!", "\u{061F}", "\u{2014}", "\u{2013}", "\u{060C}"]
                         .contains { firstText.hasSuffix($0) }
                     let score = afterPunctuation ? widest * 0.9 : widest
                     if score < (best?.score ?? .infinity) {

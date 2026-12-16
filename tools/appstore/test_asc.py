@@ -1,5 +1,6 @@
 """Tests for the App Store Connect tool's offline parts (#30)."""
 
+import json
 import pathlib
 import tempfile
 import unittest
@@ -99,6 +100,36 @@ class RepositoryTextTests(unittest.TestCase):
             self.skipTest("no store text yet")
         errors, _ = asc.check_metadata(meta)
         self.assertEqual(errors, [])
+
+    def test_repository_captions_pass_the_check(self):
+        if not asc.CAPTIONS.exists():
+            self.skipTest("no captions yet")
+        self.assertEqual(asc.check_captions(), [])
+
+
+class CaptionCheckTests(unittest.TestCase):
+    def check(self, captions: dict) -> list[str]:
+        with tempfile.TemporaryDirectory(dir=asc.ROOT) as folder:
+            path = pathlib.Path(folder) / "captions.json"
+            path.write_text(json.dumps(captions), encoding="utf-8")
+            return asc.check_captions(path)
+
+    def valid(self) -> dict:
+        return {language: {screen: "Short caption" for screen in asc.CAPTION_SCREENS}
+                for language in asc.CAPTION_LANGUAGES}
+
+    def test_valid_captions_pass(self):
+        self.assertEqual(self.check(self.valid()), [])
+
+    def test_missing_long_loud_and_branded_captions_fail(self):
+        captions = self.valid()
+        del captions["tr"]["source"]
+        captions["en"]["remote"] = "x" * (asc.CAPTION_LIMIT + 1)
+        captions["es"]["welcome"] = "Sin anuncios!"
+        captions["ar"]["tv-list"] = "Finds your Roku"
+        captions["fr"]["pairing"] = "TV introuvable? On vous aide"
+        errors = self.check(captions)
+        self.assertEqual(len(errors), 5, errors)
 
 
 if __name__ == "__main__":

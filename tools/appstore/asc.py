@@ -41,6 +41,12 @@ API = "https://api.appstoreconnect.apple.com"
 BUNDLE_ID = "app.telemote"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 METADATA = ROOT / "store" / "fastlane" / "metadata"
+CAPTIONS = ROOT / "store" / "screenshots" / "captions.json"
+# The screenshot captions (#30): one per screen that StoreScreenshotUITests takes, in every app
+# language, drawn in large type over the screenshot by tools/appstore/compose.swift.
+CAPTION_LANGUAGES = ("en", "fr", "es", "tr", "ar")
+CAPTION_SCREENS = ("remote", "tv-list", "pairing", "numberpad", "source", "welcome", "troubleshooting")
+CAPTION_LIMIT = 34
 
 # Owner decision 2026-12-15: release in every storefront as soon as App Review approves.
 RELEASE_TYPE = "AFTER_APPROVAL"
@@ -262,11 +268,40 @@ def check_metadata(meta: dict) -> tuple[list[str], list[str]]:
     return errors, warnings
 
 
+def check_captions(path: pathlib.Path = CAPTIONS) -> list[str]:
+    """Errors in the screenshot captions: every language and screen, short, no brand, no "!"."""
+    if not path.exists():
+        return [f"{path.relative_to(ROOT)} is missing"]
+    try:
+        captions = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        return [f"{path.relative_to(ROOT)}: {error}"]
+    errors = []
+    for language in CAPTION_LANGUAGES:
+        texts = captions.get(language) or {}
+        for screen in CAPTION_SCREENS:
+            text = texts.get(screen)
+            where = f"captions {language}/{screen}"
+            if not isinstance(text, str) or not text.strip():
+                errors.append(f"{where}: missing")
+                continue
+            if len(text) > CAPTION_LIMIT:
+                errors.append(f"{where}: {len(text)} characters, the limit is {CAPTION_LIMIT}")
+            if "!" in text:
+                errors.append(f"{where}: no exclamation marks")
+            if any(re.search(pattern, text, re.IGNORECASE) for pattern in BRAND_PATTERNS):
+                errors.append(f"{where}: no brand names")
+            if language == "fr":
+                errors.extend(f"{where}: {problem}" for problem in french_spacing_problems(text))
+    return errors
+
+
 def cmd_check(_args) -> None:
     meta = load_metadata()
     if not meta["locales"]:
         fail(f"no store text in {METADATA.relative_to(ROOT)}")
     errors, warnings = check_metadata(meta)
+    errors += check_captions()
     for message in warnings:
         warn(message)
     for message in errors:

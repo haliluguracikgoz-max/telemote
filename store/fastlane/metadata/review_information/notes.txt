@@ -1,0 +1,28 @@
+Thank you for reviewing Telemote, a remote control for smart TVs on the user's home Wi-Fi network.
+
+SIGN-IN (required at first launch)
+1. After the first screen, enter the email address from Sign-In Information (User name) and tap Send code.
+2. Enter the 6-digit code from Sign-In Information (Password) and tap Continue.
+No email is sent to the review address; its code is fixed. The account is just an email address: it carries the 24 free hours (given once per email address) and links the App Store subscription to the account, so it can be restored on the user's other devices.
+
+TRY IT WITHOUT A TV
+After sign-in, the app asks whether to share usage data, explains Local Network access, then searches the network for TVs. Tap "Try the Demo TV" at the bottom of that list. The Demo TV is a virtual TV inside the app: every key (directional pad, volume, channels, number pad, Source, playback, apps) works and shows its effect on screen.
+Real TVs on the same Wi-Fi: Samsung (Tizen, 2016 and later), LG (webOS), Roku, Android TV and Google TV. Local Network access is used only to find and control TVs on the local network. Samsung and LG TVs show an Allow prompt once, Android TV and Google TV show a code to type in the app, and Roku needs no pairing.
+
+SUBSCRIPTION
+One auto-renewable subscription: Telemote Premium (app.telemote.premium.annual), 3.99 USD per year. The first 24 hours after the first sign-in are free; our server grants them, they are not an App Store introductory offer. The review account gets a new 24 hours at every sign-in, so every feature is open and a banner shows the time left.
+To test the purchase, tap Subscribe in that banner, or Settings > Subscribe. After the free time, the subscription screen comes before the remote; Sign Out, Delete Account, Terms of Use and Privacy Policy stay available on it. Restore Purchases is on the subscription screen and in Settings; Manage Subscription in Settings opens the App Store subscription settings.
+
+ACCOUNT AND PRIVACY
+- Settings > Delete Account deletes the account and its server data immediately, after a confirmation. It can also be done on the web: https://www.telemote.help/delete-account/
+- Usage and diagnostics sharing is asked during setup in every country and stays off until the user agrees (Settings > Privacy).
+- Apple Ads measurement uses AdServices attribution only: no IDFA, no tracking and no ads, so there is no App Tracking Transparency prompt. In the EEA, the UK and Switzerland it asks for consent first.
+- Settings > Open-Source Licenses.
+
+DIFFERENTIATION (4.3)
+Telemote speaks each TV platform's own local network protocol, with no infrared hardware and no cloud relay: commands go straight from the phone to the TV. It pairs once and reconnects silently, shows only the keys the connected TV supports, and is fully localized in English, French, Spanish, Turkish and Arabic (right-to-left).
+
+TRADEMARKS
+TV brand names appear only as plain text in the compatibility list of the description, with a statement that Telemote is not affiliated with or endorsed by these companies. No brand logos are used.
+
+Support: support@telemote.help

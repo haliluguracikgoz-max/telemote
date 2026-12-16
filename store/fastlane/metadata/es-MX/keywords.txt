@@ -1,0 +1,1 @@
+celular,pantalla,tele,televisión,televisor,wifi,canal,volumen,entrada,perdido,inalámbrico,fácil
