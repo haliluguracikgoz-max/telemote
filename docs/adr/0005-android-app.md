@@ -72,6 +72,10 @@ they are on, and for every Google Play setting: store listing, ASO, prices and c
    - Names follow Kotlin conventions. `HTTPClient` becomes `HttpClient`, `MACAddress` becomes
      `MacAddress`, `DeviceID` becomes `DeviceId`, and `TOFU` becomes `Tofu`.
    - Enum entries are PascalCase, and their serial names are the iOS raw values.
+   - Field names in stored JSON follow the Kotlin names (`lastSeenEpochMillis`, `hardwareIds`,
+     `pinnedCertificateSha256`), so the files differ from iOS. Saved TVs and credentials never leave
+     the device (no backup, no sync, and the backend never sees TV ids), so nothing reads both formats.
+     Decoding ignores unknown keys, and the stored list carries a format version.
    - Swift actors become thread-safe classes, and `AsyncStream` state becomes `StateFlow`.
    - The Swift `Clock` becomes a `CoroutineDispatcher` plus a `TimeSource`, so tests run on virtual
      time.

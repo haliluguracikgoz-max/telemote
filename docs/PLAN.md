@@ -349,13 +349,14 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
   - [ ] auth: email-code sign-in, token refresh, settings, sign out, account deletion, language,
         licenses, consent (ADR 0004)
   - [ ] onboarding + discovery list + manual IP; pairing flows + troubleshooting center
-  - [ ] remote: capability-driven remote, keyboard, app and input lists, haptics, RTL rules
+  - [ ] remote: capability-driven remote as on iOS 0.1.0 (D-pad, number pad, rockers, media transport, Source
+        list, Wake TV, panels), haptics, RTL rules. The keyboard and the app and channel lists are B3, as on iOS.
 - [ ] B2 RevenueCat, design (Material 3 Expressive), localization
   - [ ] entitlements: 24 h window with server clock, offline cache, RevenueCat after sign-in only
   - [ ] paywall: hard paywall, plan status, manage subscription (Google Play)
   - [ ] app: composition root, navigation, minimum version, kill switches, rating (Play In-App
         Review after the owner's approval), store screenshots (Roborazzi: 5 languages, phone and tablets)
-- [ ] B3 premium input features
+- [ ] B3 premium input features: keyboard, app list, channel list (after their iOS counterparts)
 - [ ] B4 more brands, incl. Fire TV ADB fallback (`dadb`)
 - [ ] B5 Glance widgets, Quick Settings tile, notification remote, hardware volume keys, shortcuts, Wear OS app + Tile
 - [ ] B6 casting and mirroring (MediaProjection)
