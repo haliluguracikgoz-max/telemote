@@ -16,10 +16,15 @@ https://developer.apple.com/contact/request/networking-multicast with this justi
 
 The app must keep working without the entitlement (degraded discovery), because Apple can deny it.
 
-## App Review access (filled in Phase 10)
+## App Review access (Phase 10, in App Store Connect since 2026-12-16)
 
-- Login: required. Demo account email: value of `REVIEW_DEMO_EMAIL`; code: value of
-  `REVIEW_DEMO_CODE` (both in Railway, project `telemote`, service `api`). No email is sent for it.
-- Reviewers have no TV: after login, open Demo TV mode to use every remote feature.
-- Guideline 4.3 differentiation statement, screen-recording script and the path to every premium
-  screen: Phase 10.
+- Sign-in: required. App Store Connect -> App Review Information -> Sign-In Information holds the
+  value of `REVIEW_DEMO_EMAIL` (user name) and of `REVIEW_DEMO_CODE` (password), entered by the owner.
+  Both live only in Railway (project `telemote`, service `api`) and App Store Connect. No email is sent
+  for this account, and it gets a new 24-hour free window at every sign-in.
+- Contact: the owner, support@telemote.help and the business phone of the EU trader details.
+- Notes: `store/fastlane/metadata/review_information/notes.txt` (sign-in steps, the Demo TV for
+  reviewers without a TV, the subscription and the way to every premium screen, account deletion and
+  privacy, guideline 4.3 differentiation, trademarks), written by `app-store.yml` (mode sync).
+- No screen recording: the Demo TV shows every remote feature without a TV.
+- Submitted on 2026-12-16 with the subscription and its group (`docs/PLAN.md` Phase 10).

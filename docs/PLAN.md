@@ -255,24 +255,57 @@
 
 ## Phase 10: App Store readiness
 
-- [ ] Store text in `store/fastlane/metadata` for en-US, fr-FR, es-ES, es-MX, tr, ar-SA: name (<= 30), subtitle (<= 30),
-  keywords (<= 100 bytes; no brand names, nothing already in the name), description (<= 4000: the brand list as plain
-  text with the non-affiliation disclaimer; price, period and auto-renewal terms with Terms and Privacy links for
-  3.1.2), promotional text (<= 170), release notes. Native quality: one review pass per language by a native-level
-  reviewer (grammar, tone, Turkish casing, French spacing, Modern Standard Arabic); a CI script checks the limits
-  and the forbidden terms
-- [ ] Store screenshots from the real app in Demo TV mode (UI tests), never mock-ups: every language, iPhone 6.9" and
-  iPad 13", light and dark; a localized caption on each (Arabic mirrored), no brand logos, no prices, ordered by the
-  main features (up to 10 per device); every set checked by eye before upload
-- [ ] Other store fields: subscription review screenshot and localized subscription description, age rating,
+- [x] Store text in `store/fastlane/metadata` for en-US, en-GB, en-AU, en-CA, fr-FR, fr-CA, es-ES, es-MX, tr, ar-SA: name (<= 30),
+  subtitle (<= 30), keywords (<= 100 bytes; no brand names, nothing already in the name), description (<= 4000: the brand
+  list as plain text with the non-affiliation disclaimer; period and auto-renewal terms with Terms and Privacy links for
+  3.1.2), promotional text (<= 170); no release notes for a first version. Native quality: one review pass per language by
+  a native-level reviewer (grammar, tone, Turkish casing, French spacing, Modern Standard Arabic); a CI script checks the
+  limits and the forbidden terms
+  (43b1a1c; `tools/appstore/asc.py check`, also run by the tool tests in `ci.yml`; written to App Store Connect by
+  `app-store.yml` sync runs 49683438839, 49683813458, 49683993797, 49687923958; audit 49689743760)
+- [x] Store screenshots from the real app in Demo TV mode (UI tests), never mock-ups: every language, iPhone and
+  iPad 13", light and dark taken (the store set uses dark); a localized caption on each (Arabic mirrored), no brand
+  logos, no prices, ordered by the main features (up to 10 per device); every set checked by eye before upload
+  (2026-12-16: `StoreScreenshotUITests` in `store-screenshots.yml`, iPhone and iPad side by side (fbff495). Run
+  49690930489 caught the pairing countdown mid-change in iPhone es and tr and iPad fr, so the store set comes from run
+  49700998583 on 61c1046: Reduce Motion on and a full battery that is not charging (3130763), the Source list opened
+  over the Demo TV home screen (61c1046); 70 iPhone + 60 iPad raw shots, no failed check. Composed in the dark look
+  with captions from `store/screenshots/captions.json`, 10 locales: 7 iPhone shots each (1206 x 2622, `APP_IPHONE_61`,
+  "iPhone with Dynamic Island (medium display)"; App Store Connect took the submission without a 6.9" set) and 5 iPad
+  shots each (2064 x 2752, `APP_IPAD_PRO_3GEN_129`; no 04 number pad, and no 03 pairing because its text says "this
+  phone", 892e717, #31). Sheets checked by eye in en, fr, es, tr and ar (RTL), every pairing countdown checked.
+  Uploaded by `app-store.yml` run 49707283630: 120 screenshots processed)
+- [x] Other store fields: subscription review screenshot and localized subscription description, age rating,
   category, copyright, review contact; every localization filled in App Store Connect (subscription part done
   2026-12-13: review screenshot paywall-en from iOS run 49137592499, review note, descriptions in en, fr, es-MX,
-  es-ES, tr, ar; RevenueCat shows the product Ready to Submit)
-- [ ] Review notes: demo login, Demo TV, path to every premium screen, screen-recording script, 4.3 differentiation
+  es-ES, tr, ar; RevenueCat shows the product Ready to Submit. 2026-12-16: age rating 4+ (every answer none or no),
+  categories Utilities and Entertainment, content rights, copyright, free price, 174 of 175 countries (not China
+  mainland), automatic release, build 0.1.0 (9) attached, App Review contact; audit 49689743760)
+- [x] Review notes: demo login, Demo TV, path to every premium screen, 4.3 differentiation
+  (`store/fastlane/metadata/review_information/notes.txt`, written by sync run 49687923958; the owner entered the demo
+  sign-in in App Store Connect on 2026-12-16 (checked: set, an address on telemote.help and a 6-digit code). No
+  screen recording: the Demo TV shows every remote feature without a TV)
 - [ ] `PrivacyInfo.xcprivacy`, App Privacy answers, privacy policy + terms in 5 languages (served by the website, #17)
-- [ ] In-app open-source licenses screen
-- [ ] Final compliance checklist: guidelines 2.1, 3.1.2, 4.3, 5.1.1, trademark disclaimer
-- [ ] App Privacy details declare the Apple Ads attribution data collected through RevenueCat (#23)
+  (App Privacy answers published 2026-12-15, `store/app-privacy.md`; privacy policy and terms live in 5 languages.
+  Open: the app has no `PrivacyInfo.xcprivacy` of its own. Build 9 passed App Store Connect's checks, and RevenueCat
+  ships its own manifest; the next version adds the app's manifest: UserDefaults reason CA92.1, the collected data
+  types, #31)
+- [x] In-app open-source licenses screen (Settings > About; `SettingsUITests.testTheLicensesOpenFromSettings`, cf4fbb7)
+- [x] Final compliance checklist: guidelines 2.1, 3.1.2, 4.3, 5.1.1, trademark disclaimer
+  (2026-12-16. 2.1: build 0.1.0 (9) from TestFlight, the demo sign-in in App Review Information, the Demo TV shows
+  every remote feature without a TV, no placeholder screens. 3.1.2: the paywall shows the yearly price, the
+  auto-renewal terms, Restore Purchases and the Terms of Use and Privacy Policy links; every store description has
+  the period, the renewal terms and both links (`asc.py check`); Apple's standard license agreement. 4.3: the
+  differentiation in the review notes. 5.1.1: Settings > Delete Account (also on the web), the privacy policy in the
+  app and the store, usage sharing off until the user agrees (ADR 0004), App Privacy published; the review notes say
+  what the account is for. Trademarks: brand names as plain text only, the non-affiliation disclaimer in every
+  description and on the welcome screen, no logos in the app or the screenshots)
+- [x] App Privacy details declare the Apple Ads attribution data collected through RevenueCat (#23)
+  (published 2026-12-15: Advertising Data, linked to the user, for Developer's Advertising or Marketing and Analytics, no tracking)
+- [x] Submitted for review: iOS 0.1.0 (9) with the subscription Premium Annual and its group Telemote Premium in one
+  review submission on 2026-12-16 at 03:15 UTC, Waiting for Review (audit 49708537606); automatic release after
+  approval in 174 storefronts (not China mainland). Left for the next version: #31 (the app's privacy manifest,
+  device-neutral "phone" copy, the iPad layout, the cut welcome text, optional App Store Connect items)
 
 ## Track B: Android (after iOS ships)
 
