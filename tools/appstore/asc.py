@@ -94,11 +94,15 @@ AGE_RATING_NONE = {
     "parentalControls": False,
     "unrestrictedWebAccess": False,
     "userGeneratedContent": False,
+    "datingAndRelationships": False,
+    "sharedLocation": False,
+    "socialMedia": False,
+    "socialMediaAgeRestricted": False,
 }
 # Left empty on purpose: overrides, the kids band (not made for kids) and the optional info URL.
 AGE_RATING_LEAVE_EMPTY = {
     "kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
-    "developerAgeRatingInfoUrl", "seventeenPlus",
+    "developerAgeRatingInfoUrl", "seventeenPlus", "gracRatingClassificationNumber",
 }
 
 # Version states in which the store text and the build can still change.
@@ -438,6 +442,14 @@ def related_one(c: Client, path: str) -> dict | None:
     return (document or {}).get("data")
 
 
+def manual_prices(c: Client, app_id: str) -> tuple[list, list]:
+    """The app's manual prices with their price points; ([], []) while no price is set."""
+    document = c.get(f"/v1/appPriceSchedules/{app_id}/manualPrices", ok404=True, include="appPricePoint,territory", limit=200)
+    if not document:
+        return [], []
+    return list(document.get("data") or []), list(document.get("included") or [])
+
+
 def find_build(c: Client, app_id: str, number: str) -> dict:
     builds, included = c.get_all(
         "/v1/builds", **{"filter[app]": app_id, "filter[version]": number, "include": "preReleaseVersion"}
@@ -459,9 +471,24 @@ def yes(value) -> str:
     return "set" if value not in (None, "", []) else "MISSING"
 
 
-def cmd_audit(_args) -> None:
+def cmd_audit(args) -> None:
     c = client_from_env()
-    app = find_app(c)
+    failures = []
+    for section in (audit_app, audit_versions, audit_price_and_availability, audit_subscriptions, audit_builds_and_submissions):
+        try:
+            section(c, find_app(c))
+        except ApiError as error:
+            failures.append(f"{section.__name__}: {error}")
+            out(f"\n**{section.__name__} stopped:** {error}")
+    out("\n## Not in the API (check in App Store Connect)")
+    out("- App Privacy answers, the EU trader status (Digital Services Act), agreements, tax and banking")
+    for failure in failures:
+        print(f"::error::{failure}")
+    if failures:
+        sys.exit(1)
+
+
+def audit_app(c: Client, app: dict) -> None:
     app_id, a = app["id"], app["attributes"]
     out(f"# App Store Connect audit: {a.get('name')} ({a.get('bundleId')}), Apple ID {app_id}")
     out(f"- primary locale: {a.get('primaryLocale')}")
@@ -494,6 +521,9 @@ def cmd_audit(_args) -> None:
     else:
         out("- age rating declaration: MISSING")
 
+
+def audit_versions(c: Client, app: dict) -> None:
+    app_id = app["id"]
     out("\n## Versions")
     for version in app_versions(c, app_id):
         va = version["attributes"]
@@ -532,19 +562,21 @@ def cmd_audit(_args) -> None:
     else:
         out("\nNo editable version (nothing in Prepare for Submission or rejected).")
 
+
+def audit_price_and_availability(c: Client, app: dict) -> None:
+    app_id = app["id"]
     out("\n## Price and availability")
-    schedule = related_one(c, f"/v1/apps/{app_id}/appPriceSchedule")
-    if schedule:
-        prices, included = c.get_all(f"/v1/appPriceSchedules/{schedule['id']}/manualPrices", include="appPricePoint,territory")
+    prices, included = manual_prices(c, app_id)
+    if prices:
         points = {i["id"]: i["attributes"] for i in included if i["type"] == "appPricePoints"}
         shown = []
         for price in prices:
             point = ((price.get("relationships", {}).get("appPricePoint") or {}).get("data") or {}).get("id")
             territory = ((price.get("relationships", {}).get("territory") or {}).get("data") or {}).get("id")
             shown.append(f"{territory}: {points.get(point, {}).get('customerPrice', '?')}")
-        out(f"- price schedule: {', '.join(shown) or 'no manual prices'}")
+        out(f"- price schedule: {', '.join(shown)}")
     else:
-        out("- price schedule: MISSING")
+        out("- price schedule: MISSING (no price set)")
     availability = related_one(c, f"/v1/apps/{app_id}/appAvailabilityV2")
     if availability:
         territories, _ = c.get_all(f"/v2/appAvailabilities/{availability['id']}/territoryAvailabilities", include="territory")
@@ -558,6 +590,9 @@ def cmd_audit(_args) -> None:
     else:
         out("- availability: MISSING")
 
+
+def audit_subscriptions(c: Client, app: dict) -> None:
+    app_id = app["id"]
     out("\n## Subscriptions")
     groups, included = c.get_all(f"/v1/apps/{app_id}/subscriptionGroups", include="subscriptions,subscriptionGroupLocalizations")
     by_id = {(i["type"], i["id"]): i for i in included}
@@ -593,6 +628,9 @@ def cmd_audit(_args) -> None:
             except ApiError as error:
                 out(f"    versions: not readable ({error.status})")
 
+
+def audit_builds_and_submissions(c: Client, app: dict) -> None:
+    app_id = app["id"]
     out("\n## Newest builds")
     builds, included = c.get_all("/v1/builds", **{"filter[app]": app_id, "sort": "-uploadedDate", "limit": 3, "include": "preReleaseVersion"})
     versions = {i["id"]: i["attributes"].get("version") for i in included if i["type"] == "preReleaseVersions"}
@@ -612,9 +650,6 @@ def cmd_audit(_args) -> None:
             out("- none")
     except ApiError as error:
         out(f"- not readable: {error}")
-
-    out("\n## Not in the API (check in App Store Connect)")
-    out("- App Privacy answers, the EU trader status (Digital Services Act), agreements, tax and banking")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -691,10 +726,17 @@ def cmd_sync(args) -> None:
         attributes = declaration["attributes"]
         answers = {k: AGE_RATING_NONE[k] for k, v in attributes.items() if v is None and k in AGE_RATING_NONE}
         unknown = sorted(k for k, v in attributes.items() if v is None and k not in AGE_RATING_NONE and k not in AGE_RATING_LEAVE_EMPTY)
-        if answers:
-            write("PATCH", f"/v1/ageRatingDeclarations/{declaration['id']}",
-                  {"data": {"type": "ageRatingDeclarations", "id": declaration["id"], "attributes": answers}},
-                  f"age rating: {len(answers)} questions answered with none/no")
+        for name, value in sorted(answers.items()):
+            # The questionnaire changes over time: a question that is a yes/no in one version is
+            # a frequency in another, so the other "none" answer is tried when one is refused.
+            for candidate in (value, "NONE" if value is False else False):
+                try:
+                    write("PATCH", f"/v1/ageRatingDeclarations/{declaration['id']}",
+                          {"data": {"type": "ageRatingDeclarations", "id": declaration["id"], "attributes": {name: candidate}}},
+                          f"age rating: {name} = {candidate}")
+                    break
+                except ApiError as error:
+                    warn(f"age rating {name} = {candidate!r} refused: {error}")
         for name in unknown:
             warn(f"age rating question {name} is unanswered and has no default here: answer it in App Store Connect")
 
@@ -757,7 +799,7 @@ def cmd_sync(args) -> None:
                   f"App Review information: {', '.join(change)}")
 
     # Price: the app is free (the subscription is the purchase).
-    if not related_one(c, f"/v1/apps/{app_id}/appPriceSchedule"):
+    if not manual_prices(c, app_id)[0]:
         points, _ = c.get_all(f"/v1/apps/{app_id}/appPricePoints", **{"filter[territory]": "USA"})
         free = next((p for p in points if float(p["attributes"].get("customerPrice") or "nan") == 0.0), None)
         if not free:
