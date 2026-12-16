@@ -89,26 +89,14 @@ final class StoreScreenshotUITests: XCTestCase {
         keep(.pairing, of: look, in: app)
     }
 
-    /// 05: the Source list over the Demo TV's remote. The TV input is chosen first, so the Demo TV
-    /// shows a channel and the list marks the input on screen (an HDMI input would show "no signal").
+    /// 05: the Source list over the Demo TV's remote, opened while the TV shows its home screen. No
+    /// input is chosen first, so the list marks none: the TV input would put a moving channel picture
+    /// behind the list.
     @MainActor
     private func captureSourceList(_ look: StoreLook) {
         let app = launch(look, StoreLaunch.demoRemote)
         waitUntilConnected(in: app, language: look.language)
         guard openSourceList(in: app) else { return }
-        element("remote.source.input.tv", in: app).tap()
-        XCTAssertTrue(waitUntilGone("remote.source.list", in: app), "The Source list stayed open after a choice")
-        XCTAssertTrue(
-            label(of: "demo.lastCommand", in: app, becomes: "switchInput.tv", timeout: 5),
-            "The Demo TV did not switch to its TV input"
-        )
-
-        guard openSourceList(in: app) else { return }
-        let marked = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "isSelected == true"),
-            object: element("remote.source.input.tv", in: app)
-        )
-        XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 10), .completed, "The TV input is not marked")
         keep(.source, of: look, in: app)
     }
 
