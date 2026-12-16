@@ -281,9 +281,14 @@ class WebSocketTestServer(private val silent: Boolean = false, tls: SSLContext? 
 /**
  * A stream server that echoes every byte back. With [tls] it speaks TLS; with
  * [needClientCertificate] it also asks each client for a certificate (see
- * [TestCertificates.recordingServerContext]).
+ * [TestCertificates.recordingServerContext]). With [closeAfterAnswer] it closes after its first echo
+ * (over TLS with a close_notify).
  */
-class EchoServer(tls: SSLContext? = null, private val needClientCertificate: Boolean = false) : LoopbackServer(tls) {
+class EchoServer(
+    tls: SSLContext? = null,
+    private val needClientCertificate: Boolean = false,
+    private val closeAfterAnswer: Boolean = false,
+) : LoopbackServer(tls) {
     override fun handle(socket: Socket) {
         if (socket is SSLSocket && needClientCertificate) socket.needClientAuth = true
         val input = socket.getInputStream()
@@ -294,13 +299,60 @@ class EchoServer(tls: SSLContext? = null, private val needClientCertificate: Boo
             if (count < 0) return events.note("the client closed")
             output.write(buffer, 0, count)
             output.flush()
+            if (closeAfterAnswer) {
+                events.note("answered, closing")
+                return socket.close()
+            }
         }
     }
 
     companion object {
         /** A server listening on a loopback port. */
-        fun started(tls: SSLContext? = null, needClientCertificate: Boolean = false): EchoServer =
-            EchoServer(tls, needClientCertificate).apply { start() }
+        fun started(
+            tls: SSLContext? = null,
+            needClientCertificate: Boolean = false,
+            closeAfterAnswer: Boolean = false,
+        ): EchoServer = EchoServer(tls, needClientCertificate, closeAfterAnswer).apply { start() }
+    }
+}
+
+/**
+ * A TLS server, over [protocol] only, that asks for a client certificate and answers the handshake as
+ * [context] decides (see [TestCertificates.recordingServerContext] with `acceptClients = false`). A
+ * refusal goes out as an alert; then the server reads what the client still sends until the client
+ * closes, as a TV does, and only then closes. The JDK's own server socket closes at once instead, so
+ * the client's last handshake bytes draw a reset, and on Windows a reset discards the alert before
+ * the client reads it.
+ */
+class RefusingTlsServer(private val context: SSLContext, private val protocol: String) : LoopbackServer() {
+    override fun handle(socket: Socket) {
+        val secure = context.socketFactory.createSocket(socket, socket.inetAddress.hostAddress, socket.port, false)
+            as SSLSocket
+        secure.useClientMode = false
+        secure.needClientAuth = true
+        secure.enabledProtocols = arrayOf(protocol)
+        try {
+            secure.startHandshake()
+            events.note("handshake completed")
+        } catch (error: IOException) {
+            events.note("refused: $error")
+        }
+        socket.soTimeout = DRAIN_MILLIS
+        val buffer = ByteArray(4096)
+        quietly {
+            val input = socket.getInputStream()
+            while (input.read(buffer) >= 0) {
+                // Drop what the client still sends.
+            }
+        }
+        quietly { socket.close() }
+    }
+
+    companion object {
+        private const val DRAIN_MILLIS = 5_000
+
+        fun started(context: SSLContext, protocol: String): RefusingTlsServer =
+            RefusingTlsServer(context, protocol).apply { start() }
     }
 }
 
@@ -432,14 +484,20 @@ object TestCertificates {
     }
 
     /**
-     * A server context that presents [certificate], asks clients for a certificate from any issuer,
-     * takes whatever they present and adds the leaf to [presented].
+     * A server context that presents [certificate], asks clients for a certificate from any issuer and
+     * adds the leaf they present to [presented]. It takes every client certificate, or with
+     * [acceptClients] false refuses every one, as a TV that no longer knows the client does.
      */
-    fun recordingServerContext(certificate: HeldCertificate, presented: MutableList<Bytes>): SSLContext {
+    fun recordingServerContext(
+        certificate: HeldCertificate,
+        presented: MutableList<Bytes>,
+        acceptClients: Boolean = true,
+    ): SSLContext {
         val keyManager = HandshakeCertificates.Builder().heldCertificate(certificate).build().keyManager
         val anyClient = object : X509ExtendedTrustManager() {
             override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
                 chain?.firstOrNull()?.let { presented += Bytes.wrap(it.encoded) }
+                if (!acceptClients) throw CertificateException("TEST-ONLY: this server refuses every client")
             }
 
             override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?, socket: Socket?) =

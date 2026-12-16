@@ -27,6 +27,8 @@ import kotlinx.coroutines.withTimeout
 import okhttp3.tls.HandshakeCertificates
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 @LoopbackIntegration
 @Timeout(60)
@@ -67,6 +69,43 @@ class SocketStreamConnectorTest {
             assertEquals(listOf(client.certificateDer), presented.toList())
             assertEquals(Bytes.wrap(serverCertificate.certificate.encoded), connection.peerCertificate?.der)
             connection.close()
+        }
+    }
+
+    /**
+     * A server that refuses the client certificate fails the handshake, which is never a dropped
+     * connection: over TLS 1.3 the client's handshake is over before the server checks the certificate,
+     * so the refusal (an alert) fails the first read; over TLS 1.2 it fails the connect. Android TV
+     * pairing tells a TV that no longer knows the phone apart from one that only dropped by this.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = ["TLSv1.3", "TLSv1.2"])
+    fun aRefusedClientCertificateFailsTheHandshake(protocol: String): Unit = runBlocking {
+        val presented = Collections.synchronizedList(mutableListOf<Bytes>())
+        val context = TestCertificates.recordingServerContext(TestCertificates.server(), presented, acceptClients = false)
+        RefusingTlsServer.started(context, protocol).use { server ->
+            val request = StreamRequest(
+                host = "127.0.0.1",
+                port = server.port,
+                tls = ServerTrust.TrustOnFirstUse(pinnedSha256 = null),
+                clientIdentity = TestCertificates.client("refused-client"),
+            )
+            val (stage, error) = try {
+                val connection = connector.connect(request)
+                try {
+                    withTimeout(5.seconds) { connection.incoming.collect {} }
+                    "incoming" to null
+                } catch (error: TransportError) {
+                    "incoming" to error
+                } finally {
+                    connection.close()
+                }
+            } catch (error: TransportError) {
+                "connect" to error
+            }
+            assertEquals(TransportError.TlsHandshakeFailed, error, "$protocol, at $stage; the server saw ${server.events}")
+            assertEquals(if (protocol == "TLSv1.3") "incoming" else "connect", stage, protocol)
+            assertEquals(1, presented.size, "the client certificate was not presented")
         }
     }
 
@@ -154,6 +193,20 @@ class SocketStreamConnectorTest {
         }
     }
 
+    /** Over TLS too, close() ends a read that waits for the peer, and the incoming bytes complete. */
+    @Test
+    fun closeEndsAWaitingTlsRead(): Unit = runBlocking {
+        EchoServer.started(TestCertificates.serverContext(TestCertificates.server())).use { server ->
+            val connection = connector.connect(tls(server.port, ServerTrust.TrustOnFirstUse(pinnedSha256 = null)))
+            val received = async(Dispatchers.IO) { connection.incoming.toList() }
+            delay(200.milliseconds) // the reader now waits in a blocking read
+            val start = TimeSource.Monotonic.markNow()
+            connection.close()
+            assertEquals(emptyList<Bytes>(), withTimeout(5.seconds) { received.await() })
+            assertTrue(start.elapsedNow() < 1.seconds, "the read ended ${start.elapsedNow()} after close()")
+        }
+    }
+
     /** A peer that closes ends the incoming bytes normally after what it sent; later sends fail as closed. */
     @Test
     fun aPeerThatClosesEndsTheStream(): Unit = runBlocking {
@@ -163,6 +216,19 @@ class SocketStreamConnectorTest {
             val received = withTimeout(5.seconds) { connection.incoming.toList() }
             assertEquals("bye", received.fold(Bytes.wrap(ByteArray(0))) { all, chunk -> all + chunk }.decodeUtf8())
             assertEquals(TransportError.Closed, sendFailure(connection, "late".encodeUtf8()))
+            connection.close()
+        }
+    }
+
+    /** A TLS peer that closes (close_notify, then FIN) ends the incoming bytes normally after its answer. */
+    @Test
+    fun aTlsPeerThatClosesEndsTheStream(): Unit = runBlocking {
+        val context = TestCertificates.serverContext(TestCertificates.server())
+        EchoServer.started(context, closeAfterAnswer = true).use { server ->
+            val connection = connector.connect(tls(server.port, ServerTrust.TrustOnFirstUse(pinnedSha256 = null)))
+            connection.send("bye".encodeUtf8())
+            val received = withTimeout(5.seconds) { connection.incoming.toList() }
+            assertEquals("bye", received.fold(Bytes.wrap(ByteArray(0))) { all, chunk -> all + chunk }.decodeUtf8())
             connection.close()
         }
     }
