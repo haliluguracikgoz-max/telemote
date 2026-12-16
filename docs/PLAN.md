@@ -377,8 +377,8 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         against `releaseRuntimeClasspath` before each upload; manifest removes `AD_ID`
   - [ ] App content: Data safety (mirrors `store/app-privacy.md`), content rating, target audience,
         ads, app access (demo sign-in: owner)
-        (2026-12-16: 10 of 11 declarations saved, including Data safety, trader status and app access without the
-        demo address and code. The content rating questionnaire waits for the owner's OK to accept the IARC terms.)
+        (2026-12-16: all 11 declarations saved, including Data safety, trader status and the content rating:
+        ESRB Everyone, PEGI 3, USK 0, ClassInd 14+. App access has no demo address and code yet: the owner adds them.)
   - [ ] Subscription `app.telemote.premium.annual`, base plan `annual`, 3.99 USD with local prices;
         RevenueCat Play app + service account (owner) + product in offering `default`
         (Play side done 2026-12-16: subscription with benefits in 7 languages, base plan `annual` active, 0-day

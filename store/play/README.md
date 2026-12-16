@@ -65,13 +65,21 @@ The listing texts follow these rules:
     above. No email is sent for this address and the code is fixed. Every sign-in with this account opens a
     fresh 24-hour free window, so every feature is unlocked without a purchase. No TV is needed: the Demo TV
     on the first screen shows every remote feature."
-- **Content rating.** Answered through the IARC questionnaire, category "All other app types". The contact
-  address for the rating certificate is support@telemote.help.
-  - No violence, sexual content, profanity, drugs, gambling or user-generated content.
-  - No sharing of location.
-  - No user-to-user interaction.
-  - No unrestricted web browser.
-  - Digital purchases: yes.
+- **Content rating.** Answered through the IARC questionnaire on 2026-12-16 (the owner approved accepting
+  the IARC terms of use). Category "All other app types". The contact address for the rating certificate
+  is support@telemote.help. Answers:
+  - No ratings-relevant content (sexuality, violence, language) in the app package.
+  - No user-to-user interaction or content sharing.
+  - No featured or promoted online content (no streaming, shopping, news or generated content).
+  - No promotion or sale of age-restricted products (tobacco, alcohol, firearms, gambling).
+  - No sharing of the user's location with other users.
+  - Digital purchases: yes. No randomized items (loot boxes).
+  - No cash prizes, gift cards, play-to-earn, crypto rewards or NFTs.
+  - Not a web browser or search engine. Not primarily news or education.
+  - Ratings: ESRB Everyone, PEGI 3, USK 0, IARC generic 3+, Russia 3+, South Korea 3+, all with the
+    interactive element "In-app purchases". Brazil (ClassInd): 14+, from the digital purchases.
+  - Answer a new questionnaire when the app changes in a way that changes an answer, such as adding
+    the AI assistant (generated content) or casting.
 - **Target audience.** 18 and over. The app is not designed for children and does not appeal to them.
 - **News app.** No.
 - **Government app.** No.
