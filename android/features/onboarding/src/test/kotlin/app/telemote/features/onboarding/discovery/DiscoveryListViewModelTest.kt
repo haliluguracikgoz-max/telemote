@@ -528,6 +528,54 @@ class DiscoveryListSearchWindowTest {
         harness.clear()
     }
 
+    /** Android: the app keeps running in the background, where a scan that watches after the window stops. */
+    @Test
+    fun theBackgroundStopsAScanThatWatchesAfterTheWindow() = runTest {
+        val harness = Harness(this)
+        harness.start()
+        harness.advance(5.minutes)
+        assertEquals(DiscoveryPhase.Empty, harness.phase)
+
+        harness.foreground.value = false
+        runCurrent()
+        assertEquals(1, harness.discovery.endedScanCount)
+        assertEquals(DiscoveryPhase.Empty, harness.phase)
+
+        // Back in the foreground, a new search starts.
+        harness.foreground.value = true
+        runCurrent()
+        assertEquals(2, harness.discovery.scanCount)
+        assertEquals(DiscoveryPhase.Searching, harness.phase)
+        harness.clear()
+    }
+
+    /**
+     * Android: the running scan sees the permission granted (here before the request's answer
+     * reaches the screen) and only searches from then on, so the window starts over.
+     */
+    @Test
+    fun accessGrantedDuringTheScanStartsAFreshFiveMinutes() = runTest {
+        val harness = Harness(this)
+        harness.start()
+        harness.send(DiscoveryUpdate.Access(LocalNetworkAccess.Denied))
+        harness.advance(6.minutes)
+        assertEquals(DiscoveryPhase.PermissionDenied, harness.phase)
+
+        harness.send(DiscoveryUpdate.Access(LocalNetworkAccess.Granted))
+        harness.model.checkAgainTapped()
+        runCurrent()
+        assertEquals(DiscoveryPhase.Searching, harness.phase)
+        assertTrue(harness.state.isScanning)
+        assertEquals("the same scan goes on", 1, harness.discovery.scanCount)
+
+        harness.advance(4.seconds)
+        harness.advance(295.seconds)
+        assertEquals(DiscoveryPhase.Slow, harness.phase)
+        harness.advance(1.seconds)
+        assertEquals(DiscoveryPhase.Empty, harness.phase)
+        harness.clear()
+    }
+
     @Test
     fun theScannersOwnSearchEndDoesNotEmptyTheList() = runTest {
         val harness = Harness(this)

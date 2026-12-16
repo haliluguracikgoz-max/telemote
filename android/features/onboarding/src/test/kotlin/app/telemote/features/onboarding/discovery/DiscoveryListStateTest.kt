@@ -195,13 +195,38 @@ class DiscoveryListStateTest {
         assertEquals(DiscoveryPhase.Found, state.phase)
     }
 
+    /** Android: the app keeps running in the background, so the scan that watches after the search stops there. */
     @Test
-    fun theBackgroundLeavesAFinishedSearchAlone() {
+    fun theBackgroundStopsTheScanOfAFinishedSearch() {
         scanning()
         apply(DiscoveryEvent.EmptyThresholdPassed)
-        assertNull(apply(DiscoveryEvent.AppWentToBackground))
+        assertEquals(DiscoveryEffect.StopScan, apply(DiscoveryEvent.AppWentToBackground))
         assertEquals(ScanStatus.Finished, state.status)
+        assertEquals(DiscoveryPhase.Empty, state.phase)
         assertEquals(DiscoveryEffect.RestartScan, apply(DiscoveryEvent.AppBecameActive))
+    }
+
+    /** Android: a running scan checks the permission again and only searches once it is granted. */
+    @Test
+    fun accessComingBackDuringAScanStartsTheSearchWindowOver() {
+        scanning()
+        received(DiscoveryUpdate.Access(LocalNetworkAccess.Denied))
+        apply(DiscoveryEvent.SlowThresholdPassed)
+        apply(DiscoveryEvent.EmptyThresholdPassed)
+        assertEquals(DiscoveryPhase.PermissionDenied, state.phase)
+
+        assertEquals(DiscoveryEffect.RestartWindow, received(DiscoveryUpdate.Access(LocalNetworkAccess.Granted)))
+        assertEquals(ScanStatus.Scanning, state.status)
+        assertEquals(WaitStage.Brief, state.waitStage)
+        assertEquals(DiscoveryPhase.Searching, state.phase)
+    }
+
+    @Test
+    fun accessReportedDuringASearchLeavesTheWindowAlone() {
+        scanning()
+        apply(DiscoveryEvent.SlowThresholdPassed)
+        assertNull(received(DiscoveryUpdate.Access(LocalNetworkAccess.Granted)))
+        assertEquals(DiscoveryPhase.Slow, state.phase)
     }
 
     @Test

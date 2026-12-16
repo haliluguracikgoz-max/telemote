@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlin.time.Duration
 import kotlin.time.TimeMark
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -170,10 +171,15 @@ class DiscoveryListViewModel(private val dependencies: DiscoveryDependencies) : 
         }
     }
 
-    /** The scan stops, and the search window waits for the app to come back. */
+    /**
+     * The scan stops: a search in progress waits for the app to come back, and a search that is over
+     * starts again then.
+     */
     internal fun appWentToBackground() {
-        if (apply(DiscoveryEvent.AppWentToBackground) == DiscoveryEffect.PauseScan) {
-            pauseScan()
+        when (apply(DiscoveryEvent.AppWentToBackground)) {
+            DiscoveryEffect.PauseScan -> pauseScan()
+            DiscoveryEffect.StopScan -> stopScan()
+            DiscoveryEffect.RestartScan, DiscoveryEffect.ResumeScan, DiscoveryEffect.RestartWindow, null -> Unit
         }
     }
 
@@ -185,7 +191,7 @@ class DiscoveryListViewModel(private val dependencies: DiscoveryDependencies) : 
         when (apply(DiscoveryEvent.AppBecameActive)) {
             DiscoveryEffect.RestartScan -> requestScan(clearingList = false)
             DiscoveryEffect.ResumeScan -> resumeScan()
-            DiscoveryEffect.PauseScan, null -> Unit
+            DiscoveryEffect.PauseScan, DiscoveryEffect.StopScan, DiscoveryEffect.RestartWindow, null -> Unit
         }
     }
 
@@ -236,17 +242,8 @@ class DiscoveryListViewModel(private val dependencies: DiscoveryDependencies) : 
     }
 
     private suspend fun scan(generation: Int) = coroutineScope {
-        // Foreground time the search window used before this scan: the timers fire after the rest.
-        val elapsed = windowElapsed
         val isRechecking = mutableState.value.permission.status == LocalNetworkPermission.Status.Rechecking
-        val timers = launch {
-            if (elapsed < timings.slowAfter) {
-                delay(timings.slowAfter - elapsed)
-                timerFired(DiscoveryEvent.SlowThresholdPassed, generation)
-            }
-            delay(timings.emptyAfter - maxOf(elapsed, timings.slowAfter))
-            timerFired(DiscoveryEvent.EmptyThresholdPassed, generation)
-        }
+        var timers = launchWindowTimers(windowElapsed, generation)
         val grace = if (isRechecking) {
             launch {
                 delay(timings.recheckGrace)
@@ -259,12 +256,30 @@ class DiscoveryListViewModel(private val dependencies: DiscoveryDependencies) : 
             // A scanner that fails has ended its scan.
             .catch { }
             .takeWhile { generation == scanGeneration }
-            .collect { update -> apply(DiscoveryEvent.Received(update)) }
+            .collect { update ->
+                if (apply(DiscoveryEvent.Received(update)) == DiscoveryEffect.RestartWindow) {
+                    // Access came back during the scan: the search starts now.
+                    timers.cancel()
+                    windowElapsed = Duration.ZERO
+                    windowMark = dependencies.timeSource.markNow()
+                    timers = launchWindowTimers(Duration.ZERO, generation)
+                }
+            }
         if (generation == scanGeneration && isActive) {
             apply(DiscoveryEvent.ScanFinished)
         }
         timers.cancel()
         grace?.cancel()
+    }
+
+    /** The search window's timers, after the foreground time it already used ([elapsed]). */
+    private fun CoroutineScope.launchWindowTimers(elapsed: Duration, generation: Int): Job = launch {
+        if (elapsed < timings.slowAfter) {
+            delay(timings.slowAfter - elapsed)
+            timerFired(DiscoveryEvent.SlowThresholdPassed, generation)
+        }
+        delay(timings.emptyAfter - maxOf(elapsed, timings.slowAfter))
+        timerFired(DiscoveryEvent.EmptyThresholdPassed, generation)
     }
 
     private fun timerFired(event: DiscoveryEvent, generation: Int) {

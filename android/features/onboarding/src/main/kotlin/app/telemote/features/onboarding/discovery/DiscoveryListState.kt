@@ -74,6 +74,18 @@ enum class DiscoveryEffect {
 
     /** Scan again, and let the search window go on. */
     ResumeScan,
+
+    /**
+     * Keep the scan and start the search window over: local network access came back while the scan
+     * ran. Android checks the permission again during a scan and only searches once it is granted.
+     */
+    RestartWindow,
+
+    /**
+     * Stop the scan, with nothing waiting: the app went to the background after the search was over.
+     * Android keeps an app running there, so a scan still watching for TVs would go on.
+     */
+    StopScan,
 }
 
 enum class ScanStatus {
@@ -86,8 +98,8 @@ enum class ScanStatus {
     Paused,
 
     /**
-     * The search is over: its window ended, or the scanner stopped. A scan may still watch, so TVs
-     * can still appear.
+     * The search is over: its window ended, or the scanner stopped. A scan may still watch while the
+     * app is in the foreground, so TVs can still appear.
      */
     Finished,
 }
@@ -155,7 +167,7 @@ data class DiscoveryListState(
     fun reduce(event: DiscoveryEvent): Transition = when (event) {
         is DiscoveryEvent.ScanStarted -> Transition(startingScan(event.clearsList))
         DiscoveryEvent.ScanResumed -> Transition(resumingScan())
-        is DiscoveryEvent.Received -> Transition(receiving(event.update))
+        is DiscoveryEvent.Received -> receiving(event.update)
         DiscoveryEvent.SlowThresholdPassed -> Transition(copy(waitStage = maxOf(waitStage, WaitStage.Slow)))
         DiscoveryEvent.EmptyThresholdPassed ->
             Transition(copy(waitStage = WaitStage.Long, status = ScanStatus.Finished).droppingEarlierScanList())
@@ -194,13 +206,16 @@ data class DiscoveryListState(
         permission = permission.handle(LocalNetworkPermission.Event.ScanStarted).permission,
     )
 
-    /** A search in progress waits for the app to come back. Once a search is over, nothing waits. */
-    private fun pausingForBackground(): Transition =
-        if (status == ScanStatus.Scanning) {
-            Transition(copy(status = ScanStatus.Paused), DiscoveryEffect.PauseScan)
-        } else {
-            Transition(this)
-        }
+    /**
+     * A search in progress waits for the app to come back. Once a search is over nothing waits, and
+     * the scan that still watches stops too (Android, unlike iOS, keeps the app running in the
+     * background); coming back starts a new search.
+     */
+    private fun pausingForBackground(): Transition = when (status) {
+        ScanStatus.Scanning -> Transition(copy(status = ScanStatus.Paused), DiscoveryEffect.PauseScan)
+        ScanStatus.Finished -> Transition(this, DiscoveryEffect.StopScan)
+        ScanStatus.Idle, ScanStatus.Paused -> Transition(this)
+    }
 
     /**
      * Back from Settings, access is checked again. A search that is over starts again, and one that
@@ -216,15 +231,30 @@ data class DiscoveryListState(
         }
     }
 
-    private fun receiving(update: DiscoveryUpdate): DiscoveryListState = when (update) {
-        is DiscoveryUpdate.Devices -> receivingDevices(update.devices)
-        is DiscoveryUpdate.Unsupported -> receivingUnsupported(update.devices)
-        is DiscoveryUpdate.Access ->
-            copy(permission = permission.handle(LocalNetworkPermission.Event.AccessReported(update.access)).permission)
-        is DiscoveryUpdate.Network -> copy(isNetworkAvailable = update.isAvailable)
+    private fun receiving(update: DiscoveryUpdate): Transition = when (update) {
+        is DiscoveryUpdate.Devices -> Transition(receivingDevices(update.devices))
+        is DiscoveryUpdate.Unsupported -> Transition(receivingUnsupported(update.devices))
+        is DiscoveryUpdate.Access -> receivingAccess(update.access)
+        is DiscoveryUpdate.Network -> Transition(copy(isNetworkAvailable = update.isAvailable))
         // The search window decides when the search is over: it waits while the app is in the
         // background, and the scanner's own search does not.
-        DiscoveryUpdate.SearchFinished -> this
+        DiscoveryUpdate.SearchFinished -> Transition(this)
+    }
+
+    /**
+     * Access that comes back while the recovery screen shows starts the search window over: on
+     * Android the running scan sees the grant (the request's answer, or Settings beside the app)
+     * and only starts searching then, so the list must not open on "still looking" or "no TVs".
+     */
+    private fun receivingAccess(access: LocalNetworkAccess): Transition {
+        val next = copy(permission = permission.handle(LocalNetworkPermission.Event.AccessReported(access)).permission)
+        val isScanRunning = status == ScanStatus.Scanning || status == ScanStatus.Finished
+        return if (permission.isBlocking && !next.permission.isBlocking && isScanRunning) {
+            val searching = next.copy(status = ScanStatus.Scanning, waitStage = WaitStage.Brief)
+            Transition(searching, DiscoveryEffect.RestartWindow)
+        } else {
+            Transition(next)
+        }
     }
 
     private fun receivingDevices(devices: List<TVDevice>): DiscoveryListState {
