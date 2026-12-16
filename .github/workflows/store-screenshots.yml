@@ -120,10 +120,15 @@ jobs:
           sim=$(pick "$SIM_NAMES" "$SIM_PART")
           echo "SIM=$sim" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$sim" -b
-          # The same status bar in every shot.
+          # Reduce Motion: the pairing countdown then changes its digit at once instead of animating
+          # it for a whole second, so no shot catches a digit mid-change (run 49690930489 did).
+          xcrun simctl spawn "$sim" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+          reduce=$(xcrun simctl spawn "$sim" defaults read com.apple.Accessibility ReduceMotionEnabled)
+          [ "$reduce" = 1 ] || { echo "::error::Reduce Motion did not turn on (read: $reduce)"; exit 1; }
+          # The same status bar in every shot: 9:41, full Wi-Fi, a full battery that is not charging.
           xcrun simctl status_bar "$sim" override --time 9:41 --dataNetwork wifi \
             --wifiMode active --wifiBars 3 --cellularMode notSupported \
-            --batteryState charged --batteryLevel 100
+            --batteryState discharging --batteryLevel 100
 
       - name: Shots (build and test)
         run: |
