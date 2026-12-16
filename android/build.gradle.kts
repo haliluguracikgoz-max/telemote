@@ -35,8 +35,10 @@ allprojects {
 subprojects {
     tasks.withType<Test>().configureEach {
         maxHeapSize = "1g"
-        // Mock TV integration tests run only when asked (CI sets it; README.md).
+        // Mock TV integration tests run only when asked (CI sets it; README.md). Gradle does not count the
+        // environment as a task input, so the property makes a run with the mock TVs rerun the tests.
         environment("TELEMOTE_INTEGRATION", providers.environmentVariable("TELEMOTE_INTEGRATION").orElse("0").get())
+        inputs.property("telemoteIntegration", providers.environmentVariable("TELEMOTE_INTEGRATION").orElse("0"))
     }
 
     plugins.withId("org.jetbrains.kotlin.jvm") {
