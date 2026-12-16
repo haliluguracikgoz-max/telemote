@@ -349,8 +349,9 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
   - [ ] auth: email-code sign-in, token refresh, settings, sign out, account deletion, language,
         licenses, consent (ADR 0004)
   - [ ] onboarding + discovery list + manual IP; pairing flows + troubleshooting center
-  - [ ] remote: capability-driven remote as on iOS 0.1.0 (D-pad, number pad, rockers, media transport, Source
+  - [x] remote: capability-driven remote as on iOS 0.1.0 (D-pad, number pad, rockers, media transport, Source
         list, Wake TV, panels), haptics, RTL rules. The keyboard and the app and channel lists are B3, as on iOS.
+        (bce6c5a, bb34149, 53e6785, 147ae23, b8ed819; android.yml green at bedced5; #43 closed)
 - [ ] B2 RevenueCat, design (Material 3 Expressive), localization
   - [ ] entitlements: 24 h window with server clock, offline cache, RevenueCat after sign-in only
   - [ ] paywall: hard paywall, plan status, manage subscription (Google Play)
@@ -369,10 +370,10 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         (texts, checker and graphics: 4d0367c. Entered and checked after a reload on 2026-12-16: 10 listings,
         icon, feature graphic, category Tools, tags, contact. Phone and tablet screenshots come from the app
         session's Roborazzi shots.)
-  - [ ] Website legal pages cover Android: privacy (Google Play billing, Keystore storage, no ad id), terms,
+  - [x] Website legal pages cover Android: privacy (Google Play billing, Keystore storage, no ad id), terms,
         support, account deletion (website session)
-        (privacy, terms and deletion checked live on 2026-12-16; the support page's local network answer still
-        has only the iPhone path)
+        (privacy, terms and deletion checked live on 2026-12-16; the support page's Android local network steps
+        are live since 5b00722)
   - [ ] Android notices `android/legal/THIRD_PARTY_NOTICES.md` (534df6d) shown by the licenses screen; checked
         against `releaseRuntimeClasspath` before each upload; manifest removes `AD_ID`
   - [ ] App content: Data safety (mirrors `store/app-privacy.md`), content rating, target audience,
