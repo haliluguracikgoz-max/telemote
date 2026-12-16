@@ -52,10 +52,10 @@ import org.robolectric.annotation.GraphicsMode
 import app.telemote.l10n.R as L10n
 
 /**
- * The Google Play screenshots (#45): the real app with the Demo TV and stand-in TVs, in each store
- * language, on a phone and on 7-inch and 10-inch tablets, dark, in portrait, in the order of the iOS
- * listing (ios/AppUITests/StoreScreenshotUITests.swift). They are written to store/play/screenshots
- * and run on demand only (app/build.gradle.kts):
+ * The Google Play screenshots (#45): the real app with the Demo TV and stand-in TVs, for each Play
+ * listing (store/play/listings), on a phone and on 7-inch and 10-inch tablets, dark, in portrait, in
+ * the order of the iOS listing (ios/AppUITests/StoreScreenshotUITests.swift). They are written to
+ * store/play/screenshots and run on demand only (app/build.gradle.kts):
  * `& android/gw.ps1 -Tag app :app:testDebugUnitTest '-Ptelemote.storeScreenshots' --tests 'app.telemote.store.*'`.
  * The account subscribes, so no free-window banner and no price show.
  */
@@ -69,13 +69,28 @@ class StoreScreenshotTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun english() = captureStoreScreens(StoreLocale.English)
+    fun englishUnitedStates() = captureStoreScreens(StoreLocale.EnglishUnitedStates)
+
+    @Test
+    fun englishAustralia() = captureStoreScreens(StoreLocale.EnglishAustralia)
+
+    @Test
+    fun englishCanada() = captureStoreScreens(StoreLocale.EnglishCanada)
+
+    @Test
+    fun englishUnitedKingdom() = captureStoreScreens(StoreLocale.EnglishUnitedKingdom)
 
     @Test
     fun french() = captureStoreScreens(StoreLocale.French)
 
     @Test
+    fun frenchCanada() = captureStoreScreens(StoreLocale.FrenchCanada)
+
+    @Test
     fun spanish() = captureStoreScreens(StoreLocale.Spanish)
+
+    @Test
+    fun spanishLatinAmerica() = captureStoreScreens(StoreLocale.SpanishLatinAmerica)
 
     @Test
     fun turkish() = captureStoreScreens(StoreLocale.Turkish)
@@ -258,15 +273,21 @@ class StoreScreenshotTest {
          * Three TVs of different brands, named as owners name them in [locale], at addresses reserved
          * for documentation (RFC 5737). Nothing connects to them.
          */
-        fun lineup(locale: StoreLocale): List<TVDevice> = listOf(
-            TVDevice(id = DeviceId("store-lineup-samsung"), tvProtocol = TVProtocol.SamsungTizen, name = locale.livingRoomTv, host = "192.0.2.21"),
-            TVDevice(id = DeviceId("store-lineup-lg"), tvProtocol = TVProtocol.LgWebOs, name = locale.bedroomTv, host = "192.0.2.22"),
-            TVDevice(id = DeviceId("store-lineup-roku"), tvProtocol = TVProtocol.RokuEcp, name = locale.kitchenTv, host = "192.0.2.23"),
-        )
+        fun lineup(locale: StoreLocale): List<TVDevice> {
+            val names = locale.language
+            return listOf(
+                standIn("store-lineup-samsung", TVProtocol.SamsungTizen, names.livingRoomTv, "192.0.2.21"),
+                standIn("store-lineup-lg", TVProtocol.LgWebOs, names.bedroomTv, "192.0.2.22"),
+                standIn("store-lineup-roku", TVProtocol.RokuEcp, names.kitchenTv, "192.0.2.23"),
+            )
+        }
 
         /** The TV that asks to be allowed: a Samsung TV, as on iOS. */
         fun askingTv(locale: StoreLocale): TVDevice =
-            TVDevice(id = DeviceId("store-asking-tv"), tvProtocol = TVProtocol.SamsungTizen, name = locale.livingRoomTv, host = "192.0.2.10")
+            standIn("store-asking-tv", TVProtocol.SamsungTizen, locale.language.livingRoomTv, "192.0.2.10")
+
+        private fun standIn(id: String, tvProtocol: TVProtocol, name: String, host: String): TVDevice =
+            TVDevice(id = DeviceId(id), tvProtocol = tvProtocol, name = name, host = host)
     }
 }
 

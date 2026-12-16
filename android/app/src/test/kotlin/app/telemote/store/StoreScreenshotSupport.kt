@@ -25,22 +25,33 @@ enum class StoreDevice(val folder: String, private val widthDp: Int, private val
 }
 
 /**
- * A store language: its Google Play listing (`store/play/listings/<folder>`), its app resources, and
- * the names owners give the TVs of three rooms in it (test data, as a TV reports the name it was
- * given; the iOS screenshots' `StubTV.lineup`).
+ * An app language in the store screenshots, with the names owners give the TVs of three rooms in it
+ * (test data, as a TV reports the name it was given; the iOS screenshots' `StubTV.lineup`).
  */
-enum class StoreLocale(
-    val folder: String,
-    val qualifier: String,
-    val livingRoomTv: String,
-    val bedroomTv: String,
-    val kitchenTv: String,
-) {
-    English("en-US", "en-rUS", "Living Room TV", "Bedroom TV", "Kitchen TV"),
-    French("fr-FR", "fr-rFR", "TV du salon", "TV de la chambre", "TV de la cuisine"),
-    Spanish("es-ES", "es-rES", "TV de la sala", "TV del dormitorio", "TV de la cocina"),
-    Turkish("tr-TR", "tr-rTR", "Salon TV", "Yatak Odası TV", "Mutfak TV"),
-    Arabic("ar", "ar", "تلفاز غرفة المعيشة", "تلفاز غرفة النوم", "تلفاز المطبخ"),
+enum class StoreLanguage(val livingRoomTv: String, val bedroomTv: String, val kitchenTv: String) {
+    English("Living Room TV", "Bedroom TV", "Kitchen TV"),
+    French("TV du salon", "TV de la chambre", "TV de la cuisine"),
+    Spanish("TV de la sala", "TV del dormitorio", "TV de la cocina"),
+    Turkish("Salon TV", "Yatak Odası TV", "Mutfak TV"),
+    Arabic("تلفاز غرفة المعيشة", "تلفاز غرفة النوم", "تلفاز المطبخ"),
+}
+
+/**
+ * A Google Play listing (`store/play/listings/<folder>`) and the app resources it is shown with. The
+ * regional listings show the app in their language (the app has no regional texts), with the
+ * region's locale for anything the system formats.
+ */
+enum class StoreLocale(val folder: String, val qualifier: String, val language: StoreLanguage) {
+    EnglishUnitedStates("en-US", "en-rUS", StoreLanguage.English),
+    EnglishAustralia("en-AU", "en-rAU", StoreLanguage.English),
+    EnglishCanada("en-CA", "en-rCA", StoreLanguage.English),
+    EnglishUnitedKingdom("en-GB", "en-rGB", StoreLanguage.English),
+    French("fr-FR", "fr-rFR", StoreLanguage.French),
+    FrenchCanada("fr-CA", "fr-rCA", StoreLanguage.French),
+    Spanish("es-ES", "es-rES", StoreLanguage.Spanish),
+    SpanishLatinAmerica("es-419", "b+es+419", StoreLanguage.Spanish),
+    Turkish("tr-TR", "tr-rTR", StoreLanguage.Turkish),
+    Arabic("ar", "ar", StoreLanguage.Arabic),
 }
 
 /** The store screens, named by their place in the listing (the iOS order, `StoreScreenshotUITests`). */
