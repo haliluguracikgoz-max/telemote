@@ -235,3 +235,14 @@ val AppRoute.name: String
         AppRoute.Paywall -> "paywall"
         AppRoute.CheckingAccess -> "checkingAccess"
     }
+
+/**
+ * The key of the route's screen state (its ViewModels in [RouteStores]): the route's [name], with
+ * the TV's id for pairing and the remote, so another TV's screen starts afresh. Never logged.
+ */
+val AppRoute.stateKey: String
+    get() = when (this) {
+        is AppRoute.Pairing -> "$name:${device.id}"
+        is AppRoute.Remote -> "$name:${device.id}"
+        else -> name
+    }

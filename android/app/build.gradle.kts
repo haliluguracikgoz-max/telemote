@@ -59,6 +59,24 @@ android {
         // Settings reads THIRD_PARTY_NOTICES.md (README.md, "Licenses, permissions and privacy").
         getByName("main") { assets.directories.add(rootProject.file("legal").path) }
     }
+    bundle {
+        // The app's language can differ from the phone's (Settings > Language, per-app languages), so
+        // every language ships with the app: Google Play would otherwise install only the phone's
+        // languages from the bundle, and a language picked later would show English text.
+        language { enableSplit = false }
+    }
+}
+
+// The Google Play screenshots (store/play/screenshots, app.telemote.store) are taken on demand only:
+// `& android/gw.ps1 -Tag app :app:testDebugUnitTest '-Ptelemote.storeScreenshots' --tests 'app.telemote.store.*'`
+// (quoted: PowerShell would split the property at its dot).
+val takesStoreScreenshots: Boolean = providers.gradleProperty("telemote.storeScreenshots").isPresent
+tasks.withType<Test>().configureEach {
+    if (takesStoreScreenshots) {
+        systemProperty("roborazzi.test.record", "true")
+    } else {
+        exclude("app/telemote/store/**")
+    }
 }
 
 dependencies {
@@ -105,5 +123,9 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(testFixtures(project(":core")))
+    testImplementation(project(":transport-testing"))
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
     debugImplementation(libs.compose.ui.test.manifest)
 }

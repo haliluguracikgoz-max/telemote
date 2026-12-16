@@ -257,4 +257,15 @@ class AppFlowTest {
         assertFalse(text, text.contains("Living room"))
         assertFalse(text, text.contains("192.168"))
     }
+
+    @Test
+    fun eachTVHasItsOwnScreenState() {
+        assertEquals("remote:${livingRoom.id}", AppRoute.Remote(livingRoom).stateKey)
+        assertEquals("pairing:${livingRoom.id}", AppRoute.Pairing(livingRoom).stateKey)
+        assertTrue(AppRoute.Pairing(livingRoom).stateKey != AppRoute.Pairing(bedroom).stateKey)
+        assertEquals("setup", AppRoute.Setup.stateKey)
+        val keys = listOf(AppRoute.Onboarding, AppRoute.SignIn, AppRoute.Setup, AppRoute.Paywall, AppRoute.CheckingAccess)
+            .map { it.stateKey }
+        assertEquals(keys.size, keys.toSet().size)
+    }
 }

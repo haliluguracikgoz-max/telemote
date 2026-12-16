@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: the application that can switch to a local account for manual checks
+     (DebugTelemoteApplication). Release builds keep TelemoteApplication. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:name=".DebugTelemoteApplication"
+        tools:replace="android:name" />
+</manifest>

@@ -9,7 +9,6 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import app.telemote.approot.AppModel
 import app.telemote.approot.AppRoot
-import app.telemote.platform.ProcessForeground
 
 /**
  * The app's one activity. The launcher shows `Theme.Telemote.Starting` (the splash: the icon on
@@ -19,7 +18,7 @@ import app.telemote.platform.ProcessForeground
  * Android 13 too (AppLocalesMetadataHolderService).
  */
 class MainActivity : AppCompatActivity() {
-    private val model: AppModel by viewModels { AppModel.factory(appEnvironment, ProcessForeground::events) }
+    private val model: AppModel by viewModels { AppModel.factory(appEnvironment) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_Telemote)

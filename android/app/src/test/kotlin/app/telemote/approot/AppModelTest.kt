@@ -11,6 +11,7 @@ import app.telemote.backend.RemoteConfigSnapshot
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The app model's launch work, foreground hook and minimum-version gate. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AppModelTest {
     @get:Rule
@@ -42,11 +44,13 @@ class AppModelTest {
     private val directory: File = Files.createTempDirectory("AppModelTest").toFile()
     private val cache = File(directory, "remote-config.json")
     private val models = mutableListOf<AppModel>()
+    private val environments = mutableListOf<AppEnvironment>()
     private val servers = mutableListOf<StubBackend>()
 
     @After
     fun tearDown() {
         models.forEach { it.viewModelScope.cancel() }
+        environments.forEach { it.scope.cancel() }
         servers.forEach(StubBackend::close)
         Dispatchers.resetMain()
         directory.deleteRecursively()
@@ -75,15 +79,16 @@ class AppModelTest {
     fun checksTheMinimumVersionEachTimeTheAppComesToTheForeground() = runTest(main(StandardTestDispatcher())) {
         val server = server(StubBackend.config(minimumAppVersion = "0.1.0"))
         val store = RemoteConfigStore(file = null)
-        val foreground = Channel<Unit>(Channel.UNLIMITED)
+        val foreground = Channel<Boolean>(Channel.UNLIMITED)
         val model = model(store, server.client(), foreground.receiveAsFlow())
 
-        foreground.send(Unit)
+        foreground.send(true)
         store.current.first { it != null }
         assertFalse(model.state.value.requiresUpdate)
 
         server.config = StubBackend.config(minimumAppVersion = "9.0.0")
-        foreground.send(Unit)
+        foreground.send(false)
+        foreground.send(true)
         model.state.first { it.requiresUpdate }
 
         assertEquals(2, server.requests.count { it.url.encodedPath == "/v1/config" })
@@ -105,7 +110,8 @@ class AppModelTest {
         val main = main(UnconfinedTestDispatcher())
         keepConfiguration(minimumAppVersion = "9.0.0")
         val environment = testEnvironment(context, remoteConfig = RemoteConfigStore(cache, io = main))
-        val model = AppModel(environment, emptyFlow()).also(models::add)
+            .also(environments::add)
+        val model = AppModel(environment).also(models::add)
         assertTrue(model.state.value.requiresUpdate)
 
         compose.setContent { AppRoot(model, environment) }
@@ -125,6 +131,10 @@ class AppModelTest {
     private fun model(
         remoteConfig: RemoteConfigStore,
         backend: BackendClient = offlineBackend(),
-        foreground: Flow<Unit> = emptyFlow(),
-    ): AppModel = AppModel(testEnvironment(context, backend, remoteConfig), foreground).also(models::add)
+        foreground: Flow<Boolean> = emptyFlow(),
+    ): AppModel {
+        val platform = PlatformServices(demoName = { "Demo TV" }, foreground = { foreground })
+        val environment = testEnvironment(context, backend, remoteConfig, platform = platform).also(environments::add)
+        return AppModel(environment).also(models::add)
+    }
 }
