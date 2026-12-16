@@ -57,8 +57,8 @@ The listing texts follow these rules:
 
 - **Ads.** The app contains no ads.
 - **App access.** Every feature needs sign-in. Reviewers use the demo address and its fixed code, the same
-  as for App Review (backend config `REVIEW_DEMO_*`). The owner types both into Play Console. They are never
-  written here.
+  as for App Review (backend config `REVIEW_DEMO_*`). The owner types both into Play Console (done on
+  2026-12-16). They are never written here.
   - Entry name: "Telemote review account". The box "these credentials give full access" is ticked, and
     Android may use them for performance and compatibility testing.
   - Instructions text: "Enter the email address above on the sign-in screen, then type the 6-digit code
@@ -152,15 +152,19 @@ All countries and regions where Google Play distributes paid content.
   - Play Console in Turkish reads "3.99" as 399: type the price as "3,99".
 - **Grace period.** 0 days, per ADR 0002 decision 6. Account hold is computed automatically (60 days). It
   gives no access while Google retries the payment. Resubscribe is allowed.
-- **Real-time developer notifications.** After the owner uploads the service account credentials,
-  connect them in RevenueCat ("Google developer notifications"). Then enter the Pub/Sub topic it shows
-  in Play Console > Monetization setup.
+- **Real-time developer notifications** (connected 2026-12-16).
+  - RevenueCat created the Pub/Sub topic `projects/telemote-play/topics/Play-Store-Notifications` with the
+    service account ("Connect to Google").
+  - Play Console > Monetization setup has notifications turned on with that topic. Content: "Only
+    subscriptions and voided purchases", because Telemote sells no one-time products.
+  - Play's test notification reached RevenueCat at 07:54 UTC.
 - **RevenueCat.**
   - The Play app `app.telemote` is in the same project as iOS.
   - Product `app.telemote.premium.annual:annual` is attached to entitlement `premium` and to package
     `$rc_annual` of offering `default`.
-  - The Google Play service account credentials are uploaded by the owner. The `goog_` public SDK key is in
-    the GitHub variable `REVENUECAT_ANDROID_KEY`, set by the owner.
+  - The Google Play service account credentials are uploaded by the owner (see "Service account" below).
+    The `goog_` public SDK key is in the GitHub variable `REVENUECAT_ANDROID_KEY`, which the owner set on
+    2026-12-16.
 - **Service account** (2026-12-16). This follows the owner's other apps: one Google Cloud project per app.
   - Google Cloud project `telemote-play`, with no organization and the owner's default billing account. Its
     APIs cost nothing at this volume.
@@ -175,6 +179,22 @@ All countries and regions where Google Play distributes paid content.
   - The JSON key is created by the owner (Google Cloud > IAM > Service accounts > `revenuecat-play` > Keys
     > Add key > JSON) and uploaded to the RevenueCat app "Telemote (Play Store)". Delete the downloaded
     file after the upload. The key is never committed or sent anywhere else.
+  - The owner uploaded it on 2026-12-16, and RevenueCat keeps it ("File saved"). Two of RevenueCat's checks
+    pass: it can read the in-app product catalog and the subscription catalog with base plans. The
+    purchases check fails with "Google Play package name was not found". Both sides use exactly
+    `app.telemote`, and the catalog checks find the app by that name. So the cause is on Google's side.
+    RevenueCat's [troubleshooting page](https://www.revenuecat.com/docs/service-credentials/creating-play-service-credentials/troubleshooting)
+    names two causes:
+    - The Play Developer API returns no details for a new package until its first build is uploaded and
+      the store listing is finished. Our listing still lacks screenshots, and no release is rolled out yet.
+    - New credentials can take up to 36 hours to work.
+  - The page's shortcut, editing a product description and saving, was tried on 2026-12-16 with no
+    immediate effect. A period was added to the subscription description and then removed, so the text
+    is unchanged.
+  - Press "Check again" once the screenshots are uploaded and the internal release is rolled out.
+  - If the check still fails after 36 hours, RevenueCat's page says to grant "View financial data" and
+    "Manage orders and subscriptions" as account permissions too. That covers every app in the developer
+    account, so it needs the owner's OK first.
 
 ## Testing tracks
 

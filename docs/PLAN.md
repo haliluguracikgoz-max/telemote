@@ -376,18 +376,21 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         are live since 5b00722)
   - [ ] Android notices `android/legal/THIRD_PARTY_NOTICES.md` (534df6d) shown by the licenses screen; checked
         against `releaseRuntimeClasspath` before each upload; manifest removes `AD_ID`
-  - [ ] App content: Data safety (mirrors `store/app-privacy.md`), content rating, target audience,
+  - [x] App content: Data safety (mirrors `store/app-privacy.md`), content rating, target audience,
         ads, app access (demo sign-in: owner)
         (2026-12-16: all 11 declarations saved, including Data safety, trader status and the content rating:
-        ESRB Everyone, PEGI 3, USK 0, ClassInd 14+. App access has no demo address and code yet: the owner adds them.)
+        ESRB Everyone, PEGI 3, USK 0, ClassInd 14+. The owner added the demo address and code to App access.)
   - [ ] Subscription `app.telemote.premium.annual`, base plan `annual`, 3.99 USD with local prices;
         RevenueCat Play app + service account (owner) + product in offering `default`
         (Play side done 2026-12-16: subscription with benefits in 7 languages, base plan `annual` active, 0-day
         grace period, 178 countries at Play's converted prices. RevenueCat side done 2026-12-16: app `Telemote (Play
         Store)`, product `app.telemote.premium.annual:annual` in entitlement `premium` and package `$rc_annual`.
         Service account `revenuecat-play@telemote-play.iam.gserviceaccount.com` created 2026-12-16 in the new Google
-        Cloud project `telemote-play` and active in Play Console with Telemote-only permissions. Its JSON key
-        upload and `REVENUECAT_ANDROID_KEY`: owner.)
+        Cloud project `telemote-play` and active in Play Console with Telemote-only permissions. The owner
+        uploaded its JSON key and set `REVENUECAT_ANDROID_KEY`. Real-time developer notifications are connected,
+        and the test notification arrived. Open: RevenueCat's purchases check says "package name was not found"
+        while both catalog checks pass. Per RevenueCat this clears once the store listing is finished and the
+        release is out, or after up to 36 h. Check again then: `store/play/README.md`, "Service account".)
   - [ ] Upload key (owner script `tools/play/new-upload-key.ps1`) + signed bundle (`tools/play/build-release.ps1`); internal testing track, tester list
         `telemote` (owner only), first release rolled out
         (upload key created; list `telemote` created 2026-12-16 with only the owner, the only list on the track;
