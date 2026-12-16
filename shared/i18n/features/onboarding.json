@@ -173,6 +173,16 @@
         "ar": "عند ظهور الطلب، اسمح بالوصول إلى شبكتك المحلية."
       }
     },
+    "onboarding.android_local_network_next_step": {
+      "comment": "Android only (the iOS app uses onboarding.local_network.next_step). Local network explainer on Android 17 and later: note above the button. Android then asks for access to nearby devices, the permission group the local network permission belongs to; do not quote the dialog's button names.",
+      "values": {
+        "en": "When asked, allow access to nearby devices.",
+        "fr": "Lorsque la demande s’affiche, autorisez l’accès aux appareils à proximité.",
+        "es": "Cuando se te pida, permite el acceso a los dispositivos cercanos.",
+        "tr": "İzin istendiğinde yakındaki cihazlara erişime izin verin.",
+        "ar": "عند ظهور الطلب، اسمح بالوصول إلى الأجهزة المجاورة."
+      }
+    },
     "onboarding.local_network.continue_button": {
       "comment": "Local network explainer: the main button. It starts the search for TVs, which shows the system dialog.",
       "values": {

@@ -6,6 +6,9 @@
     <string name="discovery_action_enter_ip">Saisir l’adresse IP</string>
     <string name="discovery_action_help">Obtenir de l’aide</string>
     <string name="discovery_action_search_again">Relancer la recherche</string>
+    <string name="discovery_android_denied_open_settings">Ouvrir les paramètres</string>
+    <string name="discovery_android_denied_step_settings">Ouvrez les paramètres avec le bouton ci-dessous.</string>
+    <string name="discovery_android_denied_step_turn_on">Accédez à Autorisations &gt; Appareils à proximité et sélectionnez Autoriser.</string>
     <string name="discovery_denied_body">Sans accès au réseau local, l’app ne peut ni trouver ni contrôler votre téléviseur.</string>
     <string name="discovery_denied_check_again">Vérifier à nouveau</string>
     <string name="discovery_denied_checking">Vérification…</string>

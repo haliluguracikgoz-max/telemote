@@ -253,6 +253,42 @@
         }
       }
     },
+    "onboarding.android_local_network_next_step" : {
+      "comment" : "Android only (the iOS app uses onboarding.local_network.next_step). Local network explainer on Android 17 and later: note above the button. Android then asks for access to nearby devices, the permission group the local network permission belongs to; do not quote the dialog's button names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عند ظهور الطلب، اسمح بالوصول إلى الأجهزة المجاورة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When asked, allow access to nearby devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando se te pida, permite el acceso a los dispositivos cercanos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lorsque la demande s’affiche, autorisez l’accès aux appareils à proximité."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin istendiğinde yakındaki cihazlara erişime izin verin."
+          }
+        }
+      }
+    },
     "onboarding.local_network.body" : {
       "comment" : "Local network explainer: why the app needs local network access.",
       "extractionState" : "manual",

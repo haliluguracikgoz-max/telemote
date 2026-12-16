@@ -8,6 +8,7 @@
     <string name="onboarding_analytics_point_events">Los eventos de uso son, por ejemplo, el resultado de una vinculación, la aparición de la oferta de suscripción o una compra.</string>
     <string name="onboarding_analytics_point_settings">Puedes cambiar tu elección en cualquier momento en Ajustes.</string>
     <string name="onboarding_analytics_title">Compartir datos de uso y diagnóstico</string>
+    <string name="onboarding_android_local_network_next_step">Cuando se te pida, permite el acceso a los dispositivos cercanos.</string>
     <string name="onboarding_local_network_body">Para encontrar y controlar tu televisor, la app necesita acceder a los dispositivos de tu red local.</string>
     <string name="onboarding_local_network_continue_button">Continuar</string>
     <string name="onboarding_local_network_next_step">Cuando se te pida, permite el acceso a tu red local.</string>

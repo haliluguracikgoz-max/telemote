@@ -8,6 +8,7 @@
     <string name="onboarding_analytics_point_events">من أمثلة أحداث الاستخدام: نتائج الإقران، وظهور عرض الاشتراك، وعمليات الشراء.</string>
     <string name="onboarding_analytics_point_settings">يمكنك تغيير اختيارك في أي وقت من الإعدادات.</string>
     <string name="onboarding_analytics_title">مشاركة بيانات الاستخدام والتشخيص</string>
+    <string name="onboarding_android_local_network_next_step">عند ظهور الطلب، اسمح بالوصول إلى الأجهزة المجاورة.</string>
     <string name="onboarding_local_network_body">للعثور على تلفازك والتحكم فيه، يحتاج التطبيق إلى الوصول إلى الأجهزة على شبكتك المحلية.</string>
     <string name="onboarding_local_network_continue_button">متابعة</string>
     <string name="onboarding_local_network_next_step">عند ظهور الطلب، اسمح بالوصول إلى شبكتك المحلية.</string>

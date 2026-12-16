@@ -181,6 +181,114 @@
         }
       }
     },
+    "discovery.android_denied_open_settings" : {
+      "comment" : "Android only (the iOS app uses discovery.denied.open_settings). Local network access refused: main button. It opens this app's App info page in the Android Settings app. Use the usual phrase for opening the settings in this language, not the name of the iOS Settings app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح الإعدادات"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir configuración"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les paramètres"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarları Aç"
+          }
+        }
+      }
+    },
+    "discovery.android_denied_step_settings" : {
+      "comment" : "Android only (the iOS app uses discovery.denied.step_settings). Local network access refused: step 1 of 3 (the number is shown separately). The button below (discovery.android_denied_open_settings) opens this app's App info page in the Android Settings app. Use the usual phrase for the settings in this language, not the name of the iOS Settings app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح الإعدادات باستخدام الزر أدناه."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings with the button below."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la configuración con el botón de abajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez les paramètres avec le bouton ci-dessous."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aşağıdaki düğmeyle Ayarlar’ı açın."
+          }
+        }
+      }
+    },
+    "discovery.android_denied_step_turn_on" : {
+      "comment" : "Android only (the iOS app uses discovery.denied.step_turn_on). Local network access refused, Android 17 and later: step 2 of 3, on this app's App info page. Permissions > Nearby devices is the path on that page (> separates levels) and Allow is the choice there: use Android's own labels in this language, as in troubleshooting.android_local_network_step.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتقل إلى الأذونات > الأجهزة المجاورة واختر «السماح»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to Permissions > Nearby devices and choose Allow."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ve a Permisos > Dispositivos cercanos y elige Permitir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accédez à Autorisations > Appareils à proximité et sélectionnez Autoriser."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzinler > Yakındaki cihazlar bölümüne gidip “İzin ver” seçeneğini belirleyin."
+          }
+        }
+      }
+    },
     "discovery.denied.body" : {
       "comment" : "Local network access refused: why it matters.",
       "extractionState" : "manual",

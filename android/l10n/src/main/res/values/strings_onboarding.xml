@@ -8,6 +8,7 @@
     <string name="onboarding_analytics_point_events">Usage events are things like pairing results, the subscription offer being shown, and purchases.</string>
     <string name="onboarding_analytics_point_settings">You can change your choice at any time in Settings.</string>
     <string name="onboarding_analytics_title">Share Usage and Diagnostics</string>
+    <string name="onboarding_android_local_network_next_step">When asked, allow access to nearby devices.</string>
     <string name="onboarding_local_network_body">To find and control your TV, the app needs access to devices on your local network.</string>
     <string name="onboarding_local_network_continue_button">Continue</string>
     <string name="onboarding_local_network_next_step">When asked, allow access to your local network.</string>

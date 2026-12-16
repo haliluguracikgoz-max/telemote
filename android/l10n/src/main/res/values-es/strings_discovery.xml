@@ -6,6 +6,9 @@
     <string name="discovery_action_enter_ip">Escribir dirección IP</string>
     <string name="discovery_action_help">Obtener ayuda</string>
     <string name="discovery_action_search_again">Buscar de nuevo</string>
+    <string name="discovery_android_denied_open_settings">Abrir configuración</string>
+    <string name="discovery_android_denied_step_settings">Abre la configuración con el botón de abajo.</string>
+    <string name="discovery_android_denied_step_turn_on">Ve a Permisos &gt; Dispositivos cercanos y elige Permitir.</string>
     <string name="discovery_denied_body">Sin acceso a la red local, la app no puede encontrar ni controlar tu televisor.</string>
     <string name="discovery_denied_check_again">Volver a comprobar</string>
     <string name="discovery_denied_checking">Comprobando…</string>

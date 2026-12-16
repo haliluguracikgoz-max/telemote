@@ -6,6 +6,9 @@
     <string name="discovery_action_enter_ip">إدخال عنوان IP</string>
     <string name="discovery_action_help">الحصول على مساعدة</string>
     <string name="discovery_action_search_again">البحث مجددًا</string>
+    <string name="discovery_android_denied_open_settings">فتح الإعدادات</string>
+    <string name="discovery_android_denied_step_settings">افتح الإعدادات باستخدام الزر أدناه.</string>
+    <string name="discovery_android_denied_step_turn_on">انتقل إلى الأذونات &gt; الأجهزة المجاورة واختر «السماح».</string>
     <string name="discovery_denied_body">بدون الوصول إلى الشبكة المحلية، لا يمكن للتطبيق العثور على تلفازك أو التحكم فيه.</string>
     <string name="discovery_denied_check_again">التحقق مجددًا</string>
     <string name="discovery_denied_checking">جارٍ التحقق…</string>

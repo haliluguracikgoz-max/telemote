@@ -6,6 +6,9 @@
     <string name="discovery_action_enter_ip">IP Adresini Gir</string>
     <string name="discovery_action_help">Yardım Al</string>
     <string name="discovery_action_search_again">Yeniden Ara</string>
+    <string name="discovery_android_denied_open_settings">Ayarları Aç</string>
+    <string name="discovery_android_denied_step_settings">Aşağıdaki düğmeyle Ayarlar’ı açın.</string>
+    <string name="discovery_android_denied_step_turn_on">İzinler &gt; Yakındaki cihazlar bölümüne gidip “İzin ver” seçeneğini belirleyin.</string>
     <string name="discovery_denied_body">Yerel ağ erişimi olmadan uygulama televizyonunuzu bulamaz ve kontrol edemez.</string>
     <string name="discovery_denied_check_again">Tekrar Kontrol Et</string>
     <string name="discovery_denied_checking">Kontrol ediliyor…</string>

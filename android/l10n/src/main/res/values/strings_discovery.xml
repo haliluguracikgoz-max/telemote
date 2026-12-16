@@ -6,6 +6,9 @@
     <string name="discovery_action_enter_ip">Enter IP Address</string>
     <string name="discovery_action_help">Get Help</string>
     <string name="discovery_action_search_again">Search Again</string>
+    <string name="discovery_android_denied_open_settings">Open Settings</string>
+    <string name="discovery_android_denied_step_settings">Open Settings with the button below.</string>
+    <string name="discovery_android_denied_step_turn_on">Go to Permissions &gt; Nearby devices and choose Allow.</string>
     <string name="discovery_denied_body">Without local network access, the app can’t find or control your TV.</string>
     <string name="discovery_denied_check_again">Check Again</string>
     <string name="discovery_denied_checking">Checking…</string>

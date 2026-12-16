@@ -4,6 +4,21 @@ import Foundation
 
 extension L10n {
     nonisolated enum Discovery {
+        /// Open Settings
+        static var androidDeniedOpenSettings: LocalizedStringResource {
+            LocalizedStringResource("discovery.android_denied_open_settings", defaultValue: "Open Settings", table: "Discovery")
+        }
+
+        /// Open Settings with the button below.
+        static var androidDeniedStepSettings: LocalizedStringResource {
+            LocalizedStringResource("discovery.android_denied_step_settings", defaultValue: "Open Settings with the button below.", table: "Discovery")
+        }
+
+        /// Go to Permissions > Nearby devices and choose Allow.
+        static var androidDeniedStepTurnOn: LocalizedStringResource {
+            LocalizedStringResource("discovery.android_denied_step_turn_on", defaultValue: "Go to Permissions > Nearby devices and choose Allow.", table: "Discovery")
+        }
+
         /// one: Another device on your network isn’t supported.
         /// other: {count} other devices on your network aren’t supported.
         static func unsupportedFootnote(_ count: Int) -> LocalizedStringResource {

@@ -4,6 +4,11 @@ import Foundation
 
 extension L10n {
     nonisolated enum Onboarding {
+        /// When asked, allow access to nearby devices.
+        static var androidLocalNetworkNextStep: LocalizedStringResource {
+            LocalizedStringResource("onboarding.android_local_network_next_step", defaultValue: "When asked, allow access to nearby devices.", table: "Onboarding")
+        }
+
         nonisolated enum Analytics {
             /// Share
             static var allowButton: LocalizedStringResource {
