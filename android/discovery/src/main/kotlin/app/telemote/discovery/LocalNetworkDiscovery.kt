@@ -137,12 +137,13 @@ class LocalNetworkDiscovery(
         val wallClock: () -> Long = System::currentTimeMillis,
     )
 
-    private companion object {
+    /** Factories for each platform: `live` on Android. */
+    companion object {
         /**
          * When one address answers for several protocols: a supported one first, then the brand's own
          * protocol before Android TV.
          */
-        fun preference(result: DiscoveryResult): Int {
+        private fun preference(result: DiscoveryResult): Int {
             val support = if (result.support == TVSupport.Supported) 0 else 10
             return when (result.device.tvProtocol) {
                 TVProtocol.SamsungTizen, TVProtocol.LgWebOs, TVProtocol.RokuEcp -> support

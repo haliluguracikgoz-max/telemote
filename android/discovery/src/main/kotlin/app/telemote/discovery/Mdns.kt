@@ -142,7 +142,7 @@ data class MdnsService(
 
 /** What resolving a service gave. */
 data class MdnsResolution(
-    /** The service's IPv4 literals. */
+    /** The service's address literals, IPv4 first; scans use only the IPv4 ones. */
     val addresses: List<String>,
     val txt: TxtRecord = TxtRecord.EMPTY,
 )
