@@ -316,10 +316,11 @@
   device-neutral "phone" copy, the iPad layout, the cut welcome text, optional App Store Connect items)
 - [ ] Store extras (#31): App Store Server Notifications to RevenueCat, the subscription image, the product page
   header and the Accessibility Nutrition Labels
-  (2026-12-16. Server notifications: RevenueCat asks for the owner's password before it shows the URL or applies it,
-  so this step is the owner's: RevenueCat > Telemote > Apps > Telemote (App Store) > Apple Server to Server
-  notification settings > Reveal > Apply in App Store Connect. "Track new purchases from server-to-server
-  notifications" stays off: the SDK reports every purchase. Art: `store/art/subscription-1024.png` and
+  (2026-12-16. Server notifications done: RevenueCat asks for the account password before it reveals or applies the
+  URL, so the owner applied it (Apps > Telemote (App Store) > Reveal > Apply in App Store Connect). App Store
+  Connect's Production and Sandbox Server URLs both point at RevenueCat now, and RevenueCat reports "configured
+  correctly" (no notification received yet). "Track new purchases from server-to-server notifications" stays off:
+  the SDK reports every purchase. Art: `store/art/subscription-1024.png` and
   `store/art/header-3840x1646.png` (8339e1c, drawn by `tools/appstore/render_store_art.py` from the icon's remote,
   no text). The subscription's image field is locked while the subscription is in review: it goes up after approval
   and is reviewed on its own. The header is in Asset Library as a Product Page Header (Prepare for Submission);
