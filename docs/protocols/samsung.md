@@ -807,8 +807,9 @@ implements this document as follows.
 
   The mock TV integration tests (`SamsungMockIntegrationTest`, `TELEMOTE_INTEGRATION=1`) run the
   adapter against `tools/mock-tvs/samsung` through the app's OkHttp WebSocket and HTTP transports,
-  with their default options: TOFU, and no client pings (§4.3). A test-only UDP sender stands in for
-  Wake-on-LAN until `:transport` has one. The reinstall test (`SamsungReinstallTest`, #29) runs on
+  with their default options: TOFU, and no client pings (§4.3). Wake-on-LAN goes through the app's
+  UDP sender (`DatagramSocketSender`); as on iOS, a test wrapper sends the port 9 packets to the
+  mock's port and drops the port 7 copies. The reinstall test (`SamsungReinstallTest`, #29) runs on
   core's `DeviceRepository`.
 
 ### 14.1 Owner observations
