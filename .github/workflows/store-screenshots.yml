@@ -255,7 +255,14 @@ jobs:
             exit 0
           fi
           swiftc -O -swift-version 5 tools/appstore/compose.swift -o "$RUNNER_TEMP/compose"
-          "$RUNNER_TEMP/compose" "$RUNNER_TEMP/store/raw" store/screenshots/captions.json \
+          # The iPad set leaves out 03-pairing: its text asks to allow "this phone" (in French and Spanish
+          # in the title too), which is wrong on an iPad until that copy is device-neutral. The raw
+          # shots in the artifact stay complete.
+          picked="$RUNNER_TEMP/picked"
+          rm -rf "$picked"
+          cp -R "$RUNNER_TEMP/store/raw" "$picked"
+          rm -f "$picked"/ipad/store-*-03-pairing-*.png
+          "$RUNNER_TEMP/compose" "$picked" store/screenshots/captions.json \
             store/fastlane/metadata "$RUNNER_TEMP/store" "$LOOK"
           # App Store Connect refuses PNGs with an alpha channel: colour type 2 (RGB) only.
           python3 - "$RUNNER_TEMP/store/composed" <<'PY'
