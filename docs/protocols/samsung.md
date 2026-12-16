@@ -793,6 +793,19 @@ implements this document as follows.
   without one, each test starts its own. Two of them cover #21: a TV that never pings stays connected
   through 70 s of silence, and a TV that answers the stored token after 3 s is reconnected without a
   pairing screen and without a prompt.
+- **Android** (#36): `android/protocols/samsung` (`SamsungAdapter`, `SamsungTizenController`) is the
+  same adapter in Kotlin, with the same rules, fixtures and tests. The controller keeps its state on
+  one serial dispatcher (`limitedParallelism(1)` of the injected dispatcher), as the Swift actor
+  does, and publishes it through a `StateFlow`. Its tests run on virtual time (`runTest`): the
+  `ManualClock` steps become `advanceTimeBy`. Differences from iOS:
+  - A caller that is cancelled gets its `CancellationException`, not `TVError.cancelled`. An attempt
+    that `disconnect` stopped still ends in `TVError.Cancelled`.
+  - A connection attempt starts atomically, so one that a disconnect stops before it ran still ends
+    the pairing screen. It touches no network.
+  - The Kotlin `Command` refuses an empty channel or app id when it is made, so those two cases are
+    not adapter tests.
+
+  The mock TV integration tests wait for the Android transports.
 
 ### 14.1 Owner observations
 
