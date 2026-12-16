@@ -25,6 +25,20 @@ class HandshakeFailureTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("tlsRefusals")
+    fun tlsStreams(refusal: Refusal): Unit = runBlocking {
+        HandshakeBreaker.started(refusal.behavior).use { server ->
+            val request = StreamRequest(
+                host = "127.0.0.1",
+                port = server.port,
+                tls = ServerTrust.TrustOnFirstUse(pinnedSha256 = null),
+                connectTimeout = CONNECT_TIMEOUT,
+            )
+            expectQuickFailure(refusal, server) { SocketStreamConnector().connect(request).close() }
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("tlsRefusals")
     fun secureWebSockets(refusal: Refusal): Unit = runBlocking {
         HandshakeBreaker.started(refusal.behavior).use { server ->
             val request = WebSocketRequest(

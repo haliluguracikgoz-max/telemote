@@ -39,12 +39,14 @@ class StalledPeerTest {
         background.cancel()
     }
 
-    /** How the client talks to the peer. Streams join in the next step of the port. */
+    /** How the client talks to the peer. */
     enum class Kind {
+        Stream,
         WebSocket;
 
         /** The peer never reads; a WebSocket peer first accepts the upgrade. */
-        val peer: HandshakeBreaker.Behavior get() = HandshakeBreaker.Behavior.UpgradeThenIgnore
+        val peer: HandshakeBreaker.Behavior
+            get() = if (this == Stream) HandshakeBreaker.Behavior.Ignore else HandshakeBreaker.Behavior.UpgradeThenIgnore
     }
 
     /**
@@ -75,8 +77,9 @@ class StalledPeerTest {
     }
 
     /**
-     * close() returns within its own limit while a send is stuck: after a second's try at a close
-     * frame for a WebSocket. The stuck send then fails as closed, before its own limit.
+     * close() returns within its own limit while a send is stuck: at once for a stream, after a
+     * second's try at a close frame for a WebSocket. The stuck send then fails as closed, before its
+     * own limit.
      */
     @ParameterizedTest
     @EnumSource(Kind::class)
@@ -89,7 +92,7 @@ class StalledPeerTest {
                 background.launch { link.close() }
                 fail("no send stalled: ${flood.outcome}; the server saw ${server.events}")
             }
-            val closeLimit = 1.seconds
+            val closeLimit = if (kind == Kind.Stream) Duration.ZERO else 1.seconds
             val start = TimeSource.Monotonic.markNow()
             val closed = CompletableDeferred<Duration>()
             background.launch {
@@ -151,7 +154,7 @@ class StalledPeerTest {
         }
     }
 
-    /** A WebSocket (or, later, a stream) to the peer, behind the same operations. */
+    /** A stream or a WebSocket to the peer, behind the same operations. */
     class Link(val send: suspend (Bytes) -> Unit, val close: suspend () -> Unit, incoming: Flow<*>, scope: CoroutineScope) {
         private val end = CompletableDeferred<Result<Unit>>()
 
@@ -174,6 +177,10 @@ class StalledPeerTest {
 
         companion object {
             suspend fun connect(kind: Kind, port: Int, scope: CoroutineScope): Link = when (kind) {
+                Kind.Stream -> {
+                    val stream = SocketStreamConnector().connect(StreamRequest(host = "127.0.0.1", port = port))
+                    Link({ stream.send(it) }, { stream.close() }, stream.incoming, scope)
+                }
                 Kind.WebSocket -> {
                     val request = WebSocketRequest(URI("ws://127.0.0.1:$port/stall"), connectTimeout = 5.seconds)
                     val socket = OkHttpWebSocketConnector().connect(request)

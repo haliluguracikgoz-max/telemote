@@ -7,8 +7,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.asExecutor
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
@@ -65,7 +63,7 @@ class OkHttpHttpClient(
         // OkHttp's call timeout bounds the exchange too; this one also covers a call stuck where
         // OkHttp cannot interrupt it, such as a host name lookup.
         withTimeoutOrNull(request.timeout) {
-            call.executeOn(record) { response -> read(response, request.maximumResponseBytes) }
+            runBlockingIo(dispatcher, onCancel = call::cancel) { exchange(call, record, request.maximumResponseBytes) }
         } ?: throw TransportError.TimedOut
     }
 
@@ -92,28 +90,18 @@ class OkHttpHttpClient(
     }
 
     /**
-     * Runs this call on [dispatcher] and reads its response there with [read]. Cancelling the caller
-     * (or its timeout) cancels the call: OkHttp closes the socket, a blocked read ends at once, and
-     * the caller does not wait for it. Failures arrive as [TransportError]s.
+     * Runs [call] and reads its response, blocking: on [dispatcher], where cancelling the caller (or
+     * its timeout) cancels the call, so OkHttp closes the socket and a blocked read ends at once.
      */
-    private suspend fun <T> Call.executeOn(record: TlsHandshakeRecord, read: (Response) -> T): T =
-        suspendCancellableCoroutine { continuation ->
-            continuation.invokeOnCancellation { cancel() }
-            dispatcher.asExecutor().execute {
-                val result = try {
-                    Result.success(this@executeOn.execute().use(read))
-                } catch (error: TransportError) {
-                    Result.failure(error)
-                } catch (error: IOException) {
-                    Result.failure(TransportErrors.from(error, record))
-                } catch (_: IllegalArgumentException) {
-                    Result.failure(TransportError.ConnectionFailed) // a response OkHttp could not take apart
-                } catch (_: IllegalStateException) {
-                    Result.failure(TransportError.ConnectionFailed)
-                }
-                continuation.resumeWith(result)
-            }
-        }
+    private fun exchange(call: Call, record: TlsHandshakeRecord, limit: Int): HttpResponse = try {
+        call.execute().use { response -> read(response, limit) }
+    } catch (error: IOException) {
+        throw TransportErrors.from(error, record)
+    } catch (_: IllegalArgumentException) {
+        throw TransportError.ConnectionFailed // a response OkHttp could not take apart
+    } catch (_: IllegalStateException) {
+        throw TransportError.ConnectionFailed
+    }
 
     private companion object {
         /** Kept connections: a few TVs, each with a key connection and a query connection. */

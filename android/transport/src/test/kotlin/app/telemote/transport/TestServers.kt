@@ -3,6 +3,7 @@
 // so trust on first use works there) and bounded waits.
 package app.telemote.transport
 
+import app.telemote.core.Bytes
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -12,6 +13,8 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
+import java.security.cert.CertificateException
+import java.security.cert.X509Certificate
 import java.util.Base64
 import java.util.Collections
 import java.util.Locale
@@ -21,6 +24,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLEngine
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.X509ExtendedTrustManager
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
@@ -273,6 +279,32 @@ class WebSocketTestServer(private val silent: Boolean = false, tls: SSLContext? 
 }
 
 /**
+ * A stream server that echoes every byte back. With [tls] it speaks TLS; with
+ * [needClientCertificate] it also asks each client for a certificate (see
+ * [TestCertificates.recordingServerContext]).
+ */
+class EchoServer(tls: SSLContext? = null, private val needClientCertificate: Boolean = false) : LoopbackServer(tls) {
+    override fun handle(socket: Socket) {
+        if (socket is SSLSocket && needClientCertificate) socket.needClientAuth = true
+        val input = socket.getInputStream()
+        val output = socket.getOutputStream()
+        val buffer = ByteArray(65_536)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) return events.note("the client closed")
+            output.write(buffer, 0, count)
+            output.flush()
+        }
+    }
+
+    companion object {
+        /** A server listening on a loopback port. */
+        fun started(tls: SSLContext? = null, needClientCertificate: Boolean = false): EchoServer =
+            EchoServer(tls, needClientCertificate).apply { start() }
+    }
+}
+
+/**
  * A loopback TCP server that breaks the handshake its client starts. It reads the first bytes (a TLS
  * ClientHello, a WebSocket upgrade or an HTTP request), answers with a TLS alert, an HTTP error, a
  * close, an abort or given bytes, and otherwise leaves the connection open until [close]. To stall a
@@ -392,6 +424,43 @@ object TestCertificates {
 
     fun serverContext(certificate: HeldCertificate): SSLContext =
         HandshakeCertificates.Builder().heldCertificate(certificate).build().sslContext()
+
+    /** An RSA-2048 client identity with a self-signed certificate, like the Keystore provider's. */
+    fun client(commonName: String = "Telemote test client"): PrivateKeyClientIdentity {
+        val held = HeldCertificate.Builder().commonName(commonName).rsa2048().build()
+        return PrivateKeyClientIdentity(held.keyPair.private, listOf(held.certificate))
+    }
+
+    /**
+     * A server context that presents [certificate], asks clients for a certificate from any issuer,
+     * takes whatever they present and adds the leaf to [presented].
+     */
+    fun recordingServerContext(certificate: HeldCertificate, presented: MutableList<Bytes>): SSLContext {
+        val keyManager = HandshakeCertificates.Builder().heldCertificate(certificate).build().keyManager
+        val anyClient = object : X509ExtendedTrustManager() {
+            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+                chain?.firstOrNull()?.let { presented += Bytes.wrap(it.encoded) }
+            }
+
+            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?, socket: Socket?) =
+                checkClientTrusted(chain, authType)
+
+            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?, engine: SSLEngine?) =
+                checkClientTrusted(chain, authType)
+
+            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?): Unit =
+                throw CertificateException("a server only")
+
+            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?, socket: Socket?): Unit =
+                throw CertificateException("a server only")
+
+            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?, engine: SSLEngine?): Unit =
+                throw CertificateException("a server only")
+
+            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+        }
+        return SSLContext.getInstance("TLS").apply { init(arrayOf(keyManager), arrayOf(anyClient), null) }
+    }
 }
 
 /**
