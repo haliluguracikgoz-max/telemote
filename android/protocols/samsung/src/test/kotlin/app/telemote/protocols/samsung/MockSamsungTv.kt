@@ -11,12 +11,18 @@ import app.telemote.core.TVProtocol
 import app.telemote.protocols.support.AdapterDependencies
 import app.telemote.protocols.support.JsonLimits
 import app.telemote.protocols.support.JsonValue
+import app.telemote.transport.DatagramSending
 import app.telemote.transport.HttpClient
 import app.telemote.transport.HttpRequest
+import app.telemote.transport.OkHttpHttpClient
+import app.telemote.transport.OkHttpWebSocketConnector
 import app.telemote.transport.TransportError
 import app.telemote.transport.testing.FakeClientIdentityProvider
 import app.telemote.transport.testing.FakeStreamConnector
 import app.telemote.transport.testing.Fixtures
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
 import java.net.URI
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -26,6 +32,7 @@ import kotlin.test.fail
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -42,6 +49,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The adapter always uses ports 8001 and 8002, so the mock runs on its default ports. A mock already
  * answering there (`node tools/mock-tvs/samsung/server.mjs`) is reset and used. Otherwise [start]
  * starts one (`node` must be on the PATH), and [stop] ends it.
+ *
+ * Controllers use the app's transports with their default options: the OkHttp WebSocket (TOFU, no
+ * client pings, docs/protocols/samsung.md §4.3) and HTTP client. Wake-on-LAN goes through
+ * [MockWakeOnLanPort].
  */
 internal class MockSamsungTv private constructor(
     private val http: HttpClient,
@@ -90,7 +101,7 @@ internal class MockSamsungTv private constructor(
 
     fun controller(credentials: CredentialStore = InMemoryCredentialStore()): SamsungTizenController {
         val dependencies = AdapterDependencies(
-            webSockets = JdkWebSocketConnector(),
+            webSockets = OkHttpWebSocketConnector(),
             http = http,
             streams = FakeStreamConnector(failingWith = TransportError.UnsupportedOnThisPlatform),
             datagrams = MockWakeOnLanPort(WAKE_ON_LAN_PORT),
@@ -216,7 +227,7 @@ internal class MockSamsungTv private constructor(
 
         /** The mock for one test, in its start-up state: the one already running, else a new one. */
         suspend fun start(): MockSamsungTv {
-            val http = JdkHttpClient()
+            val http = OkHttpHttpClient()
             val process = if (isRunning(http)) null else MockSamsungProcess.start()
             val mock = MockSamsungTv(http, process)
             try {
@@ -319,6 +330,23 @@ internal class MockSamsungProcess private constructor(private val process: Proce
                 throw error
             }
             return MockSamsungProcess(process)
+        }
+    }
+}
+
+/**
+ * Sends the magic packets meant for port 9 to the mock's Wake-on-LAN port and drops the copies for
+ * port 7. Real TVs listen on 9, which needs privileges on some systems. It stands in for the app's
+ * UDP sender, which :transport does not have yet.
+ */
+internal class MockWakeOnLanPort(private val wakeOnLanPort: Int) : DatagramSending {
+    override suspend fun send(payload: Bytes, host: String, port: Int) {
+        if (port != 9) return
+        withContext(Dispatchers.IO) {
+            DatagramSocket().use { socket ->
+                val bytes = payload.toByteArray()
+                socket.send(DatagramPacket(bytes, bytes.size, InetAddress.getByName(host), wakeOnLanPort))
+            }
         }
     }
 }

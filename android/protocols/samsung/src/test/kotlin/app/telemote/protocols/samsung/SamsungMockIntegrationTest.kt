@@ -35,8 +35,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 
 /**
  * End-to-end tests against the mock Samsung TV (`tools/mock-tvs/samsung`, profile 2020) through
- * real sockets: the JDK's WebSocket with TOFU, HTTP and UDP ([JdkWebSocketConnector],
- * [JdkHttpClient], [MockWakeOnLanPort]). They run when `TELEMOTE_INTEGRATION=1` (CI sets it):
+ * the app's OkHttp WebSocket and HTTP transports and a UDP sender ([MockSamsungTv]). They run when
+ * `TELEMOTE_INTEGRATION=1` (CI sets it):
  *
  *     $env:TELEMOTE_INTEGRATION = "1"; & android/gw.ps1 -Tag samsung :protocols:samsung:test
  *
