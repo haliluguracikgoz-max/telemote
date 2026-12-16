@@ -9,8 +9,11 @@
 # The RevenueCat public SDK key (goog_...) comes from the GitHub variable REVENUECAT_ANDROID_KEY that
 # the owner sets; without it the build still works and the app reports purchases as unavailable.
 # Output: android/app/build-release/outputs/bundle/release/app-release.aab
+# With -UniversalApk it also writes the same build as one signed APK for a device or emulator check
+# before the upload: android/app/build-release/outputs/apk_from_bundle/release/app-release-universal.apk
 param(
-    [Parameter(Mandatory = $true)] [ValidateRange(1, 2100000000)] [int] $VersionCode
+    [Parameter(Mandatory = $true)] [ValidateRange(1, 2100000000)] [int] $VersionCode,
+    [switch] $UniversalApk
 )
 $ErrorActionPreference = 'Stop'
 
@@ -39,8 +42,10 @@ $env:TELEMOTE_VERSION_CODE = "$VersionCode"
 $env:TELEMOTE_REVENUECAT_ANDROID_KEY = "$revenueCatKey"
 $password = $null
 try {
-    & (Join-Path $repo 'android\gw.ps1') -Tag release :app:bundleRelease --no-configuration-cache --console=plain
-    if ($LASTEXITCODE -ne 0) { throw "bundleRelease failed ($LASTEXITCODE)." }
+    $tasks = @(':app:bundleRelease')
+    if ($UniversalApk) { $tasks += ':app:packageReleaseUniversalApk' }
+    & (Join-Path $repo 'android\gw.ps1') -Tag release @tasks --no-configuration-cache --console=plain
+    if ($LASTEXITCODE -ne 0) { throw "The release build failed ($LASTEXITCODE)." }
 } finally {
     foreach ($name in 'TELEMOTE_UPLOAD_STORE_FILE', 'TELEMOTE_UPLOAD_STORE_PASSWORD', 'TELEMOTE_UPLOAD_KEY_ALIAS',
         'TELEMOTE_UPLOAD_KEY_PASSWORD', 'TELEMOTE_VERSION_CODE', 'TELEMOTE_REVENUECAT_ANDROID_KEY') {
@@ -52,3 +57,8 @@ $bundle = Join-Path $repo 'android\app\build-release\outputs\bundle\release\app-
 if (-not (Test-Path $bundle)) { throw "No bundle at $bundle." }
 $size = [math]::Round((Get-Item $bundle).Length / 1MB, 1)
 Write-Host "Signed bundle: $bundle ($size MB, version code $VersionCode)"
+if ($UniversalApk) {
+    $apk = Join-Path $repo 'android\app\build-release\outputs\apk_from_bundle\release\app-release-universal.apk'
+    if (-not (Test-Path $apk)) { throw "No universal APK at $apk." }
+    Write-Host "Signed universal APK: $apk"
+}
