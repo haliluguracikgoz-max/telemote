@@ -30,6 +30,22 @@ CI: `.github/workflows/android.yml` runs on Linux for every push that touches `a
 integration tests with `TELEMOTE_INTEGRATION=1`. To wait for the run of your commit:
 `python tools/ci/ci_wait.py --workflow android.yml`.
 
+### Checking a release build before a Play upload
+
+R8 problems show only in minified, non-debuggable builds, and often on one path only: the crash fixed in
+`fac9d05` came on the first TV list after onboarding on a fresh install, never on a relaunch. Unit tests and CI
+build debug only. So, at the commit to ship:
+
+- The app session, in a private clone, gives the `debug` build type the release settings (minify and resource
+  shrinking on, `isDebuggable = false`, the release ProGuard files) and replays the fresh flow on the emulator
+  several times: uninstall, install, Get Started, Don't Share, TV list. The debug build's local account
+  (`DebugTelemoteApplication`) skips sign-in: install a debuggable build first, create the marker with `run-as`,
+  then `adb install -r` the minified build (same debug signature, so the data stays).
+- The CEO builds the signed bundle with `tools/play/build-release.ps1 -VersionCode <n> -UniversalApk` and
+  installs the universal APK on a clean emulator. It must open to sign-in with `adb logcat -b crash` empty; a
+  release build cannot get past sign-in without a real address.
+- Map crash frames with the build's `mapping.txt` (skip its `#` lines).
+
 ## Modules
 
 | Module | Kind | What |

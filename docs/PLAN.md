@@ -338,7 +338,7 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
 - [x] B0 scaffolding: Gradle project (22 modules, version catalog, per-session build folders, `gw.ps1`),
       Kotlin contracts (`:core`, `:transport`, `:protocols:support`) with tests, i18n Android output
       (`values-*`, plurals, `locales_config.xml`), tokens Kotlin output, `android.yml` CI, ADR 0005
-- [ ] B1 core engine + login + free remote (reuse fixtures, mock TVs, backend)
+- [x] B1 core engine + login + free remote (reuse fixtures, mock TVs, backend)
   - [x] core: command engine, session manager (silent reconnect < 2 s on foreground, backoff, pair once),
         saved TVs (DataStore), Keystore + Tink credential store, kill switches
         (#33 closed: 8 commits, 377 tests. The app excludes every domain from backup and device transfer.)
@@ -357,11 +357,14 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
   - [x] remote: capability-driven remote as on iOS 0.1.0 (D-pad, number pad, rockers, media transport, Source
         list, Wake TV, panels), haptics, RTL rules. The keyboard and the app and channel lists are B3, as on iOS.
         (bce6c5a, bb34149, 53e6785, 147ae23, b8ed819; android.yml green at bedced5; #43 closed)
-- [ ] B2 RevenueCat, design (Material 3 Expressive), localization
+- [x] B2 RevenueCat, design (Material 3 Expressive), localization
   - [x] entitlements: 24 h window with server clock, offline cache, RevenueCat after sign-in only
   - [x] paywall: hard paywall, plan status, manage subscription (Google Play) (#44 closed: 4 commits, 175 tests)
-  - [ ] app: composition root, navigation, minimum version, kill switches, rating (Play In-App
+  - [x] app: composition root, navigation, minimum version, kill switches, rating (Play In-App
         Review after the owner's approval), store screenshots (Roborazzi: 5 languages, phone and tablets)
+        (#45 closed: 4745c11, c1dbd46, 0c2e9af, fac9d05, android.yml run 49757153711 green. Settings' "Rate" opens
+        the Play listing; the app never prompts until the owner approves Play In-App Review (ADR 0005). The number
+        pad fix 3286284 (#43, android.yml run 49762071010 green) is in the store screenshots, 83a98ef.)
 - [ ] B3 premium input features: keyboard, app list, channel list (after their iOS counterparts)
 - [ ] B4 more brands, incl. Fire TV ADB fallback (`dadb`)
 - [ ] B5 Glance widgets, Quick Settings tile, notification remote, hardware volume keys, shortcuts, Wear OS app + Tile
@@ -370,11 +373,13 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
 - [ ] B8 AI assistant (Gemini Nano / ML Kit GenAI + rule-based fallback)
 - [ ] B9 hardening
 - [ ] B10 Google Play readiness
-  - [ ] Play Console app `app.telemote` ("Telemote - Universal TV Remote"), store listing in 10 locales
+  - [x] Play Console app `app.telemote` ("Telemote - Universal TV Remote"), store listing in 10 locales
         with ASO (`store/play/`), graphics, category, contact, privacy policy
         (texts, checker and graphics: 4d0367c. Entered and checked after a reload on 2026-12-16: 10 listings,
-        icon, feature graphic, category Tools, tags, contact. Phone and tablet screenshots come from the app
-        session's Roborazzi shots.)
+        icon, feature graphic, category Tools, tags, contact. Screenshots from the app's Roborazzi test
+        (0c2e9af, number pad shots 83a98ef): phone 7, 7-inch and 10-inch tablets 6 each, in en-US, ar, fr-FR,
+        fr-CA, es-ES, es-419 and tr-TR; en-AU, en-CA and en-GB use the default's. AI asset declaration: none
+        labelled (`store/play/README.md`). Saved and, with the app content, sent for review on 2026-12-16.)
   - [x] Website legal pages cover Android: privacy (Google Play billing, Keystore storage, no ad id), terms,
         support, account deletion (website session)
         (privacy, terms and deletion checked live on 2026-12-16; the support page's Android local network steps
@@ -389,8 +394,10 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
   - [x] App content: Data safety (mirrors `store/app-privacy.md`), content rating, target audience,
         ads, app access (demo sign-in: owner)
         (2026-12-16: all 11 declarations saved, including Data safety, trader status and the content rating:
-        ESRB Everyone, PEGI 3, USK 0, ClassInd 14+. The owner added the demo address and code to App access.)
-  - [ ] Subscription `app.telemote.premium.annual`, base plan `annual`, 3.99 USD with local prices;
+        ESRB Everyone, PEGI 3, USK 0, ClassInd 14+. The owner added the demo address and code to App access.
+        Data safety follows RevenueCat's guidance since 06ba483: approximate location, and analytics for
+        purchase history.)
+  - [x] Subscription `app.telemote.premium.annual`, base plan `annual`, 3.99 USD with local prices;
         RevenueCat Play app + service account (owner) + product in offering `default`
         (Play side done 2026-12-16: subscription with benefits in 7 languages, base plan `annual` active, 0-day
         grace period, 178 countries at Play's converted prices. RevenueCat side done 2026-12-16: app `Telemote (Play
@@ -398,11 +405,14 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         Service account `revenuecat-play@telemote-play.iam.gserviceaccount.com` created 2026-12-16 in the new Google
         Cloud project `telemote-play` and active in Play Console with Telemote-only permissions. The owner
         uploaded its JSON key and set `REVENUECAT_ANDROID_KEY`. Real-time developer notifications are connected,
-        and the test notification arrived. Open: RevenueCat's purchases check says "package name was not found"
-        while both catalog checks pass. Per RevenueCat this clears once the store listing is finished and the
-        release is out, or after up to 36 h. Check again then: `store/play/README.md`, "Service account".)
-  - [ ] Upload key (owner script `tools/play/new-upload-key.ps1`) + signed bundle (`tools/play/build-release.ps1`); internal testing track, tester list
+        and the test notification arrived. After the internal rollout on 2026-12-16 RevenueCat shows "Valid
+        credentials" (the earlier "package name was not found" cleared) and the Play product as "Published".)
+  - [x] Upload key (owner script `tools/play/new-upload-key.ps1`) + signed bundle (`tools/play/build-release.ps1`); internal testing track, tester list
         `telemote` (owner only), first release rolled out
-        (upload key created; list `telemote` created 2026-12-16 with only the owner, the only list on the track;
-        version code 1 from 841154e sits in a draft release only to unlock the subscription. The rollout waits
-        for the integrated app.)
+        (upload key created; list `telemote` created 2026-12-16 with only the owner, the only list on the track.
+        Version code 1 (841154e) only unlocked the subscription and was never rolled out. Version code 2 (0.1.0,
+        `main` at 3286284, signed bundle 9.0 MiB) rolled out to internal testing on 2026-12-16 at 09:33 UTC
+        with release notes in all 10 listing languages. Checked first: the minified first-launch check on
+        the emulator at 3286284 (7 fresh installs to the TV list, no crash) and the signed universal APK (fresh
+        install to sign-in, cold start 387 ms, no crash). Testers see "app.telemote (unreviewed)" until
+        Google's review of the listing ends.)

@@ -40,6 +40,13 @@ The listing texts follow these rules:
 | `feature-graphic-1024x500.png` | Feature graphic, 1024 x 500, no alpha |
 | `../play/screenshots/<locale>/<device>/` | Screenshots from the app's Roborazzi tests (app session, #45): phone, 7-inch and 10-inch tablet |
 
+AI-generated asset declaration (the review step of the store listing editor): "Don't label assets", chosen on
+2026-12-16. Play asks to label the images and videos the developer deems in scope of AI content regulations
+(https://support.google.com/googleplay/android-developer/answer/17262077), and a label is shown publicly. No
+generative image model made or edited any of ours: the icon and the feature graphic are drawn from geometric shapes
+by `design/icon/render_icon.py` and `tools/play/render_play_art.py`, and the screenshots are renders of the real app.
+A label can still be set per asset in Play Console's asset library.
+
 ## Store settings
 
 - **App name and type.** App "Telemote - Universal TV Remote", free. Default language en-US.
@@ -119,8 +126,10 @@ Purchase history and approximate location follow RevenueCat's own Data safety gu
 (https://www.revenuecat.com/docs/platform-resources/google-platform-resources/google-plays-data-safety,
 read on 2026-12-16): its SDK needs purchase history for app functionality and analytics, and it derives
 the country from the IP address, which Google counts as approximate location. The app itself asks for
-no location permission. Changed in Play Console on 2026-12-16. The iOS answers (`store/app-privacy.md`)
-have no location row: check RevenueCat's Apple guidance before the next App Store submission.
+no location permission. Changed in Play Console on 2026-12-16. RevenueCat's Apple guidance
+(https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy, read on 2026-12-16)
+asks for no location there ("only locale and currency code") but for both App Functionality and Analytics on
+Purchase History; the iOS answers (`store/app-privacy.md`) still list App Functionality only.
 
 Not collected:
 
@@ -199,15 +208,21 @@ All countries and regions where Google Play distributes paid content.
   - The page's shortcut, editing a product description and saving, was tried on 2026-12-16 with no
     immediate effect. A period was added to the subscription description and then removed, so the text
     is unchanged.
-  - Press "Check again" once the screenshots are uploaded and the internal release is rolled out.
-  - If the check still fails after 36 hours, RevenueCat's page says to grant "View financial data" and
-    "Manage orders and subscriptions" as account permissions too. That covers every app in the developer
-    account, so it needs the owner's OK first.
+  - Resolved on 2026-12-16, after the internal release of version code 2 was rolled out: RevenueCat shows
+    "Valid credentials" for the service account, and the product `app.telemote.premium.annual:annual` as
+    "Published". No account-wide permission was needed.
 
 ## Testing tracks
 
 - **Internal testing.** Email list `telemote` (created 2026-12-16), the only list selected for the track.
-  Its only member is the owner's address, which is entered in Play Console and never written here.
+  Its only member is the owner's address, which is entered in Play Console and never written here. The
+  opt-in link is on the track's Testers tab ("Join on the web").
+- **Release notes.** In all 10 listing languages; en-AU, en-CA and en-GB repeat en-US. fr-CA and es-419 use
+  their listings' words ("courriel", "control remoto").
+- **Checks before an upload.** Build with `-UniversalApk` and install that APK on the emulator: a fresh
+  install through the first screens, with `adb logcat -b crash` empty. A release build cannot sign in
+  without a real address, so the TV list path is checked on a minified debug build in a private clone at
+  the same commit (`android/README.md`, "Checking a release build before a Play upload").
 - **Builds.** `tools/play/build-release.ps1 -VersionCode <n>` builds the signed bundle on the owner's machine,
   with the upload key from `tools/play/new-upload-key.ps1`.
   - The version code must grow with every upload. Record each one in `docs/PLAN.md`.
@@ -219,6 +234,14 @@ All countries and regions where Google Play distributes paid content.
     translations.
 - **Uploaded bundles.**
   - Version code 1 (0.1.0, `main` at 841154e), 2026-12-16. Uploaded to a draft internal release only so
-    that Play would allow the subscription. Never rolled out: the first rolled-out build replaces it.
+    that Play would allow the subscription. Never rolled out; removed from that release for version code 2
+    (it stays in the bundle library).
+  - Version code 2 (0.1.0, `main` at 3286284), 2026-12-16. Rolled out to internal testing at 09:33 UTC as
+    release "2 (0.1.0)". Before the upload: the minified first-launch check at 3286284 passed (7 fresh
+    installs to the TV list, no crash), and the signed universal APK installed on the emulator opened
+    to sign-in with no crash (cold start 791 ms on the first launch, 387 ms after). Play attached the
+    R8 mapping file from the bundle.
+- **Review.** The listing, app content and store settings (18 changes) were sent for review on 2026-12-16.
+  Until the review ends, testers see the temporary name "app.telemote (unreviewed)".
 - **Production.** Not available yet: production access is applied for from the Play Console dashboard.
   Newer personal developer accounts need a closed test first. Countries for production are set then.
