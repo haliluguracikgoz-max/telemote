@@ -214,8 +214,11 @@ class AccessService(
                 storeUserId = null
                 try {
                     purchases.unlink()
-                } catch (failure: PurchaseException) {
-                    // Nothing to keep: the next sign-in links again.
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    // Nothing to keep: the next sign-in links again. Any failure, as iOS's `try?`: a sign-out
+                    // never fails.
                 }
             }
         }
@@ -234,7 +237,10 @@ class AccessService(
                 } else {
                     val status = try {
                         purchases.premiumStatus()
-                    } catch (failure: PurchaseException) {
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        // Offline, or any other failure (iOS's `try?`): the current state stays.
                         null
                     }
                     if (status != null && current.userId == userId) {
