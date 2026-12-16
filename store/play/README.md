@@ -217,6 +217,14 @@ All countries and regions where Google Play distributes paid content.
 - **Internal testing.** Email list `telemote` (created 2026-12-16), the only list selected for the track.
   Its only member is the owner's address, which is entered in Play Console and never written here. The
   opt-in link is on the track's Testers tab ("Join on the web").
+- **Closed testing.** Track "Closed testing - Alpha", set up on 2026-12-16 at the owner's request (#47).
+  - Testers: the Google Group `testers-community@googlegroups.com`, a public group whose members test one
+    another's apps. Members opt in with the links on the track's Testers tab.
+  - Feedback: https://www.telemote.help/support/.
+  - Countries: all 178, the same as the subscription's prices. Choosing them ended the track's sync with
+    production's countries.
+  - Release "3 (0.1.0)" (version code 3) carries version code 2's first-build notes, because these testers
+    start with this build.
 - **Release notes.** In all 10 listing languages; en-AU, en-CA and en-GB repeat en-US. fr-CA and es-419 use
   their listings' words ("courriel", "control remoto").
 - **Checks before an upload.** Build with `-UniversalApk` and install that APK on the emulator: a fresh
@@ -249,6 +257,9 @@ All countries and regions where Google Play distributes paid content.
     APK opened to sign-in on the emulator with no crash (cold start 738 ms, then 387 ms). Play reported no
     device lost or gained, and a 1.29 MB update.
 - **Review.** The listing, app content and store settings (18 changes) were sent for review on 2026-12-16.
-  Until the review ends, testers see the temporary name "app.telemote (unreviewed)".
-- **Production.** Not available yet: production access is applied for from the Play Console dashboard.
-  Newer personal developer accounts need a closed test first. Countries for production are set then.
+  Later that morning the 7 closed testing changes were sent too. Play cancels a running review when new
+  changes are sent, so the review restarted with all of them. Until it ends, testers see the temporary name
+  "app.telemote (unreviewed)", and the closed test release is not available.
+- **Production.** Not available yet. Production access is applied for from the Play Console dashboard, after
+  a closed test with at least 12 testers opted in for at least 14 days (the dashboard's checklist on
+  2026-12-16). Countries for production are set then.

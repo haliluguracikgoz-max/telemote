@@ -419,3 +419,8 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         install to sign-in, cold start 387 ms, no crash). Version code 3 (`main` at 38899b9, the number pad
         fade fix) replaced it at 10:17 UTC after the same checks. Testers see "app.telemote (unreviewed)"
         until Google's review of the listing ends.)
+  - [ ] Closed testing toward production access (#47). The track "Closed testing - Alpha" uses the Google Group
+        `testers-community@googlegroups.com`. Then at least 12 testers for at least 14 days, then the
+        production application.
+        (2026-12-16: 178 countries, feedback to the support page. Release "3 (0.1.0)" sent for review together
+        with the store changes; 0 testers opted in so far.)
