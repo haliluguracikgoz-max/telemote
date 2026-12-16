@@ -13,7 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -66,6 +68,32 @@ class RemoteButtonTest {
         key.performTouchInput { down(center) }
         assertEquals(listOf("Volume up:down"), log.events)
         assertEquals(listOf(HapticPattern.KeyPress), haptics.played)
+    }
+
+    @Test
+    fun talkBackReadsWhatTheKeyDoes() {
+        compose.setContent {
+            TelemoteTheme(darkTheme = false, haptics = haptics) {
+                RemoteButton(
+                    icon = Icons.Rounded.Home,
+                    action = RemoteControlAction(
+                        label = "Source",
+                        identifier = "remote.source",
+                        clickLabel = "show your TV's sources",
+                        onActivate = { log.events += "Source:activate" },
+                    ),
+                    modifier = Modifier.size(64.dp),
+                )
+            }
+        }
+        val source = compose.onNodeWithTag("remote.source")
+        source.assert(
+            SemanticsMatcher("click label") { node ->
+                node.config.getOrNull(SemanticsActions.OnClick)?.label == "show your TV's sources"
+            },
+        )
+        source.performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf("Source:activate"), log.events)
     }
 
     @Test

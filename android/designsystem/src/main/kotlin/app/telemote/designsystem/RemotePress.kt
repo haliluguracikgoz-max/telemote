@@ -42,6 +42,11 @@ class RemoteControlAction(
     val identifier: String? = null,
     val haptic: HapticPattern = HapticPattern.KeyPress,
     val onPressChange: (Boolean) -> Unit = {},
+    /**
+     * What activating the control does, when its label does not say it: TalkBack reads "Double-tap
+     * to" and this ("show your TV's sources"). Null: TalkBack's own "Double-tap to activate".
+     */
+    val clickLabel: String? = null,
     val onActivate: () -> Unit,
 )
 
@@ -162,7 +167,7 @@ internal fun Modifier.remoteSemantics(
     val described = semantics(mergeDescendants = mergesDescendants) {
         role = Role.Button
         action.label?.let { contentDescription = it }
-        onClick {
+        onClick(label = action.clickLabel) {
             activate()
             true
         }
