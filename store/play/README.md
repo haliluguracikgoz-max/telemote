@@ -108,16 +108,24 @@ only MetricKit (iOS) reports. Declare crash logs and diagnostics here before And
 | --- | --- | --- | --- | --- | --- |
 | Personal info > Email address | Yes | No | No | Required | App functionality, Account management, Fraud prevention, security and compliance |
 | Personal info > User IDs | Yes | No | No | Required | App functionality, Account management |
-| Financial info > Purchase history | Yes | No | No | Required | App functionality |
+| Financial info > Purchase history | Yes | No | No | Required | App functionality, Analytics |
+| Location > Approximate location | Yes | No | No | Required | Analytics |
 | App activity > App interactions | Yes | No | No | Optional (consent) | Analytics |
 
 The email address also protects sign-in: the code request is rate-limited per address, and the free
 window is given once per address (ADR 0003).
 
+Purchase history and approximate location follow RevenueCat's own Data safety guidance
+(https://www.revenuecat.com/docs/platform-resources/google-platform-resources/google-plays-data-safety,
+read on 2026-12-16): its SDK needs purchase history for app functionality and analytics, and it derives
+the country from the IP address, which Google counts as approximate location. The app itself asks for
+no location permission. Changed in Play Console on 2026-12-16. The iOS answers (`store/app-privacy.md`)
+have no location row: check RevenueCat's Apple guidance before the next App Store submission.
+
 Not collected:
 
 - name, phone number, address
-- location
+- precise location
 - contacts
 - photos, files, messages
 - in-app search history, installed apps, other user-generated content, other actions
