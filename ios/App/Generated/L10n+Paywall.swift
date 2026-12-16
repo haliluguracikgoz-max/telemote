@@ -4,6 +4,51 @@ import Foundation
 
 extension L10n {
     nonisolated enum Paywall {
+        /// Can’t reach Google Play. Check your internet connection and try again.
+        static var androidFailureNetwork: LocalizedStringResource {
+            LocalizedStringResource("paywall.android_failure_network", defaultValue: "Can’t reach Google Play. Check your internet connection and try again.", table: "Paywall")
+        }
+
+        /// Google Play can’t make purchases on this device right now. Check that a Google Account is signed in to the Play Store, or ask the person who manages the device.
+        static var androidFailureNotAllowed: LocalizedStringResource {
+            LocalizedStringResource("paywall.android_failure_not_allowed", defaultValue: "Google Play can’t make purchases on this device right now. Check that a Google Account is signed in to the Play Store, or ask the person who manages the device.", table: "Paywall")
+        }
+
+        /// This Google Play subscription is linked to another account. Sign in with the email address you used when you subscribed.
+        static var androidFailureOwnedByAnotherAccount: LocalizedStringResource {
+            LocalizedStringResource("paywall.android_failure_owned_by_another_account", defaultValue: "This Google Play subscription is linked to another account. Sign in with the email address you used when you subscribed.", table: "Paywall")
+        }
+
+        /// The payment didn’t go through. Check your payment method in Google Play, then try again.
+        static var androidFailurePaymentFailed: LocalizedStringResource {
+            LocalizedStringResource("paywall.android_failure_payment_failed", defaultValue: "The payment didn’t go through. Check your payment method in Google Play, then try again.", table: "Paywall")
+        }
+
+        /// Google Play couldn’t complete the request. Try again in a moment.
+        static var androidFailureStoreProblem: LocalizedStringResource {
+            LocalizedStringResource("paywall.android_failure_store_problem", defaultValue: "Google Play couldn’t complete the request. Try again in a moment.", table: "Paywall")
+        }
+
+        /// Renews automatically every year until you cancel. Cancel any time in your Google Play subscriptions, before the renewal date, to avoid the next charge.
+        static var androidOfferRenewalTerms: LocalizedStringResource {
+            LocalizedStringResource("paywall.android_offer_renewal_terms", defaultValue: "Renews automatically every year until you cancel. Cancel any time in your Google Play subscriptions, before the renewal date, to avoid the next charge.", table: "Paywall")
+        }
+
+        /// Your payment isn’t complete yet, for example when you pay in cash or a parent has to approve it. Access unlocks as soon as the payment is complete.
+        static var androidPendingBody: LocalizedStringResource {
+            LocalizedStringResource("paywall.android_pending_body", defaultValue: "Your payment isn’t complete yet, for example when you pay in cash or a parent has to approve it. Access unlocks as soon as the payment is complete.", table: "Paywall")
+        }
+
+        /// Payment pending
+        static var androidPendingTitle: LocalizedStringResource {
+            LocalizedStringResource("paywall.android_pending_title", defaultValue: "Payment pending", table: "Paywall")
+        }
+
+        /// No active subscription to restore was found for your Google Account on Google Play.
+        static var androidRestoreNothingFound: LocalizedStringResource {
+            LocalizedStringResource("paywall.android_restore_nothing_found", defaultValue: "No active subscription to restore was found for your Google Account on Google Play.", table: "Paywall")
+        }
+
         nonisolated enum Action {
             /// Close
             static var close: LocalizedStringResource {

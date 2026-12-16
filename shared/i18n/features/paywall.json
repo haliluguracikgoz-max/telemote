@@ -602,6 +602,96 @@
           "other": "أول {hours} ساعة بعد أول تسجيل دخول بعنوان بريد إلكتروني مجانية، ولمرة واحدة فقط لكل عنوان. بعد ذلك، يتطلب استخدام التطبيق اشتراكًا سنويًا."
         }
       }
+    },
+    "paywall.android_offer_renewal_terms": {
+      "comment": "Android only (the iOS app uses paywall.offer.renewal_terms). Paywall: required subscription terms right under the Subscribe button (Google Play subscription policy). It must say that the subscription renews automatically every year until cancelled, and where and when to cancel. \"Google Play\" is Google's store name: keep it in Latin letters, as Google does.",
+      "values": {
+        "en": "Renews automatically every year until you cancel. Cancel any time in your Google Play subscriptions, before the renewal date, to avoid the next charge.",
+        "fr": "Renouvellement automatique chaque année jusqu’à résiliation. Vous pouvez résilier à tout moment dans vos abonnements Google Play, avant la date de renouvellement, pour éviter le prochain prélèvement.",
+        "es": "La suscripción se renueva automáticamente cada año hasta que la canceles. Puedes cancelarla cuando quieras en tus suscripciones de Google Play, antes de la fecha de renovación, para evitar el próximo cobro.",
+        "tr": "İptal edene kadar her yıl otomatik olarak yenilenir. Google Play aboneliklerinizden istediğiniz zaman iptal edebilirsiniz; bir sonraki ücretin alınmaması için yenileme tarihinden önce iptal edin.",
+        "ar": "يتجدد الاشتراك تلقائيًا كل سنة إلى أن تلغيه. يمكنك الإلغاء في أي وقت من اشتراكاتك في Google Play، على أن يكون ذلك قبل موعد التجديد لتجنّب الرسوم التالية."
+      }
+    },
+    "paywall.android_pending_title": {
+      "comment": "Android only (the iOS app uses paywall.pending.title). Paywall: headline when Google Play has not completed the payment yet (a cash payment at a shop, or a parent who still has to approve it).",
+      "values": {
+        "en": "Payment pending",
+        "fr": "Paiement en attente",
+        "es": "Pago pendiente",
+        "tr": "Ödeme bekleniyor",
+        "ar": "الدفع قيد الانتظار"
+      }
+    },
+    "paywall.android_pending_body": {
+      "comment": "Android only (the iOS app uses paywall.pending.body). Paywall: text under paywall.android_pending_title. The app unlocks by itself once Google Play completes the payment.",
+      "values": {
+        "en": "Your payment isn’t complete yet, for example when you pay in cash or a parent has to approve it. Access unlocks as soon as the payment is complete.",
+        "fr": "Votre paiement n’est pas encore finalisé, par exemple si vous payez en espèces ou si un parent doit l’approuver. L’accès sera débloqué dès que le paiement sera finalisé.",
+        "es": "Tu pago aún no se ha completado, por ejemplo, si pagas en efectivo o si tu padre, madre o tutor debe aprobarlo. El acceso se desbloqueará en cuanto se complete el pago.",
+        "tr": "Ödemeniz henüz tamamlanmadı; örneğin nakit ödüyorsanız veya ödemeyi bir ebeveynin onaylaması gerekiyorsa. Ödeme tamamlandığı anda erişiminiz açılır.",
+        "ar": "لم يكتمل الدفع بعد، كأن تدفع نقدًا أو يلزم أن يوافق أحد الوالدين عليه. وسيُتاح الوصول فور اكتمال الدفع."
+      }
+    },
+    "paywall.android_restore_nothing_found": {
+      "comment": "Android only (the iOS app uses paywall.restore.nothing_found and settings.plan.nothing_to_restore). Message after Restore Purchases found no active subscription for the Google Account used in Google Play on the device. Use Google's own term for a Google Account in this language.",
+      "values": {
+        "en": "No active subscription to restore was found for your Google Account on Google Play.",
+        "fr": "Aucun abonnement actif à restaurer n’a été trouvé pour votre compte Google sur Google Play.",
+        "es": "No se encontró ninguna suscripción activa que restaurar en tu cuenta de Google en Google Play.",
+        "tr": "Google Play’deki Google Hesabınız için geri yüklenecek etkin bir abonelik bulunamadı.",
+        "ar": "لم يُعثر على اشتراك نشط لاستعادته في حساب Google الخاص بك على Google Play."
+      }
+    },
+    "paywall.android_failure_not_allowed": {
+      "comment": "Android only (the iOS app uses paywall.failure.not_allowed). Paywall error: Google Play cannot make purchases on this device (no Google Account in the Play Store app, or the device is managed). \"Play Store\" is the name of Google's store app: write it as the Android system does in this language.",
+      "values": {
+        "en": "Google Play can’t make purchases on this device right now. Check that a Google Account is signed in to the Play Store, or ask the person who manages the device.",
+        "fr": "Google Play ne peut pas effectuer d’achats sur cet appareil pour le moment. Vérifiez qu’un compte Google est connecté au Play Store ou demandez à la personne qui gère l’appareil.",
+        "es": "Google Play no puede realizar compras en este dispositivo en este momento. Comprueba que haya una cuenta de Google con la sesión iniciada en Play Store o pregunta a la persona que administra el dispositivo.",
+        "tr": "Google Play şu anda bu cihazda satın alma yapamıyor. Play Store’da bir Google Hesabıyla oturum açıldığını kontrol edin veya cihazı yöneten kişiye sorun.",
+        "ar": "يتعذّر على Google Play إجراء عمليات شراء على هذا الجهاز حاليًا. تحقّق من تسجيل الدخول إلى متجر Play بحساب Google، أو اسأل الشخص الذي يدير الجهاز."
+      }
+    },
+    "paywall.android_failure_network": {
+      "comment": "Android only (the iOS app uses paywall.failure.network). Paywall error: no connection to Google Play (offline or the network failed).",
+      "values": {
+        "en": "Can’t reach Google Play. Check your internet connection and try again.",
+        "fr": "Impossible de joindre Google Play. Vérifiez votre connexion Internet et réessayez.",
+        "es": "No se puede conectar con Google Play. Revisa tu conexión a internet y vuelve a intentarlo.",
+        "tr": "Google Play’e ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+        "ar": "يتعذّر الوصول إلى Google Play. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى."
+      }
+    },
+    "paywall.android_failure_store_problem": {
+      "comment": "Android only (the iOS app uses paywall.failure.store_problem). Paywall error: Google Play reported a temporary problem with the request.",
+      "values": {
+        "en": "Google Play couldn’t complete the request. Try again in a moment.",
+        "fr": "Google Play n’a pas pu traiter la demande. Réessayez dans un instant.",
+        "es": "Google Play no pudo completar la solicitud. Vuelve a intentarlo en un momento.",
+        "tr": "Google Play isteği tamamlayamadı. Birazdan tekrar deneyin.",
+        "ar": "تعذّر على Google Play إكمال الطلب. حاول مرة أخرى بعد قليل."
+      }
+    },
+    "paywall.android_failure_payment_failed": {
+      "comment": "Android only (the iOS app uses paywall.failure.payment_failed). Paywall error: Google Play declined the payment or it failed.",
+      "values": {
+        "en": "The payment didn’t go through. Check your payment method in Google Play, then try again.",
+        "fr": "Le paiement n’a pas abouti. Vérifiez votre moyen de paiement dans Google Play, puis réessayez.",
+        "es": "No se pudo completar el pago. Revisa tu método de pago en Google Play y vuelve a intentarlo.",
+        "tr": "Ödeme gerçekleşmedi. Google Play’deki ödeme yönteminizi kontrol edip tekrar deneyin.",
+        "ar": "لم تكتمل عملية الدفع. تحقّق من طريقة الدفع في Google Play، ثم حاول مرة أخرى."
+      }
+    },
+    "paywall.android_failure_owned_by_another_account": {
+      "comment": "Android only (the iOS app uses paywall.failure.owned_by_another_account). Paywall error: this Google Play subscription already belongs to another account of the app (another email address).",
+      "values": {
+        "en": "This Google Play subscription is linked to another account. Sign in with the email address you used when you subscribed.",
+        "fr": "Cet abonnement Google Play est associé à un autre compte. Connectez-vous avec l’adresse e‑mail utilisée lors de l’abonnement.",
+        "es": "Esta suscripción de Google Play está vinculada a otra cuenta. Inicia sesión con el correo electrónico que usaste al suscribirte.",
+        "tr": "Bu Google Play aboneliği başka bir hesaba bağlı. Abone olurken kullandığınız e‑posta adresiyle giriş yapın.",
+        "ar": "اشتراك Google Play هذا مرتبط بحساب آخر. سجّل الدخول بالبريد الإلكتروني الذي استخدمته عند الاشتراك."
+      }
     }
   }
 }

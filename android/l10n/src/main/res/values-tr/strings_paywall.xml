@@ -8,6 +8,15 @@
     <string name="paywall_action_sign_out">Çıkış yap</string>
     <string name="paywall_action_subscribe">Abone ol</string>
     <string name="paywall_action_try_again">Tekrar dene</string>
+    <string name="paywall_android_failure_network">Google Play’e ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="paywall_android_failure_not_allowed">Google Play şu anda bu cihazda satın alma yapamıyor. Play Store’da bir Google Hesabıyla oturum açıldığını kontrol edin veya cihazı yöneten kişiye sorun.</string>
+    <string name="paywall_android_failure_owned_by_another_account">Bu Google Play aboneliği başka bir hesaba bağlı. Abone olurken kullandığınız e‑posta adresiyle giriş yapın.</string>
+    <string name="paywall_android_failure_payment_failed">Ödeme gerçekleşmedi. Google Play’deki ödeme yönteminizi kontrol edip tekrar deneyin.</string>
+    <string name="paywall_android_failure_store_problem">Google Play isteği tamamlayamadı. Birazdan tekrar deneyin.</string>
+    <string name="paywall_android_offer_renewal_terms">İptal edene kadar her yıl otomatik olarak yenilenir. Google Play aboneliklerinizden istediğiniz zaman iptal edebilirsiniz; bir sonraki ücretin alınmaması için yenileme tarihinden önce iptal edin.</string>
+    <string name="paywall_android_pending_body">Ödemeniz henüz tamamlanmadı; örneğin nakit ödüyorsanız veya ödemeyi bir ebeveynin onaylaması gerekiyorsa. Ödeme tamamlandığı anda erişiminiz açılır.</string>
+    <string name="paywall_android_pending_title">Ödeme bekleniyor</string>
+    <string name="paywall_android_restore_nothing_found">Google Play’deki Google Hesabınız için geri yüklenecek etkin bir abonelik bulunamadı.</string>
     <plurals name="paywall_banner_hours_left">
         <item quantity="one">Ücretsiz erişiminizin bitmesine %1$d saat kaldı</item>
         <item quantity="other">Ücretsiz erişiminizin bitmesine %1$d saat kaldı</item>

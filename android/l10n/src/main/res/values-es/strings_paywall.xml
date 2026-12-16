@@ -8,6 +8,15 @@
     <string name="paywall_action_sign_out">Cerrar sesión</string>
     <string name="paywall_action_subscribe">Suscribirse</string>
     <string name="paywall_action_try_again">Reintentar</string>
+    <string name="paywall_android_failure_network">No se puede conectar con Google Play. Revisa tu conexión a internet y vuelve a intentarlo.</string>
+    <string name="paywall_android_failure_not_allowed">Google Play no puede realizar compras en este dispositivo en este momento. Comprueba que haya una cuenta de Google con la sesión iniciada en Play Store o pregunta a la persona que administra el dispositivo.</string>
+    <string name="paywall_android_failure_owned_by_another_account">Esta suscripción de Google Play está vinculada a otra cuenta. Inicia sesión con el correo electrónico que usaste al suscribirte.</string>
+    <string name="paywall_android_failure_payment_failed">No se pudo completar el pago. Revisa tu método de pago en Google Play y vuelve a intentarlo.</string>
+    <string name="paywall_android_failure_store_problem">Google Play no pudo completar la solicitud. Vuelve a intentarlo en un momento.</string>
+    <string name="paywall_android_offer_renewal_terms">La suscripción se renueva automáticamente cada año hasta que la canceles. Puedes cancelarla cuando quieras en tus suscripciones de Google Play, antes de la fecha de renovación, para evitar el próximo cobro.</string>
+    <string name="paywall_android_pending_body">Tu pago aún no se ha completado, por ejemplo, si pagas en efectivo o si tu padre, madre o tutor debe aprobarlo. El acceso se desbloqueará en cuanto se complete el pago.</string>
+    <string name="paywall_android_pending_title">Pago pendiente</string>
+    <string name="paywall_android_restore_nothing_found">No se encontró ninguna suscripción activa que restaurar en tu cuenta de Google en Google Play.</string>
     <plurals name="paywall_banner_hours_left">
         <item quantity="one">Te queda %1$d hora de acceso gratis</item>
         <item quantity="many">Te quedan %1$d de horas de acceso gratis</item>

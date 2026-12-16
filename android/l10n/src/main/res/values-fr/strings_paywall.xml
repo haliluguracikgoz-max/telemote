@@ -8,6 +8,15 @@
     <string name="paywall_action_sign_out">Se déconnecter</string>
     <string name="paywall_action_subscribe">S’abonner</string>
     <string name="paywall_action_try_again">Réessayer</string>
+    <string name="paywall_android_failure_network">Impossible de joindre Google Play. Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="paywall_android_failure_not_allowed">Google Play ne peut pas effectuer d’achats sur cet appareil pour le moment. Vérifiez qu’un compte Google est connecté au Play Store ou demandez à la personne qui gère l’appareil.</string>
+    <string name="paywall_android_failure_owned_by_another_account">Cet abonnement Google Play est associé à un autre compte. Connectez-vous avec l’adresse e‑mail utilisée lors de l’abonnement.</string>
+    <string name="paywall_android_failure_payment_failed">Le paiement n’a pas abouti. Vérifiez votre moyen de paiement dans Google Play, puis réessayez.</string>
+    <string name="paywall_android_failure_store_problem">Google Play n’a pas pu traiter la demande. Réessayez dans un instant.</string>
+    <string name="paywall_android_offer_renewal_terms">Renouvellement automatique chaque année jusqu’à résiliation. Vous pouvez résilier à tout moment dans vos abonnements Google Play, avant la date de renouvellement, pour éviter le prochain prélèvement.</string>
+    <string name="paywall_android_pending_body">Votre paiement n’est pas encore finalisé, par exemple si vous payez en espèces ou si un parent doit l’approuver. L’accès sera débloqué dès que le paiement sera finalisé.</string>
+    <string name="paywall_android_pending_title">Paiement en attente</string>
+    <string name="paywall_android_restore_nothing_found">Aucun abonnement actif à restaurer n’a été trouvé pour votre compte Google sur Google Play.</string>
     <plurals name="paywall_banner_hours_left">
         <item quantity="one">Il vous reste %1$d heure d’accès gratuit</item>
         <item quantity="many">Il vous reste %1$d d’heures d’accès gratuit</item>

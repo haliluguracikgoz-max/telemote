@@ -8,6 +8,15 @@
     <string name="paywall_action_sign_out">تسجيل الخروج</string>
     <string name="paywall_action_subscribe">اشترك</string>
     <string name="paywall_action_try_again">إعادة المحاولة</string>
+    <string name="paywall_android_failure_network">يتعذّر الوصول إلى Google Play. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
+    <string name="paywall_android_failure_not_allowed">يتعذّر على Google Play إجراء عمليات شراء على هذا الجهاز حاليًا. تحقّق من تسجيل الدخول إلى متجر Play بحساب Google، أو اسأل الشخص الذي يدير الجهاز.</string>
+    <string name="paywall_android_failure_owned_by_another_account">اشتراك Google Play هذا مرتبط بحساب آخر. سجّل الدخول بالبريد الإلكتروني الذي استخدمته عند الاشتراك.</string>
+    <string name="paywall_android_failure_payment_failed">لم تكتمل عملية الدفع. تحقّق من طريقة الدفع في Google Play، ثم حاول مرة أخرى.</string>
+    <string name="paywall_android_failure_store_problem">تعذّر على Google Play إكمال الطلب. حاول مرة أخرى بعد قليل.</string>
+    <string name="paywall_android_offer_renewal_terms">يتجدد الاشتراك تلقائيًا كل سنة إلى أن تلغيه. يمكنك الإلغاء في أي وقت من اشتراكاتك في Google Play، على أن يكون ذلك قبل موعد التجديد لتجنّب الرسوم التالية.</string>
+    <string name="paywall_android_pending_body">لم يكتمل الدفع بعد، كأن تدفع نقدًا أو يلزم أن يوافق أحد الوالدين عليه. وسيُتاح الوصول فور اكتمال الدفع.</string>
+    <string name="paywall_android_pending_title">الدفع قيد الانتظار</string>
+    <string name="paywall_android_restore_nothing_found">لم يُعثر على اشتراك نشط لاستعادته في حساب Google الخاص بك على Google Play.</string>
     <plurals name="paywall_banner_hours_left">
         <item quantity="zero">تبقّى أقل من ساعة من الوصول المجاني</item>
         <item quantity="one">تبقّت ساعة واحدة من الوصول المجاني</item>
