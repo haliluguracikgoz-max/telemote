@@ -101,11 +101,21 @@
       }
     },
     "troubleshooting.action.open_settings": {
-      "comment": "Troubleshooting item button: opens this app's page in the iOS Settings app. Use the name of the Settings app in this language.",
+      "comment": "iOS only (the Android app uses troubleshooting.android_action_open_settings). Troubleshooting item button: opens this app's page in the iOS Settings app. Use the name of the Settings app in this language.",
       "values": {
         "en": "Open Settings",
         "fr": "Ouvrir Réglages",
         "es": "Abrir Ajustes",
+        "tr": "Ayarlar’ı aç",
+        "ar": "فتح الإعدادات"
+      }
+    },
+    "troubleshooting.android_action_open_settings": {
+      "comment": "Android only (the iOS app uses troubleshooting.action.open_settings). Troubleshooting item button: opens this app's page (App info) in the Android Settings app. Use the usual phrase for opening the settings in this language, not the name of the iOS Settings app.",
+      "values": {
+        "en": "Open Settings",
+        "fr": "Ouvrir les paramètres",
+        "es": "Abrir la configuración",
         "tr": "Ayarlar’ı aç",
         "ar": "فتح الإعدادات"
       }
@@ -191,7 +201,7 @@
       }
     },
     "troubleshooting.local_network.title": {
-      "comment": "Troubleshooting item title: the iOS Local Network permission for this app.",
+      "comment": "Troubleshooting item title: the permission that lets this app find and control devices on the local network (Local Network on iOS, Nearby devices on Android 17 and later).",
       "values": {
         "en": "Allow local network access",
         "fr": "Autorisez l’accès au réseau local",
@@ -201,7 +211,7 @@
       }
     },
     "troubleshooting.local_network.body": {
-      "comment": "Troubleshooting item text: why the app needs the Local Network permission.",
+      "comment": "Troubleshooting item text: why the app needs the local network permission (Local Network on iOS, Nearby devices on Android 17 and later).",
       "values": {
         "en": "This app needs permission to find and control TVs on your Wi‑Fi network.",
         "fr": "Cette application a besoin de votre autorisation pour trouver et contrôler les téléviseurs de votre réseau Wi‑Fi.",
@@ -211,13 +221,23 @@
       }
     },
     "troubleshooting.local_network.step": {
-      "comment": "Troubleshooting step: Open Settings is the button below (troubleshooting.action.open_settings); Local Network is the switch on this app's page in iOS Settings. Use the iOS labels of this language.",
+      "comment": "iOS only (the Android app uses troubleshooting.android_local_network_step). Troubleshooting step: Open Settings is the button below (troubleshooting.action.open_settings); Local Network is the switch on this app's page in iOS Settings. Use the iOS labels of this language.",
       "values": {
         "en": "Tap Open Settings, then turn on Local Network.",
         "fr": "Touchez Ouvrir Réglages, puis activez Réseau local.",
         "es": "Toca Abrir Ajustes y activa Red local.",
         "tr": "“Ayarlar’ı aç” düğmesine dokunun, ardından Yerel Ağ’ı açın.",
         "ar": "اضغط على «فتح الإعدادات»، ثم شغّل «الشبكة المحلية»."
+      }
+    },
+    "troubleshooting.android_local_network_step": {
+      "comment": "Android only (the iOS app uses troubleshooting.local_network.step). Troubleshooting step on Android 17 and later: Open Settings is the button below (troubleshooting.android_action_open_settings), which opens this app's App info page. Permissions > Nearby devices is the path on that page (> separates levels) and Allow is the choice there: use Android's own labels in this language.",
+      "values": {
+        "en": "Tap Open Settings, then go to Permissions > Nearby devices and choose Allow.",
+        "fr": "Appuyez sur « Ouvrir les paramètres », puis accédez à Autorisations > Appareils à proximité et sélectionnez Autoriser.",
+        "es": "Toca «Abrir la configuración», ve a Permisos > Dispositivos cercanos y elige Permitir.",
+        "tr": "“Ayarlar’ı aç” düğmesine dokunun, ardından İzinler > Yakındaki cihazlar bölümüne gidip “İzin ver” seçeneğini belirleyin.",
+        "ar": "اضغط على «فتح الإعدادات»، ثم انتقل إلى الأذونات > الأجهزة المجاورة واختر «السماح»."
       }
     },
     "troubleshooting.same_network.title": {
@@ -241,13 +261,23 @@
       }
     },
     "troubleshooting.same_network.step_phone": {
-      "comment": "Troubleshooting step. Settings > Wi-Fi is the path in the iOS Settings app (> separates levels); use the iOS labels of this language.",
+      "comment": "iOS only (the Android app uses troubleshooting.android_same_network_step_phone). Troubleshooting step. Settings > Wi-Fi is the path in the iOS Settings app (> separates levels); use the iOS labels of this language.",
       "values": {
         "en": "On this phone, open Settings > Wi‑Fi and note the network name.",
         "fr": "Sur ce téléphone, ouvrez Réglages > Wi‑Fi et notez le nom du réseau.",
         "es": "En este teléfono, abre Ajustes > Wi‑Fi y fíjate en el nombre de la red.",
         "tr": "Bu telefonda Ayarlar > Wi‑Fi bölümünü açın ve ağın adını not edin.",
         "ar": "على هذا الهاتف، افتح الإعدادات > Wi‑Fi ولاحظ اسم الشبكة."
+      }
+    },
+    "troubleshooting.android_same_network_step_phone": {
+      "comment": "Android only (the iOS app uses troubleshooting.same_network.step_phone). Troubleshooting step: check which Wi-Fi network the phone uses. The way to the Wi-Fi settings differs between Android phone makers, so the text names no path.",
+      "values": {
+        "en": "On this phone, open the Wi‑Fi settings and note the network name.",
+        "fr": "Sur ce téléphone, ouvrez les paramètres Wi‑Fi et notez le nom du réseau.",
+        "es": "En este teléfono, abre la configuración de Wi‑Fi y fíjate en el nombre de la red.",
+        "tr": "Bu telefonda Wi‑Fi ayarlarını açın ve ağın adını not edin.",
+        "ar": "على هذا الهاتف، افتح إعدادات Wi‑Fi ولاحظ اسم الشبكة."
       }
     },
     "troubleshooting.same_network.step_tv": {
@@ -541,13 +571,23 @@
       }
     },
     "troubleshooting.vpn.step": {
-      "comment": "Troubleshooting step. Settings > VPN is the path in the iOS Settings app (> separates levels); use the iOS label of this language for Settings.",
+      "comment": "iOS only (the Android app uses troubleshooting.android_vpn_step). Troubleshooting step. Settings > VPN is the path in the iOS Settings app (> separates levels); use the iOS label of this language for Settings.",
       "values": {
         "en": "Turn off the VPN in Settings > VPN, or allow local network access in your VPN app, then test again.",
         "fr": "Désactivez le VPN dans Réglages > VPN, ou autorisez l’accès au réseau local dans votre app VPN, puis testez à nouveau.",
         "es": "Desactiva la VPN en Ajustes > VPN, o permite el acceso a la red local en tu app de VPN, y vuelve a probar.",
         "tr": "Ayarlar > VPN bölümünden VPN’i kapatın veya VPN uygulamanızda yerel ağ erişimine izin verin, ardından yeniden test edin.",
         "ar": "أوقف تشغيل VPN من الإعدادات > VPN، أو اسمح بالوصول إلى الشبكة المحلية في تطبيق VPN، ثم أعد الاختبار."
+      }
+    },
+    "troubleshooting.android_vpn_step": {
+      "comment": "Android only (the iOS app uses troubleshooting.vpn.step). Troubleshooting step: turn off the VPN on the phone or let it reach the local network. The way to the VPN settings differs between Android phone makers, so the text names no path.",
+      "values": {
+        "en": "Turn off the VPN in this phone’s VPN settings, or allow local network access in your VPN app, then test again.",
+        "fr": "Désactivez le VPN dans les paramètres VPN de ce téléphone, ou autorisez l’accès au réseau local dans votre app VPN, puis testez à nouveau.",
+        "es": "Desactiva la VPN en la configuración de VPN de este teléfono, o permite el acceso a la red local en tu app de VPN, y vuelve a probar.",
+        "tr": "Bu telefonun VPN ayarlarından VPN’i kapatın veya VPN uygulamanızda yerel ağ erişimine izin verin, ardından yeniden test edin.",
+        "ar": "أوقف تشغيل VPN من إعدادات VPN على هذا الهاتف، أو اسمح بالوصول إلى الشبكة المحلية في تطبيق VPN، ثم أعد الاختبار."
       }
     },
     "troubleshooting.find_ip.title": {

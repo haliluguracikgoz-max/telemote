@@ -6,6 +6,10 @@
     <string name="troubleshooting_action_open_settings">Ouvrir Réglages</string>
     <string name="troubleshooting_action_pair_again">Associer à nouveau</string>
     <string name="troubleshooting_action_test_again">Tester à nouveau</string>
+    <string name="troubleshooting_android_action_open_settings">Ouvrir les paramètres</string>
+    <string name="troubleshooting_android_local_network_step">Appuyez sur « Ouvrir les paramètres », puis accédez à Autorisations &gt; Appareils à proximité et sélectionnez Autoriser.</string>
+    <string name="troubleshooting_android_same_network_step_phone">Sur ce téléphone, ouvrez les paramètres Wi‑Fi et notez le nom du réseau.</string>
+    <string name="troubleshooting_android_vpn_step">Désactivez le VPN dans les paramètres VPN de ce téléphone, ou autorisez l’accès au réseau local dans votre app VPN, puis testez à nouveau.</string>
     <string name="troubleshooting_brand_android_tv">Android TV et Google TV</string>
     <string name="troubleshooting_brand_lg">Téléviseurs LG</string>
     <string name="troubleshooting_brand_other">Autres téléviseurs</string>

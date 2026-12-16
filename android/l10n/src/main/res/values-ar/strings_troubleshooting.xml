@@ -6,6 +6,10 @@
     <string name="troubleshooting_action_open_settings">فتح الإعدادات</string>
     <string name="troubleshooting_action_pair_again">إعادة الإقران</string>
     <string name="troubleshooting_action_test_again">إعادة الاختبار</string>
+    <string name="troubleshooting_android_action_open_settings">فتح الإعدادات</string>
+    <string name="troubleshooting_android_local_network_step">اضغط على «فتح الإعدادات»، ثم انتقل إلى الأذونات &gt; الأجهزة المجاورة واختر «السماح».</string>
+    <string name="troubleshooting_android_same_network_step_phone">على هذا الهاتف، افتح إعدادات Wi‑Fi ولاحظ اسم الشبكة.</string>
+    <string name="troubleshooting_android_vpn_step">أوقف تشغيل VPN من إعدادات VPN على هذا الهاتف، أو اسمح بالوصول إلى الشبكة المحلية في تطبيق VPN، ثم أعد الاختبار.</string>
     <string name="troubleshooting_brand_android_tv">أجهزة Android TV وGoogle TV</string>
     <string name="troubleshooting_brand_lg">أجهزة تلفاز LG</string>
     <string name="troubleshooting_brand_other">أجهزة التلفاز الأخرى</string>

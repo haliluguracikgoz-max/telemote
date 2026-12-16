@@ -4,6 +4,26 @@ import Foundation
 
 extension L10n {
     nonisolated enum Troubleshooting {
+        /// Open Settings
+        static var androidActionOpenSettings: LocalizedStringResource {
+            LocalizedStringResource("troubleshooting.android_action_open_settings", defaultValue: "Open Settings", table: "Troubleshooting")
+        }
+
+        /// Tap Open Settings, then go to Permissions > Nearby devices and choose Allow.
+        static var androidLocalNetworkStep: LocalizedStringResource {
+            LocalizedStringResource("troubleshooting.android_local_network_step", defaultValue: "Tap Open Settings, then go to Permissions > Nearby devices and choose Allow.", table: "Troubleshooting")
+        }
+
+        /// On this phone, open the Wi‑Fi settings and note the network name.
+        static var androidSameNetworkStepPhone: LocalizedStringResource {
+            LocalizedStringResource("troubleshooting.android_same_network_step_phone", defaultValue: "On this phone, open the Wi‑Fi settings and note the network name.", table: "Troubleshooting")
+        }
+
+        /// Turn off the VPN in this phone’s VPN settings, or allow local network access in your VPN app, then test again.
+        static var androidVpnStep: LocalizedStringResource {
+            LocalizedStringResource("troubleshooting.android_vpn_step", defaultValue: "Turn off the VPN in this phone’s VPN settings, or allow local network access in your VPN app, then test again.", table: "Troubleshooting")
+        }
+
         /// Your TV responds now.
         static var resolved: LocalizedStringResource {
             LocalizedStringResource("troubleshooting.resolved", defaultValue: "Your TV responds now.", table: "Troubleshooting")

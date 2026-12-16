@@ -6,6 +6,10 @@
     <string name="troubleshooting_action_open_settings">Ayarlar’ı aç</string>
     <string name="troubleshooting_action_pair_again">Yeniden eşleştir</string>
     <string name="troubleshooting_action_test_again">Yeniden test et</string>
+    <string name="troubleshooting_android_action_open_settings">Ayarlar’ı aç</string>
+    <string name="troubleshooting_android_local_network_step">“Ayarlar’ı aç” düğmesine dokunun, ardından İzinler &gt; Yakındaki cihazlar bölümüne gidip “İzin ver” seçeneğini belirleyin.</string>
+    <string name="troubleshooting_android_same_network_step_phone">Bu telefonda Wi‑Fi ayarlarını açın ve ağın adını not edin.</string>
+    <string name="troubleshooting_android_vpn_step">Bu telefonun VPN ayarlarından VPN’i kapatın veya VPN uygulamanızda yerel ağ erişimine izin verin, ardından yeniden test edin.</string>
     <string name="troubleshooting_brand_android_tv">Android TV ve Google TV</string>
     <string name="troubleshooting_brand_lg">LG TV’ler</string>
     <string name="troubleshooting_brand_other">Diğer TV’ler</string>
