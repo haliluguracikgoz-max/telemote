@@ -60,3 +60,9 @@ captures/
 android/**/build/
 .claude/session-directory.md
 .claude/reports/
+android/**/build-*/
+android/.gradle-*/
+android/.kotlin*/
+*.jks
+*.keystore
+android/keystore.properties

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The brand name: the same in every language, never translated. -->
+    <string name="app_name" translatable="false">Telemote</string>
+</resources>

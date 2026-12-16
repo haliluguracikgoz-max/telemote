@@ -330,15 +330,44 @@
   with a released version, so they go live after approval. VoiceOver, Larger Text, Sufficient Contrast and Reduced
   Motion wait for the fixes in #31; Captions and Audio Descriptions do not apply: the app plays no audio or video)
 
-## Track B: Android (after iOS ships)
+## Track B: Android (started 2026-12-16, ADR 0005)
 
-- [ ] B0 scaffolding: Gradle modules, i18n Android output (`values-*`, plurals, `locales_config.xml`), tokens Kotlin output, CI
+Goal of this step: the Android app at parity with iOS 0.1.0 on Google Play internal testing (B0-B2,
+B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.md`).
+
+- [x] B0 scaffolding: Gradle project (22 modules, version catalog, per-session build folders, `gw.ps1`),
+      Kotlin contracts (`:core`, `:transport`, `:protocols:support`) with tests, i18n Android output
+      (`values-*`, plurals, `locales_config.xml`), tokens Kotlin output, `android.yml` CI, ADR 0005
 - [ ] B1 core engine + login + free remote (reuse fixtures, mock TVs, backend)
+  - [ ] core: command engine, session manager (silent reconnect < 2 s on foreground, backoff, pair once),
+        saved TVs (DataStore), Keystore + Tink credential store, kill switches
+  - [ ] transport: OkHttp WebSocket/HTTP, TCP/TLS sockets with TOFU (private literals only), UDP,
+        Wake-on-LAN, Keystore client identities, fixture-replay fakes
+  - [ ] discovery: NSD, SSDP, unicast probe, manual IP, 5-minute search, multicast lock,
+        Android 17 local network permission
+  - [ ] samsung, lg, roku, androidtv adapters against fixtures and the mock TVs; Demo TV
+  - [ ] auth: email-code sign-in, token refresh, settings, sign out, account deletion, language,
+        licenses, consent (ADR 0004)
+  - [ ] onboarding + discovery list + manual IP; pairing flows + troubleshooting center
+  - [ ] remote: capability-driven remote, keyboard, app and input lists, haptics, RTL rules
 - [ ] B2 RevenueCat, design (Material 3 Expressive), localization
+  - [ ] entitlements: 24 h window with server clock, offline cache, RevenueCat after sign-in only
+  - [ ] paywall: hard paywall, plan status, manage subscription (Google Play)
+  - [ ] app: composition root, navigation, minimum version, kill switches, rating (Play In-App
+        Review after the owner's approval), store screenshots (Roborazzi: 5 languages, phone and tablets)
 - [ ] B3 premium input features
 - [ ] B4 more brands, incl. Fire TV ADB fallback (`dadb`)
 - [ ] B5 Glance widgets, Quick Settings tile, notification remote, hardware volume keys, shortcuts, Wear OS app + Tile
 - [ ] B6 casting and mirroring (MediaProjection)
 - [ ] B7 IR mode (`ConsumerIrManager`, flipperdevices/irdb) + Apple TV control (stretch)
 - [ ] B8 AI assistant (Gemini Nano / ML Kit GenAI + rule-based fallback)
-- [ ] B9 hardening, B10 Google Play readiness (Data safety, metadata, screenshots)
+- [ ] B9 hardening
+- [ ] B10 Google Play readiness
+  - [ ] Play Console app `app.telemote` ("Telemote - Universal TV Remote"), store listing in 10 locales
+        with ASO (`store/play/`), graphics, category, contact, privacy policy
+  - [ ] App content: Data safety (mirrors `store/app-privacy.md`), content rating, target audience,
+        ads, app access (demo sign-in: owner)
+  - [ ] Subscription `app.telemote.premium.annual`, base plan `annual`, 3.99 USD with local prices;
+        RevenueCat Play app + service account (owner) + product in offering `default`
+  - [ ] Upload key (owner script) + `android-release.yml`; internal testing track, tester list
+        `telemote` (owner only), first release rolled out

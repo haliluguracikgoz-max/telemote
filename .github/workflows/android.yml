@@ -1,0 +1,81 @@
+# Android (Track B, ADR 0005): debug build, JVM unit tests (incl. Robolectric/Compose and, with
+# TELEMOTE_INTEGRATION=1, the adapters against the Node mock TVs in tools/mock-tvs) and Android Lint
+# on Linux. The repo is public while the project runs, so
+# these minutes are free (decision 9). Sessions wait for the run on their commit with
+# `python tools/ci/ci_wait.py --workflow android.yml`.
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - android/**
+      - shared/**
+      - tools/mock-tvs/**
+      - .github/workflows/android.yml
+  pull_request:
+    paths:
+      - android/**
+      - shared/**
+      - tools/mock-tvs/**
+      - .github/workflows/android.yml
+  workflow_dispatch:
+
+concurrency:
+  # Pushes to main never cancel each other: a newer push waits as the single pending run.
+  group: android-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: android
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Android platform 37.2
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" </dev/null > /dev/null
+          test -f "$ANDROID_HOME/platforms/android-37.2/android.jar"
+
+      - name: Generated files are current
+        working-directory: .
+        run: |
+          python3 tools/i18n-gen/i18n_gen.py --check
+          python3 tools/tokens-gen/tokens_gen.py --check
+
+      - name: Build, unit tests (with the mock TV integration tests), lint
+        env:
+          TELEMOTE_INTEGRATION: '1'
+        run: chmod +x gradlew && ./gradlew assembleDebug test lintDebug --continue --console=plain
+
+      - name: Test and lint reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-reports
+          path: |
+            android/**/build/reports/
+            android/**/build/test-results/
+          retention-days: 7

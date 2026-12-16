@@ -327,6 +327,45 @@ class SwiftOutputTests(unittest.TestCase):
         self.assertLess(self.swift.index("let background ="), self.swift.index("let dpadRing ="))
 
 
+class KotlinOutputTests(unittest.TestCase):
+    def setUp(self) -> None:
+        tokens, problems = tokens_gen.validate(base_tokens())
+        self.assertEqual(problems, [])
+        self.kotlin = tokens_gen.tokens_kotlin(tokens)
+
+    def test_header_package_and_no_imports(self) -> None:
+        lines = self.kotlin.splitlines()
+        self.assertEqual(lines[0], tokens_gen.KOTLIN_HEADER)
+        self.assertEqual(lines[2], "package app.telemote.designsystem.generated")
+        self.assertNotIn("import ", self.kotlin)
+        self.assertTrue(self.kotlin.endswith("}\n"))
+
+    def test_colors_are_argb_longs(self) -> None:
+        self.assertIn("val accent: ColorToken = ColorToken(light = 0xFF007380, dark = 0xFF23CEE1)", self.kotlin)
+        self.assertIn("val pressedOverlay: ColorToken = ColorToken(light = 0x1A000000, dark = 0x1FFFFFFF)", self.kotlin)
+        self.assertIn("/** Screen background. Light #FFFFFF, dark #000000. */", self.kotlin)
+
+    def test_numbers_typography_and_enums(self) -> None:
+        self.assertIn("const val xxs: Double = 2.0", self.kotlin)
+        self.assertIn("const val fast: Double = 0.12", self.kotlin)
+        self.assertIn("/** Spacing scale in dp (iOS points). */", self.kotlin)
+        self.assertIn(
+            "val largeTitle: TypographyToken = TypographyToken(TypographyToken.TextStyle.LargeTitle, "
+            "TypographyToken.Weight.Bold)",
+            self.kotlin,
+        )
+        self.assertIn("        Caption2,", self.kotlin)
+        self.assertIn("        Semibold,", self.kotlin)
+
+    def test_keywords_are_escaped_and_comments_cannot_close_early(self) -> None:
+        self.assertEqual(tokens_gen.kotlin_identifier("in"), "`in`")
+        self.assertEqual(tokens_gen.kotlin_identifier("inset"), "inset")
+        data = base_tokens()
+        data["color"]["background"]["description"] = "Ends */ early."
+        tokens, _ = tokens_gen.validate(data)
+        self.assertNotIn("Ends */", tokens_gen.tokens_kotlin(tokens))
+
+
 class DriverTests(unittest.TestCase):
     def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory()
@@ -350,7 +389,7 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(problems, [])
         second, _, _ = tokens_gen.generate(self.root)
         self.assertEqual(first, second)
-        self.assertEqual(list(first), [tokens_gen.SWIFT_OUT])
+        self.assertEqual(list(first), [tokens_gen.SWIFT_OUT, tokens_gen.KOTLIN_OUT])
 
     def test_main_writes_then_check_passes(self) -> None:
         code, out, err = self.run_main()
@@ -386,6 +425,7 @@ class DriverTests(unittest.TestCase):
         self.assertIn("FAIL light textSecondary on background", err)
         self.assertIn("ok   dark  textPrimary on background: 21.00:1", err)
         self.assertFalse((self.root / tokens_gen.SWIFT_OUT).exists())
+        self.assertFalse((self.root / tokens_gen.KOTLIN_OUT).exists())
 
     def test_report_flag_prints_ratios(self) -> None:
         code, out, _ = self.run_main("--report", "--check")

@@ -1,4 +1,4 @@
-# Telemote: universal smart TV remote (iOS first, Android later)
+# Telemote: universal smart TV remote (iOS, then Android)
 
 Telemote (working name; trademark search pending) is a premium native smart-TV remote.
 - Master spec: `TV_Remote_Claude_Code_Prompt.md` ("the spec"). The product owner's amendments in
@@ -7,7 +7,7 @@ Telemote (working name; trademark search pending) is a premium native smart-TV r
 - Talk to the user in Turkish. Code, comments, docs and commit messages are in English.
 
 ## Product owner decisions (2026-12-13), overriding the spec (ADR 0001, ADR 0002, ADR 0003)
-1. **iOS first** (Track A, phases 0-10), then Android (Track B). No Android code before Track B.
+1. **iOS first** (Track A, phases 0-10), then Android (Track B, started 2026-12-16: decision 11).
 2. **Login is required at first launch:** email -> 6-digit code sent with **Resend** -> signed in.
    App Review uses a demo email + fixed code (server config). In-app account deletion is mandatory.
 3. **Railway hosts everything server-side** (`backend/`, Fastify + Postgres): auth, remote config,
@@ -32,33 +32,41 @@ Telemote (working name; trademark search pending) is a premium native smart-TV r
     TV's secrets itself, and reconnects silently (on foreground within 2 s, after drops with backoff).
     Only an explicit refusal by the TV (after a TV reset, or removal in the TV's own settings) means
     pairing is lost (#21).
+11. **Android (ADR 0005, 2026-12-16):** the Android app is built now, at parity with iOS 0.1.0, in
+    `android/` (Kotlin, Compose, Gradle). Google Play: package `app.telemote`, internal testing first
+    (tester list `telemote`, owner only), one annual subscription at 3.99 USD through RevenueCat.
 
 ## Ownership map
 Each session edits only its own paths; anything else is requested through the CEO (main) session.
 
 | Owner | Paths |
 | --- | --- |
-| CEO (main session) | root files, `CLAUDE.md`, `docs/{PLAN,ARCHITECTURE,PROTOCOLS,REVIEW_NOTES}.md`, `docs/adr/**`, `.github/workflows/{ci,ios,ios-release,macos-packages,app-icon,app-store,store-screenshots}.yml`, `tools/{ci,appstore}/**`, `tools/{i18n-gen,tokens-gen}/**`, `store/**`, `shared/i18n/strings.json`, `ios/Telemote.xcodeproj/**`, `ios/Config/**`, `ios/scripts/**`, `ios/.swiftlint.yml`, `ios/.swift-format`, every `ios/Packages/*/Package.swift`, the contracts (below), `THIRD_PARTY_NOTICES.md` |
+| CEO (main session) | root files, `CLAUDE.md`, `docs/{PLAN,ARCHITECTURE,PROTOCOLS,REVIEW_NOTES}.md`, `docs/adr/**`, `.github/workflows/{ci,ios,ios-release,macos-packages,app-icon,app-store,store-screenshots,android,android-release}.yml`, Android build files (`android/{settings.gradle.kts,build.gradle.kts,gradle.properties,gradle/**,gradlew*,gw.ps1,README.md}`, the versioning and signing block of `android/app/build.gradle.kts`), the Android contracts (below), the Play Console app, `tools/{ci,appstore}/**`, `tools/{i18n-gen,tokens-gen}/**`, `store/**`, `shared/i18n/strings.json`, `ios/Telemote.xcodeproj/**`, `ios/Config/**`, `ios/scripts/**`, `ios/.swiftlint.yml`, `ios/.swift-format`, every `ios/Packages/*/Package.swift`, the contracts (below), `THIRD_PARTY_NOTICES.md` |
 | backend | `backend/**`, `docs/API.md`, `.github/workflows/backend.yml`, the Railway project `telemote` (except the service `web`) |
-| brand `<b>` (samsung, lg, roku, androidtv, ...) | `docs/protocols/<b>.md`, `shared/protocol-fixtures/<b>/**`, `tools/mock-tvs/<b>/**`, `ios/Packages/Protocols/{Sources,Tests}/<Target>{,Tests}/**` |
-| core | `ios/Packages/RemoteCore/**` and `ios/Packages/Protocols/{Sources,Tests}/ProtocolSupport{,Tests}/**`, except contracts and manifests |
-| transport | `ios/Packages/Transport/**` (including `TransportTesting`), except contracts and the manifest |
-| discovery | `ios/Packages/Discovery/**` except the manifest |
-| paywall | `ios/Packages/Entitlements/**` (not the manifest), `ios/App/Features/Paywall/**`, `shared/i18n/features/paywall.json` |
-| auth | `ios/Packages/BackendClient/**`, Features targets `AuthFeature` + `SettingsFeature`, `ios/App/Features/{Auth,Settings}/**`, `shared/i18n/features/{auth,settings}.json` |
-| onboarding | Features target `OnboardingFeature`, `ios/App/Features/{Onboarding,Discovery}/**`, `shared/i18n/features/{onboarding,discovery}.json` |
-| pairing | Features target `PairingFeature`, `ios/App/Features/{Pairing,Troubleshooting}/**`, `shared/i18n/features/{pairing,troubleshooting}.json` |
-| remote | Features target `RemoteFeature`, Protocols target `DemoTV`, `ios/Packages/DesignSystem/**` (not `Generated/`), `shared/design-tokens/**`, `ios/App/Features/{Remote,DemoTV}/**`, `shared/i18n/features/{remote,demo}.json` |
-| app (integration) | `ios/App/TelemoteApp.swift`, `ios/App/{AppRoot,Platform}/**`, `ios/App/Features/Hello/**`, `ios/AppTests/**`, `ios/AppUITests/**`, `shared/i18n/features/app.json` |
+| brand `<b>` (samsung, lg, roku, androidtv, ...) | `docs/protocols/<b>.md`, `shared/protocol-fixtures/<b>/**`, `tools/mock-tvs/<b>/**`, `ios/Packages/Protocols/{Sources,Tests}/<Target>{,Tests}/**`; Android: `android/protocols/<b>/**` |
+| core | `ios/Packages/RemoteCore/**` and `ios/Packages/Protocols/{Sources,Tests}/ProtocolSupport{,Tests}/**`, except contracts and manifests; Android: `android/core/**` (not the contracts), `android/core-android/**`, `android/protocols/support/**` (not `AdapterDependencies.kt`). |
+| transport | `ios/Packages/Transport/**` (including `TransportTesting`), except contracts and the manifest; Android: `android/transport/**` (not the contracts), `android/transport-android/**`, `android/transport-testing/**`. |
+| discovery | `ios/Packages/Discovery/**` except the manifest; Android: `android/discovery/**`. |
+| paywall | `ios/Packages/Entitlements/**` (not the manifest), `ios/App/Features/Paywall/**`, `shared/i18n/features/paywall.json`; Android: `android/entitlements/**`, `android/features/paywall/**`. |
+| auth | `ios/Packages/BackendClient/**`, Features targets `AuthFeature` + `SettingsFeature`, `ios/App/Features/{Auth,Settings}/**`, `shared/i18n/features/{auth,settings}.json`; Android: `android/backend/**`, `android/features/auth/**` (sign-in, settings, consent). |
+| onboarding | Features target `OnboardingFeature`, `ios/App/Features/{Onboarding,Discovery}/**`, `shared/i18n/features/{onboarding,discovery}.json`; Android: `android/features/onboarding/**` (onboarding, local-network permission, discovery list). |
+| pairing | Features target `PairingFeature`, `ios/App/Features/{Pairing,Troubleshooting}/**`, `shared/i18n/features/{pairing,troubleshooting}.json`; Android: `android/features/pairing/**` (pairing, troubleshooting). |
+| remote | Features target `RemoteFeature`, Protocols target `DemoTV`, `ios/Packages/DesignSystem/**` (not `Generated/`), `shared/design-tokens/**`, `ios/App/Features/{Remote,DemoTV}/**`, `shared/i18n/features/{remote,demo}.json`; Android: `android/features/remote/**`, `android/designsystem/**` (not `generated/`), `android/protocols/demotv/**`. |
+| app (integration) | `ios/App/TelemoteApp.swift`, `ios/App/{AppRoot,Platform}/**`, `ios/App/Features/Hello/**`, `ios/AppTests/**`, `ios/AppUITests/**`, `shared/i18n/features/app.json`; Android: `android/app/**` (not the CEO block of its build file), `android/app/src/test/**` screenshots. |
 | design | `design/**`, `ios/App/Resources/Assets.xcassets/AppIcon.appiconset/**`, `ios/App/Resources/AppIcon.icon/**` |
 | website | `website/**`, `.github/workflows/website.yml`, the Railway service `web` (the site at https://www.telemote.help) |
 
 "Features target `X`" means `ios/Packages/Features/{Sources,Tests}/X{,Tests}/**`. Contracts (CEO-owned, change
 them through the CEO): RemoteCore `Identity`, `TVDevice`, `RemoteKey`, `Command`, `Credentials`, `TVController`,
-`Timing`; Transport `Connections`, `HostAddress`, `Timing`; ProtocolSupport `AdapterDependencies`.
+`Timing`; Transport `Connections`, `HostAddress`, `Timing`; ProtocolSupport `AdapterDependencies`. Their Kotlin
+twins are contracts too: `android/core/src/main/kotlin/app/telemote/core/{Bytes,Identity,TVDevice,RemoteKey,Command,Credentials,TVController,Timing}.kt`,
+`android/transport/src/main/kotlin/app/telemote/transport/{Connections,HostAddress,Timing}.kt`,
+`android/protocols/support/src/main/kotlin/app/telemote/protocols/support/AdapterDependencies.kt`. In Track B the
+feature JSON files belong to the session that owns the feature on both platforms (same rows as above).
 
 Generated files (`ios/App/Generated/**`, `ios/App/Resources/*.xcstrings`,
-`ios/Packages/DesignSystem/Sources/DesignSystem/Generated/**`) are never edited by hand: change the
+`ios/Packages/DesignSystem/Sources/DesignSystem/Generated/**`, `android/l10n/src/main/res/**`,
+`android/designsystem/src/main/kotlin/app/telemote/designsystem/generated/**`) are never edited by hand: change the
 JSON source and rerun the generator (output is deterministic). Each feature JSON produces its own
 `<Feature>.xcstrings` and `L10n+<Feature>.swift`; commit only the generated files of your own sources.
 Git: stage explicit paths only (`git add <paths>`), never `git add -A` / `git add .`. Commit or push
@@ -77,6 +85,18 @@ only if your brief says so. Never rewrite history on `main`.
   `THIRD_PARTY_NOTICES.md` (via the CEO) and the in-app licenses screen.
 - Ask (CEO -> user) before adding a dependency that is not listed below.
 - Conventional Commits, small and reviewable. Tests green before a phase is called done.
+
+## Android architecture (ADR 0005)
+- `android/`: Gradle 9.9, AGP 9.5 (built-in Kotlin 2.5), Jetpack Compose + Material 3, compileSdk 37.2,
+  targetSdk 37, minSdk 26, Java 17 bytecode. Modules mirror the iOS packages (`android/README.md`): JVM modules
+  (`:core`, `:transport`, `:protocols:*`) have no Android dependency and test with JUnit Jupiter; Android modules
+  test with Robolectric + Compose UI test. Manual DI (composition root in `:app`), no Hilt.
+- Allowed Android dependencies: RevenueCat `purchases-android`, OkHttp, kotlinx.serialization, kotlinx-coroutines,
+  protobuf-javalite (+ Gradle plugin), DataStore, Tink, AndroidX (core, appcompat, activity, lifecycle,
+  navigation, profileinstaller) and Compose; BouncyCastle `bcpkix` only if needed. Tests: JUnit Jupiter, JUnit 4,
+  Robolectric, Compose UI test, Roborazzi, Turbine, OkHttp mockwebserver3/okhttp-tls. Versions only in
+  `android/gradle/libs.versions.toml` (CEO). Play In-App Review waits for the owner's approval.
+- Secrets: Android Keystore (+ Tink AEAD in DataStore); `allowBackup="false"`. No Firebase, no ads id.
 
 ## iOS architecture (spec §4)
 - `ios/Telemote.xcodeproj`: app target `Telemote` (folder `ios/App/` is a synchronized group: add files
@@ -150,9 +170,13 @@ only if your brief says so. Never rewrite history on `main`.
 - Website (`website/`, https://www.telemote.help): Node >= 22 standard library, no dependencies; build and
   test commands in `website/README.md`; CI `.github/workflows/website.yml`.
 - Mock TVs: `node tools/mock-tvs/<brand>/server.mjs` (details in each README).
+- Android: `& android/gw.ps1 -Tag <session> :<module>:test` from the PowerShell tool (own build folders per
+  session; `android/README.md`). CI: `.github/workflows/android.yml` (Linux: build, unit + Robolectric tests, mock
+  TV integration tests, lint); `python tools/ci/ci_wait.py --workflow android.yml`.
 
 ## Working from Windows
-This machine has no Xcode and no Swift toolchain: Swift is compiled only in GitHub Actions.
+This machine has no Xcode and no Swift toolchain: Swift is compiled only in GitHub Actions. Android builds
+locally (JDK 21 from Android Studio, SDK in `%LOCALAPPDATA%\Android\Sdk`) and in `android.yml`.
 Actions minutes are free while the repo is public (decision 9), but runners are shared: at most 5
 macOS jobs run at a time across the whole account. Push coherent, self-reviewed pieces, not every
 small fix; pushes to main coalesce into one `ci.yml` run. Get Linux CI green first, then batch app
