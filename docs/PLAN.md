@@ -110,13 +110,22 @@
 - [x] Settings: account (email, sign out, delete account), language (system per-app page), about
   (d258633, 37e9f68, a9aad4e, db34681, 4da3a24, 0057642, 8d41bce; SettingsFeature 31 tests, Linux CI 49113408472;
   SettingsUITests and PaywallUITests in iOS run 49114688921)
-- [ ] Done when: adapters pass mock integration tests, latency budget met against mocks, demo mode fully usable, login works against Railway
+- [x] Done when: adapters pass mock integration tests, latency budget met against mocks, demo mode fully usable, login works against Railway
+  (checked 2026-12-16:
+  - the mock TV integration suites pass in macos-packages.yml, run 49504188875 at e55207c;
+  - the latency budget is asserted against mocks by `CommandEngineTests.tapsReachTheControllerWithinTheLatencyBudget`
+    (p95 under 30 ms over 500 taps) and by `AppleTransportIntegrationTests.sendStaysWithinTheLatencyBudget`;
+  - the Demo TV is #13;
+  - sign-in against Railway works on TestFlight 0.1.0 (5).
+  #28 stays open above.)
 
 ## Website, legal pages and support mail (issues #17, #18; before the first TestFlight build)
 - [x] Website at https://www.telemote.help in en, fr, es, tr, ar: home, support, privacy policy, terms, account deletion (#17;
   live 2026-12-13 on the Railway service `web`: every page 200, security headers, 301s, 404 page checked)
 - [ ] SEO: canonical + hreflang, sitemap, robots, Open Graph, JSON-LD; Search Console verified, sitemap submitted (#17;
-  sitemap submitted to Google and Bing 2026-12-13, waiting for Google's first read)
+  sitemap submitted to Google and Bing 2026-12-13, waiting for Google's first read. On 2026-12-16 Search Console
+  still said "Couldn't fetch", with no read. Yet the sitemap answers Googlebot with 200 and XML (25 URLs), and
+  robots.txt allows everything. So it was submitted again that day)
 - [x] DNS: `www` and `api` on Railway, `telemote.help` forwards to www, receiving MX, DMARC (#17, #18; the apex forwards
   `/` with a 301 over HTTPS, GoDaddy drops paths, so every published link uses www)
 - [x] `support@telemote.help` receives mail and it reaches the owner's inbox (#18; verified 2026-12-13: Resend
@@ -132,7 +141,9 @@
   automatic reconnect without prompts (Samsung: no fixed silence watchdog, slow token answers); Pair again
   only after an explicit refusal, keeping the secrets until a new pairing succeeds; owner re-test on Samsung
   (verified by the owner on a Samsung TV with TestFlight 0.1.0 (5), a2a88b8; #21 closed)
-- Every December: move `securityTxtExpires` and `copyrightYear` in `website/site.config.mjs` forward a year.
+- Every year, before 1 December: move `securityTxtExpires` in `website/site.config.mjs` forward. It is
+  2027-12-01 now; the website build warns from 60 days before. The copyright year follows the build year
+  (`website/README.md`).
 
 ## Phase 2: Subscription, paywall, design polish, full localization (ADR 0002, issue #15)
 
@@ -146,12 +157,16 @@
   after deletion kept the same `trialEndsAt`; app texts 0057642, ab6013d)
 - [x] `Entitlements` package: access policy (free window or active `premium` -> allowed; else paywall), server-time offset, offline cache; unit tests on Linux
   (db36ddd, d82ddd6, ab6013d, cad573c; 91 tests in 9 suites, Linux CI 49133481720)
-- [ ] RevenueCat `purchases-ios` in the app target: configure with the backend user id, offerings, purchase, restore, customer info updates
+- [x] RevenueCat `purchases-ios` in the app target: configure with the backend user id, offerings, purchase, restore, customer info updates
   (purchase verified: the owner bought Premium Annual in the sandbox on TestFlight build 6, 2026-12-13 21:36 UTC;
   RevenueCat shows `premium` active on the customer aliased to the backend user id. After deleting and
-  reinstalling the app and signing in again, premium came back on its own, on the same customer. Open: a fresh
-  install configures RevenueCat anonymously before sign-in, and `signOut()` calls `logOut()`; both leave
-  orphan anonymous customers. Two of them appeared during the reinstall, 21:48 and 21:49 UTC)
+  reinstalling the app and signing in again, premium came back on its own, on the same customer.
+  Build 6 left orphan anonymous customers: it configured RevenueCat anonymously before sign-in, and every
+  sign-out called `logOut()`. Two such customers appeared during the reinstall, at 21:48 and 21:49 UTC.
+  Fixed in build 9 by 60f8b5e and 03dae73:
+  - RevenueCat is configured only with a backend id;
+  - a user's own sign-out keeps the store on the account until the next sign-in.
+  Tests: StoreAccountJourneyTests and AppModelStoreLinkTests)
 - [x] One product: auto-renewable annual subscription 3.99 USD (`app.telemote.premium.annual`), entitlement `premium`, offering `default`; price only from the store
   (App Store Connect metadata complete, RevenueCat Ready to Submit; the price is the store's `localizedPriceString`, a fixed
   stub only in DEBUG and UI tests)
@@ -162,11 +177,20 @@
   (d137c84, 4d96570, c228edc; PaywallUITests 5/5 in 5 languages, iOS run 49137592499; Entitlements 95 tests on Linux)
 - [x] Free-window banner with time left; Settings: plan status, subscribe early, Manage subscription
   (FreeWindowBannerUITests 5/5 and paywall-banner-<lang> screenshots, iOS run 49137592499; Settings: SettingsUITests, iOS run 49114688921)
-- [ ] RevenueCat webhook -> backend entitlement mirror (optional)
+- [x] RevenueCat webhook -> backend entitlement mirror (optional)
+  (the `entitlements` table mirrors `premium` from `/v1/webhooks/revenuecat`; see `docs/API.md` and
+  `backend/README.md`. The webhook is set in RevenueCat, and its test event answered 200 on 2026-12-13)
 - [x] Per-brand kill switches and minimum version enforced in the app (kill switches: iOS runs 49101703567,
   49104525689; minimum version 4fc59be, UpdateRequiredUITests and update-<lang> screenshots in iOS run 49137592499)
-- [ ] Consent (every storefront, opt-in, ADR 0004) + consented analytics -> `POST /v1/events`; MetricKit diagnostics
+- [x] Consent (every storefront, opt-in, ADR 0004) + consented analytics -> `POST /v1/events`; MetricKit diagnostics
   -> `POST /v1/diagnostics` (#25)
+  (in build 9:
+  - app: the consent step (3125ae1, 56adfc3), BackendClient (ddd391a), the app's event queue and MetricKit
+    forwarding (f8f06de), UI tests (a93a800);
+  - website: the privacy policy (48506fc, 341714b, 9303e5c);
+  - API docs: c28a055;
+  - App Privacy has declared Product Interaction and the three Diagnostics types as not linked since 2026-12-15.
+  Android asks for the same consent and sends usage events but no diagnostics, #40 and #41)
 - [x] Apple Ads measurement (#23): AdServices token -> RevenueCat (`enableAdServicesAttributionTokenCollection`), no
   IDFA/ATT; EEA/UK/CH storefronts only after consent (onboarding step), elsewhere on with a Settings toggle; privacy policy
 - [x] In-app rating (#23): `requestReview` at a natural pause after real use (policy unit-tested; never after an error or
@@ -175,8 +199,10 @@
 - [ ] Design system final: Liquid Glass on iOS 26+, fallback 18-25, components, haptics
 - [ ] All strings native-level in fr, es, tr, ar; RTL QA (RTL QA done: RightToLeftUITests 88da1d4, Arabic
   screenshots of iOS run 49137592499 reviewed; the full wording review of every language is still open)
-- [ ] Snapshot tests: key screens x 5 languages x light/dark x Dynamic Type sizes (XCUITest references and our own
+- [x] Snapshot tests: key screens x 5 languages x light/dark x Dynamic Type sizes (XCUITest references and our own
   image diff, no dependency; `[snapshots]` tag or the ios.yml dispatch input, #26)
+  (#26 closed with 280 references: 14 screens x 5 languages x light/dark x Large/AX3. The compare runs for
+  build 9 are green: 49516394987, 49516426813, 49516409666, 49516443157 and 49521087601)
 - [x] Guideline 3.1.2 subscription disclosures verified on the paywall (offer name, yearly price, renewal and cancellation
   terms, Terms and Privacy links, Restore, asserted in 5 languages by PaywallUITests, iOS run 49137592499)
 
