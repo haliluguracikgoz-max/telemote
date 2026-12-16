@@ -426,6 +426,26 @@
         "ar": "تساعدنا أحداث الاستخدام المجهولة الهوية وتقارير الأعطال والأداء على إصلاح المشكلات، ولا تُربط أبدًا بحسابك."
       }
     },
+    "settings.android_usage_sharing": {
+      "comment": "Android only. Settings screen, Privacy section: label of an on/off switch. While it is on, the app sends anonymous usage events (such as pairing results) to the developer's server; nothing is linked to the user's account. The Android app sends no crash or performance reports, so the label names usage data only. Use the same wording as the title of the Android onboarding step that asks this question.",
+      "values": {
+        "en": "Share Usage Data",
+        "fr": "Partager les données d’utilisation",
+        "es": "Compartir datos de uso",
+        "tr": "Kullanım verilerini paylaş",
+        "ar": "مشاركة بيانات الاستخدام"
+      }
+    },
+    "settings.android_usage_sharing_footer": {
+      "comment": "Android only. Settings screen, Privacy section: one sentence under the usage data switch. Usage events are things like pairing results, the subscription offer being shown, and purchases. None of it is linked to the user's account. The Android app sends no crash or performance reports, so do not mention them.",
+      "values": {
+        "en": "Anonymous usage events help us fix problems and are never linked to your account.",
+        "fr": "Des événements d’utilisation anonymes nous aident à corriger les problèmes, sans jamais être liés à votre compte.",
+        "es": "Los eventos de uso anónimos nos ayudan a corregir problemas y nunca se asocian a tu cuenta.",
+        "tr": "Anonim kullanım olayları, sorunları gidermemize yardımcı olur ve hiçbir zaman hesabınızla ilişkilendirilmez.",
+        "ar": "تساعدنا أحداث الاستخدام المجهولة الهوية على إصلاح المشكلات، ولا تُربط أبدًا بحسابك."
+      }
+    },
     "settings.privacy.apple_ads": {
       "comment": "Settings screen, Privacy section: label of an on/off switch. While it is on and the user installed the app from an ad on Apple Ads (Apple's advertising service in the App Store), Apple tells us which ad campaign led to the install. \"Apple Ads\" is a product name: keep it in Latin letters, untranslated.",
       "values": {

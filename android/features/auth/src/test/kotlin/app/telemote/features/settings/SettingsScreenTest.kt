@@ -222,6 +222,17 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun theUsageSwitchNamesUsageDataOnly() {
+        show(usageSharing = FakeUsageConsentStore(isAllowed = false).setting)
+
+        compose.onNodeWithTag("settings.privacy.usageSharing").performScrollTo()
+            .assert(hasText(string(R.string.settings_android_usage_sharing)))
+        compose.onNodeWithText(string(R.string.settings_android_usage_sharing_footer)).assertExists()
+        compose.onNodeWithText(string(R.string.settings_privacy_usage_sharing)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.settings_privacy_usage_sharing_footer)).assertDoesNotExist()
+    }
+
+    @Test
     fun turningTheUsageSwitchOffStopsSharing() {
         val store = FakeUsageConsentStore(isAllowed = true, initialQueuedEvents = 3)
         show(usageSharing = store.setting)

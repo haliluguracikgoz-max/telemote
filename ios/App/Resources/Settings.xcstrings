@@ -541,6 +541,78 @@
         }
       }
     },
+    "settings.android_usage_sharing" : {
+      "comment" : "Android only. Settings screen, Privacy section: label of an on/off switch. While it is on, the app sends anonymous usage events (such as pairing results) to the developer's server; nothing is linked to the user's account. The Android app sends no crash or performance reports, so the label names usage data only. Use the same wording as the title of the Android onboarding step that asks this question.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مشاركة بيانات الاستخدام"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share Usage Data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir datos de uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager les données d’utilisation"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanım verilerini paylaş"
+          }
+        }
+      }
+    },
+    "settings.android_usage_sharing_footer" : {
+      "comment" : "Android only. Settings screen, Privacy section: one sentence under the usage data switch. Usage events are things like pairing results, the subscription offer being shown, and purchases. None of it is linked to the user's account. The Android app sends no crash or performance reports, so do not mention them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تساعدنا أحداث الاستخدام المجهولة الهوية على إصلاح المشكلات، ولا تُربط أبدًا بحسابك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anonymous usage events help us fix problems and are never linked to your account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los eventos de uso anónimos nos ayudan a corregir problemas y nunca se asocian a tu cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des événements d’utilisation anonymes nous aident à corriger les problèmes, sans jamais être liés à votre compte."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anonim kullanım olayları, sorunları gidermemize yardımcı olur ve hiçbir zaman hesabınızla ilişkilendirilmez."
+          }
+        }
+      }
+    },
     "settings.cancel" : {
       "comment" : "Settings screen: button that closes a question without doing anything.",
       "extractionState" : "manual",

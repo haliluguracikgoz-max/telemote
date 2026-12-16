@@ -16,6 +16,8 @@
     <string name="settings_android_delete_confirm_message">Hesabınız ve verileri kalıcı olarak silinecek. Bu işlem geri alınamaz. Ücretsiz erişim her e‑posta adresine bir kez verildiği için 12 ay boyunca yalnızca iki bilgi saklarız: e‑posta adresinizden üretilen tek yönlü bir kod ve ücretsiz erişiminizin bitiş tarihi. Google Play tarafından faturalandırılan bir abonelik otomatik olarak iptal edilmez; aboneliği Play Store’da Ödemeler ve abonelikler bölümünden iptal edin.</string>
     <string name="settings_android_language_footer">Yalnızca bu uygulamanın dilini değiştirir. Diğer uygulamalar telefonunuzun dilinde kalır.</string>
     <string name="settings_android_language_system">Sistem varsayılanı</string>
+    <string name="settings_android_usage_sharing">Kullanım verilerini paylaş</string>
+    <string name="settings_android_usage_sharing_footer">Anonim kullanım olayları, sorunları gidermemize yardımcı olur ve hiçbir zaman hesabınızla ilişkilendirilmez.</string>
     <string name="settings_cancel">Vazgeç</string>
     <string name="settings_delete_confirm_message">Hesabınız ve verileri kalıcı olarak silinecek. Bu işlem geri alınamaz. Ücretsiz erişim her e‑posta adresine bir kez verildiği için 12 ay boyunca yalnızca iki bilgi saklarız: e‑posta adresinizden üretilen tek yönlü bir kod ve ücretsiz erişiminizin bitiş tarihi. Apple tarafından faturalandırılan bir abonelik otomatik olarak iptal edilmez; aboneliği Apple Hesabı ayarlarınızdan iptal edin.</string>
     <string name="settings_delete_confirm_title">Hesabınız silinsin mi?</string>

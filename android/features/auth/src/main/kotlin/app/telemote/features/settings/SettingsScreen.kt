@@ -177,15 +177,19 @@ private fun LanguageSection(viewModel: SettingsViewModel, state: SettingsViewMod
     )
 }
 
-/** The usage and diagnostics switch (ADR 0004, #25): turning it off stops sharing at once. */
+/**
+ * The usage data switch (ADR 0004, #25): turning it off stops sharing at once. The Android app sends usage
+ * events only (no crash or performance reports, as its Play Data safety answers say), so it uses Android
+ * wording that names usage data only.
+ */
 @Composable
 private fun PrivacySection(viewModel: SettingsViewModel, state: SettingsViewModel.UiState) {
     SettingsSection(
         header = stringResource(R.string.settings_privacy_header),
-        footer = stringResource(R.string.settings_privacy_usage_sharing_footer),
+        footer = stringResource(R.string.settings_android_usage_sharing_footer),
         rows = listOf<SettingsRow>({
             SwitchRow(
-                title = stringResource(R.string.settings_privacy_usage_sharing),
+                title = stringResource(R.string.settings_android_usage_sharing),
                 isOn = state.isUsageSharingOn,
                 onChange = viewModel::setUsageSharing,
                 modifier = Modifier.testTag("settings.privacy.usageSharing"),

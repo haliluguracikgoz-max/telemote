@@ -24,6 +24,16 @@ extension L10n {
             LocalizedStringResource("settings.android_language_system", defaultValue: "System default", table: "Settings")
         }
 
+        /// Share Usage Data
+        static var androidUsageSharing: LocalizedStringResource {
+            LocalizedStringResource("settings.android_usage_sharing", defaultValue: "Share Usage Data", table: "Settings")
+        }
+
+        /// Anonymous usage events help us fix problems and are never linked to your account.
+        static var androidUsageSharingFooter: LocalizedStringResource {
+            LocalizedStringResource("settings.android_usage_sharing_footer", defaultValue: "Anonymous usage events help us fix problems and are never linked to your account.", table: "Settings")
+        }
+
         /// Cancel
         static var cancel: LocalizedStringResource {
             LocalizedStringResource("settings.cancel", defaultValue: "Cancel", table: "Settings")

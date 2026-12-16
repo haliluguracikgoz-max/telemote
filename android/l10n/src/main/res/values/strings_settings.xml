@@ -17,6 +17,8 @@
     <string name="settings_android_delete_confirm_message">Your account and its data will be deleted permanently. This can’t be undone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends. A subscription billed by Google Play isn’t canceled automatically: cancel it in the Play Store, under Payments &amp; subscriptions.</string>
     <string name="settings_android_language_footer">Changes the language of this app only. Other apps keep your phone’s language.</string>
     <string name="settings_android_language_system">System default</string>
+    <string name="settings_android_usage_sharing">Share Usage Data</string>
+    <string name="settings_android_usage_sharing_footer">Anonymous usage events help us fix problems and are never linked to your account.</string>
     <string name="settings_cancel">Cancel</string>
     <string name="settings_delete_confirm_message">Your account and its data will be deleted permanently. This can’t be undone. Free access is given once per email address, so we keep only two things for 12 months: a one-way code made from your email address and the date your free access ends. A subscription billed by Apple isn’t canceled automatically: cancel it in your Apple Account settings.</string>
     <string name="settings_delete_confirm_title">Delete your account?</string>

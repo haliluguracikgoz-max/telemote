@@ -16,6 +16,8 @@
     <string name="settings_android_delete_confirm_message">سيُحذف حسابك وبياناته نهائيًا، ولا يمكن التراجع عن ذلك. ولأن الوصول المجاني لا يُمنح إلا مرة واحدة لكل بريد إلكتروني، لا نحتفظ لمدة اثني عشر شهرًا إلا بمعلومتين: رمز لا يمكن عكسه مشتق من بريدك الإلكتروني، وتاريخ انتهاء وصولك المجاني. لا يُلغى الاشتراك الذي تدفعه عبر Google Play تلقائيًا، لذا ألغِه من متجر Play ضمن «الدفعات والاشتراكات».</string>
     <string name="settings_android_language_footer">يغيّر لغة هذا التطبيق فقط، وتبقى التطبيقات الأخرى بلغة هاتفك.</string>
     <string name="settings_android_language_system">الإعداد التلقائي للنظام</string>
+    <string name="settings_android_usage_sharing">مشاركة بيانات الاستخدام</string>
+    <string name="settings_android_usage_sharing_footer">تساعدنا أحداث الاستخدام المجهولة الهوية على إصلاح المشكلات، ولا تُربط أبدًا بحسابك.</string>
     <string name="settings_cancel">إلغاء</string>
     <string name="settings_delete_confirm_message">سيُحذف حسابك وبياناته نهائيًا، ولا يمكن التراجع عن ذلك. ولأن الوصول المجاني لا يُمنح إلا مرة واحدة لكل بريد إلكتروني، لا نحتفظ لمدة اثني عشر شهرًا إلا بمعلومتين: رمز لا يمكن عكسه مشتق من بريدك الإلكتروني، وتاريخ انتهاء وصولك المجاني. لا يُلغى الاشتراك الذي تحاسبك عليه Apple تلقائيًا، لذا ألغِه من إعدادات حساب Apple.</string>
     <string name="settings_delete_confirm_title">هل تريد حذف حسابك؟</string>
