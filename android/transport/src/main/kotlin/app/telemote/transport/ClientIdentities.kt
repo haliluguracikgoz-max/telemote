@@ -69,3 +69,20 @@ internal class FixedKeyManager(
         const val ALIAS = "telemote-client"
     }
 }
+
+/** Why a client identity could not be created, found or deleted. */
+sealed class ClientIdentityError(message: String) : Exception(message) {
+    override fun fillInStackTrace(): Throwable = this
+
+    /** Labels must be 1..128 printable characters. */
+    data object InvalidLabel : ClientIdentityError("invalid label")
+
+    data object KeyGenerationFailed : ClientIdentityError("key generation failed")
+
+    data object SigningFailed : ClientIdentityError("signing failed")
+
+    data object InvalidCertificate : ClientIdentityError("invalid certificate")
+
+    /** The platform key store failed (on Android, the Android Keystore). */
+    data object KeyStoreFailed : ClientIdentityError("key store failed")
+}
