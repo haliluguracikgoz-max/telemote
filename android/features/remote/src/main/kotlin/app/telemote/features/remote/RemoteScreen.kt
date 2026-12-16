@@ -3,8 +3,9 @@ package app.telemote.features.remote
 
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -31,9 +32,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -215,10 +220,10 @@ private fun RemoteContent(
     padRequester: BringIntoViewRequester,
     modifier: Modifier,
 ) {
-    Crossfade(
+    LayerlessCrossfade(
         targetState = state.panel,
         modifier = modifier,
-        animationSpec = tween(motionMillis(Tokens.Motion.normal)),
+        durationMillis = motionMillis(Tokens.Motion.normal),
         label = "remote.panel",
     ) { panel ->
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -226,6 +231,50 @@ private fun RemoteContent(
                 RemotePanelView(viewModel, state, panel)
             } else {
                 RemoteControlsView(viewModel, state, layout, padRequester)
+            }
+        }
+    }
+}
+
+/**
+ * A crossfade that fades each state draw by draw ([CompositingStrategy.ModulateAlpha]) instead of in a
+ * layer of the state's own size, as Compose's `Crossfade` does: a layer cuts whatever reaches beyond
+ * it while it fades, such as the number pad in the D-pad's place, which reaches above and below the
+ * controls on small phones.
+ */
+@Composable
+private fun <T> LayerlessCrossfade(
+    targetState: T,
+    modifier: Modifier,
+    durationMillis: Int,
+    label: String,
+    content: @Composable (T) -> Unit,
+) {
+    val transition = updateTransition(targetState, label = label)
+    val shown = remember { mutableStateListOf(transition.currentState) }
+    if (transition.currentState == transition.targetState) {
+        if (shown.size != 1 || shown[0] != transition.targetState) {
+            shown.clear()
+            shown.add(transition.targetState)
+        }
+    } else if (transition.targetState !in shown) {
+        shown.add(transition.targetState)
+    }
+    Box(modifier) {
+        for (item in shown) {
+            key(item) {
+                val alpha by transition.animateFloat(
+                    transitionSpec = { tween(durationMillis) },
+                    label = "$label.alpha",
+                ) { target -> if (target == item) 1f else 0f }
+                Box(
+                    Modifier.graphicsLayer {
+                        this.alpha = alpha
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    },
+                ) {
+                    content(item)
+                }
             }
         }
     }
