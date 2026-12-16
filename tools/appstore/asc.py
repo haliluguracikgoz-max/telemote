@@ -860,15 +860,19 @@ def cmd_sync(args) -> None:
                       {"data": {"type": "territoryAvailabilities", "id": item["id"], "attributes": {"available": want}}},
                       f"availability: {code} {'on' if want else 'off'}")
     else:
+        # Every territory is listed (App Store Connect refuses one that is left out), the excluded
+        # ones as unavailable.
         territories, _ = c.get_all("/v1/territories")
-        codes = sorted(t["id"] for t in territories if t["id"] not in EXCLUDED_TERRITORIES)
+        codes = sorted(t["id"] for t in territories)
+        available = [code for code in codes if code not in EXCLUDED_TERRITORIES]
         write("POST", "/v2/appAvailabilities", {
             "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True}, "relationships": {
                 "app": {"data": {"type": "apps", "id": app_id}},
                 "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": f"${{{code}}}"} for code in codes]}}},
-            "included": [{"type": "territoryAvailabilities", "id": f"${{{code}}}", "attributes": {"available": True},
+            "included": [{"type": "territoryAvailabilities", "id": f"${{{code}}}",
+                          "attributes": {"available": code not in EXCLUDED_TERRITORIES},
                           "relationships": {"territory": {"data": {"type": "territories", "id": code}}}} for code in codes],
-        }, f"availability: {len(codes)} territories, all but {', '.join(sorted(EXCLUDED_TERRITORIES))}")
+        }, f"availability: {len(available)} of {len(codes)} territories, all but {', '.join(sorted(EXCLUDED_TERRITORIES))}")
 
     out(f"\n{write.changes} change(s){' planned' if args.dry_run else ' written'}.")
     for problem in problems:
