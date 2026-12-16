@@ -2,6 +2,7 @@
 package app.telemote.features.remote
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,7 +11,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
@@ -121,16 +125,22 @@ private fun Pad(viewModel: RemoteViewModel, state: RemoteScreenState, layout: Re
     }
     AnimatedContent(
         targetState = padKind,
-        modifier = modifier,
+        // The number pad can be taller than its place in the layout (`numberPadFrameHeight`): it then
+        // reaches into the gaps above and below that place, centered on it, so no other key moves. Its
+        // keys keep their size, and the content keeps its whole height, so that no fade clips its rows.
+        modifier = modifier
+            .heightIn(max = layout.numberPadFrameHeight.dp)
+            .wrapContentHeight(unbounded = true),
         transitionSpec = {
-            fadeIn(tween(motionMillis(Tokens.Motion.fast))) togetherWith fadeOut(tween(motionMillis(Tokens.Motion.fast)))
+            val fast = tween<Float>(motionMillis(Tokens.Motion.fast))
+            (fadeIn(fast) togetherWith fadeOut(fast)) using SizeTransform(clip = false)
         },
         contentAlignment = Alignment.Center,
         label = "remote.pad",
     ) { kind ->
         when (kind) {
             PadKind.NumberPad -> Box(
-                Modifier.size(width = layout.dpadDiameter.dp, height = layout.numberPadFrameHeight.dp),
+                Modifier.width(layout.dpadDiameter.dp).heightIn(min = layout.dpadDiameter.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 NumberPad(viewModel, state, layout)

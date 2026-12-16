@@ -86,6 +86,11 @@ class RemoteLayout(input: RemoteLayoutInput, controls: RemoteControls, metrics: 
 
     /** Number pad key size: smaller when it takes the D-pad's place. */
     val numberPadKeySize: Double
+
+    /**
+     * The gap between number pad keys: half the spacing, or less where the pad reaches beyond the
+     * D-pad's place ([numberPadFrameHeight]).
+     */
     val numberPadSpacing: Double
 
     /** The controls do not fit even at their smallest: put them in a scroll container. */
@@ -96,8 +101,9 @@ class RemoteLayout(input: RemoteLayoutInput, controls: RemoteControls, metrics: 
      * at the smallest sizes its four rows are taller than the D-pad. Where the remote scrolls, the frame
      * holds all four rows: scrolling to it shows the whole pad, and the keys below keep their gap. Where
      * the remote fits the screen, the frame keeps the D-pad's height so that no key moves when the
-     * number pad opens; the pad then reaches into the gaps around it, which are wider than what it adds
-     * on each side.
+     * number pad opens; the pad then reaches into the gaps above and below it, with its rows closer
+     * together ([numberPadSpacing]) so that it stays as far from the keys around it as its rows are from
+     * each other.
      */
     val numberPadFrameHeight: Double
         get() {
@@ -149,12 +155,17 @@ class RemoteLayout(input: RemoteLayoutInput, controls: RemoteControls, metrics: 
         secondaryKeySize = secondaryKey(keySize, metrics)
         dpadDiameter = metrics.dpadDiameter * scale
         spacing = metrics.spacing * scale
-        numberPadSpacing = spacing / 2
+        val halfSpacing = spacing / 2
         numberPadKeySize = if (inline) {
             keySize
         } else {
-            val fitsInDPad = (dpadDiameter - 3 * numberPadSpacing) / 4
+            val fitsInDPad = (dpadDiameter - 3 * halfSpacing) / 4
             max(metrics.minimumKeySize, min(keySize, fitsInDPad))
+        }
+        numberPadSpacing = if (inline || scrolls) {
+            halfSpacing
+        } else {
+            evenNumberPadGap(numberPadKeySize, halfSpacing, spacing, dpadDiameter)
         }
     }
 
@@ -185,6 +196,17 @@ class RemoteLayout(input: RemoteLayoutInput, controls: RemoteControls, metrics: 
             max(keySize * SECONDARY_KEY_SCALE, metrics.minimumKeySize)
 
         private fun ratio(value: Double, base: Double): Double = if (base > 0) value / base else 1.0
+
+        /**
+         * The number pad's gap in the D-pad's place of a remote that fits the screen. Keys at the touch
+         * target can make its four rows taller than the D-pad; centered on the D-pad's place, the pad then
+         * reaches (4 keys + 3 gaps - D-pad) / 2 into the gap of [spacing] above and below it. That leaves
+         * as much as its own gap when 5 gaps = 2 x spacing + D-pad - 4 keys.
+         */
+        private fun evenNumberPadGap(key: Double, halfSpacing: Double, spacing: Double, dpad: Double): Double {
+            if (4 * key + 3 * halfSpacing <= dpad) return halfSpacing
+            return min(halfSpacing, max(0.0, (2 * spacing + dpad - 4 * key) / 5))
+        }
     }
 }
 

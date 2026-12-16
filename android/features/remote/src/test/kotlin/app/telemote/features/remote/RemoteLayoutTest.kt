@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.max
 
 class RemoteLayoutTest {
     private companion object {
@@ -182,6 +183,50 @@ class RemoteLayoutTest {
         assertTrue(roomy.numberPadKeySize > 44)
         assertClose(roomy.dpadDiameter, roomy.numberPadFrameHeight)
     }
+
+    /**
+     * Where the remote fits the screen but the number pad's rows (keys at the touch target) are taller
+     * than the D-pad, the pad reaches into the gaps above and below the D-pad's place. Its rows close up
+     * so that it stays as far from the keys around it as its rows are from each other.
+     */
+    @Test
+    fun aNumberPadTallerThanTheDPadStaysClearOfTheKeysAroundIt() {
+        // The Play screenshot phone with the Demo TV above the remote: two columns at 0.77 scale.
+        val screenshot = RemoteLayout(RemoteLayoutInput(width = 400.0, height = 744.0, hasCompanion = true), controls, androidMetrics)
+        assertFalse(screenshot.scrolls)
+        assertEquals(RemoteLayout.Arrangement.TwoColumns, screenshot.arrangement)
+        assertClose(48.0, screenshot.numberPadKeySize)
+        assertTrue(screenshot.numberPadSpacing < screenshot.spacing / 2)
+        assertClose(screenshot.numberPadSpacing, screenshot.spacing - reach(screenshot))
+
+        var reaching = 0
+        for ((sizes, minimumKey) in listOf(metrics to 44.0, androidMetrics to 48.0)) {
+            for (width in 300..480 step 12) {
+                for (height in 400..1000 step 15) {
+                    for (hasCompanion in listOf(false, true)) {
+                        val input = RemoteLayoutInput(width.toDouble(), height.toDouble(), hasCompanion = hasCompanion)
+                        val layout = RemoteLayout(input, controls, sizes)
+                        assertTrue("$input", layout.numberPadKeySize >= minimumKey)
+                        if (layout.scrolls) {
+                            // The frame holds the whole pad at half the spacing.
+                            assertClose(layout.spacing / 2, layout.numberPadSpacing)
+                            assertClose(layout.dpadDiameter + 2 * reach(layout), layout.numberPadFrameHeight)
+                        } else {
+                            assertClose(layout.dpadDiameter, layout.numberPadFrameHeight)
+                            if (reach(layout) > 0) reaching += 1
+                            assertTrue("$input", layout.numberPadSpacing > 0)
+                            assertTrue("$input", layout.spacing - reach(layout) >= layout.numberPadSpacing - 1e-9)
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(reaching > 0)
+    }
+
+    /** How far the number pad's rows reach beyond the D-pad's place, above and below. */
+    private fun reach(layout: RemoteLayout): Double =
+        max(0.0, (4 * layout.numberPadKeySize + 3 * layout.numberPadSpacing - layout.dpadDiameter) / 2)
 
     @Test
     fun aRemoteWithoutControlsStillLaysOut() {
