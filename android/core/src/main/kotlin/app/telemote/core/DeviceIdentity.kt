@@ -26,15 +26,8 @@ data class DeviceIdentity(
     /** When the identity last changed, in milliseconds since the Unix epoch. The newest wins. */
     val updatedEpochMillis: Long,
 ) {
-    /**
-     * True when this identity is one the app writes: an id, and 1 to [MAXIMUM_KEYS] keys of 64
-     * lower-case hexadecimal digits each.
-     */
-    internal val isWellFormed: Boolean
-        get() = id.rawValue.isNotEmpty() && keys.size in 1..MAXIMUM_KEYS && keys.all(::isDigest)
-
     companion object {
-        /** At most the 32 hardware ids a TV report may add, and the MAC address. */
+        /** The most keys an identity has: the 32 hardware ids a TV report may add, and the MAC address. */
         internal const val MAXIMUM_KEYS: Int = DeviceMatching.MAXIMUM_HARDWARE_IDS + 1
 
         /**
@@ -82,8 +75,6 @@ data class DeviceIdentity(
 
         private const val HEX = "0123456789abcdef"
         private const val MAXIMUM_HARDWARE_ID_LENGTH = DeviceMatching.MAXIMUM_HARDWARE_ID_LENGTH
-
-        private fun isDigest(key: String): Boolean = key.length == 64 && key.all { it in '0'..'9' || it in 'a'..'f' }
     }
 }
 
