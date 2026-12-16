@@ -8,9 +8,11 @@ android {
 }
 
 dependencies {
-    implementation(project(":entitlements"))
+    // The public API speaks the access and purchase types (states, offers, errors): consumers get them too.
+    api(project(":entitlements"))
     implementation(project(":designsystem"))
     implementation(project(":l10n"))
+    implementation(libs.androidx.core.ktx)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
