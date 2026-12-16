@@ -91,7 +91,14 @@ class OkHttpWebSocketConnector(
             .followSslRedirects(false)
             .connectTimeout(connectMillis, TimeUnit.MILLISECONDS)
             .readTimeout(connectMillis, TimeUnit.MILLISECONDS)
-            .writeTimeout(options.sendTimeout.inWholeMilliseconds.coerceAtLeast(1), TimeUnit.MILLISECONDS)
+            // A stalled send ends at sendTimeout by our own deadline, which cancels the socket. OkHttp's
+            // write timeout is only a backstop for frames it writes itself (pings, pongs): it must not
+            // race that deadline, because when it fires first, the reader sees the closed socket and
+            // the connection ends as closed instead of timed out.
+            .writeTimeout(
+                (options.sendTimeout * WRITE_TIMEOUT_FACTOR).inWholeMilliseconds.coerceAtLeast(1),
+                TimeUnit.MILLISECONDS,
+            )
             .pingInterval(keepAlive.activePingInterval?.inWholeMilliseconds ?: 0, TimeUnit.MILLISECONDS)
             .addInterceptor(OfferNoExtensions)
             .build()
@@ -107,6 +114,11 @@ class OkHttpWebSocketConnector(
     private object OfferNoExtensions : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response =
             chain.proceed(chain.request().newBuilder().removeHeader("Sec-WebSocket-Extensions").build())
+    }
+
+    private companion object {
+        /** OkHttp's own write timeout, in send timeouts. */
+        const val WRITE_TIMEOUT_FACTOR = 2
     }
 }
 
