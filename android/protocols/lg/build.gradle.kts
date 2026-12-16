@@ -21,4 +21,7 @@ tasks.test {
     inputs.dir(rootDir.resolve("../tools/mock-tvs/lg").normalize())
         .withPropertyName("lgMockTv")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // Gradle does not track the environment, so without this input, turning TELEMOTE_INTEGRATION on
+    // would reuse a run that skipped the mock TV tests.
+    inputs.property("telemoteIntegration", providers.environmentVariable("TELEMOTE_INTEGRATION").orElse("0"))
 }
