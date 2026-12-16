@@ -1,0 +1,82 @@
+# App Store Connect through its API (#30): an audit of what the store listing holds, a sync of the
+# store text and settings from store/fastlane/metadata, and the upload of the composed screenshots
+# of a store-screenshots.yml run. Manual runs only; nothing here builds the app.
+#
+# The log is public: tools/appstore/asc.py prints store data and states, never personal data,
+# contact details or the App Review sign-in (only whether they are set). The first subscription
+# goes to App Review with the app version from the App Store Connect website (Apple's rule), so
+# the submission itself is not here.
+name: App Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'audit = report only; sync = write store text and settings; sync-dry-run = show what sync would write; screenshots = upload the composed screenshots of a store-screenshots.yml run'
+        type: choice
+        options: [audit, sync, sync-dry-run, screenshots]
+        default: audit
+      build:
+        description: 'sync: the build number to attach (its version string becomes the App Store version)'
+        default: ''
+      screenshots_run:
+        description: 'screenshots: the id of the store-screenshots.yml run whose composed screenshots to upload'
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: app-store
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  app-store:
+    name: App Store Connect (${{ inputs.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Store text check
+        if: inputs.mode != 'audit'
+        run: python3 tools/appstore/asc.py check
+
+      - name: Download the composed screenshots
+        if: inputs.mode == 'screenshots'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.screenshots_run }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::screenshots_run must be a run id"; exit 1; }
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n store-screenshots -D "$RUNNER_TEMP/shots"
+          find "$RUNNER_TEMP/shots/composed" -name '*.png' | sort | head -200
+
+      - name: App Store Connect
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+          MODE: ${{ inputs.mode }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          set -euo pipefail
+          [[ -z "$BUILD" || "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::build must be a build number"; exit 1; }
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          printf '%s\n' "$KEY_P8" > "$work/key.p8"
+          export ASC_KEY_PATH="$work/key.p8"
+          build_args=()
+          [ -z "$BUILD" ] || build_args=(--build "$BUILD")
+          case "$MODE" in
+            audit) python3 tools/appstore/asc.py audit ;;
+            sync) python3 tools/appstore/asc.py sync "${build_args[@]}" ;;
+            sync-dry-run) python3 tools/appstore/asc.py sync --dry-run "${build_args[@]}" ;;
+            screenshots) python3 tools/appstore/asc.py screenshots "$RUNNER_TEMP/shots/composed" ;;
+          esac

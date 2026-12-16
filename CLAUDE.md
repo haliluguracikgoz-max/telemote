@@ -38,7 +38,7 @@ Each session edits only its own paths; anything else is requested through the CE
 
 | Owner | Paths |
 | --- | --- |
-| CEO (main session) | root files, `CLAUDE.md`, `docs/{PLAN,ARCHITECTURE,PROTOCOLS,REVIEW_NOTES}.md`, `docs/adr/**`, `.github/workflows/{ci,ios,ios-release,macos-packages,app-icon}.yml`, `tools/ci/**`, `tools/{i18n-gen,tokens-gen}/**`, `shared/i18n/strings.json`, `ios/Telemote.xcodeproj/**`, `ios/Config/**`, `ios/scripts/**`, `ios/.swiftlint.yml`, `ios/.swift-format`, every `ios/Packages/*/Package.swift`, the contracts (below), `THIRD_PARTY_NOTICES.md` |
+| CEO (main session) | root files, `CLAUDE.md`, `docs/{PLAN,ARCHITECTURE,PROTOCOLS,REVIEW_NOTES}.md`, `docs/adr/**`, `.github/workflows/{ci,ios,ios-release,macos-packages,app-icon,app-store,store-screenshots}.yml`, `tools/{ci,appstore}/**`, `tools/{i18n-gen,tokens-gen}/**`, `store/**`, `shared/i18n/strings.json`, `ios/Telemote.xcodeproj/**`, `ios/Config/**`, `ios/scripts/**`, `ios/.swiftlint.yml`, `ios/.swift-format`, every `ios/Packages/*/Package.swift`, the contracts (below), `THIRD_PARTY_NOTICES.md` |
 | backend | `backend/**`, `docs/API.md`, `.github/workflows/backend.yml`, the Railway project `telemote` (except the service `web`) |
 | brand `<b>` (samsung, lg, roku, androidtv, ...) | `docs/protocols/<b>.md`, `shared/protocol-fixtures/<b>/**`, `tools/mock-tvs/<b>/**`, `ios/Packages/Protocols/{Sources,Tests}/<Target>{,Tests}/**` |
 | core | `ios/Packages/RemoteCore/**` and `ios/Packages/Protocols/{Sources,Tests}/ProtocolSupport{,Tests}/**`, except contracts and manifests |
@@ -143,6 +143,9 @@ only if your brief says so. Never rewrite history on `main`.
 - CI helpers: `tools/ci/changes.py` picks the checks and packages (changes since the last green run);
   after a push, `python tools/ci/ci_wait.py` waits for the run that checks HEAD and prints its errors
   (`--workflow macos-packages.yml` for the Apple package tests).
+- App Store listing (#30): store text in `store/fastlane/metadata` (fastlane deliver layout), checked by
+  `python tools/appstore/asc.py check`; `.github/workflows/app-store.yml` audits App Store Connect, syncs the
+  text and settings and uploads the screenshots that `store-screenshots.yml` composes (manual runs only).
 - Backend: `cd backend && pnpm install && pnpm test` (details in `backend/README.md`).
 - Website (`website/`, https://www.telemote.help): Node >= 22 standard library, no dependencies; build and
   test commands in `website/README.md`; CI `.github/workflows/website.yml`.
