@@ -49,11 +49,22 @@ class ExpandTests(unittest.TestCase):
         self.assertEqual(
             result,
             {
+                "com.apple.developer.networking.multicast": True,
                 "com.apple.security.application-groups": ["group.app.telemote"],
                 "keychain-access-groups": [f"{TEAM}.app.telemote.shared"],
                 "application-identifier": f"{TEAM}.{BUNDLE}",
                 "com.apple.developer.team-identifier": TEAM,
             },
+        )
+
+    def test_a_signature_without_the_multicast_entitlement_fails(self) -> None:
+        # A distribution profile from an App ID without Multicast Networking drops the key.
+        expected = ee.expand(build_settings(), TEAM, BUNDLE)
+        signed = dict(expected, **{"beta-reports-active": True})
+        del signed["com.apple.developer.networking.multicast"]
+        self.assertEqual(
+            ee.compare(expected, signed),
+            ["com.apple.developer.networking.multicast is missing from the signed app"],
         )
 
     def test_a_prefix_from_xcode_is_kept(self) -> None:
