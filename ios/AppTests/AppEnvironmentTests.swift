@@ -283,3 +283,20 @@ struct AppEnvironmentTests {
         )
     }
 }
+
+/// The transports the brand adapters get, as every launch builds them.
+@MainActor
+@Suite("Live TV transports")
+struct LiveTVTransportTests {
+    /// The app holds the multicast entitlement, so Wake-on-LAN may also reach the directed broadcast
+    /// of the TV's subnet: a TV whose address changed while it slept still wakes.
+    @Test func wakeOnLANMayUseTheDirectedBroadcast() throws {
+        let dependencies = AppEnvironment.tvDependencies(
+            credentials: InMemoryCredentialStore(),
+            clientIdentities: UnusedTransport(),
+            configuration: .main
+        )
+        let sender = try #require(dependencies.datagrams as? NWDatagramSender)
+        #expect(sender.directedBroadcastAllowed)
+    }
+}

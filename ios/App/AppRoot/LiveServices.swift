@@ -26,9 +26,10 @@ struct LiveServices {
                         http: URLSessionHTTPClient(),
                         webSockets: NWWebSocketConnector(),
                         streams: NWStreamConnector(),
-                        // Multicast SSDP needs the multicast entitlement, which the app does not
-                        // have yet; discovery then searches with unicast.
-                        isMulticastEntitled: false
+                        // The app holds the multicast entitlement, so discovery sends multicast
+                        // M-SEARCH, and falls back to unicast searches when sending to the group
+                        // fails (no route, a VPN, a build without the entitlement).
+                        isMulticastEntitled: true
                     )
                 )
                 return LiveTVDiscovery(service: service) { devices.saved.devices }

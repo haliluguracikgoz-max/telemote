@@ -2,9 +2,10 @@ import RemoteCore
 import Transport
 
 /// Wakes a sleeping TV for the session manager (spec §5.6) with transport's Wake-on-LAN sender:
-/// the magic packet goes to the TV's last known address on every usual port, a few rounds over
-/// (Wi-Fi drops single datagrams). Directed broadcast needs the multicast entitlement, which the
-/// app does not have, so a TV whose address changed while it slept stays asleep.
+/// the magic packet goes to the TV's last known address and to the directed broadcast of that
+/// subnet (when the phone is on it), on every usual port, a few rounds over (Wi-Fi drops single
+/// datagrams). The app's sender may broadcast because the app holds the multicast entitlement, so
+/// a TV whose address changed while it slept still wakes on the same subnet.
 struct WakeOnLANWaker: TVWaker {
     let sender: WakeOnLANSender
 

@@ -342,9 +342,9 @@ extension AppEnvironment {
             webSockets: NWWebSocketConnector(options: .init(maximumMessageSize: 8 << 20)),
             http: URLSessionHTTPClient(),
             streams: NWStreamConnector(),
-            // No directed broadcast: it needs the multicast entitlement, which the app does not
-            // have yet, so Wake-on-LAN goes to the TV's last known address only (`WakeOnLANWaker`).
-            datagrams: NWDatagramSender(directedBroadcastAllowed: false),
+            // Wake-on-LAN goes to the TV's last known address and to that subnet's directed
+            // broadcast, which the multicast entitlement allows (`WakeOnLANWaker`).
+            datagrams: NWDatagramSender(directedBroadcastAllowed: true),
             clientIdentities: clientIdentities,
             credentials: credentials,
             clientName: ClientName.current(appName: configuration.appName)
