@@ -81,21 +81,25 @@ public final class DiscoveryService: Sendable {
 extension DiscoveryService {
     /// Timing and limits. The defaults suit a home network; tests shorten them.
     public struct Configuration: Hashable, Sendable {
-        /// Per host during the subnet sweep (every brand at once). A 2023 Samsung answered its info
-        /// within about 2 s (samsung.md §2; references wait 1.5 to 5 s). At 16 hosts at once a
-        /// /24 of silent addresses takes up to about 45 s, a /22 up to about 3 minutes.
+        /// How long the sweep's quick pass waits for a host to accept or refuse a connection. With
+        /// `quickSweepConcurrency` the pass tries all four brands on a /24 of silent addresses in
+        /// under 5 s (#28).
+        public var quickConnectTimeout: Duration = .milliseconds(600)
+        /// Per host in the sweep's patient pass (every brand at once). A 2023 Samsung answered its
+        /// info within about 2 s (samsung.md §2; references wait 1.5 to 5 s). With `sweepConcurrency`
+        /// a /24 of silent addresses takes up to about 22 s, a /22 up to about 90 s.
         public var probeTimeout: Duration = .milliseconds(2500)
         /// Per probe of a host a strategy pointed at: known TVs, SSDP and Bonjour hints, typed
-        /// addresses, and a second look at a host that answered but stayed silent on a brand's port.
-        /// References wait 1.5 to 5 s for a Samsung info answer (samsung.md §2).
+        /// addresses, a brand's port that the quick pass found open, and a second look at a host
+        /// that answered but stayed silent on a brand's port. References wait 1.5 to 5 s for a
+        /// Samsung info answer (samsung.md §2).
         public var targetedProbeTimeout: Duration = .seconds(3)
         public var descriptionTimeout: Duration = .seconds(2)
         /// Per Bonjour resolution, and the pause before trying a failed one again.
         public var resolveTimeout: Duration = .seconds(2)
-        /// The sweep starts this long after the unicast searches without multicast...
-        public var sweepDelay: Duration = .milliseconds(800)
-        /// ...and this long after the multicast searches, and only when nothing was found by then.
-        public var multicastSweepDelay: Duration = .seconds(6)
+        /// The sweep of a network starts this long after the scan finds it: at once, because some
+        /// TVs answer nothing but a request to their own address (samsung.md §14.1).
+        public var sweepDelay: Duration = .zero
         /// How long a scan searches actively (`DiscoverySnapshot.isSearching`). Only running time
         /// counts: while iOS suspends the app in the background, the search waits.
         public var searchDuration: Duration = .seconds(300)
@@ -106,20 +110,27 @@ extension DiscoveryService {
         public var searchSchedule: [Duration] = [.zero, .seconds(10), .seconds(30), .seconds(60)]
         public var unicastSearchInterval: Duration = .seconds(45)
         public var multicastSearchInterval: Duration = .seconds(20)
-        /// When the sweeps start, from the first (after `sweepDelay`): 0, 20, 45 and 90 s, then every
-        /// `resweepInterval` (90 s), starting over like the searches. A sweep never starts sooner
-        /// after the last one ended than that one took, so sweeping takes at most half the time: on
-        /// a /24 (up to about 45 s a sweep) they start about 85 s apart until the 90 s pace.
+        /// When the sweeps start, from the first: 0, 20, 45 and 90 s, then every `resweepInterval`
+        /// (90 s), starting over like the searches. A sweep never starts sooner after the last one
+        /// ended than that one took, so sweeping takes at most half the time: on a /24 of silent
+        /// addresses (about 26 s a sweep) they start at about 0, 53, 106 and 158 s, then every 90 s.
         public var sweepSchedule: [Duration] = [.zero, .seconds(20), .seconds(45), .seconds(90)]
         public var resweepInterval: Duration = .seconds(90)
         /// How often the interfaces are read: a new network is searched within about this long.
         public var interfaceCheckInterval: Duration = .seconds(2)
         /// A host and brand whose endpoint answered less than this long ago is not swept again. A
-        /// probe that got no answer holds nothing back.
-        public var reprobeInterval: Duration = .seconds(60)
-        /// Hosts probed at once during the sweep.
-        public var sweepConcurrency = 16
-        /// Probes, description fetches and resolutions at once outside the sweep.
+        /// probe that got no answer holds nothing back. Longer than a sweep of a /24 takes, so a
+        /// sweep asks nobody twice, and shorter than the time between two, so each sweep asks
+        /// everybody: a TV that is starting up refuses connections at first.
+        public var reprobeInterval: Duration = .seconds(30)
+        /// Hosts the quick pass tries at once, with one connection each. iOS lets an app have 256
+        /// files and sockets open: a sweep keeps to 128, so that the targeted probes always get
+        /// theirs (`maximumConcurrentJobs`, up to 64) and the rest of the app has room.
+        public var quickSweepConcurrency = 128
+        /// Hosts the patient pass probes at once, with one connection per brand: 128 as well.
+        public var sweepConcurrency = 32
+        /// Probes, description fetches and resolutions at once outside the sweep. They have their own
+        /// limit: a busy sweep never holds back a hint.
         public var maximumConcurrentJobs = 16
         /// Hosts swept at most: a /22 without the network, broadcast and own addresses.
         public var maximumSweepHosts = 1_022

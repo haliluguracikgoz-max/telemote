@@ -41,7 +41,7 @@ struct SearchWindowTests {
         // A short sweep keeps the schedule.
         let short = ScanSession.nextSweepStart(started: start, ended: start + .seconds(5), gap: .seconds(20))
         #expect(short == start + .seconds(20))
-        // A 40 s sweep (a /24 of silent hosts) rests 40 s.
+        // A 40 s sweep rests 40 s.
         let long = ScanSession.nextSweepStart(started: start, ended: start + .seconds(40), gap: .seconds(20))
         #expect(long == start + .seconds(80))
         // The 90 s pace holds for it.

@@ -1,7 +1,8 @@
 import Foundation
 import RemoteCore
 
-/// The brand endpoints a unicast probe can try on a host.
+/// The brand endpoints a unicast probe can try on a host, in the order the sweep tries them: a
+/// Samsung set may answer no search and no mDNS question at all (samsung.md §14.1).
 enum ProbeBrand: Hashable, Sendable, CaseIterable {
     case samsung
     case lg
@@ -9,6 +10,10 @@ enum ProbeBrand: Hashable, Sendable, CaseIterable {
     case androidTV
 
     static let everyBrand = Set(allCases)
+
+    /// The waves of the sweep's quick pass. Each one tries its first brand on every host that is
+    /// still silent, and the others only on hosts that answer there.
+    static let sweepWaves: [[ProbeBrand]] = allCases.indices.map { Array(allCases[$0...] + allCases[..<$0]) }
 
     init?(_ tvProtocol: TVProtocol) {
         switch tvProtocol {

@@ -20,6 +20,15 @@ struct BrandProber: Sendable {
         var hostResponded: Bool {
             !respondedBrands.isEmpty
         }
+
+        mutating func add(_ outcome: BrandOutcome, of brand: ProbeBrand) {
+            if let candidate = outcome.candidate {
+                candidates.append(candidate)
+            }
+            if outcome.responded {
+                respondedBrands.insert(brand)
+            }
+        }
     }
 
     let http: any HTTPClient
@@ -44,15 +53,45 @@ struct BrandProber: Sendable {
             }
             var report = Report()
             for await (brand, outcome) in group {
-                if let candidate = outcome.candidate {
-                    report.candidates.append(candidate)
-                }
-                if outcome.responded {
-                    report.respondedBrands.insert(brand)
-                }
+                report.add(outcome, of: brand)
             }
             return report
         }
+    }
+
+    /// The sweep's quick look at a host: connects to the first port of each of `brands`, one after
+    /// the other, so it never holds more than one connection. A port that opens gets its brand's
+    /// probe, with `timeout`, and a TV ends the look: it is listed at once. A port that refuses
+    /// shows that the host exists, so its other ports are worth trying too. While nothing answered,
+    /// the host may not exist: the first port that stays silent for `connectTimeout` ends the look.
+    func quickProbe(
+        host: String,
+        brands: [ProbeBrand],
+        connectTimeout: Duration,
+        timeout: Duration
+    ) async -> Report {
+        var report = Report()
+        var exists = false
+        for brand in brands {
+            let outcome: BrandOutcome
+            switch await connect(to: host, port: ports.first(of: brand), timeout: connectTimeout) {
+            case .open where brand == .androidTV:
+                outcome = Self.androidTVOutcome(.open, host: host)  // its probe asks for no more
+            case .open:
+                outcome = await probe(brand, host: host, timeout: timeout)
+            case .refused:
+                outcome = await probeSecondPort(of: brand, host: host, timeout: timeout)
+            case .failed:
+                guard exists else { return report }
+                continue
+            }
+            exists = true
+            report.add(outcome, of: brand)
+            if outcome.candidate != nil {
+                return report
+            }
+        }
+        return report
     }
 
     /// The UPnP description at an SSDP LOCATION.
@@ -75,6 +114,20 @@ struct BrandProber: Sendable {
         }
     }
 
+    /// What is left to try once `brand`'s first port refused the connection, which shows that the
+    /// host exists: Samsung's TLS port, where the same info answers (samsung.md §2, §3), and LG's
+    /// plain WebSocket.
+    private func probeSecondPort(of brand: ProbeBrand, host: String, timeout: Duration) async -> BrandOutcome {
+        switch brand {
+        case .samsung:
+            return await probeSecureSamsung(host: host, timeout: timeout)
+        case .lg:
+            return await probePlainLG(host: host, timeout: timeout)
+        case .roku, .androidTV:
+            return BrandOutcome(candidate: nil, responded: true)
+        }
+    }
+
     // MARK: - Samsung
 
     private func probeSamsung(host: String, timeout: Duration) async -> BrandOutcome {
@@ -83,17 +136,19 @@ struct BrandProber: Sendable {
         case .response(let response):
             return samsungOutcome(response, host: host)
         case .refused:
-            // A closed 8001 is cheap to tell (the host refuses at once): try the TLS port, where
-            // the same info answers (samsung.md §2, §3).
-            let secureURL = URLBuilder.url(scheme: "https", host: host, port: ports.samsungHTTPS, path: "/api/v2/")
-            let trust = ServerTrust.trustOnFirstUse(pinnedSHA256: nil)
-            guard case .response(let response) = await fetch(secureURL, timeout: timeout, trust: trust) else {
-                return BrandOutcome(candidate: nil, responded: true)
-            }
-            return samsungOutcome(response, host: host)
+            return await probeSecondPort(of: .samsung, host: host, timeout: timeout)
         case .failed:
             return BrandOutcome(candidate: nil, responded: false)
         }
+    }
+
+    private func probeSecureSamsung(host: String, timeout: Duration) async -> BrandOutcome {
+        let secureURL = URLBuilder.url(scheme: "https", host: host, port: ports.samsungHTTPS, path: "/api/v2/")
+        let trust = ServerTrust.trustOnFirstUse(pinnedSHA256: nil)
+        guard case .response(let response) = await fetch(secureURL, timeout: timeout, trust: trust) else {
+            return BrandOutcome(candidate: nil, responded: true)
+        }
+        return samsungOutcome(response, host: host)
     }
 
     private func samsungOutcome(_ response: HTTPResponse, host: String) -> BrandOutcome {
@@ -106,7 +161,7 @@ struct BrandProber: Sendable {
     // MARK: - Roku
 
     private func probeRoku(host: String, timeout: Duration) async -> BrandOutcome {
-        let url = URLBuilder.url(scheme: "http", host: host, port: 8060, path: "/query/device-info")
+        let url = URLBuilder.url(scheme: "http", host: host, port: ports.roku, path: "/query/device-info")
         switch await fetch(url, timeout: timeout) {
         case .response(let response):
             return BrandOutcome(candidate: Self.rokuCandidate(response, host: host), responded: true)
@@ -140,15 +195,19 @@ struct BrandProber: Sendable {
 
     private func probeLG(host: String, timeout: Duration) async -> BrandOutcome {
         let secure = LGProbe(
-            url: URLBuilder.url(scheme: "wss", host: host, port: 3001, path: "/"),
+            url: URLBuilder.url(scheme: "wss", host: host, port: ports.lgSecure, path: "/"),
             trust: .trustOnFirstUse(pinnedSHA256: nil),
             host: host,
             timeout: timeout
         )
         let first = await secure.run(using: webSockets)
         guard case .refused = first else { return first.outcome }
+        return await probeSecondPort(of: .lg, host: host, timeout: timeout)
+    }
+
+    private func probePlainLG(host: String, timeout: Duration) async -> BrandOutcome {
         let plain = LGProbe(
-            url: URLBuilder.url(scheme: "ws", host: host, port: 3000, path: "/"),
+            url: URLBuilder.url(scheme: "ws", host: host, port: ports.lgPlain, path: "/"),
             trust: .system,
             host: host,
             timeout: timeout
@@ -159,8 +218,28 @@ struct BrandProber: Sendable {
     // MARK: - Android TV
 
     private func probeAndroidTV(host: String, timeout: Duration) async -> BrandOutcome {
+        let result = await connect(to: host, port: ports.androidTV, timeout: timeout)
+        return Self.androidTVOutcome(result, host: host)
+    }
+
+    private static func androidTVOutcome(_ result: ConnectionResult, host: String) -> BrandOutcome {
+        switch result {
+        case .open:
+            let candidate = CandidateFactory.androidTV(host: host, name: nil, bluetoothMAC: nil, source: .unicastProbe)
+            return BrandOutcome(candidate: candidate, responded: true)
+        case .refused:
+            return BrandOutcome(candidate: nil, responded: true)
+        case .failed:
+            return BrandOutcome(candidate: nil, responded: false)
+        }
+    }
+
+    // MARK: - TCP
+
+    /// Opens a TCP connection and closes it again.
+    private func connect(to host: String, port: Int, timeout: Duration) async -> ConnectionResult {
         let streams = self.streams
-        let request = StreamRequest(host: host, port: 6466, connectTimeout: timeout)
+        let request = StreamRequest(host: host, port: UInt16(clamping: port), connectTimeout: timeout)
         let result: ConnectionResult? = await withDeadline(timeout + .milliseconds(200)) {
             do {
                 let connection = try await streams.connect(request)
@@ -172,15 +251,7 @@ struct BrandProber: Sendable {
                 return .failed
             }
         }
-        switch result {
-        case .open:
-            let candidate = CandidateFactory.androidTV(host: host, name: nil, bluetoothMAC: nil, source: .unicastProbe)
-            return BrandOutcome(candidate: candidate, responded: true)
-        case .refused:
-            return BrandOutcome(candidate: nil, responded: true)
-        case .failed, nil:
-            return BrandOutcome(candidate: nil, responded: false)
-        }
+        return result ?? .failed
     }
 
     // MARK: - HTTP
@@ -212,8 +283,26 @@ struct BrandProber: Sendable {
 struct ProbePorts: Hashable, Sendable {
     var samsungHTTP = 8001
     var samsungHTTPS = 8002
+    var lgSecure = 3001
+    var lgPlain = 3000
+    var roku = 8060
+    var androidTV = 6466
 
     static let standard = ProbePorts()
+
+    /// The port that `brand`'s probe tries first.
+    func first(of brand: ProbeBrand) -> Int {
+        switch brand {
+        case .samsung:
+            return samsungHTTP
+        case .lg:
+            return lgSecure
+        case .roku:
+            return roku
+        case .androidTV:
+            return androidTV
+        }
+    }
 }
 
 /// What one brand probe learned.
@@ -231,5 +320,6 @@ private enum FetchResult: Sendable {
 private enum ConnectionResult: Sendable {
     case open
     case refused
+    /// Silent until the timeout, or any other failure.
     case failed
 }

@@ -61,10 +61,26 @@ struct ConcurrencyTests {
         #expect(counts.peak >= 1)
         #expect(counts.running == 0)
     }
+
+    @Test func startsNothingMoreOnceCancelled() async {
+        let counter = ConcurrencyCounter()
+        let work = Task {
+            await forEachConcurrently(Array(0..<40), maximum: 4) { element in
+                counter.start(element)
+                try? await Task.sleep(for: .seconds(30))
+                counter.finish()
+            }
+        }
+        #expect(await eventually { counter.counts.running == 4 })
+        work.cancel()
+        await work.value
+        #expect(counter.counts.finished.count == 4)
+        #expect(counter.counts.running == 0)
+    }
 }
 
 /// Counts how many bodies run at once.
-private final class ConcurrencyCounter: Sendable {
+final class ConcurrencyCounter: Sendable {
     struct Counts: Sendable {
         var running = 0
         var peak = 0

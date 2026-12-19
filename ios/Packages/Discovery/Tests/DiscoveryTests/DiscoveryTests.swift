@@ -183,12 +183,12 @@ extension DiscoveryService.Configuration {
     /// Short timings for tests.
     static var fast: Self {
         var configuration = Self()
+        configuration.quickConnectTimeout = .milliseconds(150)
         configuration.probeTimeout = .milliseconds(300)
         configuration.targetedProbeTimeout = .milliseconds(500)
         configuration.descriptionTimeout = .milliseconds(500)
         configuration.resolveTimeout = .milliseconds(500)
         configuration.sweepDelay = .milliseconds(50)
-        configuration.multicastSweepDelay = .milliseconds(300)
         configuration.resweepInterval = .seconds(60)
         configuration.multicastSearchInterval = .seconds(60)
         configuration.unicastSearchInterval = .seconds(60)

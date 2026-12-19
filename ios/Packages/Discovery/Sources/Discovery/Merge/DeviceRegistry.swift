@@ -32,10 +32,6 @@ struct DeviceRegistry: Sendable {
         }
     }
 
-    var isEmpty: Bool {
-        entries.isEmpty
-    }
-
     func hasEntry(at host: String) -> Bool {
         entries.contains { $0.device.host == host }
     }

@@ -35,7 +35,8 @@ actor ScanSession {
     /// Set to run a search round, or a sweep, now instead of after the current pause.
     var isSearchRoundRequested = false
     var isSweepRequested = false
-    /// A search round, or a sweep, ran while local network access was not known to be granted.
+    /// A search round ran, or a sweep's probe got no answer, while local network access was not
+    /// known to be granted.
     var hasSearchedWithoutAccess = false
     var hasSweptWithoutAccess = false
     private var describedLocations: Set<URL> = []

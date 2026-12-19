@@ -22,7 +22,37 @@ import TransportTesting
     .timeLimit(.minutes(1))
 )
 struct SamsungMockDiscoveryTests {
-    /// The sweep's quick probe identifies the TV on its plain port.
+    /// The sweep's quick look over the real TCP transport: an open port gets the TV's info from
+    /// there, a closed one refuses at once and gets it over TLS.
+    @Test func theQuickProbeTellsAnOpenPortFromAClosedOne() async throws {
+        let mock = try await MockSamsungServer.start()
+        defer { mock.stop() }
+        var network = TestNetwork()
+        network.http = Self.http(reaching: MockSamsungServer.host)
+        var dependencies = network.dependencies
+        dependencies.streams = NWStreamConnector()
+        // Nothing listens on TCP port 1 of the loopback interface.
+        for port in [mock.ports.samsungHTTP, 1] {
+            var ports = mock.ports
+            ports.samsungHTTP = port
+            let report = await BrandProber(dependencies: dependencies, ports: ports).quickProbe(
+                host: MockSamsungServer.host,
+                brands: [.samsung],
+                connectTimeout: .seconds(3),
+                timeout: .seconds(3)
+            )
+            #expect(report.candidates.first?.tvProtocol == .samsungTizen)
+        }
+        let urls = network.http.requests.map(\.url.absoluteString)
+        #expect(
+            urls == [
+                "http://127.0.0.1:\(mock.ports.samsungHTTP)/api/v2/",
+                "https://127.0.0.1:\(mock.ports.samsungHTTPS)/api/v2/",
+            ]
+        )
+    }
+
+    /// The sweep's patient probe identifies the TV on its plain port.
     @Test func theSweepProbeIdentifiesTheTV() async throws {
         let mock = try await MockSamsungServer.start()
         defer { mock.stop() }

@@ -62,15 +62,21 @@ Run all of these in parallel (spec §5), then confirm every candidate with the i
 - SSDP needs the iOS multicast entitlement; the unicast M-SEARCH to `<ip>:1900` fallback (spec §5)
   applies. Homebridge sends every M-SEARCH twice because TVs skip searches now and then [V1, [hb-ssdp]].
 
-**2020+ sets and the owner's CU7100 (issue #28).** What a 2023 set answers, as far as known:
+**2020+ sets and the owner's CU7100 (issue #28).** A 2023 set may answer no search at all. The CU7100
+facts below were measured on that TV from a PC on the same Wi-Fi [O, 2026-12-19, §14.1]:
 
-- `GET /api/v2/` on 8001 is the one sure answer. The adapter's connect starts with it (2 s per
-  attempt, two attempts, §14), so the owner's 2023 CU7100 answered it within 2 s on every connection
-  with builds 2, 5 and 6 [O, inferred, §14.1]. A unicast probe finds such a set when the phone has
-  local network access and waits long enough; references wait 1.5 to 5 s (§3).
-- `_samsungmsf._tcp`: [V1] on a 2020 Frame ([inframy-probe], 2026); no capture from a 2021+ set
-  [U]. One client notes that Samsung TVs do not always answer mDNS queries, and falls back to
-  probing port 8001 on the subnet [V1, [frame-it]]. Home Assistant does not use this service type.
+- **Only a request to its own address finds the CU7100.** `GET /api/v2/` on 8001 answers in 15 to
+  30 ms, on 8002 (TLS) in about 0.2 s. So the app must try every address of the subnet, always, or the
+  user types the address. A slower set needs more patience: references wait 1.5 to 5 s (§3).
+- **It answers no multicast:** no M-SEARCH (`ssdp:all`, `upnp:rootdevice`, `RemoteControlReceiver:1`,
+  `dial:1`, `MediaRenderer:1`), and no mDNS question for `_airplay._tcp` or `_samsungmsf._tcp` (QM, QU,
+  and one-shot from another port). So Bonjour does not show it either.
+- **Sent straight to the TV,** an M-SEARCH (port 1900) gets no answer either. A unicast mDNS query is
+  answered, with `_airplay._tcp` only.
+- On its own it multicasts SSDP `NOTIFY` for DIAL and `MediaRenderer:1`.
+- `_samsungmsf._tcp`: [V1] on a 2020 Frame ([inframy-probe], 2026); the CU7100 does not offer it. One
+  client notes that Samsung TVs do not always answer mDNS queries, and falls back to probing port
+  8001 on the subnet [V1, [frame-it]]. Home Assistant does not use this service type.
 - `_airplay._tcp`: Home Assistant's only zeroconf matcher (TXT `manufacturer` starting with
   `samsung`); its config flow reads TXT `deviceid` as the MAC [V1, [ha-flow-udn]]. A retailer lists
   the 2023 CU7100 with AirPlay 2 [V1, [coolblue-cu7100]], Samsung's UK spec list does not mention
@@ -78,7 +84,6 @@ Run all of these in parallel (spec §5), then confirm every candidate with the i
   never required.
 - SSDP: Home Assistant matches `RemoteControlReceiver:1`, `MainTVAgent2:1` and
   `RenderingControl:1` with manufacturer `Samsung` or `Samsung Electronics` [V1, [ha-manifest]].
-  Whether a Samsung set answers a unicast M-SEARCH to port 1900 is unknown [U].
 - Identity: `device.id`, `duid`, `udn` and the top-level `id` carry the same `uuid:` on every sample
   (§3). Home Assistant keys a TV on that REST UDN and notes that the UDN of an SSDP reply does not
   always match it [V1, [ha-flow-udn]]. The REST UUID is the TV's identity; a UUID from SSDP or
@@ -96,6 +101,11 @@ Run all of these in parallel (spec §5), then confirm every candidate with the i
 | 9197 | UPnP media renderer (DMR); answers 401 to clients from another subnet | [V1] [smart-444] |
 | 8080 | DIAL apps, for example `POST /ws/apps/YouTube` | [V1] [tox-samsung] (L262) |
 | 1516 | "IP Remote" / "IP Control" HTTPS JSON-RPC, 2020+ sets, must be enabled in the TV menu | [V2] [oh-readme-ipc], [stws-236] |
+| 7000 | AirPlay, as its mDNS answer suggests | [O] CU7100, [U] for the use |
+| 15500 | unknown | [O] CU7100, [U] for the use |
+
+The owner's CU7100 accepts connections on 7000, 8001, 8002, 8080, 9197 and 15500. Its closed ports
+refuse at once, so one refused connection is enough to know that a host is there [O, 2026-12-19, §14.1].
 
 ## 3. Device info endpoint
 
@@ -843,6 +853,23 @@ implements this document as follows.
   after a reinstall, and the scan's timing (§2). Not recorded: how the TV was first added (found by
   the scan or typed in). The reinstall also loses the link from the TV to its stored token (§4.2,
   §12 item 14).
+- **2026-12-19, same TV, TestFlight build 10 (b25c88b)** [O], measured on the TV's Wi-Fi from a PC
+  and from the owner's phone (iOS 27.2), not a protocol capture (issue #28). Add a TV still did not
+  list the TV, which was on.
+  - From the PC: what the TV answers, and its ports (§2). Its info carries `device.model`
+    `23_KSUE_UB_T09`, `modelName` `UE75CU7100KXXU`, `TokenAuthSupport` `"true"` and `PowerState`
+    `"on"`. The response has only a `content-type` (`application/json; charset=utf-8`) and a
+    `content-length` header, and the body ends with a newline (test fixture with invented ids:
+    `BrandAnswers.samsungCU7100` in the Discovery package).
+  - From the phone: its browser reaches the TV's port 8001, and the app listed our mock TV on the PC
+    within a second of its SSDP answer. So the app had local network access, and its HTTP probe and
+    parser work.
+  - Read against build 10: nothing but the subnet sweep could find this TV. That sweep did not run at
+    all once another TV was found, and otherwise started after 6 s and spent 2.7 s on every 16 silent
+    addresses. Since then the sweep always runs, from the start of the scan, and tries a whole /24 in
+    about 5 s (`ios/Packages/Discovery/README.md`).
+  - Open: before the phone was restarted, typing the TV's address failed too. That does not depend on
+    the sweep, and its cause is unknown.
 
 <!-- Reference links (pinned to the commits read on 2026-12-13) -->
 

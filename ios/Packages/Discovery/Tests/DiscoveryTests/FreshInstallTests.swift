@@ -81,8 +81,8 @@ struct FreshInstallTests {
         #expect(probes.map(\.timeout).contains(DiscoveryService.Configuration.fast.targetedProbeTimeout))
     }
 
-    /// A host that refuses every other brand's port but stays silent on 8001 within the sweep's
-    /// short timeout gets a second, longer look there (samsung.md §2: references wait up to 5 s).
+    /// A TV too slow for the quick pass refuses other brands' ports in the patient pass, but stays
+    /// silent on 8001 there: it gets a second, longer look (samsung.md §2: references wait up to 5 s).
     @Test func aHostThatAnswersElsewhereGetsASecondLookAtASilentPort() async throws {
         let json = try BrandAnswers.samsungJSON()
         let answers = TestCounter()
@@ -90,15 +90,12 @@ struct FreshInstallTests {
         network.http = FakeHTTPClient { request in
             guard request.url.host == Self.tvHost else { throw TransportError.connectionFailed }
             guard request.url.port == 8001 else { throw TransportError.connectionRefused }
-            // The sweep's probe times out; the second look gets the answer.
+            // The patient pass's probe times out; the second look gets the answer.
             guard answers.next() > 1 else { throw TransportError.timedOut }
             return HTTPResponse(status: 200, body: json)
         }
         network.webSockets = FakeWebSocketConnector { request in
             throw request.url.host == Self.tvHost ? TransportError.connectionRefused : TransportError.connectionFailed
-        }
-        network.streams = FakeStreamConnector { request in
-            throw request.host == Self.tvHost ? TransportError.connectionRefused : TransportError.connectionFailed
         }
         network.bonjour = FakeBonjourBrowser(events: [.found(Self.appleTV)])
         let configuration = DiscoveryService.Configuration.fast
@@ -113,8 +110,9 @@ struct FreshInstallTests {
         #expect(timeouts.contains(configuration.targetedProbeTimeout))
     }
 
-    /// A 2023 Samsung answered its info within about 2 s (samsung.md §2). The sweep waits for it,
-    /// even when no other port answers (a TV that drops packets to closed ports gets no second look).
+    /// A 2023 Samsung answered its info within about 2 s (samsung.md §2). The sweep's patient pass
+    /// waits for it, even when no other port answers (a TV that drops packets to closed ports gets
+    /// no second look).
     @Test func aTVThatAnswersAfterTwoSecondsIsFoundByTheSweep() async throws {
         let json = try BrandAnswers.samsungJSON()
         var network = TestNetwork()
