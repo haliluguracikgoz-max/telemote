@@ -14,6 +14,25 @@ enum BrandAnswers {
         return Data(json.jsonText.utf8)
     }
 
+    /// The info answer of a 2023 CU7100, the set of issue #28 (samsung.md §14.1): its model, model
+    /// code, `TokenAuthSupport` and `PowerState`. The name, ids and addresses are invented, and the
+    /// other fields are those of the 2022 fixture.
+    static let samsungCU7100 = #"""
+        {"device":{"FrameTVSupport":"false","GamePadSupport":"true","ImeSyncedSupport":"true","OS":"Tizen",
+        "PowerState":"on","TokenAuthSupport":"true","VoiceSupport":"true","countryCode":"GB",
+        "description":"Samsung DTV RCR","developerIP":"0.0.0.0","developerMode":"0",
+        "duid":"uuid:0f1e2d3c-4b5a-4697-8899-aabbccddeeff","firmwareVersion":"Unknown",
+        "id":"uuid:0f1e2d3c-4b5a-4697-8899-aabbccddeeff","ip":"192.168.1.20","model":"23_KSUE_UB_T09",
+        "modelName":"UE75CU7100KXXU","name":"Den TV","networkType":"wireless","resolution":"3840x2160",
+        "smartHubAgreement":"true","ssid":"02:00:00:aa:bb:01","type":"Samsung SmartTV",
+        "udn":"uuid:0f1e2d3c-4b5a-4697-8899-aabbccddeeff","wifiMac":"02:00:00:65:43:21"},
+        "id":"uuid:0f1e2d3c-4b5a-4697-8899-aabbccddeeff",
+        "isSupport":"{\"TokenAuthSupport\":\"true\",\"remote_available\":\"true\",\"remote_touchPad\":\"true\"}\n",
+        "name":"Den TV","remote":"1.0","type":"Samsung SmartTV","uri":"http://192.168.1.20:8001/api/v2/",
+        "version":"2.0.25"}
+
+        """#
+
     /// The TV's message in step `index` of an LG handshake case, as text.
     static func lgMessage(_ name: String, index: Int = 1) throws -> String {
         let cases = try #require(try Fixtures.json(FixtureFiles.lgHandshake)["cases"])
@@ -65,6 +84,31 @@ struct BrandProberTests {
         #expect(candidate.hardwareIDs == ["uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee"])
         #expect(candidate.support == .supported)
         #expect(network.http.requests.count == 1)
+    }
+
+    /// The set of issue #28 sends only these two headers, and a newline after the JSON.
+    @Test func identifiesA2023CU7100() async throws {
+        let body = Data(BrandAnswers.samsungCU7100.utf8)
+        #expect(body.last == UInt8(ascii: "\n"))
+        let headers = [
+            "content-type": "application/json; charset=utf-8",
+            "content-length": String(body.count),
+        ]
+        var network = TestNetwork()
+        network.http = FakeHTTPClient { _ in HTTPResponse(status: 200, headers: headers, body: body) }
+        let report = await Self.probe(network, brands: [.samsung])
+        let candidate = try #require(report.candidates.first)
+        #expect(candidate.tvProtocol == .samsungTizen)
+        #expect(candidate.model == "UE75CU7100KXXU")
+        #expect(candidate.name?.text == "Den TV")
+        #expect(candidate.support == .supported)
+        #expect(candidate.macAddress == MACAddress("02:00:00:65:43:21"))
+        #expect(candidate.hardwareIDs == ["uuid:0f1e2d3c-4b5a-4697-8899-aabbccddeeff"])
+        let info = try #require(SamsungDeviceInfo(json: body))
+        #expect(info.modelCode == "23_KSUE_UB_T09")
+        #expect(info.modelYear == 2023)
+        #expect(info.supportsTokenAuth)
+        #expect(info.powerState == "on")
     }
 
     /// Every probe, the sweep's too, tries the TLS port when 8001 refuses (samsung.md §2, #28).
