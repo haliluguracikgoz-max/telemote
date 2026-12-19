@@ -308,6 +308,7 @@ export default {
                   list: [
                     'TV açık ya da bekleme modunda bağlı kalacak şekilde ayarlanmış.',
                     'Telefonunuz ve TV aynı ağda. Misafir ağları ve ayrı 2,4 GHz ile 5 GHz ağları cihazları birbirinden ayırabilir.',
+                    'iPhone ve iPad’de Yerel Ağ, Telemote için açık. Kapalıysa veya işe yaramıyor gibi görünüyorsa yukarıdaki “Yerel ağ erişimine izin vermedim” sorusunda verilen iPhone adımlarını izleyin.',
                     'VPN kapalı ya da yerel ağ erişimine izin veriyor.',
                     'Yönlendiriciniz cihazları birbirinden yalıtmıyor (AP izolasyonu ya da istemci izolasyonu); misafir ağlarında bu yaygın bir durumdur.',
                   ],

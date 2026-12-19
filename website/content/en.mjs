@@ -312,6 +312,7 @@ export default {
                   list: [
                     'The TV is on, or set to stay connected in standby.',
                     'Your phone and the TV are on the same network. Guest networks and separate 2.4 GHz and 5 GHz networks can keep them apart.',
+                    'On iPhone and iPad, Local Network is on for Telemote. If it’s off or doesn’t seem to work, follow the iPhone steps under “I didn’t allow local network access” above.',
                     'A VPN is off, or allows local network access.',
                     'Your router doesn’t isolate devices from each other (AP or client isolation), which is common on guest networks.',
                   ],

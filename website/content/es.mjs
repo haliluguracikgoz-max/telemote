@@ -308,6 +308,7 @@ export default {
                   list: [
                     'El televisor está encendido o configurado para seguir conectado en modo de espera.',
                     'Tu teléfono y el televisor están en la misma red. Las redes de invitados y las redes separadas de 2,4 GHz y 5 GHz pueden aislarlos.',
+                    'En el iPhone y el iPad, Red local está activada para Telemote. Si está desactivada o no parece funcionar, sigue los pasos para iPhone que aparecen más arriba, en «No permití el acceso a la red local».',
                     'No hay ninguna VPN activa o, si la hay, permite el acceso a la red local.',
                     'Tu router no aísla los dispositivos entre sí (aislamiento de AP o de clientes), algo habitual en las redes de invitados.',
                   ],

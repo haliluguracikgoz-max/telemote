@@ -308,6 +308,7 @@ export default {
                   list: [
                     'Le téléviseur est allumé, ou configuré pour rester connecté en veille.',
                     'Votre téléphone et le téléviseur sont sur le même réseau. Les réseaux invités et les réseaux distincts 2,4 GHz et 5 GHz peuvent les séparer.',
+                    'Sur iPhone et iPad, Réseau local est activé pour Telemote. S’il est désactivé ou semble sans effet, suivez les étapes pour iPhone indiquées plus haut, sous « Je n’ai pas autorisé l’accès au réseau local ».',
                     'Votre VPN, si vous en utilisez un, est désactivé ou autorise l’accès au réseau local.',
                     'Votre routeur n’isole pas les appareils les uns des autres (isolation AP ou isolation des clients), une pratique courante sur les réseaux invités.',
                   ],
