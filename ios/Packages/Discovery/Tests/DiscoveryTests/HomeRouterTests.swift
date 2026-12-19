@@ -14,12 +14,26 @@ import TransportTesting
 /// - The phone asks the whole network for such an address, with one broadcast in every second in which
 ///   it sends something there. After 5 requests without an answer it rejects every connection to the
 ///   address for 20 s.
-/// - The router hands broadcasts on to its Wi-Fi devices one by one, 22 per second. The others wait in
-///   a buffer for 128, and a full buffer drops the oldest one.
+/// - The router hands broadcasts on to its Wi-Fi devices one by one. The others wait in a buffer, and a
+///   full buffer loses some (`Rules`).
 /// - A device that gets the request answers, however late that is. The phone knows the way from then on.
 struct HomeRouter: Sendable {
-    static let broadcastsPerSecond = 22
-    static let bufferSize = 128
+    /// What a router does with broadcasts. On one router 22 to 35 per second were measured; how many it
+    /// holds, and which ones it drops, is not known. The defaults are the worst case: the slowest rate
+    /// and what Linux does.
+    struct Rules: Hashable, Sendable {
+        var broadcastsPerSecond = 22
+        var bufferSize = 128
+        /// Whether a full buffer drops the broadcast that waits longest, or the one that just came.
+        var dropsOldest = true
+
+        static let all: [Rules] = [22, 33].flatMap { rate in
+            [128, 512].flatMap { size in
+                [true, false].map { Rules(broadcastsPerSecond: rate, bufferSize: size, dropsOldest: $0) }
+            }
+        }
+    }
+
     static let requestsBeforeRejection = 5
     static let rejection: Duration = .seconds(20)
 
@@ -37,21 +51,24 @@ struct HomeRouter: Sendable {
         var rejectedUntil: Duration = .zero
     }
 
-    /// The address of the only device. Nobody has any other address.
-    let device: String
+    /// The address of the only device, nil when there is none. Nobody has any other address.
+    let device: String?
+    let rules: Rules
     /// Requests the phone broadcast, and broadcasts the router dropped.
     private(set) var requests = 0
     private(set) var dropped = 0
+    /// When the first request for each address reached the Wi-Fi devices.
+    private(set) var handedOn: [String: Duration] = [:]
 
     private var addresses: [String: Address] = [:]
     /// The address each broadcast asks for, nil when it asks for none. Those before `next` are gone.
     private var broadcasts: [String?] = []
     private var next = 0
     private var nextHandOn: Duration = .zero
-    private var isDeviceKnown = false
 
-    init(device: String) {
+    init(device: String?, rules: Rules = Rules()) {
         self.device = device
+        self.rules = rules
     }
 
     /// Sends a packet to `host` at `now`, which never goes back.
@@ -82,25 +99,26 @@ struct HomeRouter: Sendable {
     /// Whether the phone knows the way to `host` by `now`.
     mutating func isKnown(_ host: String, at now: Duration) -> Bool {
         handOn(until: now)
-        return host == device && isDeviceKnown
+        return host == device && handedOn[host] != nil
     }
 
     /// Takes a request for `host`, or any other packet to everyone, such as a multicast search.
     private mutating func broadcast(requesting host: String?, at now: Duration) {
         handOn(until: now)
-        if broadcasts.count - next == Self.bufferSize {
-            next += 1
+        if broadcasts.count - next == rules.bufferSize {
             dropped += 1
+            guard rules.dropsOldest else { return }
+            next += 1
         }
         broadcasts.append(host)
     }
 
     /// Hands on the broadcasts whose turn came by `now`.
     private mutating func handOn(until now: Duration) {
-        let interval = Duration.seconds(1) / Self.broadcastsPerSecond
+        let interval = Duration.seconds(1) / rules.broadcastsPerSecond
         while next < broadcasts.count, nextHandOn <= now {
-            if broadcasts[next] == device {
-                isDeviceKnown = true
+            if let host = broadcasts[next], handedOn[host] == nil {
+                handedOn[host] = nextHandOn
             }
             next += 1
             nextHandOn += interval
@@ -237,42 +255,33 @@ struct HomeRouterSweepTests {
         #expect(network.state.dropped == 0)
     }
 
-    /// The app's own timings, in the router's time: the likely addresses within 5 s, every other one
-    /// within 21 s, all of them in the first pass.
-    @Test func everyAddressIsReachedInTime() async throws {
-        var generator = SeededGenerator(seed: 28)
-        let requests = SweepPlan.requests(for: Self.hosts, using: &generator)
-        for (index, host) in Self.hosts.enumerated() {
-            let limit: Duration = index < SweepPlan.likelyCount ? .seconds(5) : .seconds(21)
-            let reached = try #require(Self.timeToReach(host, with: requests))
-            #expect(reached <= limit)
-            await Task.yield()
-        }
-    }
-
-    /// When the phone gets through to `tvHost`, or nil when it never does. The sweep asks the next one
-    /// of `requests` every `sweepHostInterval`, and each connection waits for `sweepConnectTimeout`.
-    private static func timeToReach(_ tvHost: String, with requests: [String]) -> Duration? {
+    /// The app's own timings, in the router's time, whatever the router does with too many requests:
+    /// none gets lost, and a TV is reached within 5 s at a likely address, within 21 s at any other one.
+    @Test(arguments: HomeRouter.Rules.all)
+    func everyAddressIsReachedInTime(_ rules: HomeRouter.Rules) throws {
         let configuration = DiscoveryService.Configuration()
-        var router = HomeRouter(device: tvHost)
+        var generator = SeededGenerator(seed: 28)
+        var router = HomeRouter(device: nil, rules: rules)
         // The first search round is on its way, too.
         for _ in 0..<8 {
             _ = router.send(to: SSDP.multicastAddress, at: .zero)
         }
-        var connectionEnd: Duration = .zero
-        for (index, host) in requests.enumerated() {
+        var looks: [String: [Duration]] = [:]
+        for (index, host) in SweepPlan.requests(for: Self.hosts, using: &generator).enumerated() {
             let now = configuration.sweepHostInterval * index
-            if now <= connectionEnd, router.isKnown(tvHost, at: now) {
-                return now
-            }
-            if router.send(to: host, at: now) == .delivered {
-                return now
-            }
-            if host == tvHost {
-                connectionEnd = now + configuration.sweepConnectTimeout
-            }
+            _ = router.send(to: host, at: now)
+            looks[host, default: []].append(now)
         }
-        return nil
+        #expect(router.dropped == 0)
+        for (index, host) in Self.hosts.enumerated() {
+            let answered = try #require(router.handedOn[host])
+            // The look that still waits for the answer gets through, or else the next one.
+            let times = looks[host] ?? []
+            let look = try #require(times.first { answered <= $0 + configuration.sweepConnectTimeout })
+            let reached = max(look, answered)
+            let limit: Duration = index < SweepPlan.likelyCount ? .seconds(5) : .seconds(21)
+            #expect(reached <= limit)
+        }
     }
 }
 
@@ -306,9 +315,35 @@ struct HomeRouterTests {
         for host in 0..<300 {
             _ = router.send(to: "host \(host)", at: .zero)
         }
-        let isKnown = router.isKnown(router.device, at: .seconds(10))
+        let isKnown = router.isKnown("host \(position)", at: .seconds(10))
         #expect(isKnown == isReached)
         #expect(router.dropped == 171)
+    }
+
+    /// The same, when the router keeps what it has: the first one leaves, and the next 128 find room.
+    @Test(arguments: [(0, true), (128, true), (129, false), (299, false)])
+    func aFullBufferMayDropTheNewestRequests(_ position: Int, isReached: Bool) {
+        var router = HomeRouter(device: "host \(position)", rules: .init(dropsOldest: false))
+        for host in 0..<300 {
+            _ = router.send(to: "host \(host)", at: .zero)
+        }
+        let isKnown = router.isKnown("host \(position)", at: .seconds(10))
+        #expect(isKnown == isReached)
+        #expect(router.dropped == 171)
+    }
+
+    /// The first sweep of build 11: every address of a /24 four times within 5 s, 128 at once. Every
+    /// router loses hundreds of those requests.
+    @Test(arguments: HomeRouter.Rules.all)
+    func aFloodLosesRequests(_ rules: HomeRouter.Rules) {
+        var router = HomeRouter(device: nil, rules: rules)
+        for wave in 0..<4 {
+            for host in 0..<253 {
+                let batch = 2 * wave + host / 128
+                _ = router.send(to: "host \(host)", at: .milliseconds(600 * batch))
+            }
+        }
+        #expect(router.dropped > 300)
     }
 
     /// The TV's request waits 3 s behind 66 others. The connection that asked is gone by then, and the

@@ -195,7 +195,7 @@ struct SweepTests {
         let interval = configuration.sweepHostInterval
         let brands = ProbeBrand.allCases.count
         // The router hands the requests on faster than they come.
-        #expect(interval * HomeRouter.broadcastsPerSecond > .seconds(1))
+        #expect(interval * HomeRouter.Rules().broadcastsPerSecond > .seconds(1))
         // The likely addresses have their turn within 5 s, all those of a /24 within 21 s.
         #expect(configuration.sweepDelay + interval * SweepPlan.likelyCount <= .seconds(5))
         #expect(configuration.sweepDelay + interval * (253 + SweepPlan.likelyCount) <= .seconds(21))
