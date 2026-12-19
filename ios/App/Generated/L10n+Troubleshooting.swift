@@ -175,6 +175,11 @@ extension L10n {
                 LocalizedStringResource("troubleshooting.local_network.step", defaultValue: "Tap Open Settings, then turn on Local Network.", table: "Troubleshooting")
             }
 
+            /// If Local Network is already on, turn it off and on again. If that doesn’t help, restart this device.
+            static var stepAlreadyOn: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.local_network.step_already_on", defaultValue: "If Local Network is already on, turn it off and on again. If that doesn’t help, restart this device.", table: "Troubleshooting")
+            }
+
             /// Allow local network access
             static var title: LocalizedStringResource {
                 LocalizedStringResource("troubleshooting.local_network.title", defaultValue: "Allow local network access", table: "Troubleshooting")

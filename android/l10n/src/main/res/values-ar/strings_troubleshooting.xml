@@ -30,6 +30,7 @@
     <string name="troubleshooting_intro_remote">إذا لم يستجب التلفاز، فتحقّق من هذه الخطوات واحدة تلو الأخرى.</string>
     <string name="troubleshooting_local_network_body">يحتاج هذا التطبيق إلى إذن للعثور على أجهزة التلفاز في شبكة Wi‑Fi والتحكم فيها.</string>
     <string name="troubleshooting_local_network_step">اضغط على «فتح الإعدادات»، ثم شغّل «الشبكة المحلية».</string>
+    <string name="troubleshooting_local_network_step_already_on">إذا كانت «الشبكة المحلية» مشغّلة بالفعل، فأوقفها ثم شغّلها مرة أخرى. وإذا استمرت المشكلة، فأعد تشغيل هذا الجهاز.</string>
     <string name="troubleshooting_local_network_title">اسمح بالوصول إلى الشبكة المحلية</string>
     <string name="troubleshooting_pair_again_body">إذا أُعيد ضبط التلفاز أو حُدّث أو أزال هذا الهاتف من قائمته، فأعد إقرانه. وإذا طلب التلفاز ذلك، فاقبل على التلفاز أو أدخل الرمز الذي يعرضه.</string>
     <string name="troubleshooting_pair_again_title">أعد إقران التلفاز</string>

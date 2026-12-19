@@ -230,6 +230,16 @@
         "ar": "اضغط على «فتح الإعدادات»، ثم شغّل «الشبكة المحلية»."
       }
     },
+    "troubleshooting.local_network.step_already_on": {
+      "comment": "iOS only (Android has no such step). Troubleshooting step 2, right after troubleshooting.local_network.step: what to do when the Local Network switch was already on. iOS can keep blocking an app that was deleted and installed again until the device restarts. Local Network is the switch on this app's page in iOS Settings: use the iOS label of this language. 'It' is that switch; 'this device' is the iPhone or iPad.",
+      "values": {
+        "en": "If Local Network is already on, turn it off and on again. If that doesn’t help, restart this device.",
+        "fr": "Si Réseau local est déjà activé, désactivez-le, puis réactivez-le. Si le problème persiste, redémarrez cet appareil.",
+        "es": "Si Red local ya está activada, desactívala y vuelve a activarla. Si el problema persiste, reinicia este dispositivo.",
+        "tr": "Yerel Ağ zaten açıksa kapatıp yeniden açın. Sorun devam ederse bu cihazı yeniden başlatın.",
+        "ar": "إذا كانت «الشبكة المحلية» مشغّلة بالفعل، فأوقفها ثم شغّلها مرة أخرى. وإذا استمرت المشكلة، فأعد تشغيل هذا الجهاز."
+      }
+    },
     "troubleshooting.android_local_network_step": {
       "comment": "Android only (the iOS app uses troubleshooting.local_network.step). Troubleshooting step on Android 17 and later: Open Settings is the button below (troubleshooting.android_action_open_settings), which opens this app's App info page. Permissions > Nearby devices is the path on that page (> separates levels) and Allow is the choice there: use Android's own labels in this language.",
       "values": {

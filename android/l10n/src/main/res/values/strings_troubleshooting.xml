@@ -30,6 +30,7 @@
     <string name="troubleshooting_intro_remote">If your TV doesn’t respond, check these steps one at a time.</string>
     <string name="troubleshooting_local_network_body">This app needs permission to find and control TVs on your Wi‑Fi network.</string>
     <string name="troubleshooting_local_network_step">Tap Open Settings, then turn on Local Network.</string>
+    <string name="troubleshooting_local_network_step_already_on">If Local Network is already on, turn it off and on again. If that doesn’t help, restart this device.</string>
     <string name="troubleshooting_local_network_title">Allow local network access</string>
     <string name="troubleshooting_pair_again_body">If the TV was reset or updated, or removed this phone from its list, pair it again. If the TV asks, accept on it or enter the code it shows.</string>
     <string name="troubleshooting_pair_again_title">Pair the TV again</string>

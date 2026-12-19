@@ -30,6 +30,7 @@
     <string name="troubleshooting_intro_remote">Si tu televisor no responde, revisa estos pasos uno por uno.</string>
     <string name="troubleshooting_local_network_body">Esta app necesita permiso para encontrar y controlar televisores en tu red Wi‑Fi.</string>
     <string name="troubleshooting_local_network_step">Toca Abrir Ajustes y activa Red local.</string>
+    <string name="troubleshooting_local_network_step_already_on">Si Red local ya está activada, desactívala y vuelve a activarla. Si el problema persiste, reinicia este dispositivo.</string>
     <string name="troubleshooting_local_network_title">Permite el acceso a la red local</string>
     <string name="troubleshooting_pair_again_body">Si el televisor se restableció, se actualizó o quitó este teléfono de su lista, vuelve a vincularlo. Si te lo pide, acepta en el televisor o escribe el código que muestra.</string>
     <string name="troubleshooting_pair_again_title">Vuelve a vincular el televisor</string>

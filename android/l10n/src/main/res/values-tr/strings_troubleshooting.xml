@@ -30,6 +30,7 @@
     <string name="troubleshooting_intro_remote">TV’niz yanıt vermiyorsa bu adımları tek tek kontrol edin.</string>
     <string name="troubleshooting_local_network_body">Bu uygulamanın Wi‑Fi ağınızdaki TV’leri bulup kontrol edebilmesi için izin gerekir.</string>
     <string name="troubleshooting_local_network_step">“Ayarlar’ı aç” düğmesine dokunun, ardından Yerel Ağ’ı açın.</string>
+    <string name="troubleshooting_local_network_step_already_on">Yerel Ağ zaten açıksa kapatıp yeniden açın. Sorun devam ederse bu cihazı yeniden başlatın.</string>
     <string name="troubleshooting_local_network_title">Yerel ağ erişimine izin verin</string>
     <string name="troubleshooting_pair_again_body">TV sıfırlandıysa, güncellendiyse veya bu telefonu listesinden kaldırdıysa yeniden eşleştirin. TV isterse TV’de onay verin ya da ekranda gösterilen kodu girin.</string>
     <string name="troubleshooting_pair_again_title">TV’yi yeniden eşleştirin</string>

@@ -30,6 +30,7 @@
     <string name="troubleshooting_intro_remote">Si votre téléviseur ne répond pas, vérifiez ces points un par un.</string>
     <string name="troubleshooting_local_network_body">Cette application a besoin de votre autorisation pour trouver et contrôler les téléviseurs de votre réseau Wi‑Fi.</string>
     <string name="troubleshooting_local_network_step">Touchez Ouvrir Réglages, puis activez Réseau local.</string>
+    <string name="troubleshooting_local_network_step_already_on">Si Réseau local est déjà activé, désactivez-le, puis réactivez-le. Si le problème persiste, redémarrez cet appareil.</string>
     <string name="troubleshooting_local_network_title">Autorisez l’accès au réseau local</string>
     <string name="troubleshooting_pair_again_body">Si le téléviseur a été réinitialisé, mis à jour ou a retiré ce téléphone de sa liste, associez-le à nouveau. S’il vous le demande, acceptez sur le téléviseur ou saisissez le code qu’il affiche.</string>
     <string name="troubleshooting_pair_again_title">Associez à nouveau le téléviseur</string>

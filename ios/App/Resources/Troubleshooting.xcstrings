@@ -1045,6 +1045,42 @@
         }
       }
     },
+    "troubleshooting.local_network.step_already_on" : {
+      "comment" : "iOS only (Android has no such step). Troubleshooting step 2, right after troubleshooting.local_network.step: what to do when the Local Network switch was already on. iOS can keep blocking an app that was deleted and installed again until the device restarts. Local Network is the switch on this app's page in iOS Settings: use the iOS label of this language. 'It' is that switch; 'this device' is the iPhone or iPad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا كانت «الشبكة المحلية» مشغّلة بالفعل، فأوقفها ثم شغّلها مرة أخرى. وإذا استمرت المشكلة، فأعد تشغيل هذا الجهاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If Local Network is already on, turn it off and on again. If that doesn’t help, restart this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si Red local ya está activada, desactívala y vuelve a activarla. Si el problema persiste, reinicia este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si Réseau local est déjà activé, désactivez-le, puis réactivez-le. Si le problème persiste, redémarrez cet appareil."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerel Ağ zaten açıksa kapatıp yeniden açın. Sorun devam ederse bu cihazı yeniden başlatın."
+          }
+        }
+      }
+    },
     "troubleshooting.local_network.title" : {
       "comment" : "Troubleshooting item title: the permission that lets this app find and control devices on the local network (Local Network on iOS, Nearby devices on Android 17 and later).",
       "extractionState" : "manual",

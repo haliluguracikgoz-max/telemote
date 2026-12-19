@@ -67,7 +67,7 @@ extension TroubleshootingTopic {
     var sections: [TroubleshootingSection] {
         switch self {
         case .localNetworkPermission:
-            TroubleshootingSection.general(.text(L10n.Troubleshooting.LocalNetwork.step))
+            TroubleshootingSection.general(.steps(Self.localNetworkSteps))
         case .sameNetwork:
             TroubleshootingSection.general(.steps(Self.sameNetworkSteps))
         case .tvPower(let brand):
@@ -111,6 +111,15 @@ extension TroubleshootingTopic {
         case .findIPAddress: "findIP"
         case .pairAgain: "pairAgain"
         }
+    }
+
+    /// The second step is for a switch that is already on: after the app was deleted and installed
+    /// again, iOS can keep blocking it until the device restarts (#28).
+    private static var localNetworkSteps: [LocalizedStringResource] {
+        [
+            L10n.Troubleshooting.LocalNetwork.step,
+            L10n.Troubleshooting.LocalNetwork.stepAlreadyOn,
+        ]
     }
 
     private static var sameNetworkSteps: [LocalizedStringResource] {
