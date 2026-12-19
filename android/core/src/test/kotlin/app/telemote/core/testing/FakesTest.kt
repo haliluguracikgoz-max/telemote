@@ -17,6 +17,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -135,5 +136,31 @@ class FakesTest {
         assertEquals(listOf(device, device), waker.woken)
 
         assertEquals("42", FakePairing("42").requestCode(CodeFormat.FOUR_DIGITS, 1))
+    }
+
+    @Test
+    fun presenceAnswersWhatTheTestSays() = runTest {
+        val presence = FakePresence()
+        assertFalse(presence.isAnnouncing(device))
+        presence.isAnnouncing = true
+        assertTrue(presence.isAnnouncing(device))
+
+        // A held question gets the answer of the moment when it is resumed.
+        val held = presence.holdNextAnswer()
+        val waiting = async { presence.isAnnouncing(device) }
+        runCurrent()
+        assertFalse(waiting.isCompleted)
+        presence.isAnnouncing = false
+        held.resume()
+        assertFalse(waiting.await())
+        assertEquals(0, presence.cancellations.value)
+
+        presence.holdNextAnswer()
+        val abandoned = async { presence.isAnnouncing(device) }
+        runCurrent()
+        abandoned.cancelAndJoin()
+        assertEquals(1, presence.cancellations.value)
+        assertEquals(4, presence.questions.value)
+        assertEquals(List(4) { device }, presence.asked)
     }
 }

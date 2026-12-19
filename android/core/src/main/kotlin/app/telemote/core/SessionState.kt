@@ -9,6 +9,20 @@ interface TVWaker {
     suspend fun wake(device: TVDevice)
 }
 
+/**
+ * Hears a TV that does not answer: one that still announces itself on the network is on but cannot
+ * be reached, not off (#28). The app implements it with discovery, for TVs whose announcements mean
+ * that they are on. The session asks while it tries to connect, in the foreground only, and cancels
+ * the call when it does not need the answer.
+ */
+interface TVPresence {
+    /**
+     * True as soon as the TV announces itself on the network; false when it did not within a few
+     * seconds, or when this kind of TV does not announce itself.
+     */
+    suspend fun isAnnouncing(device: TVDevice): Boolean
+}
+
 /** What the UI shows for the active TV. */
 data class SessionState(
     /** The active TV; null when none is selected. */
