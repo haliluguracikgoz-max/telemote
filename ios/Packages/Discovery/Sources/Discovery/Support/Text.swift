@@ -47,8 +47,14 @@ enum DisplayText {
 /// Identifiers that de-duplicate discovery results (`TVDevice.hardwareIDs`). Each kind has a
 /// prefix so values of different kinds never collide; values are lower-cased.
 enum HardwareID {
+    private static let uuidPrefix = "uuid:"
+
     static func uuid(_ value: String) -> String {
-        "uuid:" + value.lowercased()
+        uuidPrefix + value.lowercased()
+    }
+
+    static func isUUID(_ id: String) -> Bool {
+        id.hasPrefix(uuidPrefix)
     }
 
     static func serial(_ value: String) -> String {
@@ -69,8 +75,8 @@ enum HardwareID {
     static func uuidValue(_ text: String?) -> String? {
         guard let text else { return nil }
         var body = Substring(text.trimmingCharacters(in: .whitespaces))
-        if body.lowercased().hasPrefix("uuid:") {
-            body = body.dropFirst(5)
+        if body.lowercased().hasPrefix(uuidPrefix) {
+            body = body.dropFirst(uuidPrefix.count)
         }
         if let separator = body.range(of: "::") {
             body = body[..<separator.lowerBound]

@@ -13,7 +13,8 @@ struct ProbeTicket: Hashable, Sendable {
 /// Which hosts and brands a scan probes, and when again (issue #28).
 ///
 /// - A probe whose endpoint answered (a reply or a refused connection) is not repeated by a sweep
-///   for `reprobeInterval`, nor by a targeted probe when a targeted probe got that answer.
+///   for `reprobeInterval`, nor by a targeted probe when a targeted probe got that answer. The refusal
+///   of a TV that is starting up does not count (`ScanSession.noteStartingTVs`).
 /// - A probe that got no answer holds nothing back: the host may not exist, a packet may have been
 ///   lost, or iOS may still be asking for local network access, which fails every local packet.
 /// - A targeted probe (a saved TV, a Bonjour or SSDP hint, a second look after a sweep) is never

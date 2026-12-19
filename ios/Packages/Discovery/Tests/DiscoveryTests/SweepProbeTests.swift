@@ -52,6 +52,7 @@ struct SweepProbeTests {
             let report = await Self.look(for: brand, in: network)
             #expect(report.candidates.isEmpty)
             #expect(report.respondedBrands == [brand])
+            #expect(report.refusedBrands == [brand])
             #expect(report.connections == [.refused])
         }
         #expect(network.streams.requests.map(\.port) == [8001, 3001, 8060, 6466])
@@ -67,6 +68,7 @@ struct SweepProbeTests {
         let report = await Self.look(for: .samsung, in: network)
         #expect(report.candidates.map(\.tvProtocol) == [.samsungTizen])
         #expect(report.respondedBrands == [.samsung])
+        #expect(report.refusedBrands.isEmpty)
         #expect(network.http.requests.map(\.url.absoluteString) == ["http://192.168.1.20:8001/api/v2/"])
         #expect(network.http.requests.first?.timeout == .seconds(4))
         #expect(network.streams.requests.map(\.port) == [8001])

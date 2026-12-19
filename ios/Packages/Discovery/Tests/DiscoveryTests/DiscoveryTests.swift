@@ -152,6 +152,76 @@ final class FakeDatagramChannel: DatagramChannel {
     }
 }
 
+/// What the TVs announce to everyone. Each listener gets a channel of its own, and hears what is sent
+/// while it listens.
+final class FakeAnnouncements: Sendable {
+    private struct Listener {
+        let interface: NetworkInterface
+        let channel: FakeDatagramChannel
+    }
+
+    private let listeners = Mutex<[Listener]>([])
+    private let failuresLeft: Mutex<Int>
+
+    /// The first `failedOpenings` listeners get no channel.
+    init(failedOpenings: Int = 0) {
+        failuresLeft = Mutex(failedOpenings)
+    }
+
+    /// The networks that somebody listens on now.
+    var networks: [NetworkInterface] {
+        listeners.withLock { $0 }.filter { !$0.channel.isClosed }.map { $0.interface }
+    }
+
+    /// Whether nobody ever listened.
+    var isUntouched: Bool {
+        listeners.withLock { $0.isEmpty }
+    }
+
+    func open(on interface: NetworkInterface) throws -> any DatagramChannel {
+        let fails = failuresLeft.withLock { count in
+            guard count > 0 else { return false }
+            count -= 1
+            return true
+        }
+        guard !fails else { throw DatagramChannelError.socketUnavailable }
+        let listener = Listener(interface: interface, channel: FakeDatagramChannel())
+        listeners.withLock { $0.append(listener) }
+        return listener.channel
+    }
+
+    func send(_ announcement: ReceivedDatagram) {
+        for listener in listeners.withLock({ $0 }) {
+            listener.channel.deliver(announcement)
+        }
+    }
+}
+
+/// A TV that announces itself every 50 ms until it is switched off.
+final class AnnouncingTV: Sendable {
+    private let task: Task<Void, Never>
+
+    init(_ announcement: ReceivedDatagram, on announcements: FakeAnnouncements) {
+        task = Task {
+            while !Task.isCancelled {
+                announcements.send(announcement)
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+    }
+
+    /// Returns when nothing more comes.
+    func switchOff() async {
+        task.cancel()
+        await task.value
+    }
+
+    /// For the end of a test.
+    func stop() {
+        task.cancel()
+    }
+}
+
 /// Interfaces that the test can change while a scan runs.
 final class TestInterfaces: NetworkInterfaceProviding {
     static let homeWiFi = NetworkInterface(name: "en0", address: "192.168.1.10", netmask: "255.255.255.0")
@@ -189,10 +259,13 @@ struct TestNetwork {
     var bonjour: any BonjourBrowsing = FakeBonjourBrowser()
     var interfaces = TestInterfaces()
     var channel = FakeDatagramChannel()
+    /// Heard only with `isMulticastEntitled`.
+    var announcements = FakeAnnouncements()
     var isMulticastEntitled = false
 
     var dependencies: DiscoveryService.Dependencies {
         let channel = self.channel
+        let announcements = self.announcements
         return DiscoveryService.Dependencies(
             http: http,
             webSockets: webSockets,
@@ -201,6 +274,7 @@ struct TestNetwork {
             bonjour: bonjour,
             interfaces: interfaces,
             makeDatagramChannel: { channel },
+            makeAnnouncementChannel: { try announcements.open(on: $0) },
             isMulticastEntitled: isMulticastEntitled
         )
     }
@@ -233,6 +307,10 @@ extension DiscoveryService.Configuration {
         configuration.searchSchedule = [.zero]
         configuration.sweepSchedule = [.zero]
         configuration.searchBurstSize = 1024
+        // Nothing is asked again because of it, and no TV is forgotten, unless a test says otherwise.
+        configuration.startupRetryInterval = .seconds(60)
+        configuration.announcementLifetime = .seconds(60)
+        configuration.unreachableAfter = .milliseconds(200)
         return configuration
     }
 }

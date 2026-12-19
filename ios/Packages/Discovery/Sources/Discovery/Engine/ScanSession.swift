@@ -34,9 +34,16 @@ actor ScanSession {
     /// The hosts of the scanned subnet, nearest first, and in the order the sweep asks them.
     var subnetHosts: [String] = []
     var sweepHosts: [String] = []
-    var subnetKey: String?
+    /// The interface whose network is scanned; nil while there is none.
+    var scannedInterface: NetworkInterface?
     /// The hosts that answered anything on this network.
     var answeringHosts: Set<String> = []
+    /// The TVs that announce themselves on this network.
+    var announcedTVs: AnnouncedTVs
+    /// The TVs that refused the connection where the scan expects one, by address.
+    var startingTVs: [String: Set<ProbeBrand>] = [:]
+    /// Set to listen for announcements with a new socket: on another network, or after a suspension.
+    var isListenerStale = false
     /// Set to run a search round, or a sweep, now instead of after the current pause.
     var isSearchRoundRequested = false
     var isSweepRequested = false
@@ -67,6 +74,7 @@ actor ScanSession {
         jobInput = input
         registry = DeviceRegistry(knownDevices: knownDevices)
         ledger = ProbeLedger(reprobeInterval: configuration.reprobeInterval)
+        announcedTVs = AnnouncedTVs(lifetime: configuration.announcementLifetime)
         accessTracker = AccessTracker(blockedAfter: configuration.blockedAfter)
         runningTime = RunningTime(
             startingAt: .now,
@@ -84,6 +92,8 @@ actor ScanSession {
             group.addTask { await self.watchAccess() }
             group.addTask { await self.browseBonjour() }
             group.addTask { await self.runSSDP() }
+            group.addTask { await self.listenForAnnouncements() }
+            group.addTask { await self.askStartingTVs() }
             group.addTask { await self.sweepPeriodically() }
             group.addTask { await self.watchNetwork() }
         }
@@ -104,6 +114,7 @@ actor ScanSession {
         scanAccess.set(access)
         let snapshot = DiscoverySnapshot(
             results: registry.results,
+            unreachableTVs: unreachableTVs,
             access: access,
             network: network,
             isMulticastActive: isMulticastActive,
@@ -134,9 +145,11 @@ actor ScanSession {
         enqueue(.resolve(service, clue))
     }
 
-    /// Records a finished probe in the ledger and merges what it found.
+    /// Records a finished probe in the ledger and merges what it found. The refusal of a TV that is
+    /// starting up holds no other probe back.
     func finish(_ ticket: ProbeTicket, with report: BrandProber.Report) {
-        ledger.finish(ticket, answered: report.respondedBrands, at: .now)
+        let starting = noteStartingTVs(ticket, report)
+        ledger.finish(ticket, answered: report.respondedBrands.subtracting(starting), at: .now)
         ingest(report, host: ticket.host)
     }
 

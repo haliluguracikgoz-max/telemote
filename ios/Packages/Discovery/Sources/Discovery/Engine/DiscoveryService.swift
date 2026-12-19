@@ -143,6 +143,16 @@ extension DiscoveryService {
         /// are asked again by the sweep's second pass: a TV that is starting up refuses connections
         /// at first, and a host that answered costs no broadcast.
         public var reprobeInterval: Duration = .seconds(15)
+        /// A TV that is starting up is asked again after this long: one that refused the connection at
+        /// a known TV's address, or where a TV announced itself. The CU7100 refuses connections for about
+        /// 50 s after a restart (samsung.md §14.1).
+        public var startupRetryInterval: Duration = .milliseconds(2_500)
+        /// A TV that announces itself is listed as unreachable once it has answered nothing for this
+        /// long.
+        public var unreachableAfter: Duration = .seconds(6)
+        /// A TV that announced nothing for this long is gone. Samsung TVs announce themselves every 2 s,
+        /// and say themselves that it counts for 8 s.
+        public var announcementLifetime: Duration = .seconds(8)
         /// Hosts the sweep asks at once at most, with one connection per brand. The pace keeps it to
         /// about 14 silent ones. iOS lets an app have 256 files and sockets open: a sweep keeps to
         /// 128, so that the targeted probes always get theirs (`maximumConcurrentJobs`, up to 64) and
@@ -173,6 +183,8 @@ extension DiscoveryService {
         public var bonjour: any BonjourBrowsing
         public var interfaces: any NetworkInterfaceProviding
         public var makeDatagramChannel: @Sendable () throws -> any DatagramChannel
+        /// Opens a channel that receives what the TVs on the network of an interface announce to everyone.
+        public var makeAnnouncementChannel: @Sendable (NetworkInterface) throws -> any DatagramChannel
         /// True when the app has the `com.apple.developer.networking.multicast` entitlement.
         public var isMulticastEntitled: Bool
 
@@ -184,6 +196,7 @@ extension DiscoveryService {
             bonjour: any BonjourBrowsing,
             interfaces: any NetworkInterfaceProviding,
             makeDatagramChannel: @escaping @Sendable () throws -> any DatagramChannel,
+            makeAnnouncementChannel: @escaping @Sendable (NetworkInterface) throws -> any DatagramChannel,
             isMulticastEntitled: Bool
         ) {
             self.http = http
@@ -193,12 +206,13 @@ extension DiscoveryService {
             self.bonjour = bonjour
             self.interfaces = interfaces
             self.makeDatagramChannel = makeDatagramChannel
+            self.makeAnnouncementChannel = makeAnnouncementChannel
             self.isMulticastEntitled = isMulticastEntitled
         }
 
         /// The platform implementations: `NWBrowser` for Bonjour and `NWConnection` for the connection
-        /// checks (none on Linux), a POSIX UDP socket for SSDP and `getifaddrs` for the interfaces.
-        /// HTTP, WebSocket and TCP come from Transport.
+        /// checks (none on Linux), POSIX UDP sockets for SSDP and for the announcements, and `getifaddrs`
+        /// for the interfaces. HTTP, WebSocket and TCP come from Transport.
         public static func live(
             http: any HTTPClient,
             webSockets: any WebSocketConnecting,
@@ -213,6 +227,7 @@ extension DiscoveryService {
                 bonjour: platformBonjourBrowser(),
                 interfaces: SystemNetworkInterfaces(),
                 makeDatagramChannel: { try POSIXDatagramChannel() },
+                makeAnnouncementChannel: { try SamsungAnnouncement.channel(on: $0) },
                 isMulticastEntitled: isMulticastEntitled
             )
         }

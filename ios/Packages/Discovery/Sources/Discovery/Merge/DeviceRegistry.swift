@@ -32,8 +32,8 @@ struct DeviceRegistry: Sendable {
         }
     }
 
-    func hasEntry(at host: String) -> Bool {
-        entries.contains { $0.device.host == host }
+    func hasEntry(of tvProtocol: TVProtocol, at host: String) -> Bool {
+        entries.contains { $0.device.tvProtocol == tvProtocol && $0.device.host == host }
     }
 
     mutating func add(_ candidate: DeviceCandidate, at date: Date) {

@@ -16,7 +16,9 @@ struct LGProbe: Sendable {
             switch self {
             case .identified(let candidate):
                 return BrandOutcome(candidate: candidate, responded: true)
-            case .refused, .responded:
+            case .refused:
+                return .refusal
+            case .responded:
                 return BrandOutcome(candidate: nil, responded: true)
             case .failed:
                 return BrandOutcome(candidate: nil, responded: false)

@@ -281,6 +281,8 @@ extension ScanSession {
             if runningTime.tick(at: .now) {
                 isSearchRoundRequested = true
                 isSweepRequested = true
+                isListenerStale = true
+                announcedTVs.startOver(at: .now)
             }
             refreshNetwork()
             publish()
@@ -301,6 +303,11 @@ extension ScanSession {
         }
     }
 
+    /// Changes when the scanned subnet changes; nil while there is no network.
+    var subnetKey: String? {
+        scannedInterface.map { SubnetPlanner.subnetKey(of: $0) }
+    }
+
     /// Reads the interfaces: whether there is a local network, and the subnet to search and sweep.
     /// On a new subnet every host and known TV is probed again.
     func refreshNetwork() {
@@ -309,18 +316,25 @@ extension ScanSession {
             network = .unavailable
             subnetHosts = []
             sweepHosts = []
-            answeringHosts = []
-            subnetKey = nil
+            leaveNetwork()
             return
         }
         network = .available
-        let key = SubnetPlanner.subnetKey(of: interface)
-        guard key != subnetKey else { return }
-        subnetKey = key
+        guard interface != scannedInterface else { return }
+        leaveNetwork()
+        scannedInterface = interface
         subnetHosts = SubnetPlanner.sweepHosts(around: interface, limit: configuration.maximumSweepHosts)
         sweepHosts = SweepPlan.likelyFirst(subnetHosts, around: interface.address)
-        answeringHosts = []
         ledger.forget()
         probeKnownDevices()
+    }
+
+    /// Forgets the hosts of the network that was scanned so far.
+    private func leaveNetwork() {
+        scannedInterface = nil
+        answeringHosts = []
+        announcedTVs = AnnouncedTVs(lifetime: configuration.announcementLifetime)
+        startingTVs = [:]
+        isListenerStale = true
     }
 }

@@ -15,6 +15,8 @@ struct BrandProber: Sendable {
         var candidates: [DeviceCandidate] = []
         /// The brands whose endpoint answered (even with an error or a refused connection).
         var respondedBrands: Set<ProbeBrand> = []
+        /// Those of them that refused every connection: no such TV is there, or it is starting up.
+        var refusedBrands: Set<ProbeBrand> = []
         /// What became of the sweep's connections (`look`); empty after a probe.
         var connections: Set<ConnectionResult> = []
 
@@ -30,11 +32,15 @@ struct BrandProber: Sendable {
             if outcome.responded {
                 respondedBrands.insert(brand)
             }
+            if outcome.isRefusal {
+                refusedBrands.insert(brand)
+            }
         }
 
         mutating func merge(_ other: Report) {
             candidates += other.candidates
             respondedBrands.formUnion(other.respondedBrands)
+            refusedBrands.formUnion(other.refusedBrands)
             connections.formUnion(other.connections)
         }
     }
@@ -122,7 +128,7 @@ struct BrandProber: Sendable {
         case .lg:
             return await probePlainLG(host: host, timeout: timeout)
         case .roku, .androidTV:
-            return BrandOutcome(candidate: nil, responded: true)
+            return .refusal
         }
     }
 
@@ -144,7 +150,7 @@ struct BrandProber: Sendable {
         let secureURL = URLBuilder.url(scheme: "https", host: host, port: ports.samsungHTTPS, path: "/api/v2/")
         let trust = ServerTrust.trustOnFirstUse(pinnedSHA256: nil)
         guard case .response(let response) = await fetch(secureURL, timeout: timeout, trust: trust) else {
-            return BrandOutcome(candidate: nil, responded: true)
+            return .refusal
         }
         return samsungOutcome(response, host: host)
     }
@@ -164,7 +170,7 @@ struct BrandProber: Sendable {
         case .response(let response):
             return BrandOutcome(candidate: Self.rokuCandidate(response, host: host), responded: true)
         case .refused:
-            return BrandOutcome(candidate: nil, responded: true)
+            return .refusal
         case .failed:
             return BrandOutcome(candidate: nil, responded: false)
         }
@@ -226,7 +232,7 @@ struct BrandProber: Sendable {
             let candidate = CandidateFactory.androidTV(host: host, name: nil, bluetoothMAC: nil, source: .unicastProbe)
             return BrandOutcome(candidate: candidate, responded: true)
         case .refused:
-            return BrandOutcome(candidate: nil, responded: true)
+            return .refusal
         case .silent, .failed:
             return BrandOutcome(candidate: nil, responded: false)
         }
@@ -307,8 +313,13 @@ struct ProbePorts: Hashable, Sendable {
 
 /// What one brand probe learned.
 struct BrandOutcome: Sendable {
+    /// The first port refused the connection, and the second one, where the brand has one, gave no
+    /// answer either.
+    static let refusal = BrandOutcome(candidate: nil, responded: true, isRefusal: true)
+
     var candidate: DeviceCandidate?
     var responded: Bool
+    var isRefusal = false
 }
 
 private enum FetchResult: Sendable {

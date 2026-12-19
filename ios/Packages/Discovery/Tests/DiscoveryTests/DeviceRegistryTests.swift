@@ -52,8 +52,9 @@ struct DeviceRegistryTests {
         registry.add(Self.roku(mac: "02:00:00:00:00:01"), at: Self.now)
         registry.add(Self.roku(), at: Self.now)
         #expect(registry.results.count == 1)
-        #expect(registry.hasEntry(at: "192.168.1.134"))
-        #expect(!registry.hasEntry(at: "192.168.1.135"))
+        #expect(registry.hasEntry(of: .rokuECP, at: "192.168.1.134"))
+        #expect(!registry.hasEntry(of: .rokuECP, at: "192.168.1.135"))
+        #expect(!registry.hasEntry(of: .samsungTizen, at: "192.168.1.134"))
     }
 
     @Test func protocolsNeverMerge() {

@@ -85,11 +85,13 @@ extension ScanSession {
         }
     }
 
-    /// Connections get out after iOS blocked them: everything that failed meanwhile runs again.
+    /// Connections get out after iOS blocked them: everything that failed meanwhile runs again, and
+    /// the TVs that announce themselves get their time to answer from now on.
     private func startOver() {
         hasSignOfAccess = true
         isSearchRoundRequested = true
         isSweepRequested = true
+        announcedTVs.startOver(at: .now)
         probeKnownDevices()
     }
 }
