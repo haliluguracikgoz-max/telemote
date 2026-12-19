@@ -290,9 +290,9 @@ extension L10n {
             }
 
             nonisolated enum Unreachable {
-                /// Make sure the TV is on and connected to the same Wi‑Fi network as this phone.
+                /// Make sure the TV is on and connected to the same Wi‑Fi network as this phone. If it already is, restart the TV.
                 static var body: LocalizedStringResource {
-                    LocalizedStringResource("pairing.failure.unreachable.body", defaultValue: "Make sure the TV is on and connected to the same Wi‑Fi network as this phone.", table: "Pairing")
+                    LocalizedStringResource("pairing.failure.unreachable.body", defaultValue: "Make sure the TV is on and connected to the same Wi‑Fi network as this phone. If it already is, restart the TV.", table: "Pairing")
                 }
 
                 /// Can’t reach your TV

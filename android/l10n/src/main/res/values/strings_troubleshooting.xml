@@ -42,6 +42,14 @@
     <string name="troubleshooting_power_samsung">To turn the TV on from this phone, turn on Power On with Mobile in Settings &gt; General &gt; Network &gt; Expert Settings. On 2022 and newer models: Settings &gt; All Settings &gt; Connection &gt; Network &gt; Expert Settings.</string>
     <string name="troubleshooting_power_title">Turn on the TV</string>
     <string name="troubleshooting_resolved">Your TV responds now.</string>
+    <string name="troubleshooting_restart_tv_after_restart">After the restart, wait up to two minutes. The app then finds the TV by itself.</string>
+    <string name="troubleshooting_restart_tv_android_tv">On the TV, select Settings &gt; System &gt; Restart. On older models, Restart is under About.</string>
+    <string name="troubleshooting_restart_tv_body">A TV can be on and still stop responding to other devices on the network. Restarting it usually fixes this.</string>
+    <string name="troubleshooting_restart_tv_roku">On the TV, select Settings &gt; System &gt; Power &gt; System restart. If there’s no Power menu, System restart is directly under System.</string>
+    <string name="troubleshooting_restart_tv_samsung">With the TV on, hold the power button on its own remote until the screen turns off and comes back on.</string>
+    <string name="troubleshooting_restart_tv_step_test">Wait up to two minutes, then test again.</string>
+    <string name="troubleshooting_restart_tv_title">Restart the TV</string>
+    <string name="troubleshooting_restart_tv_unplug">Turn off the TV and unplug it. Wait one minute, then plug it back in and turn it on.</string>
     <string name="troubleshooting_roku_older">If you don’t see Control by mobile apps, go to Settings &gt; System &gt; Advanced system settings &gt; External Control &gt; Network access and choose Default.</string>
     <string name="troubleshooting_roku_permissive">Choose Permissive only if Enabled doesn’t work. It also lets devices outside your home network control the TV.</string>
     <string name="troubleshooting_roku_restart">Already set to Enabled? Unplug the TV or streaming player, wait a few seconds, plug it back in, then come back here.</string>

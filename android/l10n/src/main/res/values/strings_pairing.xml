@@ -59,7 +59,7 @@
     <string name="pairing_failure_unexpected_reply_title">Unexpected reply from your TV</string>
     <string name="pairing_failure_unknown_body">Try again. If it keeps happening, restart the TV.</string>
     <string name="pairing_failure_unknown_title">Something went wrong</string>
-    <string name="pairing_failure_unreachable_body">Make sure the TV is on and connected to the same Wi‑Fi network as this phone.</string>
+    <string name="pairing_failure_unreachable_body">Make sure the TV is on and connected to the same Wi‑Fi network as this phone. If it already is, restart the TV.</string>
     <string name="pairing_failure_unreachable_title">Can’t reach your TV</string>
     <string name="pairing_failure_unsupported_body">This TV model or its software doesn’t allow control from phone apps.</string>
     <string name="pairing_failure_unsupported_title">This TV can’t be controlled</string>

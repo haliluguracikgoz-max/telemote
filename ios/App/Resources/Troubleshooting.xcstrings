@@ -1477,6 +1477,294 @@
         }
       }
     },
+    "troubleshooting.restart_tv.after_restart" : {
+      "comment" : "Troubleshooting item text while no TV was found yet, above the restart instructions of every brand: the TV needs a while to start, and the list of found TVs behind this screen keeps searching and then shows it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بعد إعادة التشغيل، انتظر مدة تصل إلى دقيقتين، وسيعثر التطبيق على التلفاز تلقائيًا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the restart, wait up to two minutes. The app then finds the TV by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después de reiniciarlo, espera hasta dos minutos. La app encontrará el televisor automáticamente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après le redémarrage, attendez jusqu’à deux minutes. L’app trouvera ensuite le téléviseur automatiquement."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden başlattıktan sonra iki dakika kadar bekleyin. Uygulama TV’yi otomatik olarak bulur."
+          }
+        }
+      }
+    },
+    "troubleshooting.restart_tv.android_tv" : {
+      "comment" : "Troubleshooting step that restarts a TV or streamer running Android TV or Google TV. Settings, System, Restart and About are the TV's menu labels, as on Google's help pages (About in Arabic: as in troubleshooting.find_ip.android_tv). > separates menu levels.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "على التلفاز، اختر الإعدادات > النظام > إعادة التشغيل. وفي الطرز الأقدم، توجد «إعادة التشغيل» ضمن «حول»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the TV, select Settings > System > Restart. On older models, Restart is under About."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el televisor, selecciona Configuración > Sistema > Reiniciar. En modelos anteriores, Reiniciar está en Información."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur le téléviseur, sélectionnez Paramètres > Système > Redémarrer. Sur les modèles plus anciens, Redémarrer se trouve dans À propos."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’de Ayarlar > Sistem > Yeniden başlat’ı seçin. Eski modellerde Yeniden başlat, Hakkında bölümündedir."
+          }
+        }
+      }
+    },
+    "troubleshooting.restart_tv.body" : {
+      "comment" : "Troubleshooting item text: why a restart can help. The TV is on and shows a picture, but its network connection no longer receives what other devices send, so no app finds it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قد يتوقّف التلفاز عن الاستجابة للأجهزة الأخرى على الشبكة رغم أنه قيد التشغيل. وعادةً ما تحلّ إعادة تشغيله هذه المشكلة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A TV can be on and still stop responding to other devices on the network. Restarting it usually fixes this."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un televisor encendido puede dejar de responder a los demás dispositivos de la red. Reiniciarlo suele solucionar el problema."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un téléviseur allumé peut cesser de répondre aux autres appareils du réseau. Un redémarrage règle généralement le problème."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV açık olsa da ağdaki diğer cihazlara yanıt vermeyi bırakabilir. TV’yi yeniden başlatmak bu sorunu genellikle çözer."
+          }
+        }
+      }
+    },
+    "troubleshooting.restart_tv.roku" : {
+      "comment" : "Troubleshooting step that restarts a Roku TV or player. Settings, System, Power and System restart are the TV's menu labels, as on Roku's support page in English, French and Spanish; the TV has no Turkish or Arabic menus, so tr and ar keep the English labels. > separates menu levels.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "على التلفاز، اختر Settings > System > Power > System restart. وإذا لم تظهر قائمة Power، فستجد System restart ضمن System مباشرةً."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the TV, select Settings > System > Power > System restart. If there’s no Power menu, System restart is directly under System."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el televisor, selecciona Configuración > Sistema > Alimentación > Reinicio del sistema. Si no ves el menú Alimentación, Reinicio del sistema está directamente en Sistema."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur le téléviseur, sélectionnez Paramètres > Système > Alimentation > Redémarrage du système. Si le menu Alimentation n’apparaît pas, Redémarrage du système se trouve directement dans Système."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’de Settings > System > Power > System restart yolunu izleyin. Power menüsü yoksa System restart doğrudan System altındadır."
+          }
+        }
+      }
+    },
+    "troubleshooting.restart_tv.samsung" : {
+      "comment" : "Troubleshooting step that restarts a Samsung TV: a long press of the power button on the TV's own remote, not on the remote in this app. Same words as remote.panel.unreachable_body.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عندما يكون التلفاز قيد التشغيل، اضغط مطوّلًا على زر الطاقة في جهاز التحكم الخاص به حتى تنطفئ الشاشة ثم تعمل من جديد."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the TV on, hold the power button on its own remote until the screen turns off and comes back on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el televisor encendido, mantén pulsado el botón de encendido de su propio control remoto hasta que la pantalla se apague y vuelva a encenderse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléviseur étant allumé, maintenez enfoncée la touche Marche/Arrêt de sa propre télécommande jusqu’à ce que l’écran s’éteigne puis se rallume."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV açıkken kendi kumandasındaki güç tuşunu, ekran kapanıp yeniden açılana kadar basılı tutun."
+          }
+        }
+      }
+    },
+    "troubleshooting.restart_tv.step_test" : {
+      "comment" : "Last troubleshooting step after restarting a TV this app knows: the TV needs a while to start. The Test again button (troubleshooting.action.test_again) follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتظر مدة تصل إلى دقيقتين، ثم أعد الاختبار."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait up to two minutes, then test again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera hasta dos minutos y vuelve a probar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attendez jusqu’à deux minutes, puis testez à nouveau."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İki dakika kadar bekleyin, ardından yeniden test edin."
+          }
+        }
+      }
+    },
+    "troubleshooting.restart_tv.title" : {
+      "comment" : "Troubleshooting item title: restart the TV. A restart keeps the TV's settings; it is not a factory reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أعد تشغيل التلفاز"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart the TV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicia el televisor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarrez le téléviseur"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’yi yeniden başlatın"
+          }
+        }
+      }
+    },
+    "troubleshooting.restart_tv.unplug" : {
+      "comment" : "Troubleshooting step that restarts an LG TV or a TV of another brand, whatever its menus offer: unplug it from the power outlet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أطفئ التلفاز وافصله عن الكهرباء. انتظر دقيقة واحدة، ثم أعد توصيله وشغّله."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off the TV and unplug it. Wait one minute, then plug it back in and turn it on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apaga el televisor y desenchúfalo. Espera un minuto, vuelve a enchufarlo y enciéndelo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éteignez le téléviseur et débranchez-le. Attendez une minute, rebranchez-le, puis rallumez-le."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV’yi kapatıp fişini çekin. Bir dakika bekleyin, ardından fişi yeniden takıp TV’yi açın."
+          }
+        }
+      }
+    },
     "troubleshooting.roku.older" : {
       "comment" : "Note under the Roku guide for older TV software, where the setting has another place and name; for users who don't see Control by mobile apps. Control by mobile apps, Settings, System, Advanced system settings, External Control, Network access and Default are the TV's menu labels; tr and ar keep the English labels. > separates menu levels.",
       "extractionState" : "manual",

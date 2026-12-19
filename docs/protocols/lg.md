@@ -666,6 +666,14 @@ is one-way (phone to TV) **[verified]** by the absence of any text field in Conn
   backoff for up to ~10 s, then report "TV did not wake".
 - The mock TV accepts magic packets on a configurable UDP port (section 14).
 
+### 11.1 Restarting the TV (troubleshooting step, issue #28)
+
+We found no LG page that names a restart in the TV's menus. For a TV that does not turn off, LG says to
+unplug it and to wait at least one minute before connecting the power again
+([LG UK](https://www.lg.com/uk/support/product-support/troubleshoot/help-library/cs-CT00008333-20155146344462/))
+**[single source]**. The app's step says the same: turn the TV off, unplug it, wait one minute, plug it in
+and turn it on. It is also the step for every brand without one of its own.
+
 ## 12. Firmware / year quirks
 
 | Firmware | Quirk | Source |

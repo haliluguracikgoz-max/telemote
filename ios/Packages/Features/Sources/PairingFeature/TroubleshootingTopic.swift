@@ -37,6 +37,10 @@ public enum TroubleshootingTopic: Hashable, Sendable {
     /// The TV is on, or stays reachable in network standby (Samsung "Power On with Mobile", LG
     /// "Mobile TV On", Roku "Fast TV start", Android TV "Remote start" / "Network standby").
     case tvPower(TVBrandFamily?)
+    /// Restart the TV. A TV can be on while its network connection no longer receives what is sent to
+    /// everyone on the network: then no phone finds it, nor reaches it at its address, until it
+    /// restarts (#28).
+    case restartTV(TVBrandFamily?)
     /// Settings on the TV that allow control from phone apps (Samsung Device Connection Manager and
     /// its Access Notification, LG Connect Apps, Roku "Control by mobile apps", Android TV Remote
     /// Service).
@@ -54,6 +58,9 @@ public enum TroubleshootingTopic: Hashable, Sendable {
     public var isTestable: Bool {
         switch self {
         case .localNetworkPermission, .sameNetwork, .tvPower, .tvSettings, .clientIsolation, .vpn: true
+        // The check asks the TV that was restarted. While no TV is known it could only look for any TV,
+        // and another one answering says nothing about the restart.
+        case .restartTV(let brand): brand != nil
         case .findIPAddress, .pairAgain: false
         }
     }
@@ -63,6 +70,7 @@ public enum TroubleshootingTopic: Hashable, Sendable {
     public static func topics(for context: TroubleshootingContext) -> [TroubleshootingTopic] {
         let brand = context.brand
         let power = TroubleshootingTopic.tvPower(brand)
+        let restart = TroubleshootingTopic.restartTV(brand)
         let settings = TroubleshootingTopic.tvSettings(brand)
         let findIP = TroubleshootingTopic.findIPAddress(brand)
         let network: [TroubleshootingTopic] = [.sameNetwork, .localNetworkPermission, .vpn, .clientIsolation]
@@ -84,11 +92,18 @@ public enum TroubleshootingTopic: Hashable, Sendable {
         case .untrustedHost:
             ordered = [.vpn, .sameNetwork, findIP]
         case .connectionRefused:
-            ordered = [settings, power] + network + [findIP]
+            ordered = [settings, restart, power] + network + [findIP]
         case nil where context.entryPoint == .discovery:
-            ordered = [.localNetworkPermission, .sameNetwork, power, .vpn, .clientIsolation, settings, findIP]
+            ordered = [
+                .localNetworkPermission, .sameNetwork, power, restart, .vpn, .clientIsolation, settings, findIP,
+            ]
+        case .unreachable where context.entryPoint != .discovery, .timedOut where context.entryPoint != .discovery:
+            // The TV was just found, or the remote knows that it is on this network: a restart is the
+            // likely fix. A TV that looks off opens the center without an error (below).
+            ordered = [restart, power] + network + [settings, findIP]
         case .unreachable, .timedOut, nil:
-            ordered = [power] + network + [settings, findIP]
+            // Nothing answered at a typed address, or the remote shows the TV as off.
+            ordered = [power, restart] + network + [settings, findIP]
         case .pairingRequired, .unsupported, .protocolViolation, .disabledRemotely, .cancelled:
             ordered = [power] + network + [settings]
         }

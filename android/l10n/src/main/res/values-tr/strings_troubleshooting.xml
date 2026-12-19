@@ -42,6 +42,14 @@
     <string name="troubleshooting_power_samsung">TV’yi bu telefondan açmak için Ayarlar &gt; Genel &gt; Ağ &gt; Uzman Ayarları bölümünde Mobil ile Aç seçeneğini etkinleştirin. 2022 ve sonraki modellerde: Ayarlar &gt; Tüm Ayarlar &gt; Bağlantı &gt; Ağ &gt; Uzman Ayarları.</string>
     <string name="troubleshooting_power_title">TV’yi açın</string>
     <string name="troubleshooting_resolved">TV’niz artık yanıt veriyor.</string>
+    <string name="troubleshooting_restart_tv_after_restart">Yeniden başlattıktan sonra iki dakika kadar bekleyin. Uygulama TV’yi otomatik olarak bulur.</string>
+    <string name="troubleshooting_restart_tv_android_tv">TV’de Ayarlar &gt; Sistem &gt; Yeniden başlat’ı seçin. Eski modellerde Yeniden başlat, Hakkında bölümündedir.</string>
+    <string name="troubleshooting_restart_tv_body">TV açık olsa da ağdaki diğer cihazlara yanıt vermeyi bırakabilir. TV’yi yeniden başlatmak bu sorunu genellikle çözer.</string>
+    <string name="troubleshooting_restart_tv_roku">TV’de Settings &gt; System &gt; Power &gt; System restart yolunu izleyin. Power menüsü yoksa System restart doğrudan System altındadır.</string>
+    <string name="troubleshooting_restart_tv_samsung">TV açıkken kendi kumandasındaki güç tuşunu, ekran kapanıp yeniden açılana kadar basılı tutun.</string>
+    <string name="troubleshooting_restart_tv_step_test">İki dakika kadar bekleyin, ardından yeniden test edin.</string>
+    <string name="troubleshooting_restart_tv_title">TV’yi yeniden başlatın</string>
+    <string name="troubleshooting_restart_tv_unplug">TV’yi kapatıp fişini çekin. Bir dakika bekleyin, ardından fişi yeniden takıp TV’yi açın.</string>
     <string name="troubleshooting_roku_older">Control by mobile apps seçeneğini göremiyorsanız Settings &gt; System &gt; Advanced system settings &gt; External Control &gt; Network access bölümüne gidin ve Default seçeneğini belirleyin.</string>
     <string name="troubleshooting_roku_permissive">Permissive seçeneğini yalnızca Enabled işe yaramazsa kullanın. Bu seçenek, ev ağınızın dışındaki cihazların da TV’yi kontrol etmesine izin verir.</string>
     <string name="troubleshooting_roku_restart">Enabled zaten seçiliyse TV’nin veya yayın cihazının fişini çekin, birkaç saniye bekleyin, yeniden takın ve buraya dönün.</string>

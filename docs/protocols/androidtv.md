@@ -739,6 +739,19 @@ If a device asks to pair again and again, clear the Remote Service storage on th
 | Some devices | Disconnect every 15 s until rebooted | [HA docs][ha-docs-limits] |
 | Many devices | `market://launch?id=` no longer opens apps (2026 Play Store change) | [#46][t-i46] |
 
+**Restarting the TV** (troubleshooting step, issue #28). Menu names from Google's help pages, read
+2026-12-19:
+
+| Language | Google TV ([help][gtv-restart]) | Older Android TV ([help][atv-restart]) |
+| --- | --- | --- |
+| English | Settings > System > Restart | Settings > About > Restart |
+| French | Paramètres > Système > Redémarrer | Paramètres > À propos > Redémarrer |
+| Spanish (es-419) | Configuración > Sistema > Reiniciar | Configuración > Información > Reiniciar |
+| Turkish | Ayarlar > Sistem > Yeniden başlat | Ayarlar > Hakkında > Yeniden başlat |
+| Arabic | الإعدادات > النظام > إعادة التشغيل | (page in English) |
+
+Google's streamers can also be unplugged for one minute ([help][chromecast-restart]).
+
 ## 11. Security and privacy
 
 - **Pinning.** TOFU pinning is only for RFC 1918, link-local and ULA addresses (CLAUDE.md). Do not pair
@@ -1064,3 +1077,6 @@ hold the TV's MAC address, and this repository is public.
 [philipsjs-sources]: https://github.com/danielperna84/ha-philipsjs/blob/ade6feb9c792d25e82083f68cf783391f7fe5150/haphilipsjs/__init__.py#L1026-L1042
 [gtvw-inputs]: https://github.com/falghamdi125/Google-TV-Remote-for-Windows/blob/a4d6609dc2afa6295a97ef61151504fd002d32cd/gtvremote/inputs.py#L34-L44
 [gtv-dashboard]: https://support.google.com/googletv/answer/15158065
+[gtv-restart]: https://support.google.com/googletv/answer/10070482
+[atv-restart]: https://support.google.com/androidtv/answer/7308736
+[chromecast-restart]: https://support.google.com/chromecast/answer/7021381

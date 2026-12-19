@@ -26,7 +26,7 @@ struct TroubleshootingChecks: Sendable {
             return isVPNActive() ? .failed(nil) : .passed
         case .localNetworkPermission:
             return await checkLocalNetworkAccess()
-        case .sameNetwork, .tvPower, .clientIsolation:
+        case .sameNetwork, .tvPower, .restartTV, .clientIsolation:
             guard let device else { return await findAnyTV() }
             return await reach(device)
         case .tvSettings:

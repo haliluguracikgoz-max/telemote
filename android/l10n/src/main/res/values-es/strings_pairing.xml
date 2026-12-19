@@ -58,7 +58,7 @@
     <string name="pairing_failure_unexpected_reply_title">Respuesta inesperada de tu televisor</string>
     <string name="pairing_failure_unknown_body">Vuelve a intentarlo. Si sigue ocurriendo, reinicia el televisor.</string>
     <string name="pairing_failure_unknown_title">Algo salió mal</string>
-    <string name="pairing_failure_unreachable_body">Asegúrate de que el televisor esté encendido y conectado a la misma red Wi‑Fi que este teléfono.</string>
+    <string name="pairing_failure_unreachable_body">Asegúrate de que el televisor esté encendido y conectado a la misma red Wi‑Fi que este teléfono. Si ya lo está, reinicia el televisor.</string>
     <string name="pairing_failure_unreachable_title">No se puede conectar con tu televisor</string>
     <string name="pairing_failure_unsupported_body">Este modelo de televisor o su software no permite el control desde apps del teléfono.</string>
     <string name="pairing_failure_unsupported_title">Este televisor no se puede controlar</string>

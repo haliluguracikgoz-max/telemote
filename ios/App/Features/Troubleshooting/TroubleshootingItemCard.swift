@@ -173,7 +173,7 @@ struct TroubleshootingItemCard: View {
             actions.pairAgain.map { LabeledAction(L10n.Troubleshooting.Action.pairAgain, handler: $0) }
         case .findIPAddress:
             actions.enterIPAddress.map { LabeledAction(L10n.Troubleshooting.Action.enterIp, handler: $0) }
-        case .sameNetwork, .tvPower, .tvSettings, .clientIsolation, .vpn:
+        case .sameNetwork, .tvPower, .restartTV, .tvSettings, .clientIsolation, .vpn:
             nil
         }
     }

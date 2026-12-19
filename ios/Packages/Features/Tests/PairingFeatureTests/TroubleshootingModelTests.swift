@@ -24,8 +24,8 @@ struct TroubleshootingModelTests {
         let topics = TroubleshootingTopic.topics(for: TroubleshootingContext(entryPoint: .discovery))
         #expect(
             topics == [
-                .localNetworkPermission, .sameNetwork, .tvPower(nil), .vpn, .clientIsolation, .tvSettings(nil),
-                .findIPAddress(nil),
+                .localNetworkPermission, .sameNetwork, .tvPower(nil), .restartTV(nil), .vpn, .clientIsolation,
+                .tvSettings(nil), .findIPAddress(nil),
             ])
         let model = TroubleshootingModel(context: TroubleshootingContext(entryPoint: .discovery)) { _ in .passed }
         #expect(model.focusedTopic == nil)
@@ -49,13 +49,43 @@ struct TroubleshootingModelTests {
         #expect(TroubleshootingTopic.topics(for: pairing).first == .sameNetwork)
     }
 
-    @Test("An unreachable TV checks power first, with the brand's menus")
-    func unreachableTopics() {
-        let context = TroubleshootingContext(entryPoint: .remote, tvProtocol: .lgWebOS, issue: .unreachable)
+    @Test(
+        "A known TV that gives no answer is restarted first, with the brand's steps (#28)",
+        arguments: [TroubleshootingContext.EntryPoint.remote, .pairing], [TVError.unreachable, .timedOut]
+    )
+    func silentTVTopics(entryPoint: TroubleshootingContext.EntryPoint, issue: TVError) {
+        let context = TroubleshootingContext(entryPoint: entryPoint, tvProtocol: .lgWebOS, issue: issue)
         #expect(
             TroubleshootingTopic.topics(for: context) == [
-                .tvPower(.lg), .sameNetwork, .localNetworkPermission, .vpn, .clientIsolation, .tvSettings(.lg),
-                .findIPAddress(.lg),
+                .restartTV(.lg), .tvPower(.lg), .sameNetwork, .localNetworkPermission, .vpn, .clientIsolation,
+                .tvSettings(.lg), .findIPAddress(.lg),
+            ])
+    }
+
+    @Test("A TV that looks off and a silent address start with turning the TV on, then a restart")
+    func powerBeforeRestart() {
+        // The remote shows a TV that may be off without an error.
+        let off = TroubleshootingContext(entryPoint: .remote, tvProtocol: .samsungTizen)
+        #expect(
+            TroubleshootingTopic.topics(for: off) == [
+                .tvPower(.samsung), .restartTV(.samsung), .sameNetwork, .localNetworkPermission, .vpn,
+                .clientIsolation, .tvSettings(.samsung), .findIPAddress(.samsung),
+            ])
+        let typedAddress = TroubleshootingContext(entryPoint: .discovery, issue: .unreachable)
+        #expect(
+            TroubleshootingTopic.topics(for: typedAddress) == [
+                .tvPower(nil), .restartTV(nil), .sameNetwork, .localNetworkPermission, .vpn, .clientIsolation,
+                .tvSettings(nil), .findIPAddress(nil),
+            ])
+    }
+
+    @Test("A TV that refuses the connection is restarted after its settings were checked")
+    func refusedConnectionTopics() {
+        let context = TroubleshootingContext(entryPoint: .pairing, tvProtocol: .rokuECP, issue: .connectionRefused)
+        #expect(
+            TroubleshootingTopic.topics(for: context) == [
+                .tvSettings(.roku), .restartTV(.roku), .tvPower(.roku), .sameNetwork, .localNetworkPermission,
+                .vpn, .clientIsolation, .findIPAddress(.roku),
             ])
     }
 
@@ -128,6 +158,8 @@ struct TroubleshootingModelTests {
         let model = TroubleshootingModel(context: TroubleshootingContext(entryPoint: .discovery)) { _ in .passed }
         model.testAgain(.findIPAddress(nil))
         model.testAgain(.pairAgain)
+        // No TV is known: any other TV that answers would pass the check.
+        model.testAgain(.restartTV(nil))
         #expect(!model.isTesting)
         model.focus(.pairAgain)
         #expect(model.focusedTopic == nil)
@@ -149,6 +181,22 @@ struct TroubleshootingModelTests {
         model.appDidBecomeActive()
         #expect(!model.isTesting)
         #expect(await checks.values == [.tvSettings(.roku), .tvSettings(.roku)])
+    }
+
+    @Test("Back from restarting the TV, the app asks that TV without a tap")
+    func foregroundRetestAfterARestart() async {
+        let checks = Recorder<TroubleshootingTopic>()
+        let model = TroubleshootingModel(
+            context: TroubleshootingContext(entryPoint: .remote, tvProtocol: .samsungTizen, issue: .unreachable)
+        ) { topic in
+            await checks.append(topic)
+            return .passed
+        }
+        #expect(model.items.first?.topic == .restartTV(.samsung))
+        #expect(model.items.first?.isSuggested == true)
+        model.appDidBecomeActive()
+        await waitUntil("the result") { model.isResolved }
+        #expect(await checks.values == [.restartTV(.samsung)])
     }
 
     @Test("Cancel stops a running check and ignores its late result")

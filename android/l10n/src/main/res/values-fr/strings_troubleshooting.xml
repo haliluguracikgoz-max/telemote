@@ -42,6 +42,14 @@
     <string name="troubleshooting_power_samsung">Pour allumer le téléviseur depuis ce téléphone, activez Allumer avec le mobile dans Paramètres &gt; Général &gt; Réseau &gt; Paramètres experts. Sur les modèles 2022 et plus récents : Paramètres &gt; Tous les paramètres &gt; Connexion &gt; Réseau &gt; Paramètres experts.</string>
     <string name="troubleshooting_power_title">Allumez le téléviseur</string>
     <string name="troubleshooting_resolved">Votre téléviseur répond maintenant.</string>
+    <string name="troubleshooting_restart_tv_after_restart">Après le redémarrage, attendez jusqu’à deux minutes. L’app trouvera ensuite le téléviseur automatiquement.</string>
+    <string name="troubleshooting_restart_tv_android_tv">Sur le téléviseur, sélectionnez Paramètres &gt; Système &gt; Redémarrer. Sur les modèles plus anciens, Redémarrer se trouve dans À propos.</string>
+    <string name="troubleshooting_restart_tv_body">Un téléviseur allumé peut cesser de répondre aux autres appareils du réseau. Un redémarrage règle généralement le problème.</string>
+    <string name="troubleshooting_restart_tv_roku">Sur le téléviseur, sélectionnez Paramètres &gt; Système &gt; Alimentation &gt; Redémarrage du système. Si le menu Alimentation n’apparaît pas, Redémarrage du système se trouve directement dans Système.</string>
+    <string name="troubleshooting_restart_tv_samsung">Le téléviseur étant allumé, maintenez enfoncée la touche Marche/Arrêt de sa propre télécommande jusqu’à ce que l’écran s’éteigne puis se rallume.</string>
+    <string name="troubleshooting_restart_tv_step_test">Attendez jusqu’à deux minutes, puis testez à nouveau.</string>
+    <string name="troubleshooting_restart_tv_title">Redémarrez le téléviseur</string>
+    <string name="troubleshooting_restart_tv_unplug">Éteignez le téléviseur et débranchez-le. Attendez une minute, rebranchez-le, puis rallumez-le.</string>
     <string name="troubleshooting_roku_older">Si l’option Contrôle par applications mobiles n’apparaît pas, accédez à Paramètres &gt; Système &gt; Paramètres système avancés &gt; Contrôle externe &gt; Accès réseau et choisissez Par défaut.</string>
     <string name="troubleshooting_roku_permissive">Ne choisissez Permissif que si Activé ne fonctionne pas. Ce mode permet aussi à des appareils extérieurs à votre réseau domestique de contrôler le téléviseur.</string>
     <string name="troubleshooting_roku_restart">Vous avez déjà choisi Activé ? Débranchez le téléviseur ou le lecteur de streaming, attendez quelques secondes, rebranchez-le, puis revenez ici.</string>

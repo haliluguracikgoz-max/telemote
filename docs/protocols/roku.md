@@ -596,6 +596,17 @@ without promising either.
 | not answering, no MAC | no power-on control; the remote shows the TV as off or unreachable |
 | player | power keys only if `supports-tv-power-control` is true |
 
+### 7.6 System restart [documented]
+
+Settings > System > Power > System restart; without a Power submenu, System restart is directly under
+System. It is not the same as the power button. Without the menu: unplug the device for at least 10
+seconds ([Roku support][support-restart]). The troubleshooting center shows the menu path (issue #28).
+
+The article names the menus in French (Paramètres > Système > Alimentation > Redémarrage du système,
+[fr-ca][support-restart-fr]) and in Spanish (Configuración > Sistema > Alimentación > Reinicio del
+sistema, [es-mx][support-restart-es]). Another Spanish article calls the Power menu "Energía eléctrica"
+([es-cr][support-fast-tv-start-es]): which of the two a device shows is [unverified].
+
 ## 8. Capabilities
 
 | Capability | Shown when | Evidence |
@@ -892,6 +903,10 @@ $env:TELEMOTE_INTEGRATION = "1"; & android/gw.ps1 -Tag roku :protocols:roku:test
 [support-mobile-app]: https://support.roku.com/article/install-the-mobile-app
 [support-external-control]: https://support.roku.com/en-ca/article/can-my-roku-streaming-device-be-controlled-using-an-app
 [support-fast-tv-start]: https://support.roku.com/en-gb/article/listen-to-music-with-the-screen-off
+[support-fast-tv-start-es]: https://support.roku.com/es-cr/article/listen-to-music-with-the-screen-off
+[support-restart]: https://support.roku.com/article/system-restart-your-streaming-device
+[support-restart-fr]: https://support.roku.com/fr-ca/article/system-restart-your-streaming-device
+[support-restart-es]: https://support.roku.com/es-mx/article/system-restart-your-streaming-device
 [forum-11049]: https://forum.developer.roku.com/t/roku-keypress-ecp-command-returning-http-status-code-401/11049
 [forum-10853]: https://forum.developer.roku.com/t/ecp-returning-403-forbidden-from-aws-requests/10853
 [forum-9463]: https://forum.developer.roku.com/t/having-issues-with-some-ecp-commands/9463

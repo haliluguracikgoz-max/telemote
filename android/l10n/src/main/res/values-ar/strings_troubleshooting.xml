@@ -42,6 +42,14 @@
     <string name="troubleshooting_power_samsung">لتشغيل التلفاز من هذا الهاتف، فعّل «التشغيل بالجوّال» في الإعدادات &gt; عام &gt; الشبكة &gt; إعدادات الخبراء. في طرز 2022 والأحدث: الإعدادات &gt; كل الإعدادات &gt; الاتصال &gt; الشبكة &gt; إعدادات الخبراء.</string>
     <string name="troubleshooting_power_title">شغّل التلفاز</string>
     <string name="troubleshooting_resolved">يستجيب التلفاز الآن.</string>
+    <string name="troubleshooting_restart_tv_after_restart">بعد إعادة التشغيل، انتظر مدة تصل إلى دقيقتين، وسيعثر التطبيق على التلفاز تلقائيًا.</string>
+    <string name="troubleshooting_restart_tv_android_tv">على التلفاز، اختر الإعدادات &gt; النظام &gt; إعادة التشغيل. وفي الطرز الأقدم، توجد «إعادة التشغيل» ضمن «حول».</string>
+    <string name="troubleshooting_restart_tv_body">قد يتوقّف التلفاز عن الاستجابة للأجهزة الأخرى على الشبكة رغم أنه قيد التشغيل. وعادةً ما تحلّ إعادة تشغيله هذه المشكلة.</string>
+    <string name="troubleshooting_restart_tv_roku">على التلفاز، اختر Settings &gt; System &gt; Power &gt; System restart. وإذا لم تظهر قائمة Power، فستجد System restart ضمن System مباشرةً.</string>
+    <string name="troubleshooting_restart_tv_samsung">عندما يكون التلفاز قيد التشغيل، اضغط مطوّلًا على زر الطاقة في جهاز التحكم الخاص به حتى تنطفئ الشاشة ثم تعمل من جديد.</string>
+    <string name="troubleshooting_restart_tv_step_test">انتظر مدة تصل إلى دقيقتين، ثم أعد الاختبار.</string>
+    <string name="troubleshooting_restart_tv_title">أعد تشغيل التلفاز</string>
+    <string name="troubleshooting_restart_tv_unplug">أطفئ التلفاز وافصله عن الكهرباء. انتظر دقيقة واحدة، ثم أعد توصيله وشغّله.</string>
     <string name="troubleshooting_roku_older">إذا لم يظهر خيار Control by mobile apps فانتقل إلى Settings &gt; System &gt; Advanced system settings &gt; External Control &gt; Network access واختر Default.</string>
     <string name="troubleshooting_roku_permissive">لا تختر Permissive إلا إذا لم ينجح Enabled. فهو يتيح أيضًا للأجهزة من خارج شبكتك المنزلية التحكم في التلفاز.</string>
     <string name="troubleshooting_roku_restart">هل اخترت Enabled بالفعل؟ افصل التلفاز أو جهاز البث عن الكهرباء، وانتظر بضع ثوانٍ، ثم أعد توصيله وعُد إلى هنا.</string>

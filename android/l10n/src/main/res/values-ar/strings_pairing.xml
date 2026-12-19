@@ -64,7 +64,7 @@
     <string name="pairing_failure_unexpected_reply_title">ردّ غير متوقع من التلفاز</string>
     <string name="pairing_failure_unknown_body">حاول مرة أخرى. وإذا تكررت المشكلة، فأعد تشغيل التلفاز.</string>
     <string name="pairing_failure_unknown_title">حدث خطأ ما</string>
-    <string name="pairing_failure_unreachable_body">تأكّد من أن التلفاز قيد التشغيل ومتصل بشبكة Wi‑Fi نفسها التي يتصل بها هذا الهاتف.</string>
+    <string name="pairing_failure_unreachable_body">تأكّد من أن التلفاز قيد التشغيل ومتصل بشبكة Wi‑Fi نفسها التي يتصل بها هذا الهاتف. وإذا كان كذلك بالفعل، فأعد تشغيل التلفاز.</string>
     <string name="pairing_failure_unreachable_title">تعذّر الوصول إلى التلفاز</string>
     <string name="pairing_failure_unsupported_body">لا يسمح طراز هذا التلفاز أو برنامجه بالتحكم فيه من تطبيقات الهاتف.</string>
     <string name="pairing_failure_unsupported_title">يتعذّر التحكم في هذا التلفاز</string>

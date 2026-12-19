@@ -321,13 +321,13 @@
       }
     },
     "pairing.failure.unreachable.body": {
-      "comment": "Pairing failure text: the TV does not answer.",
+      "comment": "Pairing failure text: the TV does not answer. The last sentence is for a TV that is on and on this network already: only a restart of the TV helps then.",
       "values": {
-        "en": "Make sure the TV is on and connected to the same Wi‑Fi network as this phone.",
-        "fr": "Vérifiez que le téléviseur est allumé et connecté au même réseau Wi‑Fi que ce téléphone.",
-        "es": "Asegúrate de que el televisor esté encendido y conectado a la misma red Wi‑Fi que este teléfono.",
-        "tr": "TV’nin açık olduğundan ve bu telefonla aynı Wi‑Fi ağına bağlı olduğundan emin olun.",
-        "ar": "تأكّد من أن التلفاز قيد التشغيل ومتصل بشبكة Wi‑Fi نفسها التي يتصل بها هذا الهاتف."
+        "en": "Make sure the TV is on and connected to the same Wi‑Fi network as this phone. If it already is, restart the TV.",
+        "fr": "Vérifiez que le téléviseur est allumé et connecté au même réseau Wi‑Fi que ce téléphone. Si c’est déjà le cas, redémarrez le téléviseur.",
+        "es": "Asegúrate de que el televisor esté encendido y conectado a la misma red Wi‑Fi que este teléfono. Si ya lo está, reinicia el televisor.",
+        "tr": "TV’nin açık olduğundan ve bu telefonla aynı Wi‑Fi ağına bağlı olduğundan emin olun. Zaten öyleyse TV’yi yeniden başlatın.",
+        "ar": "تأكّد من أن التلفاز قيد التشغيل ومتصل بشبكة Wi‑Fi نفسها التي يتصل بها هذا الهاتف. وإذا كان كذلك بالفعل، فأعد تشغيل التلفاز."
       }
     },
     "pairing.failure.connection_refused.title": {

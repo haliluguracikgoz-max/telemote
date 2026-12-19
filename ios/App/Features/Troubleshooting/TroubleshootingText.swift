@@ -41,6 +41,7 @@ extension TroubleshootingTopic {
         case .localNetworkPermission: L10n.Troubleshooting.LocalNetwork.title
         case .sameNetwork: L10n.Troubleshooting.SameNetwork.title
         case .tvPower: L10n.Troubleshooting.Power.title
+        case .restartTV: L10n.Troubleshooting.RestartTv.title
         case .tvSettings: L10n.Troubleshooting.TvSettings.title
         case .clientIsolation: L10n.Troubleshooting.ClientIsolation.title
         case .vpn: L10n.Troubleshooting.Vpn.title
@@ -55,6 +56,7 @@ extension TroubleshootingTopic {
         case .localNetworkPermission: L10n.Troubleshooting.LocalNetwork.body
         case .sameNetwork: L10n.Troubleshooting.SameNetwork.body
         case .tvPower: L10n.Troubleshooting.Power.body
+        case .restartTV: L10n.Troubleshooting.RestartTv.body
         case .tvSettings: L10n.Troubleshooting.TvSettings.body
         case .clientIsolation: L10n.Troubleshooting.ClientIsolation.body
         case .vpn: L10n.Troubleshooting.Vpn.body
@@ -72,6 +74,14 @@ extension TroubleshootingTopic {
             TroubleshootingSection.general(.steps(Self.sameNetworkSteps))
         case .tvPower(let brand):
             TroubleshootingSection.perBrand(brand) { [.text($0.powerInstruction)] }
+        case .restartTV(let brand?):
+            TroubleshootingSection.general(
+                .steps([brand.restartInstruction, L10n.Troubleshooting.RestartTv.stepTest])
+            )
+        case .restartTV(nil):
+            // What happens next comes first: nobody reads past the instructions of their own brand.
+            TroubleshootingSection.general(.text(L10n.Troubleshooting.RestartTv.afterRestart))
+                + TroubleshootingSection.perBrand(nil) { [.text($0.restartInstruction)] }
         case .tvSettings(let brand):
             TroubleshootingSection.perBrand(brand) { $0.settingsInstructions }
         case .clientIsolation:
@@ -91,6 +101,7 @@ extension TroubleshootingTopic {
         case .localNetworkPermission: "network"
         case .sameNetwork: "wifi"
         case .tvPower: "power"
+        case .restartTV: "arrow.clockwise"
         case .tvSettings: "gearshape"
         case .clientIsolation: "wifi.router"
         case .vpn: "network.badge.shield.half.filled"
@@ -105,6 +116,7 @@ extension TroubleshootingTopic {
         case .localNetworkPermission: "localNetwork"
         case .sameNetwork: "sameNetwork"
         case .tvPower: "tvPower"
+        case .restartTV: "restartTV"
         case .tvSettings: "tvSettings"
         case .clientIsolation: "clientIsolation"
         case .vpn: "vpn"
@@ -152,6 +164,17 @@ extension TVBrandFamily {
         case .roku: L10n.Troubleshooting.Power.roku
         case .androidTV: L10n.Troubleshooting.Power.androidTv
         case .other: L10n.Troubleshooting.Power.other
+        }
+    }
+
+    /// How to restart the TV: the maker's own way where it names one (`docs/protocols/<brand>.md` links
+    /// the pages), else the power plug. LG asks for at least one minute without power.
+    var restartInstruction: LocalizedStringResource {
+        switch self {
+        case .samsung: L10n.Troubleshooting.RestartTv.samsung
+        case .roku: L10n.Troubleshooting.RestartTv.roku
+        case .androidTV: L10n.Troubleshooting.RestartTv.androidTv
+        case .lg, .other: L10n.Troubleshooting.RestartTv.unplug
         }
     }
 

@@ -235,6 +235,48 @@ extension L10n {
             }
         }
 
+        nonisolated enum RestartTv {
+            /// After the restart, wait up to two minutes. The app then finds the TV by itself.
+            static var afterRestart: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.restart_tv.after_restart", defaultValue: "After the restart, wait up to two minutes. The app then finds the TV by itself.", table: "Troubleshooting")
+            }
+
+            /// On the TV, select Settings > System > Restart. On older models, Restart is under About.
+            static var androidTv: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.restart_tv.android_tv", defaultValue: "On the TV, select Settings > System > Restart. On older models, Restart is under About.", table: "Troubleshooting")
+            }
+
+            /// A TV can be on and still stop responding to other devices on the network. Restarting it usually fixes this.
+            static var body: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.restart_tv.body", defaultValue: "A TV can be on and still stop responding to other devices on the network. Restarting it usually fixes this.", table: "Troubleshooting")
+            }
+
+            /// On the TV, select Settings > System > Power > System restart. If there’s no Power menu, System restart is directly under System.
+            static var roku: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.restart_tv.roku", defaultValue: "On the TV, select Settings > System > Power > System restart. If there’s no Power menu, System restart is directly under System.", table: "Troubleshooting")
+            }
+
+            /// With the TV on, hold the power button on its own remote until the screen turns off and comes back on.
+            static var samsung: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.restart_tv.samsung", defaultValue: "With the TV on, hold the power button on its own remote until the screen turns off and comes back on.", table: "Troubleshooting")
+            }
+
+            /// Wait up to two minutes, then test again.
+            static var stepTest: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.restart_tv.step_test", defaultValue: "Wait up to two minutes, then test again.", table: "Troubleshooting")
+            }
+
+            /// Restart the TV
+            static var title: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.restart_tv.title", defaultValue: "Restart the TV", table: "Troubleshooting")
+            }
+
+            /// Turn off the TV and unplug it. Wait one minute, then plug it back in and turn it on.
+            static var unplug: LocalizedStringResource {
+                LocalizedStringResource("troubleshooting.restart_tv.unplug", defaultValue: "Turn off the TV and unplug it. Wait one minute, then plug it back in and turn it on.", table: "Troubleshooting")
+            }
+        }
+
         nonisolated enum Roku {
             /// If you don’t see Control by mobile apps, go to Settings > System > Advanced system settings > External Control > Network access and choose Default.
             static var older: LocalizedStringResource {

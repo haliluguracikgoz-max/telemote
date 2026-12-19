@@ -563,7 +563,9 @@ Base `http://<ip>:8001/api/v2/` (or `https://<ip>:8002/api/v2/`), no token
 
 - With the TV on, hold the power button of the TV's own remote, and keep holding while the TV turns off
   and on again. Without the remote: unplug the TV, wait 30 seconds, plug it in and turn it on
-  [V1, [samsung-restart]]. Samsung does not say how long the restart takes.
+  [V1, [samsung-restart]]. Samsung does not say how long the restart takes. The TV of section 14.1 was
+  back on the network after about 30 s and accepted connections about 50 s later (2026-12-19) [O], so
+  the app says to wait up to two minutes.
 
 ## 7. TLS on port 8002
 

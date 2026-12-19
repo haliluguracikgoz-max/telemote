@@ -56,7 +56,7 @@
     <string name="pairing_failure_unexpected_reply_title">TV’nizden beklenmeyen yanıt</string>
     <string name="pairing_failure_unknown_body">Tekrar deneyin. Sorun devam ederse TV’yi yeniden başlatın.</string>
     <string name="pairing_failure_unknown_title">Bir sorun oluştu</string>
-    <string name="pairing_failure_unreachable_body">TV’nin açık olduğundan ve bu telefonla aynı Wi‑Fi ağına bağlı olduğundan emin olun.</string>
+    <string name="pairing_failure_unreachable_body">TV’nin açık olduğundan ve bu telefonla aynı Wi‑Fi ağına bağlı olduğundan emin olun. Zaten öyleyse TV’yi yeniden başlatın.</string>
     <string name="pairing_failure_unreachable_title">TV’nize ulaşılamıyor</string>
     <string name="pairing_failure_unsupported_body">Bu TV modeli veya yazılımı, telefon uygulamalarından kontrole izin vermiyor.</string>
     <string name="pairing_failure_unsupported_title">Bu TV kontrol edilemiyor</string>

@@ -58,7 +58,7 @@
     <string name="pairing_failure_unexpected_reply_title">Réponse inattendue de votre téléviseur</string>
     <string name="pairing_failure_unknown_body">Réessayez. Si le problème persiste, redémarrez le téléviseur.</string>
     <string name="pairing_failure_unknown_title">Un problème est survenu</string>
-    <string name="pairing_failure_unreachable_body">Vérifiez que le téléviseur est allumé et connecté au même réseau Wi‑Fi que ce téléphone.</string>
+    <string name="pairing_failure_unreachable_body">Vérifiez que le téléviseur est allumé et connecté au même réseau Wi‑Fi que ce téléphone. Si c’est déjà le cas, redémarrez le téléviseur.</string>
     <string name="pairing_failure_unreachable_title">Impossible de joindre votre téléviseur</string>
     <string name="pairing_failure_unsupported_body">Ce modèle de téléviseur ou son logiciel ne permet pas le contrôle depuis une application pour téléphone.</string>
     <string name="pairing_failure_unsupported_title">Ce téléviseur ne peut pas être contrôlé</string>

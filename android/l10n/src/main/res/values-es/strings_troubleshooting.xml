@@ -42,6 +42,14 @@
     <string name="troubleshooting_power_samsung">Para encender el televisor desde este teléfono, activa Encender con dispositivo móvil en Configuración &gt; General &gt; Red &gt; Configuración experta. En modelos de 2022 o posteriores: Configuración &gt; Todos los ajustes &gt; Conexión &gt; Red &gt; Configuración experta.</string>
     <string name="troubleshooting_power_title">Enciende el televisor</string>
     <string name="troubleshooting_resolved">Tu televisor ya responde.</string>
+    <string name="troubleshooting_restart_tv_after_restart">Después de reiniciarlo, espera hasta dos minutos. La app encontrará el televisor automáticamente.</string>
+    <string name="troubleshooting_restart_tv_android_tv">En el televisor, selecciona Configuración &gt; Sistema &gt; Reiniciar. En modelos anteriores, Reiniciar está en Información.</string>
+    <string name="troubleshooting_restart_tv_body">Un televisor encendido puede dejar de responder a los demás dispositivos de la red. Reiniciarlo suele solucionar el problema.</string>
+    <string name="troubleshooting_restart_tv_roku">En el televisor, selecciona Configuración &gt; Sistema &gt; Alimentación &gt; Reinicio del sistema. Si no ves el menú Alimentación, Reinicio del sistema está directamente en Sistema.</string>
+    <string name="troubleshooting_restart_tv_samsung">Con el televisor encendido, mantén pulsado el botón de encendido de su propio control remoto hasta que la pantalla se apague y vuelva a encenderse.</string>
+    <string name="troubleshooting_restart_tv_step_test">Espera hasta dos minutos y vuelve a probar.</string>
+    <string name="troubleshooting_restart_tv_title">Reinicia el televisor</string>
+    <string name="troubleshooting_restart_tv_unplug">Apaga el televisor y desenchúfalo. Espera un minuto, vuelve a enchufarlo y enciéndelo.</string>
     <string name="troubleshooting_roku_older">Si no ves la opción Control mediante apps móviles, ve a Configuración &gt; Sistema &gt; Configuración avanzada del sistema &gt; Control externo &gt; Acceso a la red y elige Predeterminado.</string>
     <string name="troubleshooting_roku_permissive">Elige Permisivo solo si Habilitado no funciona. También permite que dispositivos fuera de tu red doméstica controlen el televisor.</string>
     <string name="troubleshooting_roku_restart">¿Ya está en Habilitado? Desconecta el televisor o el reproductor de streaming, espera unos segundos, vuelve a enchufarlo y regresa aquí.</string>

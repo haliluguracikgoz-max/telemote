@@ -90,6 +90,8 @@ struct TroubleshootingChecksTests: AppModelTesting {
         await withChecks(discovery: StaticTVDiscovery(devices: [livingRoom])) { checks in
             #expect(await checks.run(.tvPower(.roku), for: livingRoom) == .passed)
             #expect(await checks.run(.tvPower(.roku), for: bedroom) == .failed(.unreachable))
+            #expect(await checks.run(.restartTV(.roku), for: livingRoom) == .passed)
+            #expect(await checks.run(.restartTV(.roku), for: bedroom) == .failed(.unreachable))
         }
     }
 
