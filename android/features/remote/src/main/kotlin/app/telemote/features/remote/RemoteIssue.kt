@@ -51,7 +51,7 @@ enum class RemoteIssue {
         }
 
     /** Trying again may work: the panel offers Try Again first and help second. */
-    internal val retries: Boolean get() = this == UnexpectedReply || this == UnansweredPrompt
+    internal val retries: Boolean get() = this == Unreachable || this == UnexpectedReply || this == UnansweredPrompt
 
     /**
      * The TV cannot take commands at all right now: drop the presses queued behind this one instead of

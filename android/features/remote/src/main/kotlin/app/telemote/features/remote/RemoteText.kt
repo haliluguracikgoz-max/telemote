@@ -218,7 +218,7 @@ internal val RemotePanel.message: Int?
         is RemotePanel.AcceptOnTv -> L10n.string.remote_panel_prompt_body
         RemotePanel.PairingLost -> L10n.string.remote_issue_pairing_lost
         RemotePanel.Paused -> L10n.string.remote_issue_paused_remotely
-        RemotePanel.Unreachable -> L10n.string.remote_issue_unreachable
+        RemotePanel.Unreachable -> L10n.string.remote_panel_unreachable_body
         is RemotePanel.UnansweredPrompt ->
             if (button == TVPromptButton.Allow) {
                 L10n.string.remote_panel_unanswered_allow_body

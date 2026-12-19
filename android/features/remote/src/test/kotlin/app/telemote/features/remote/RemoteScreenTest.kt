@@ -1,6 +1,8 @@
 package app.telemote.features.remote
 
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -22,6 +24,7 @@ import app.telemote.core.TVInput
 import app.telemote.designsystem.HapticPattern
 import app.telemote.designsystem.RecordingHaptics
 import app.telemote.designsystem.TelemoteTheme
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,11 +49,12 @@ class RemoteScreenTest {
         keys: Set<RemoteKey> = Fixtures.typicalKeys,
         connection: ConnectionState = ConnectionState.Connected,
         capabilities: Set<Capability> = emptySet(),
+        commands: RemoteCommandSink = sink,
     ): RemoteViewModel {
         val model = RemoteViewModel(
             device = Fixtures.device,
             controller = ControllerState(connection = connection, capabilities = capabilities, supportedKeys = keys),
-            sink = sink,
+            sink = commands,
         )
         routes.attach(model)
         compose.setContent {
@@ -132,9 +136,39 @@ class RemoteScreenTest {
         show(connection = ConnectionState.Failed(TVError.Unreachable))
         compose.onNodeWithTag("remote.panel").assertIsDisplayed()
         compose.onNodeWithText(string(L10n.string.remote_panel_failed_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(L10n.string.remote_panel_unreachable_body)).assertIsDisplayed()
         key(RemoteKey.Up).assertDoesNotExist()
         activate(compose.onNodeWithTag("remote.panel.action"))
         assertEquals(listOf(RecordingSink.Call.Reconnect), sink.calls)
+    }
+
+    /** "Make sure it's on..." beside the panel that says to restart the TV would contradict it (#28). */
+    @Test
+    fun aFailedTryAgainPlaysTheErrorHapticButAddsNoToast() {
+        sink.fail(RecordingSink.Call.Reconnect, TVError.Unreachable)
+        show(connection = ConnectionState.Failed(TVError.Unreachable))
+        activate(compose.onNodeWithTag("remote.panel.action"))
+        assertTrue(HapticPattern.Error in haptics.played)
+        compose.onNodeWithText(string(L10n.string.remote_issue_unreachable)).assertDoesNotExist()
+        compose.onNodeWithText(string(L10n.string.remote_panel_unreachable_body)).assertIsDisplayed()
+    }
+
+    /** In place of the toast. TalkBack reads a live region that appears, and one that turns on. */
+    @Test
+    fun talkBackReadsThePanelAfterAFailedTryAgain() {
+        val answer = CompletableDeferred<Unit>()
+        val waiting = object : RemoteCommandSink by sink {
+            override suspend fun reconnect() = answer.await()
+        }
+        show(connection = ConnectionState.Failed(TVError.Unreachable), commands = waiting)
+        val message = compose.onNodeWithText(string(L10n.string.remote_panel_unreachable_body))
+        val isAnnounced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        message.assert(isAnnounced)
+        activate(compose.onNodeWithTag("remote.panel.action"))
+        message.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+        answer.completeExceptionally(TVError.Unreachable)
+        compose.waitForIdle()
+        message.assert(isAnnounced)
     }
 
     @Test

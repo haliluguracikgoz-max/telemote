@@ -87,6 +87,8 @@ class RemoteViewModel(
 
     /** Applies a new snapshot from the TV. */
     fun apply(newState: ControllerState) {
+        // A toast the panel kept hidden must not turn up once the panel is gone.
+        val wasToastHidden = current.toast != current.visibleToast
         if (newState.supportedKeys.isNotEmpty()) {
             reportedKeys = newState.supportedKeys
         }
@@ -95,7 +97,8 @@ class RemoteViewModel(
             state.copy(controller = newState, reportedCapabilities = capabilities)
         }
         refreshControls()
-        if (newState.connection == ConnectionState.Connected && current.toast?.issue == RemoteIssue.Unreachable) {
+        val saysUnreachable = current.toast?.issue == RemoteIssue.Unreachable
+        if (wasToastHidden || (saysUnreachable && newState.connection == ConnectionState.Connected)) {
             dismissToast()
         }
         if (current.availability != RemoteAvailability.Ready) {

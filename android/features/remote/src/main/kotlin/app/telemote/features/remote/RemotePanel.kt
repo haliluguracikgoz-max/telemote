@@ -41,7 +41,10 @@ sealed interface RemotePanel {
     /** Control of this kind of TV is paused remotely. */
     data object Paused : RemotePanel
 
-    /** The TV does not answer. */
+    /**
+     * The TV is on this network (it announces itself) but does not answer this phone (#28). Only
+     * restarting the TV helps, and the text says how; the session then connects by itself.
+     */
     data object Unreachable : RemotePanel
 
     /**

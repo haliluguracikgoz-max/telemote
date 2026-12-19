@@ -25,7 +25,10 @@ data class RemoteScreenState(
     val controls: RemoteControls,
     /** The capabilities the TV reported last (they are empty while it is not connected). */
     val reportedCapabilities: Set<Capability>,
-    /** The message about the last failed command, while it is shown. */
+    /**
+     * The message about the last failed command, until it times out or is dismissed. Show
+     * [visibleToast]: some panels say it better.
+     */
     val toast: RemoteToast? = null,
     /** Goes up by one for every failed command: play the error haptic when it changes. */
     val failureCount: Int = 0,
@@ -85,6 +88,13 @@ data class RemoteScreenState(
             }
         }
 
+    /**
+     * The toast to show. Beside the panel that says to restart the TV, the toast about the same failure
+     * would contradict it ("Make sure it's on..."), so it stays hidden; [toast] still says what failed.
+     */
+    val visibleToast: RemoteToast?
+        get() = if (panel == RemotePanel.Unreachable && toast?.issue == RemoteIssue.Unreachable) null else toast
+
     /** A wake or a reconnect the user asked for is running: show the panel's button as busy. */
     val isBusy: Boolean get() = isWaking || isReconnecting
 
@@ -107,7 +117,11 @@ data class RemoteScreenState(
     private fun panelFor(error: TVError): RemotePanel = when (val issue = RemoteIssue.of(error)) {
         RemoteIssue.PausedRemotely -> RemotePanel.Paused
         RemoteIssue.PairingLost -> RemotePanel.PairingLost
-        RemoteIssue.Unreachable, null -> RemotePanel.Unreachable
+        // The session says Unreachable of a TV it knows to be on this network. The other errors of a TV
+        // that gives no answer do not say that, so they do not ask for a restart.
+        RemoteIssue.Unreachable ->
+            if (error == TVError.Unreachable) RemotePanel.Unreachable else RemotePanel.Problem(issue)
+        null -> RemotePanel.Problem(RemoteIssue.Unreachable)
         else -> RemotePanel.Problem(issue)
     }
 }

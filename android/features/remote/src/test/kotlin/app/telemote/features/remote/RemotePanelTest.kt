@@ -1,6 +1,7 @@
 package app.telemote.features.remote
 
 import app.telemote.core.ConnectionState
+import app.telemote.core.ControllerState
 import app.telemote.core.RemoteKey
 import app.telemote.core.TVError
 import kotlinx.coroutines.test.runTest
@@ -42,8 +43,9 @@ class RemotePanelTest {
     fun eachFailureHasItsPanel() = runTest {
         val cases = listOf(
             TVError.Unreachable to RemotePanel.Unreachable,
-            TVError.TimedOut to RemotePanel.Unreachable,
-            TVError.Cancelled to RemotePanel.Unreachable,
+            TVError.ConnectionRefused to RemotePanel.Problem(RemoteIssue.Unreachable),
+            TVError.TimedOut to RemotePanel.Problem(RemoteIssue.Unreachable),
+            TVError.Cancelled to RemotePanel.Problem(RemoteIssue.Unreachable),
             TVError.Unauthorized to RemotePanel.PairingLost,
             TVError.PairingRequired to RemotePanel.PairingLost,
             TVError.PairingTimedOut to RemotePanel.UnansweredPrompt(TVPromptButton.Accept),
@@ -79,6 +81,7 @@ class RemotePanelTest {
     @Test
     fun theButtonTriesAgainWhenTheTvDoesNotAnswer() = runTest {
         val model = makeModel(sink, connection = ConnectionState.Failed(TVError.Unreachable))
+        assertEquals(true, model.screen.panel?.offersHelp)
         model.performPanelAction()
         assertTrue(model.screen.isBusy)
         settle()
@@ -86,13 +89,16 @@ class RemotePanelTest {
     }
 
     @Test
-    fun anUnexpectedReplyOffersToTryAgainThenHelp() = runTest {
-        val model = makeModel(sink, connection = ConnectionState.Failed(TVError.ProtocolViolation("Bad frame")))
-        assertEquals(ConnectionChip.Action.Reconnect, model.screen.panel?.action)
-        assertEquals(true, model.screen.panel?.offersHelp)
-        model.performPanelAction()
-        settle()
-        assertEquals(listOf(RecordingSink.Call.Reconnect), sink.calls)
+    fun aProblemThatMayPassOffersToTryAgainThenHelp() = runTest {
+        for (error in listOf(TVError.ConnectionRefused, TVError.TimedOut, TVError.ProtocolViolation("Bad frame"))) {
+            val sink = RecordingSink()
+            val model = makeModel(sink, connection = ConnectionState.Failed(error))
+            assertEquals("$error", ConnectionChip.Action.Reconnect, model.screen.panel?.action)
+            assertEquals("$error", true, model.screen.panel?.offersHelp)
+            model.performPanelAction()
+            settle()
+            assertEquals("$error", listOf(RecordingSink.Call.Reconnect), sink.calls)
+        }
     }
 
     @Test
@@ -124,5 +130,54 @@ class RemotePanelTest {
         settle()
         assertEquals(listOf(RecordingSink.Call.Reconnect), sink.calls)
         assertFalse(model.screen.canPress(RemoteKey.Home))
+    }
+
+    // The toast beside the panel
+
+    @Test
+    fun aFailedTryAgainLeavesTheAdviceToThePanel() = runTest {
+        sink.fail(RecordingSink.Call.Reconnect, TVError.Unreachable)
+        val model = makeModel(sink, connection = ConnectionState.Failed(TVError.Unreachable))
+        model.performPanelAction()
+        settle()
+        assertNull(model.screen.visibleToast)
+        // The error haptic still plays, and the app still learns what failed.
+        assertEquals(1, model.screen.failureCount)
+        assertEquals(RemoteIssue.Unreachable, model.screen.toast?.issue)
+    }
+
+    @Test
+    fun aToastLeavesWhenThePanelSaysToRestartTheTv() = runTest {
+        sink.fail(tap(RemoteKey.Up), TVError.TimedOut)
+        val model = makeModel(sink)
+        model.activate(RemoteKey.Up)
+        settle()
+        assertEquals(RemoteIssue.Unreachable, model.screen.visibleToast?.issue)
+        model.apply(ControllerState(connection = ConnectionState.Failed(TVError.Unreachable)))
+        assertNull(model.screen.visibleToast)
+        // Trying again takes the panel away and must not bring the toast back.
+        model.apply(ControllerState(connection = ConnectionState.Reconnecting(attempt = 1)))
+        assertNull(model.screen.panel)
+        assertNull(model.screen.visibleToast)
+    }
+
+    @Test
+    fun anotherFailureShowsItsToastBesideThePanel() = runTest {
+        sink.fail(RecordingSink.Call.Reconnect, TVError.ProtocolViolation("Bad frame"))
+        val model = makeModel(sink, connection = ConnectionState.Failed(TVError.Unreachable))
+        model.performPanelAction()
+        settle()
+        assertEquals(RemoteIssue.UnexpectedReply, model.screen.visibleToast?.issue)
+    }
+
+    /** "Your TV Is Off" and "Make sure it's on" ask for the same thing. */
+    @Test
+    fun aFailedWakeShowsItsToastBesideThePanel() = runTest {
+        sink.fail(RecordingSink.Call.Wake, TVError.Unreachable)
+        val model = makeModel(sink, connection = ConnectionState.Asleep, device = Fixtures.wakeableDevice)
+        model.performPanelAction()
+        settle()
+        assertEquals(RemotePanel.Asleep(canWake = true), model.screen.panel)
+        assertEquals(RemoteIssue.Unreachable, model.screen.visibleToast?.issue)
     }
 }

@@ -128,7 +128,7 @@ fun RemoteScreen(
                 }
             }
         }
-        RemoteToastOverlay(viewModel, state.toast, Modifier.align(Alignment.BottomCenter))
+        RemoteToastOverlay(viewModel, state.visibleToast, Modifier.align(Alignment.BottomCenter))
     }
     RemoteSourceSheet(viewModel, state)
 }
@@ -167,7 +167,8 @@ private fun rememberRemoteLayout(width: Dp, height: Dp, controls: RemoteControls
 /**
  * The header and the controls (or the panel in their place). Only the largest font sizes and very
  * small windows scroll: keys in a scroll container wait a moment before they show a press, so a
- * scroll that starts on a key does not press it.
+ * scroll that starts on a key does not press it. Elsewhere a panel taller than its room scrolls by
+ * itself, under the header.
  */
 @Composable
 private fun RemoteBody(viewModel: RemoteViewModel, state: RemoteScreenState, layout: RemoteLayout) {
@@ -228,7 +229,7 @@ private fun RemoteContent(
     ) { panel ->
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (panel != null) {
-                RemotePanelView(viewModel, state, panel)
+                RemotePanelView(viewModel, state, panel, scrolls = !layout.scrolls)
             } else {
                 RemoteControlsView(viewModel, state, layout, padRequester)
             }
