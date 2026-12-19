@@ -346,9 +346,13 @@
   description and on the welcome screen, no logos in the app or the screenshots)
 - [x] App Privacy details declare the Apple Ads attribution data collected through RevenueCat (#23)
   (published 2026-12-15: Advertising Data, linked to the user, for Developer's Advertising or Marketing and Analytics, no tracking)
-- [x] Submitted for review: iOS 0.1.0 (9) with the subscription Premium Annual and its group Telemote Premium in one
-  review submission on 2026-12-16 at 03:15 UTC, Waiting for Review (audit 49708537606); automatic release after
-  approval in 174 storefronts (not China mainland). Left for the next version: #31 (the app's privacy manifest,
+- [x] Submitted for review: iOS 0.1.0 (12) with the subscription Premium Annual and its group Telemote Premium in one
+  review submission on 2026-12-19 at 19:09 UTC, Waiting for Review (submit run 50527827918, audit 50527938320);
+  automatic release after approval in 174 storefronts (not China mainland). It replaces build 9, submitted on
+  2026-12-16 at 03:15 UTC (audit 49708537606) and In Review on 2026-12-18: the owner decided on 2026-12-19 to withdraw
+  it (run 50527531770), because it lacks the help for a TV that is on but does not answer (#28). Apple takes one version
+  at a time and starts a withdrawn one from the beginning. `app-store.yml` does all of it: modes withdraw, sync with the
+  build number, submit (b14ca14). Left for the next version: #31 (the app's privacy manifest,
   device-neutral "phone" copy, the iPad layout, the cut welcome text, optional App Store Connect items)
 - [ ] Store extras (#31): App Store Server Notifications to RevenueCat, the subscription image, the product page
   header and the Accessibility Nutrition Labels

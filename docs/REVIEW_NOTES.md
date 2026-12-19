@@ -36,4 +36,6 @@ because some TVs answer no search at all (#28, build 11).
   reviewers without a TV, the subscription and the way to every premium screen, account deletion and
   privacy, guideline 4.3 differentiation, trademarks), written by `app-store.yml` (mode sync).
 - No screen recording: the Demo TV shows every remote feature without a TV.
-- Submitted on 2026-12-16 with the subscription and its group (`docs/PLAN.md` Phase 10).
+- Submitted on 2026-12-16 (build 9) and again on 2026-12-19 (build 12, after we withdrew build 9), each time with the
+  subscription and its group (`docs/PLAN.md` Phase 10). The notes' section "This build" says what changed: update or
+  remove it before the next submission.
