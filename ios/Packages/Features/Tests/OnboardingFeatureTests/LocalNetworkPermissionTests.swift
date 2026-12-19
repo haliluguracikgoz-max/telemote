@@ -13,16 +13,32 @@ struct LocalNetworkPermissionTests {
         #expect(permission.status == .requested)
     }
 
-    @Test func aTVThatAnswersMeansGranted() {
+    @Test func anAnswerMeansGranted() {
         var permission = LocalNetworkPermission(status: .requested)
-        permission.handle(.devicesFound)
+        permission.handle(.accessReported(.granted))
         #expect(permission.status == .granted)
     }
 
-    @Test func anUndeterminedAnswerChangesNothing() {
+    @Test func theUndeterminedAScanStartsWithChangesNothing() {
         var permission = LocalNetworkPermission(status: .requested)
         permission.handle(.accessReported(.undetermined))
         #expect(permission.status == .requested)
+
+        // A re-check keeps the recovery screen too: no flash of the list.
+        permission.handle(.accessReported(.denied))
+        permission.handle(.checkAgainTapped)
+        permission.handle(.scanStarted)
+        permission.handle(.accessReported(.undetermined))
+        #expect(permission.status == .rechecking)
+    }
+
+    @Test func undeterminedAfterARefusalLeavesRecovery() {
+        var permission = LocalNetworkPermission(status: .requested)
+        permission.handle(.accessReported(.denied))
+        #expect(permission.isBlocking)
+        permission.handle(.accessReported(.undetermined))
+        #expect(permission.status == .requested)
+        #expect(!permission.isBlocking)
     }
 
     @Test func aRefusalShowsRecoveryAndSettingsLeadsToARecheck() {
@@ -73,6 +89,17 @@ struct LocalNetworkPermissionTests {
         #expect(granted.status == .granted)
     }
 
+    @Test func aScanThatStartsOnTheRecoveryScreenChecksAgain() {
+        var permission = LocalNetworkPermission(status: .denied)
+        permission.handle(.scanStarted)
+        #expect(permission.status == .rechecking)
+        // The scan already runs, so nothing has to start it again.
+        let restart = permission.handle(.appBecameActive)
+        #expect(!restart)
+        permission.handle(.recheckGracePassed)
+        #expect(permission.status == .requested)
+    }
+
     @Test func aLaterRefusalRevokesAccess() {
         var permission = LocalNetworkPermission(status: .granted)
         permission.handle(.accessReported(.denied))
@@ -85,5 +112,69 @@ struct LocalNetworkPermissionTests {
         #expect(permission.status == .requested)
         permission.handle(.recheckGracePassed)
         #expect(permission.status == .requested)
+    }
+}
+
+/// iOS's own prompt: while it is up, the app is not active and its connections are already blocked,
+/// so discovery reports a refusal before the user has answered (#28).
+@Suite("Local network permission under iOS's prompt")
+struct LocalNetworkPromptTests {
+    /// The first scan runs, the prompt is up, and discovery reported that connections are blocked.
+    private func refusedUnderThePrompt() -> LocalNetworkPermission {
+        var permission = LocalNetworkPermission()
+        permission.handle(.scanStarted)
+        permission.handle(.accessReported(.undetermined))
+        permission.handle(.appBecameInactive)
+        permission.handle(.accessReported(.denied))
+        return permission
+    }
+
+    @Test func allowLeadsBackToTheSearch() {
+        var permission = refusedUnderThePrompt()
+        #expect(permission.status == .requested)
+
+        let restart = permission.handle(.appBecameActive)
+        #expect(!restart)
+        permission.handle(.accessReported(.undetermined))
+        permission.handle(.activationGracePassed)
+        #expect(permission.status == .requested)
+    }
+
+    @Test func doNotAllowLeadsToRecovery() {
+        var permission = refusedUnderThePrompt()
+        permission.handle(.appBecameActive)
+        #expect(!permission.isBlocking)
+        permission.handle(.activationGracePassed)
+        #expect(permission.status == .denied)
+    }
+
+    @Test func aRefusalJustAfterThePromptWaitsToo() {
+        var permission = LocalNetworkPermission(status: .requested)
+        permission.handle(.appBecameInactive)
+        permission.handle(.appBecameActive)
+        permission.handle(.accessReported(.denied))
+        #expect(permission.status == .requested)
+        permission.handle(.accessReported(.granted))
+        permission.handle(.activationGracePassed)
+        #expect(permission.status == .granted)
+
+        // From then on a refusal counts at once.
+        permission.handle(.accessReported(.denied))
+        #expect(permission.status == .denied)
+    }
+
+    @Test func aNewScanForgetsTheOldOnesRefusal() {
+        var permission = refusedUnderThePrompt()
+        permission.handle(.scanStarted)
+        permission.handle(.appBecameActive)
+        permission.handle(.activationGracePassed)
+        #expect(permission.status == .requested)
+    }
+
+    @Test func onTheRecoveryScreenARefusalCountsAtOnce() {
+        var permission = LocalNetworkPermission(status: .rechecking)
+        permission.handle(.appBecameInactive)
+        permission.handle(.accessReported(.denied))
+        #expect(permission.status == .denied)
     }
 }

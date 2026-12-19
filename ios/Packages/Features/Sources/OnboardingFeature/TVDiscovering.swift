@@ -2,11 +2,15 @@ import Foundation
 import RemoteCore
 
 /// Whether iOS lets the app talk to devices on the local network. iOS has no API to ask: discovery
-/// infers it (a browse that iOS refuses means denied, a TV that answers means granted).
+/// infers it.
 public enum LocalNetworkAccess: Hashable, Sendable {
+    /// Something on the local network answered. A TV that only announces itself (Bonjour) does not
+    /// count: iOS can let announcements in and still block the app's connections.
     case granted
+    /// iOS refuses the app's browsing, or blocks its connections. That also happens while the system
+    /// prompt is still on screen, and sometimes although the Local Network switch is on.
     case denied
-    /// Not known yet: the system prompt may still be on screen.
+    /// Not known yet. After `denied` in the same scan: connections get out again.
     case undetermined
 }
 
@@ -40,6 +44,17 @@ public enum ProbeResult: Hashable, Sendable {
     case notFound
 }
 
+/// Why this device itself can't reach an address on the local network.
+public enum UnreachableReason: Hashable, Sendable {
+    /// This device has no local network (Wi-Fi is off or not joined).
+    case noNetwork
+    /// iOS blocks the app's connections to the local network.
+    case localNetworkDenied
+    /// The address belongs to another network than this device, whose own address is
+    /// `deviceAddress`.
+    case otherNetwork(deviceAddress: String)
+}
+
 /// What the onboarding and discovery screens need from the Discovery package. The app passes
 /// `LiveTVDiscovery`; tests and previews pass fakes such as `StaticTVDiscovery`.
 public protocol TVDiscovering: Sendable {
@@ -53,6 +68,16 @@ public protocol TVDiscovering: Sendable {
     /// `ManualHostParser` accepted. Must return promptly when the calling task is cancelled. An
     /// error counts as `.notFound`.
     func probe(host: String) async throws -> ProbeResult
+
+    /// What keeps this device from reaching `host`, asked after `probe(host:)` found nothing there;
+    /// nil when nothing on this device explains it. Takes about 1.5 seconds at most, and returns
+    /// promptly when the calling task is cancelled.
+    func unreachableReason(host: String) async -> UnreachableReason?
+}
+
+extension TVDiscovering {
+    /// For scanners that cannot tell, such as fakes in tests and previews.
+    public func unreachableReason(host: String) async -> UnreachableReason? { nil }
 }
 
 /// A scanner with fixed results: SwiftUI previews, UI tests and store screenshots.

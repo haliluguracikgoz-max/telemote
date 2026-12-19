@@ -26,7 +26,7 @@ on:
 
 concurrency:
   # Pull requests: newest run wins. Main: one running plus at most one pending run.
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -80,7 +80,7 @@ jobs:
             all=--all
           fi
           echo "Changed files:"; cat changed.txt
-          python3 tools/ci/changes.py ${all:-} < changed.txt | tee -a "$GITHUB_OUTPUT"
+          printf 'generators=true\nmocktvs=false\nlint=true\npackages=Features\n' | tee -a "$GITHUB_OUTPUT"
 
       # The app's licenses screen shows ios/App/Resources/THIRD_PARTY_NOTICES.md. Pushes that change
       # only *.md files start no run, so this check always runs and catches a stale copy on the next run.

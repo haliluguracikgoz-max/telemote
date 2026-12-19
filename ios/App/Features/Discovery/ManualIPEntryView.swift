@@ -5,9 +5,12 @@ import UIKit
 
 /// Manual IP entry, shown as a sheet over the discovery list: the user types the TV's address and
 /// the app asks that address which TV it is, so nobody has to pick a brand. A supported TV closes
-/// the sheet and pairing starts; a failed check offers help.
+/// the sheet and pairing starts; a failed check says what is in the way, if this device is, and
+/// offers help.
 struct ManualIPEntryView: View {
     @Bindable var model: ManualEntryModel
+    /// Opens the app's page in the Settings app (the local network switch is there).
+    let openSettings: @MainActor () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -78,7 +81,7 @@ struct ManualIPEntryView: View {
             case .invalid(let error):
                 HapticEngine.shared.play(.error)
                 UIAccessibility.post(notification: .announcement, argument: String(localized: error.message))
-            case .notFound, .unsupported:
+            case .notFound, .unreachable, .unsupported:
                 HapticEngine.shared.play(.error)
             case .found:
                 HapticEngine.shared.play(.success)
@@ -140,6 +143,8 @@ struct ManualIPEntryView: View {
         case .notFound(let address):
             InlineToast(style: .warning, message: L10n.Discovery.Manual.notFound(address), action: helpAction)
                 .accessibilityIdentifier("discovery.manual.notFound")
+        case .unreachable(let address, let reason):
+            unreachableStatus(address, reason: reason)
         case .unsupported(let address, _):
             InlineToast(style: .warning, message: L10n.Discovery.Manual.unsupported(address), action: helpAction)
                 .accessibilityIdentifier("discovery.manual.unsupported")
@@ -148,9 +153,48 @@ struct ManualIPEntryView: View {
         }
     }
 
+    /// Nothing answered, and this device is why: what is in the way and what to do about it.
+    @ViewBuilder
+    private func unreachableStatus(_ address: String, reason: UnreachableReason) -> some View {
+        switch reason {
+        case .localNetworkDenied:
+            // Settings is the fix, so its button is in the message, and help comes below.
+            VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                InlineToast(style: .warning, message: L10n.Discovery.Manual.blocked, action: settingsAction)
+                    .accessibilityIdentifier("discovery.manual.blocked")
+                OnboardingLinkColumn {
+                    Button {
+                        getHelp()
+                    } label: {
+                        Text(L10n.Discovery.Action.help)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .accessibilityIdentifier("discovery.manual.help")
+                }
+            }
+        case .otherNetwork(let deviceAddress):
+            InlineToast(
+                style: .warning,
+                message: L10n.Discovery.Manual.otherNetwork(address, deviceAddress: deviceAddress),
+                action: helpAction
+            )
+            .accessibilityIdentifier("discovery.manual.otherNetwork")
+        case .noNetwork:
+            InlineToast(style: .warning, message: L10n.Discovery.Manual.noNetwork, action: helpAction)
+                .accessibilityIdentifier("discovery.manual.noNetwork")
+        }
+    }
+
+    private var settingsAction: LabeledAction {
+        LabeledAction(L10n.Discovery.Denied.openSettings) {
+            HapticEngine.shared.play(.firmPress)
+            openSettings()
+        }
+    }
+
     private var helpAction: LabeledAction {
         LabeledAction(L10n.Discovery.Action.help) {
-            model.needHelpTapped()
+            getHelp()
         }
     }
 
@@ -158,6 +202,11 @@ struct ManualIPEntryView: View {
     private var validationIssue: LocalizedStringResource? {
         guard case .invalid(let error) = model.visibleStatus else { return nil }
         return error.message
+    }
+
+    private func getHelp() {
+        HapticEngine.shared.play(.keyPress)
+        model.needHelpTapped()
     }
 
     private func submit() {

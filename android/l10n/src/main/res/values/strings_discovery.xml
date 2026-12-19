@@ -9,6 +9,7 @@
     <string name="discovery_android_denied_open_settings">Open Settings</string>
     <string name="discovery_android_denied_step_settings">Open Settings with the button below.</string>
     <string name="discovery_android_denied_step_turn_on">Go to Permissions &gt; Nearby devices and choose Allow.</string>
+    <string name="discovery_denied_already_on">If Local Network is already on, turn it off and on again. If that doesn’t help or you don’t see it, restart this device.</string>
     <string name="discovery_denied_body">Without local network access, the app can’t find or control your TV.</string>
     <string name="discovery_denied_check_again">Check Again</string>
     <string name="discovery_denied_checking">Checking…</string>
@@ -34,6 +35,7 @@
     <string name="discovery_hint_code_on_tv">You’ll enter a code shown on the TV</string>
     <string name="discovery_hint_confirm_on_tv">You’ll confirm on the TV</string>
     <string name="discovery_hint_no_pairing">Connects right away</string>
+    <string name="discovery_manual_blocked">The app can’t reach your local network. Turn on Local Network in Settings. If it’s already on, restart this device.</string>
     <string name="discovery_manual_cancel">Cancel</string>
     <!-- args in this order: address (string) -->
     <string name="discovery_manual_checking">Looking for a TV at %1$s…</string>
@@ -46,8 +48,11 @@
     <!-- args in this order: example (string) -->
     <string name="discovery_manual_footer">Find it in your TV’s network settings. It looks like %1$s.</string>
     <string name="discovery_manual_found">TV found</string>
+    <string name="discovery_manual_no_network">No Wi‑Fi connection. Connect this device to the same Wi‑Fi network as your TV, then try again.</string>
     <!-- args in this order: address (string) -->
     <string name="discovery_manual_not_found">No TV answered at %1$s. Check the address and make sure the TV is on.</string>
+    <!-- args in this order: address (string), deviceAddress (string) -->
+    <string name="discovery_manual_other_network">%1$s and this device (%2$s) are on different networks. Check the address and make sure your TV and this device are on the same Wi‑Fi network.</string>
     <string name="discovery_manual_title">IP Address</string>
     <!-- args in this order: address (string) -->
     <string name="discovery_manual_unsupported">The device at %1$s isn’t supported.</string>

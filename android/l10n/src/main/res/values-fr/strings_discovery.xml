@@ -9,6 +9,7 @@
     <string name="discovery_android_denied_open_settings">Ouvrir les paramètres</string>
     <string name="discovery_android_denied_step_settings">Ouvrez les paramètres avec le bouton ci-dessous.</string>
     <string name="discovery_android_denied_step_turn_on">Accédez à Autorisations &gt; Appareils à proximité et sélectionnez Autoriser.</string>
+    <string name="discovery_denied_already_on">Si Réseau local est déjà activé, désactivez-le, puis réactivez-le. Si le problème persiste ou si vous ne voyez pas cette option, redémarrez cet appareil.</string>
     <string name="discovery_denied_body">Sans accès au réseau local, l’app ne peut ni trouver ni contrôler votre téléviseur.</string>
     <string name="discovery_denied_check_again">Vérifier à nouveau</string>
     <string name="discovery_denied_checking">Vérification…</string>
@@ -34,6 +35,7 @@
     <string name="discovery_hint_code_on_tv">Vous saisirez un code affiché sur le téléviseur</string>
     <string name="discovery_hint_confirm_on_tv">Vous confirmerez sur le téléviseur</string>
     <string name="discovery_hint_no_pairing">Connexion immédiate</string>
+    <string name="discovery_manual_blocked">L’app ne peut pas accéder à votre réseau local. Activez Réseau local dans Réglages. S’il est déjà activé, redémarrez cet appareil.</string>
     <string name="discovery_manual_cancel">Annuler</string>
     <string name="discovery_manual_checking">Recherche d’un téléviseur à l’adresse %1$s…</string>
     <string name="discovery_manual_connect">Se connecter</string>
@@ -43,7 +45,9 @@
     <string name="discovery_manual_field_label">Adresse IP du téléviseur</string>
     <string name="discovery_manual_footer">Vous la trouverez dans les réglages réseau de votre téléviseur. Elle ressemble à %1$s.</string>
     <string name="discovery_manual_found">Téléviseur trouvé</string>
+    <string name="discovery_manual_no_network">Pas de connexion Wi‑Fi. Connectez cet appareil au même réseau Wi‑Fi que votre téléviseur, puis réessayez.</string>
     <string name="discovery_manual_not_found">Aucun téléviseur n’a répondu à l’adresse %1$s. Vérifiez l’adresse et assurez-vous que le téléviseur est allumé.</string>
+    <string name="discovery_manual_other_network">L’adresse %1$s et cet appareil (%2$s) sont sur des réseaux différents. Vérifiez l’adresse et assurez-vous que votre téléviseur et cet appareil sont connectés au même réseau Wi‑Fi.</string>
     <string name="discovery_manual_title">Adresse IP</string>
     <string name="discovery_manual_unsupported">L’appareil situé à l’adresse %1$s n’est pas compatible.</string>
     <string name="discovery_no_network_body">Connectez cet appareil au même réseau Wi‑Fi que votre téléviseur, puis relancez la recherche.</string>

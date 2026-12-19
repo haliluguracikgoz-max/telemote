@@ -3,7 +3,8 @@ import Foundation
 import RemoteCore
 
 /// The Discovery package as the onboarding and discovery screens see it: `DiscoveryService` scans
-/// become `DiscoveryUpdate`s, and a typed address is identified with `DiscoveryService.identify`.
+/// become `DiscoveryUpdate`s, a typed address is identified with `DiscoveryService.identify`, and
+/// `DiscoveryService.reachabilityProblem` explains why nothing answered there.
 ///
 /// ```swift
 /// let discovery = LiveTVDiscovery(service: discoveryService) { await savedTVs() }
@@ -47,6 +48,11 @@ public struct LiveTVDiscovery: TVDiscovering {
         // `host` already passed ManualHostParser, which applies the loopback rule of the build.
         let result = try await service.identify(host: host, allowsLoopback: true, knownDevices: known)
         return Self.probeResult(for: result)
+    }
+
+    public func unreachableReason(host: String) async -> UnreachableReason? {
+        guard let problem = await service.reachabilityProblem(host: host) else { return nil }
+        return UnreachableReason(problem)
     }
 
     /// A TV that needs a setting changed (Roku's "Control by mobile apps") is offered like any
@@ -120,6 +126,19 @@ struct DiscoverySnapshotTranslator {
             return true
         case .unavailable:
             return false
+        }
+    }
+}
+
+extension UnreachableReason {
+    init(_ problem: ReachabilityProblem) {
+        switch problem {
+        case .noNetwork:
+            self = .noNetwork
+        case .localNetworkDenied:
+            self = .localNetworkDenied
+        case .otherNetwork(let deviceAddress):
+            self = .otherNetwork(deviceAddress: deviceAddress)
         }
     }
 }

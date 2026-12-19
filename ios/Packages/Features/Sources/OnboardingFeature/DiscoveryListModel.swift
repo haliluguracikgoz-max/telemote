@@ -6,7 +6,8 @@ import RemoteCore
 /// without one, manual entry and help move up while the search goes on, for up to 5 minutes of
 /// foreground time (`DiscoveryTimings.emptyAfter`) before the empty state; a refused local network
 /// permission shows the recovery screen, and coming back from Settings checks again. Used in
-/// onboarding and whenever the user adds a TV.
+/// onboarding and whenever the user adds a TV. The view passes every scene phase on
+/// (`appBecameActive()`, `appBecameInactive()`, `appWentToBackground()`).
 @MainActor
 @Observable
 public final class DiscoveryListModel {
@@ -33,6 +34,7 @@ public final class DiscoveryListModel {
     @ObservationIgnored private var windowElapsed = Duration.zero
     /// Foreground time since the search window started or went on.
     @ObservationIgnored private var windowStopwatch: Stopwatch?
+    @ObservationIgnored private var activationGraceTask: Task<Void, Never>?
 
     private enum PendingRoute {
         case selectTV(TVDevice)
@@ -96,9 +98,17 @@ public final class DiscoveryListModel {
         requestScan(clearingList: true)
     }
 
+    /// Call when the app is no longer active (scene phase `.inactive`), as under iOS's own local
+    /// network prompt: a refusal that arrives now waits for `appBecameActive()`.
+    public func appBecameInactive() {
+        activationGraceTask?.cancel()
+        state.apply(.appBecameInactive)
+    }
+
     /// Call when the app goes to the background (scene phase `.background`): the scan stops, and
     /// the search window waits for `appBecameActive()`.
     public func appWentToBackground() {
+        activationGraceTask?.cancel()
         if state.apply(.appWentToBackground) == .pauseScan {
             pauseScan()
         }
@@ -106,8 +116,13 @@ public final class DiscoveryListModel {
 
     /// Call when the app becomes active (scene phase `.active`): checks access again after the
     /// user visited Settings, goes on with a search that waited in the background, and starts a
-    /// new search when the last one is over.
+    /// new search when the last one is over. A typed address that this device could not reach is
+    /// checked again too.
     public func appBecameActive() {
+        startActivationGrace()
+        if isManualEntryPresented {
+            manualEntry.appBecameActive()
+        }
         switch state.apply(.appBecameActive) {
         case .restartScan:
             requestScan(clearingList: false)
@@ -173,6 +188,21 @@ public final class DiscoveryListModel {
     public func tryDemoTapped() {
         guard isDemoAvailable else { return }
         routes.tryDemo()
+    }
+
+    // MARK: - Activation
+
+    /// Gives discovery `activationGrace` to see that connections get out again after the user
+    /// allowed access; a refusal that still stands then counts.
+    private func startActivationGrace() {
+        activationGraceTask?.cancel()
+        let clock = clock
+        let grace = timings.activationGrace
+        activationGraceTask = Task { [weak self] in
+            try? await clock.sleep(for: grace)
+            guard !Task.isCancelled else { return }
+            self?.state.apply(.activationGracePassed)
+        }
     }
 
     // MARK: - Scanning

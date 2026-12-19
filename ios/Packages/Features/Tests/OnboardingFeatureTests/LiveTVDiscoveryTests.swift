@@ -92,6 +92,13 @@ struct LiveTVDiscoveryTests {
         #expect(LocalNetworkAccess(DiscoverySnapshot.Access.denied) == .denied)
     }
 
+    @Test func mapsWhatIsInTheWayOfAnAddress() {
+        #expect(UnreachableReason(ReachabilityProblem.noNetwork) == .noNetwork)
+        #expect(UnreachableReason(ReachabilityProblem.localNetworkDenied) == .localNetworkDenied)
+        let otherNetwork = ReachabilityProblem.otherNetwork(deviceAddress: "10.0.0.5")
+        #expect(UnreachableReason(otherNetwork) == .otherNetwork(deviceAddress: "10.0.0.5"))
+    }
+
     @Test func identificationBecomesAProbeResult() {
         let found = LiveTVDiscovery.probeResult(for: .found(result(Samples.samsung)))
         #expect(found == .found(Samples.samsung))

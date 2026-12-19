@@ -37,7 +37,6 @@ struct DiscoveryListStateTests {
         state.apply(.emptyThresholdPassed)
         #expect(state.phase == .found)
         #expect(state.tvs.map(\.name) == ["Living Room TV"])
-        #expect(state.permission.status == .granted)
     }
 
     @Test func recoveryAndNoNetworkTakePrecedence() {
@@ -49,6 +48,17 @@ struct DiscoveryListStateTests {
         #expect(state.phase == .permissionDenied)
         state.apply(.received(.access(.granted)))
         state.apply(.received(.network(isAvailable: true)))
+        #expect(state.phase == .found)
+    }
+
+    @Test func aListedTVIsNoProofOfAccess() {
+        // Bonjour alone can list an Android TV while iOS blocks the app's connections (#28).
+        var state = scanning()
+        state.apply(.received(.access(.denied)))
+        state.apply(.received(.devices([Samples.tv(.androidTVRemote)])))
+        #expect(state.tvs.count == 1)
+        #expect(state.phase == .permissionDenied)
+        state.apply(.received(.access(.undetermined)))
         #expect(state.phase == .found)
     }
 
@@ -103,7 +113,6 @@ struct DiscoveryListStateTests {
         #expect(state.tvs.isEmpty)
         #expect(state.unsupportedCount == 1)
         #expect(state.phase == .searching)
-        #expect(state.permission.status == .granted)
     }
 
     @Test func countsTVsDiscoveryReportsAsUnsupported() {
@@ -112,7 +121,6 @@ struct DiscoveryListStateTests {
         state.apply(.received(.unsupported([oldSamsung])))
         #expect(state.tvs.isEmpty)
         #expect(state.unsupportedCount == 1)
-        #expect(state.permission.status == .granted)
 
         state.apply(.received(.devices([Samples.tv(.fireTV, name: "Fire TV", host: "192.168.1.60")])))
         #expect(state.unsupportedCount == 2)
@@ -184,7 +192,6 @@ struct DiscoveryListStateTests {
         var state = scanning()
         state.apply(.received(.devices([Samples.tv(.samsungTizen, host: "")])))
         #expect(state.tvs.isEmpty)
-        #expect(state.permission.status == .requested)
     }
 
     @Test func keepsTheEarlierListUntilARestartedScanFindsTVs() {

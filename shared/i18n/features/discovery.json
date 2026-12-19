@@ -245,8 +245,18 @@
         "ar": "عُد إلى هنا، وسيتحقق التطبيق مجددًا تلقائيًا."
       }
     },
+    "discovery.denied.already_on": {
+      "comment": "iOS only. Local network access refused: short hint under the 3 steps, for people who find the switch already on (iOS sometimes blocks the local network anyway) or missing. 'Local Network' is the name of the switch, as in discovery.denied.step_turn_on; 'it' is that switch. 'This device' is the iPhone or iPad.",
+      "values": {
+        "en": "If Local Network is already on, turn it off and on again. If that doesn’t help or you don’t see it, restart this device.",
+        "fr": "Si Réseau local est déjà activé, désactivez-le, puis réactivez-le. Si le problème persiste ou si vous ne voyez pas cette option, redémarrez cet appareil.",
+        "es": "Si Red local ya está activada, desactívala y vuelve a activarla. Si el problema persiste o no ves esta opción, reinicia este dispositivo.",
+        "tr": "Yerel Ağ zaten açıksa kapatıp yeniden açın. Sorun devam ederse veya bu seçeneği görmüyorsanız bu cihazı yeniden başlatın.",
+        "ar": "إذا كان خيار الشبكة المحلية مفعّلًا بالفعل، فعطّله ثم أعد تفعيله. وإذا استمرت المشكلة أو لم يظهر لك الخيار، فأعد تشغيل هذا الجهاز."
+      }
+    },
     "discovery.denied.open_settings": {
-      "comment": "Local network access refused: main button. It opens the app's page in the system Settings app.",
+      "comment": "Local network access refused: main button. It opens the app's page in the system Settings app. On iOS also in the IP address form, under discovery.manual.blocked.",
       "values": {
         "en": "Open Settings",
         "fr": "Ouvrir Réglages",
@@ -520,6 +530,40 @@
         "es": "Ningún televisor respondió en {address}. Revisa la dirección y asegúrate de que el televisor esté encendido.",
         "tr": "{address} adresinde yanıt veren bir televizyon yok. Adresi kontrol edin ve televizyonun açık olduğundan emin olun.",
         "ar": "لم يستجب أي تلفاز على العنوان {address}. تحقق من العنوان وتأكد من أن التلفاز قيد التشغيل."
+      }
+    },
+    "discovery.manual.blocked": {
+      "comment": "iOS only. IP address form: iOS keeps the app from the local network, so no TV can answer. 'Local Network' is the name of the switch in the system Settings app, as in discovery.denied.step_turn_on. 'This device' is the iPhone or iPad. The buttons discovery.denied.open_settings and discovery.action.help follow.",
+      "values": {
+        "en": "The app can’t reach your local network. Turn on Local Network in Settings. If it’s already on, restart this device.",
+        "fr": "L’app ne peut pas accéder à votre réseau local. Activez Réseau local dans Réglages. S’il est déjà activé, redémarrez cet appareil.",
+        "es": "La app no puede acceder a tu red local. Activa Red local en la configuración. Si ya está activada, reinicia este dispositivo.",
+        "tr": "Uygulama yerel ağınıza erişemiyor. Ayarlar’da Yerel Ağ seçeneğini açın. Zaten açıksa bu cihazı yeniden başlatın.",
+        "ar": "لا يمكن للتطبيق الوصول إلى شبكتك المحلية. فعّل خيار الشبكة المحلية في الإعدادات. وإذا كان مفعّلًا بالفعل، فأعد تشغيل هذا الجهاز."
+      }
+    },
+    "discovery.manual.other_network": {
+      "comment": "iOS only. IP address form: nothing answered, and the typed address belongs to another network than this device. {address} is the typed IP address, {deviceAddress} is the IP address of the iPhone or iPad ('this device'). A 'Get Help' button follows.",
+      "args": {
+        "address": "string",
+        "deviceAddress": "string"
+      },
+      "values": {
+        "en": "{address} and this device ({deviceAddress}) are on different networks. Check the address and make sure your TV and this device are on the same Wi\u2011Fi network.",
+        "fr": "L’adresse {address} et cet appareil ({deviceAddress}) sont sur des réseaux différents. Vérifiez l’adresse et assurez-vous que votre téléviseur et cet appareil sont connectés au même réseau Wi\u2011Fi.",
+        "es": "La dirección {address} y este dispositivo ({deviceAddress}) están en redes distintas. Revisa la dirección y asegúrate de que tu televisor y este dispositivo estén en la misma red Wi\u2011Fi.",
+        "tr": "{address} adresi ve bu cihaz ({deviceAddress}) farklı ağlarda. Adresi kontrol edin ve televizyonunuzla bu cihazın aynı Wi\u2011Fi ağında olduğundan emin olun.",
+        "ar": "العنوان {address} وهذا الجهاز ({deviceAddress}) على شبكتين مختلفتين. تحقق من العنوان وتأكد من أن تلفازك وهذا الجهاز متصلان بشبكة Wi\u2011Fi نفسها."
+      }
+    },
+    "discovery.manual.no_network": {
+      "comment": "iOS only. IP address form: nothing answered because this iPhone or iPad has no Wi-Fi connection. Same words as discovery.no_network.title and discovery.no_network.body. A 'Get Help' button follows.",
+      "values": {
+        "en": "No Wi\u2011Fi connection. Connect this device to the same Wi\u2011Fi network as your TV, then try again.",
+        "fr": "Pas de connexion Wi\u2011Fi. Connectez cet appareil au même réseau Wi\u2011Fi que votre téléviseur, puis réessayez.",
+        "es": "Sin conexión Wi\u2011Fi. Conecta este dispositivo a la misma red Wi\u2011Fi que tu televisor y vuelve a intentarlo.",
+        "tr": "Wi\u2011Fi bağlantısı yok. Bu cihazı televizyonunuzla aynı Wi\u2011Fi ağına bağlayıp yeniden deneyin.",
+        "ar": "لا يوجد اتصال Wi\u2011Fi. صِل هذا الجهاز بشبكة Wi\u2011Fi نفسها التي يتصل بها تلفازك، ثم حاول مرة أخرى."
       }
     },
     "discovery.manual.unsupported": {

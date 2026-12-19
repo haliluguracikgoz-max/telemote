@@ -53,6 +53,11 @@ extension L10n {
         }
 
         nonisolated enum Denied {
+            /// If Local Network is already on, turn it off and on again. If that doesn’t help or you don’t see it, restart this device.
+            static var alreadyOn: LocalizedStringResource {
+                LocalizedStringResource("discovery.denied.already_on", defaultValue: "If Local Network is already on, turn it off and on again. If that doesn’t help or you don’t see it, restart this device.", table: "Discovery")
+            }
+
             /// Without local network access, the app can’t find or control your TV.
             static var body: LocalizedStringResource {
                 LocalizedStringResource("discovery.denied.body", defaultValue: "Without local network access, the app can’t find or control your TV.", table: "Discovery")
@@ -169,6 +174,11 @@ extension L10n {
         }
 
         nonisolated enum Manual {
+            /// The app can’t reach your local network. Turn on Local Network in Settings. If it’s already on, restart this device.
+            static var blocked: LocalizedStringResource {
+                LocalizedStringResource("discovery.manual.blocked", defaultValue: "The app can’t reach your local network. Turn on Local Network in Settings. If it’s already on, restart this device.", table: "Discovery")
+            }
+
             /// Cancel
             static var cancel: LocalizedStringResource {
                 LocalizedStringResource("discovery.manual.cancel", defaultValue: "Cancel", table: "Discovery")
@@ -214,9 +224,19 @@ extension L10n {
                 LocalizedStringResource("discovery.manual.found", defaultValue: "TV found", table: "Discovery")
             }
 
+            /// No Wi‑Fi connection. Connect this device to the same Wi‑Fi network as your TV, then try again.
+            static var noNetwork: LocalizedStringResource {
+                LocalizedStringResource("discovery.manual.no_network", defaultValue: "No Wi‑Fi connection. Connect this device to the same Wi‑Fi network as your TV, then try again.", table: "Discovery")
+            }
+
             /// No TV answered at {address}. Check the address and make sure the TV is on.
             static func notFound(_ address: String) -> LocalizedStringResource {
                 LocalizedStringResource("discovery.manual.not_found", defaultValue: "No TV answered at \(address). Check the address and make sure the TV is on.", table: "Discovery")
+            }
+
+            /// {address} and this device ({deviceAddress}) are on different networks. Check the address and make sure your TV and this device are on the same Wi‑Fi network.
+            static func otherNetwork(_ address: String, deviceAddress: String) -> LocalizedStringResource {
+                LocalizedStringResource("discovery.manual.other_network", defaultValue: "\(address) and this device (\(deviceAddress)) are on different networks. Check the address and make sure your TV and this device are on the same Wi‑Fi network.", table: "Discovery")
             }
 
             /// IP Address

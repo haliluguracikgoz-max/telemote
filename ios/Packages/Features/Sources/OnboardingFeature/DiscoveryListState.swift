@@ -35,10 +35,14 @@ public enum DiscoveryEvent: Hashable, Sendable {
     case scanFinished
     /// The screen went away, so scanning stopped.
     case scanStopped
+    /// iOS's prompt or Control Center is up, or the app is on its way to the background.
+    case appBecameInactive
     /// The app went to the background.
     case appWentToBackground
     case openSettingsTapped
     case appBecameActive
+    /// The app has been active for `DiscoveryTimings.activationGrace`.
+    case activationGracePassed
     case checkAgainTapped
     case recheckGracePassed
 }
@@ -146,12 +150,17 @@ public struct DiscoveryListState: Hashable, Sendable {
             dropEarlierScanList()
         case .scanStopped:
             status = .idle
+        case .appBecameInactive:
+            permission.handle(.appBecameInactive)
         case .appWentToBackground:
+            permission.handle(.appBecameInactive)
             return pauseForBackground()
         case .openSettingsTapped:
             permission.handle(.openSettingsTapped)
         case .appBecameActive:
             return becomeActive()
+        case .activationGracePassed:
+            permission.handle(.activationGracePassed)
         case .checkAgainTapped:
             if permission.handle(.checkAgainTapped) {
                 return .restartScan
@@ -217,12 +226,12 @@ public struct DiscoveryListState: Hashable, Sendable {
         }
     }
 
+    /// A listed TV says nothing about local network access: Bonjour alone can list one while iOS
+    /// blocks the app's connections, and then no connection to it would work. Only
+    /// `.access(.granted)` counts, which comes when something answered.
     private mutating func receive(_ devices: [TVDevice]) {
         let usable = devices.filter { $0.tvProtocol != .demo && !$0.host.isEmpty }
         let candidates = DiscoveryMerge.deduplicated(usable, supported: supportedProtocols)
-        if !candidates.isEmpty {
-            permission.handle(.devicesFound)
-        }
         let supported = candidates.filter { supportedProtocols.contains($0.tvProtocol) }
         unsupportedProtocolCount = candidates.count { device in
             !supportedProtocols.contains(device.tvProtocol) && device.tvProtocol != .dlna
@@ -236,11 +245,7 @@ public struct DiscoveryListState: Hashable, Sendable {
 
     private mutating func receiveUnsupported(_ devices: [TVDevice]) {
         let usable = devices.filter { $0.tvProtocol != .demo && !$0.host.isEmpty }
-        let found = DiscoveryMerge.deduplicated(usable, supported: [])
-        if !found.isEmpty {
-            permission.handle(.devicesFound)
-        }
-        reportedUnsupportedCount = found.count
+        reportedUnsupportedCount = DiscoveryMerge.deduplicated(usable, supported: []).count
     }
 
     private mutating func dropEarlierScanList() {
