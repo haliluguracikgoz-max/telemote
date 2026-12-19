@@ -7,7 +7,7 @@ import Testing
 /// A discovery screen with a fake scanner and a manual clock. `start()` and `stop()` stand in for
 /// the view's `.task` appearing and going away.
 @MainActor
-private final class Harness {
+final class Harness {
     let discovery: FakeDiscovery
     let clock: TestClock
     let recorder: RouteRecorder
@@ -144,6 +144,7 @@ struct DiscoveryListModelTests {
         #expect(harness.model.phase == .permissionDenied)
         await expectEventually { harness.discovery.scanCount == 2 }
 
+        harness.discovery.send(.access(.granted))
         harness.discovery.send(.devices([Samples.samsung]))
         await expectEventually { harness.model.phase == .found }
         #expect(!harness.model.isRecheckingAccess)
@@ -337,10 +338,11 @@ struct DiscoveryListSearchWindowTests {
         harness.clock.advance(by: .seconds(600))
         #expect(harness.model.phase == .slow)
 
-        // Back in the foreground, a new scan runs for the three minutes left.
+        // Back in the foreground, a new scan runs for the three minutes left. The second timer is
+        // the grace after the activation.
         harness.model.appBecameActive()
         await expectEventually { harness.discovery.scanCount == 2 }
-        await harness.waitForTimers(1)
+        await harness.waitForTimers(2)
         harness.clock.advance(by: .seconds(179))
         #expect(harness.clock.sleeperCount == 1)
         #expect(harness.model.phase == .slow)
@@ -414,6 +416,38 @@ struct DiscoveryListManualEntryTests {
         await check?.value
         #expect(harness.recorder.selected.isEmpty)
         #expect(harness.recorder.helpRequests.isEmpty)
+    }
+
+    @Test func comingBackChecksAnAddressThisDeviceCouldNotReach() async {
+        let harness = Harness()
+        harness.discovery.setExplanation { _ in .localNetworkDenied }
+        harness.model.showManualEntry()
+        harness.model.manualEntry.text = "192.168.1.20"
+        await harness.model.manualEntry.submit()?.value
+        let blocked = ManualEntryModel.Status.unreachable(address: "192.168.1.20", reason: .localNetworkDenied)
+        #expect(harness.model.manualEntry.status == blocked)
+
+        // The user turned Local Network on in Settings.
+        harness.discovery.setProbe { _ in .found(Samples.samsung) }
+        harness.model.appWentToBackground()
+        harness.model.appBecameActive()
+        #expect(harness.model.manualEntry.isChecking)
+        await expectEventually { !harness.model.isManualEntryPresented }
+        harness.model.manualEntryDismissed()
+        #expect(harness.recorder.selected == [Samples.samsung])
+    }
+
+    @Test func comingBackAfterTheSheetClosedChecksNothing() async {
+        let harness = Harness()
+        harness.discovery.setExplanation { _ in .localNetworkDenied }
+        harness.model.showManualEntry()
+        harness.model.manualEntry.text = "192.168.1.20"
+        await harness.model.manualEntry.submit()?.value
+        harness.model.manualEntryDismissed()
+
+        harness.model.appBecameActive()
+        #expect(!harness.model.manualEntry.isChecking)
+        #expect(harness.discovery.probedHosts.count == 1)
     }
 
     @Test func reopeningTheSheetKeepsTheAddressButNotTheResult() async {
