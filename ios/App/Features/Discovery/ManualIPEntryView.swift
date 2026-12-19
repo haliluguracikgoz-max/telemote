@@ -5,8 +5,8 @@ import UIKit
 
 /// Manual IP entry, shown as a sheet over the discovery list: the user types the TV's address and
 /// the app asks that address which TV it is, so nobody has to pick a brand. A supported TV closes
-/// the sheet and pairing starts; a failed check says what is in the way, if this device is, and
-/// offers help.
+/// the sheet and pairing starts; a failed check says what is in the way, if this device is, or how to
+/// restart a TV that does not respond, and offers help.
 struct ManualIPEntryView: View {
     @Bindable var model: ManualEntryModel
     /// Opens the app's page in the Settings app (the local network switch is there).
@@ -76,11 +76,15 @@ struct ManualIPEntryView: View {
         .onAppear {
             isFieldFocused = true
         }
-        .onChange(of: model.visibleStatus) { _, status in
+        .onChange(of: model.visibleStatus) { previous, status in
             switch status {
             case .invalid(let error):
                 HapticEngine.shared.play(.error)
                 UIAccessibility.post(notification: .announcement, argument: String(localized: error.message))
+            case .notResponding:
+                // A better explanation for a check that already failed is no new failure.
+                if case .notFound = previous { return }
+                HapticEngine.shared.play(.error)
             case .notFound, .unreachable, .unsupported:
                 HapticEngine.shared.play(.error)
             case .found:
@@ -143,6 +147,19 @@ struct ManualIPEntryView: View {
         case .notFound(let address):
             InlineToast(style: .warning, message: L10n.Discovery.Manual.notFound(address), action: helpAction)
                 .accessibilityIdentifier("discovery.manual.notFound")
+        case .notResponding(let address, _):
+            VStack(alignment: .leading, spacing: Tokens.Spacing.md) {
+                InlineToast(
+                    style: .warning,
+                    message: L10n.Discovery.Manual.notResponding(address),
+                    action: helpAction
+                )
+                .accessibilityIdentifier("discovery.manual.notResponding")
+                Card {
+                    RestartTVSteps(waitStep: L10n.Discovery.Manual.stepTryAgain)
+                }
+                .accessibilityIdentifier("discovery.manual.restartSteps")
+            }
         case .unreachable(let address, let reason):
             unreachableStatus(address, reason: reason)
         case .unsupported(let address, _):

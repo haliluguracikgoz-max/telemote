@@ -51,13 +51,24 @@
     <string name="discovery_manual_no_network">No Wi‑Fi connection. Connect this device to the same Wi‑Fi network as your TV, then try again.</string>
     <!-- args in this order: address (string) -->
     <string name="discovery_manual_not_found">No TV answered at %1$s. Check the address and make sure the TV is on.</string>
+    <!-- args in this order: address (string) -->
+    <string name="discovery_manual_not_responding">The TV at %1$s is on this network, but it isn’t responding to this device.</string>
     <!-- args in this order: address (string), deviceAddress (string) -->
     <string name="discovery_manual_other_network">%1$s and this device (%2$s) are on different networks. Check the address and make sure your TV and this device are on the same Wi‑Fi network.</string>
+    <string name="discovery_manual_step_try_again">Wait up to two minutes, then try again.</string>
     <string name="discovery_manual_title">IP Address</string>
     <!-- args in this order: address (string) -->
     <string name="discovery_manual_unsupported">The device at %1$s isn’t supported.</string>
     <string name="discovery_no_network_body">Connect this device to the same Wi‑Fi network as your TV, then search again.</string>
     <string name="discovery_no_network_title">No Wi‑Fi Connection</string>
+    <!-- args in this order: brand (string) -->
+    <string name="discovery_not_responding_body_brand">Your %1$s TV is on this network, but it isn’t responding to this device.</string>
+    <!-- args in this order: tvName (string) -->
+    <string name="discovery_not_responding_body_name">%1$s is on this network, but it isn’t responding to this device.</string>
+    <string name="discovery_not_responding_status">Not responding</string>
+    <string name="discovery_not_responding_step_restart">Restart the TV: hold the power button on its own remote until the screen turns off and comes back on, or unplug the TV for 30 seconds.</string>
+    <string name="discovery_not_responding_step_wait">Wait up to two minutes. The TV then appears here by itself.</string>
+    <string name="discovery_not_responding_title">Your TV Isn’t Responding</string>
     <string name="discovery_searching_body">Make sure your TV is on and connected to the same Wi‑Fi network as this device.</string>
     <string name="discovery_searching_title">Looking for TVs</string>
     <string name="discovery_slow_body">This can take a few minutes. If your TV doesn’t appear, enter its IP address.</string>

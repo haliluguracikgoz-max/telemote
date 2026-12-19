@@ -103,6 +103,33 @@ struct OnboardingPoint: View {
     }
 }
 
+/// One numbered instruction. The number is a localized numeral; at accessibility text sizes it sits
+/// above the text (`OnboardingLayout.symbolRow`).
+struct NumberedStep: View {
+    let number: Int
+    let text: LocalizedStringResource
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .headline) private var badgeSize: CGFloat = 28
+
+    var body: some View {
+        let layout = OnboardingLayout.symbolRow(for: dynamicTypeSize)
+        layout {
+            Text(number, format: .number)
+                .font(Tokens.Typography.subheadline.font.weight(.bold))
+                .foregroundStyle(Tokens.Color.onAccent.color)
+                .frame(width: badgeSize, height: badgeSize)
+                .background(Tokens.Color.accent.color, in: Circle())
+            Text(text)
+                .font(Tokens.Typography.body.font)
+                .foregroundStyle(Tokens.Color.textPrimary.color)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// A column of text links (buttons in the `.tertiary` style) that line up with the heading, text or
 /// card above them: on the leading edge, which is the right edge in right-to-left languages. The style
 /// pads each title by `Spacing.sm` on both sides, which set the titles in from that edge; here that

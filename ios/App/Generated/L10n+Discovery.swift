@@ -234,9 +234,19 @@ extension L10n {
                 LocalizedStringResource("discovery.manual.not_found", defaultValue: "No TV answered at \(address). Check the address and make sure the TV is on.", table: "Discovery")
             }
 
+            /// The TV at {address} is on this network, but it isn’t responding to this device.
+            static func notResponding(_ address: String) -> LocalizedStringResource {
+                LocalizedStringResource("discovery.manual.not_responding", defaultValue: "The TV at \(address) is on this network, but it isn’t responding to this device.", table: "Discovery")
+            }
+
             /// {address} and this device ({deviceAddress}) are on different networks. Check the address and make sure your TV and this device are on the same Wi‑Fi network.
             static func otherNetwork(_ address: String, deviceAddress: String) -> LocalizedStringResource {
                 LocalizedStringResource("discovery.manual.other_network", defaultValue: "\(address) and this device (\(deviceAddress)) are on different networks. Check the address and make sure your TV and this device are on the same Wi‑Fi network.", table: "Discovery")
+            }
+
+            /// Wait up to two minutes, then try again.
+            static var stepTryAgain: LocalizedStringResource {
+                LocalizedStringResource("discovery.manual.step_try_again", defaultValue: "Wait up to two minutes, then try again.", table: "Discovery")
             }
 
             /// IP Address
@@ -259,6 +269,38 @@ extension L10n {
             /// No Wi‑Fi Connection
             static var title: LocalizedStringResource {
                 LocalizedStringResource("discovery.no_network.title", defaultValue: "No Wi‑Fi Connection", table: "Discovery")
+            }
+        }
+
+        nonisolated enum NotResponding {
+            /// Your {brand} TV is on this network, but it isn’t responding to this device.
+            static func bodyBrand(_ brand: String) -> LocalizedStringResource {
+                LocalizedStringResource("discovery.not_responding.body_brand", defaultValue: "Your \(brand) TV is on this network, but it isn’t responding to this device.", table: "Discovery")
+            }
+
+            /// {tvName} is on this network, but it isn’t responding to this device.
+            static func bodyName(_ tvName: String) -> LocalizedStringResource {
+                LocalizedStringResource("discovery.not_responding.body_name", defaultValue: "\(tvName) is on this network, but it isn’t responding to this device.", table: "Discovery")
+            }
+
+            /// Not responding
+            static var status: LocalizedStringResource {
+                LocalizedStringResource("discovery.not_responding.status", defaultValue: "Not responding", table: "Discovery")
+            }
+
+            /// Restart the TV: hold the power button on its own remote until the screen turns off and comes back on, or unplug the TV for 30 seconds.
+            static var stepRestart: LocalizedStringResource {
+                LocalizedStringResource("discovery.not_responding.step_restart", defaultValue: "Restart the TV: hold the power button on its own remote until the screen turns off and comes back on, or unplug the TV for 30 seconds.", table: "Discovery")
+            }
+
+            /// Wait up to two minutes. The TV then appears here by itself.
+            static var stepWait: LocalizedStringResource {
+                LocalizedStringResource("discovery.not_responding.step_wait", defaultValue: "Wait up to two minutes. The TV then appears here by itself.", table: "Discovery")
+            }
+
+            /// Your TV Isn’t Responding
+            static var title: LocalizedStringResource {
+                LocalizedStringResource("discovery.not_responding.title", defaultValue: "Your TV Isn’t Responding", table: "Discovery")
             }
         }
 

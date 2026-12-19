@@ -271,6 +271,12 @@ enum Samples {
     static let samsung = tv(.samsungTizen, name: "Living Room TV", host: "192.168.1.20", model: "QN65Q80C")
     static let lg = tv(.lgWebOS, name: "Bedroom TV", host: "192.168.1.30", model: "OLED55C3")
     static let roku = tv(.rokuECP, name: "Kitchen Roku", host: "192.168.1.40", manufacturer: "TCL")
+    /// `samsung` before anybody saved it, while it announces itself but does not respond.
+    static let unresponsiveSamsung = UnresponsiveTV(
+        id: "uuid:samsung-1",
+        tvProtocol: .samsungTizen,
+        host: samsung.host
+    )
 }
 
 extension DiscoveryDependencies {

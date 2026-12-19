@@ -18,19 +18,24 @@ public struct DiscoveryTimings: Hashable, Sendable {
     public var activationGrace: Duration
     /// The longest a manual address check may take.
     public var probeTimeout: Duration
+    /// How long the advice to restart a TV stays after the TV fell silent. While it restarts, for up
+    /// to two minutes, it does not announce itself.
+    public var restartGrace: Duration
 
     public init(
         slowAfter: Duration = .seconds(4),
         emptyAfter: Duration = .seconds(5 * 60),
         recheckGrace: Duration = .seconds(2),
         activationGrace: Duration = .seconds(1),
-        probeTimeout: Duration = .seconds(10)
+        probeTimeout: Duration = .seconds(10),
+        restartGrace: Duration = .seconds(3 * 60)
     ) {
         self.slowAfter = slowAfter
         self.emptyAfter = max(emptyAfter, slowAfter)
         self.recheckGrace = recheckGrace
         self.activationGrace = activationGrace
         self.probeTimeout = probeTimeout
+        self.restartGrace = restartGrace
     }
 
     /// The app's timings: the search goes on for up to 5 minutes.
@@ -75,6 +80,8 @@ public struct DiscoveryHelpRequest: Hashable, Sendable {
     public enum Reason: Hashable, Sendable {
         /// The TV is not in the list.
         case tvNotFound
+        /// A TV is on the network but does not respond: it needs a restart.
+        case tvNotResponding
         /// Nothing answered at the address the user typed.
         case addressNotAnswering
         /// A device answered at the typed address, but this build cannot control it.
@@ -88,16 +95,24 @@ public struct DiscoveryHelpRequest: Hashable, Sendable {
     public var reason: Reason
     /// The TV's protocol when one was identified (brand-aware steps); nil otherwise.
     public var tvProtocol: TVProtocol?
+    /// The TV that does not respond, so that the troubleshooting center's checks ask this TV and not
+    /// any TV; nil for every other reason.
+    public var device: TVDevice?
 
-    public init(reason: Reason, tvProtocol: TVProtocol? = nil) {
+    public init(reason: Reason, tvProtocol: TVProtocol? = nil, device: TVDevice? = nil) {
         self.reason = reason
         self.tvProtocol = tvProtocol
+        self.device = device
+    }
+
+    init(_ tv: UnresponsiveTV) {
+        self.init(reason: .tvNotResponding, tvProtocol: tv.tvProtocol, device: tv.device)
     }
 
     /// The matching `TVError`, for a troubleshooting context that is keyed by errors.
     public var issue: TVError? {
         switch reason {
-        case .addressNotAnswering:
+        case .tvNotResponding, .addressNotAnswering:
             .unreachable
         case .deviceNotSupported:
             .unsupported

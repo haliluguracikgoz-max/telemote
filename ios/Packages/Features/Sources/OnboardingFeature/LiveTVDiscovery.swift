@@ -76,6 +76,7 @@ struct DiscoverySnapshotTranslator {
     private var lastNetworkAvailability: Bool?
     private var lastDevices: [TVDevice]?
     private var lastUnsupported: [TVDevice]?
+    private var lastUnresponsive: [UnresponsiveTV] = []
     private var hasReportedSearchFinished = false
 
     mutating func updates(for snapshot: DiscoverySnapshot) -> [DiscoveryUpdate] {
@@ -98,6 +99,11 @@ struct DiscoverySnapshotTranslator {
         if unsupported != lastUnsupported {
             lastUnsupported = unsupported
             updates.append(.unsupported(unsupported))
+        }
+        let unresponsive = snapshot.unreachableTVs.map { UnresponsiveTV($0) }
+        if unresponsive != lastUnresponsive {
+            lastUnresponsive = unresponsive
+            updates.append(.unresponsive(unresponsive))
         }
         // Only the first search counts: later background sweeps must not bring the spinner back.
         if !snapshot.isSearching, !hasReportedSearchFinished {
@@ -127,6 +133,12 @@ struct DiscoverySnapshotTranslator {
         case .unavailable:
             return false
         }
+    }
+}
+
+extension UnresponsiveTV {
+    init(_ tv: UnreachableTV) {
+        self.init(id: tv.id, tvProtocol: tv.tvProtocol, host: tv.host, knownDevice: tv.knownDevice)
     }
 }
 

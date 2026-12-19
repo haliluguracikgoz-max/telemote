@@ -307,3 +307,86 @@ struct ManualEntryUnreachableTests {
         return harness
     }
 }
+
+/// The typed address is that of a TV that announces itself but does not respond: the advice is to
+/// restart it, not to check the address or whether the TV is on (#28).
+@MainActor
+@Suite("Manual address entry, a TV that does not respond")
+struct ManualEntryUnresponsiveTests {
+    private let tv = Samples.unresponsiveSamsung
+    private var explained: ManualEntryModel.Status { .notResponding(address: tv.host, tv: tv) }
+
+    @Test func saysThatTheTVDoesNotRespond() async {
+        let harness = EntryHarness()
+        harness.entry.unresponsiveTVs = [tv]
+        harness.entry.text = tv.host
+        await harness.entry.submit()?.value
+        #expect(harness.entry.status == explained)
+        #expect(harness.entry.visibleStatus == explained)
+
+        harness.entry.needHelpTapped()
+        #expect(harness.outcomes == [.needsHelp(DiscoveryHelpRequest(tv))])
+    }
+
+    @Test func explainsAnEarlierResultOnceTheTVIsReported() async {
+        let harness = EntryHarness()
+        harness.entry.text = tv.host
+        await harness.entry.submit()?.value
+        #expect(harness.entry.status == .notFound(address: tv.host))
+
+        harness.entry.unresponsiveTVs = [tv]
+        #expect(harness.entry.status == explained)
+        // The steps stay once the TV restarted or the list forgot it: trying again is up to the user.
+        harness.entry.unresponsiveTVs = []
+        #expect(harness.entry.status == explained)
+    }
+
+    @Test func aTimeoutIsExplainedToo() async {
+        let harness = EntryHarness()
+        harness.probeNeverAnswers()
+        harness.entry.unresponsiveTVs = [tv]
+        harness.entry.text = tv.host
+        let check = harness.entry.submit()
+        await expectEventually { harness.clock.sleeperCount == 1 }
+        harness.clock.advance(by: .seconds(10))
+        await expectEventually { harness.entry.status == explained }
+        await check?.value
+        #expect(harness.entry.status == explained)
+    }
+
+    @Test func anotherAddressIsNotExplainedByIt() async {
+        let harness = EntryHarness()
+        harness.entry.unresponsiveTVs = [tv]
+        harness.entry.text = "192.168.1.77"
+        await harness.entry.submit()?.value
+        #expect(harness.entry.status == .notFound(address: "192.168.1.77"))
+    }
+
+    @Test func whatIsWrongWithThisDeviceComesFirst() async {
+        let harness = EntryHarness()
+        harness.discovery.setExplanation { _ in .localNetworkDenied }
+        harness.entry.text = tv.host
+        await harness.entry.submit()?.value
+        let blocked = ManualEntryModel.Status.unreachable(address: tv.host, reason: .localNetworkDenied)
+        #expect(harness.entry.status == blocked)
+        harness.entry.unresponsiveTVs = [tv]
+        #expect(harness.entry.status == blocked)
+    }
+
+    @Test func tryingAgainAfterTheRestartFindsTheTV() async {
+        let harness = EntryHarness()
+        harness.entry.unresponsiveTVs = [tv]
+        harness.entry.text = tv.host
+        await harness.entry.submit()?.value
+        #expect(harness.entry.status == explained)
+
+        // The steps stay when the app comes back: the TV may still be restarting.
+        harness.entry.appBecameActive()
+        #expect(harness.entry.status == explained)
+
+        harness.discovery.setProbe { _ in .found(Samples.samsung) }
+        await harness.entry.submit()?.value
+        #expect(harness.entry.status == .found(address: tv.host))
+        #expect(harness.outcomes == [.found(Samples.samsung)])
+    }
+}

@@ -15,6 +15,9 @@ public enum DiscoveryPhase: Hashable, Sendable {
     case empty
     /// At least one supported TV is listed; scanning may go on.
     case found
+    /// No TV is listed, but one is on the network and does not respond: the steps to restart it. They
+    /// stay while it restarts, and the search goes on.
+    case notResponding
     /// iOS refused local network access: the recovery screen.
     case permissionDenied
     /// No local network (Wi-Fi is off or not joined).
@@ -45,6 +48,8 @@ public enum DiscoveryEvent: Hashable, Sendable {
     case activationGracePassed
     case checkAgainTapped
     case recheckGracePassed
+    /// A TV that does not respond was silent for `DiscoveryTimings.restartGrace`.
+    case restartGracePassed(UnresponsiveTV.ID)
 }
 
 /// Work the state machine asks its owner to do.
@@ -96,6 +101,12 @@ public struct DiscoveryListState: Hashable, Sendable {
     /// The list still shows TVs from an earlier scan; they stay until this scan reports TVs, so
     /// the list does not flash empty when scanning restarts.
     public private(set) var isListFromEarlierScan = false
+    /// Supported TVs that are on the network but do not respond, in the order they were first
+    /// reported. A TV stays while it restarts, and is never in `tvs` at the same time.
+    public var unresponsiveTVs: [UnresponsiveTV] { unresponsive.tvs }
+    /// Those of them that fell silent: `restartGracePassed` ends their wait.
+    var silentTVIDs: Set<UnresponsiveTV.ID> { unresponsive.silentIDs }
+    private var unresponsive = UnresponsiveTVList()
     private var unsupportedProtocolCount = 0
     private var reportedUnsupportedCount = 0
 
@@ -112,6 +123,9 @@ public struct DiscoveryListState: Hashable, Sendable {
         }
         if !tvs.isEmpty {
             return .found
+        }
+        if !unresponsiveTVs.isEmpty {
+            return .notResponding
         }
         switch status {
         case .idle:
@@ -147,13 +161,16 @@ public struct DiscoveryListState: Hashable, Sendable {
             dropEarlierScanList()
         case .scanFinished:
             status = .finished
+            unresponsive.report([])
             dropEarlierScanList()
         case .scanStopped:
             status = .idle
+            unresponsive.report([])
         case .appBecameInactive:
             permission.handle(.appBecameInactive)
         case .appWentToBackground:
             permission.handle(.appBecameInactive)
+            unresponsive.report([])
             return pauseForBackground()
         case .openSettingsTapped:
             permission.handle(.openSettingsTapped)
@@ -167,6 +184,8 @@ public struct DiscoveryListState: Hashable, Sendable {
             }
         case .recheckGracePassed:
             permission.handle(.recheckGracePassed)
+        case .restartGracePassed(let id):
+            unresponsive.forgetSilent(id)
         }
         return nil
     }
@@ -176,10 +195,12 @@ public struct DiscoveryListState: Hashable, Sendable {
         waitStage = .brief
         if clearingList {
             tvs = []
+            unresponsive = UnresponsiveTVList()
             unsupportedProtocolCount = 0
             reportedUnsupportedCount = 0
         }
         isListFromEarlierScan = !tvs.isEmpty
+        unresponsive.report([])
         permission.handle(.scanStarted)
     }
 
@@ -187,6 +208,7 @@ public struct DiscoveryListState: Hashable, Sendable {
     private mutating func resumeScan() {
         status = .scanning
         isListFromEarlierScan = !tvs.isEmpty
+        unresponsive.report([])
         permission.handle(.scanStarted)
     }
 
@@ -215,6 +237,8 @@ public struct DiscoveryListState: Hashable, Sendable {
             receive(devices)
         case .unsupported(let devices):
             receiveUnsupported(devices)
+        case .unresponsive(let reported):
+            receiveUnresponsive(reported)
         case .access(let access):
             permission.handle(.accessReported(access))
         case .network(let isAvailable):
@@ -241,11 +265,31 @@ public struct DiscoveryListState: Hashable, Sendable {
         }
         tvs = DiscoveryMerge.rows(for: supported, keeping: tvs)
         isListFromEarlierScan = false
+        forgetUnresponsive(supported)
     }
 
     private mutating func receiveUnsupported(_ devices: [TVDevice]) {
         let usable = devices.filter { $0.tvProtocol != .demo && !$0.host.isEmpty }
         reportedUnsupportedCount = DiscoveryMerge.deduplicated(usable, supported: []).count
+        forgetUnresponsive(usable)
+    }
+
+    /// The report wins over a row left from an earlier scan: that TV does not respond now. A TV that
+    /// answered in this scan stays a row: connecting to it says what is wrong, if anything still is.
+    private mutating func receiveUnresponsive(_ reported: [UnresponsiveTV]) {
+        var reported = reported.filter { supportedProtocols.contains($0.tvProtocol) && !$0.host.isEmpty }
+        if isListFromEarlierScan {
+            tvs.removeAll { row in reported.contains { $0.isSameTV(as: row.device) } }
+            isListFromEarlierScan = !tvs.isEmpty
+        } else {
+            reported.removeAll { tv in tvs.contains { tv.isSameTV(as: $0.device) } }
+        }
+        unresponsive.report(reported)
+    }
+
+    /// These TVs answered: they need no restart any more.
+    private mutating func forgetUnresponsive(_ answered: [TVDevice]) {
+        unresponsive.removeAll { tv in answered.contains { tv.isSameTV(as: $0) } }
     }
 
     private mutating func dropEarlierScanList() {
@@ -295,7 +339,11 @@ enum DiscoveryMerge {
         if let left = lhs.macAddress, let right = rhs.macAddress {
             return left == right
         }
-        return hostKey(lhs.host) == hostKey(rhs.host)
+        return isSameHost(lhs.host, rhs.host)
+    }
+
+    static func isSameHost(_ lhs: String, _ rhs: String) -> Bool {
+        hostKey(lhs) == hostKey(rhs)
     }
 
     static func merged(_ lhs: TVDevice, _ rhs: TVDevice, supported: Set<TVProtocol>) -> TVDevice {

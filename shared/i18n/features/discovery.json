@@ -111,7 +111,7 @@
       }
     },
     "discovery.found.searching": {
-      "comment": "TV search screen: small label next to the list of TVs while the search goes on.",
+      "comment": "TV search screen: small label below the list of TVs, or below the steps for a TV that does not respond, while the search goes on.",
       "values": {
         "en": "Searching…",
         "fr": "Recherche…",
@@ -153,6 +153,72 @@
           "many": "عُثر على {count} جهاز تلفاز",
           "other": "عُثر على {count} جهاز تلفاز"
         }
+      }
+    },
+    "discovery.not_responding.title": {
+      "comment": "TV search screen when no TV was found, but one is on the network and does not answer the app: title. The two steps to restart that TV follow.",
+      "values": {
+        "en": "Your TV Isn’t Responding",
+        "fr": "Votre téléviseur ne répond pas",
+        "es": "Tu televisor no responde",
+        "tr": "Televizyonunuz yanıt vermiyor",
+        "ar": "تلفازك لا يستجيب"
+      }
+    },
+    "discovery.not_responding.body_brand": {
+      "comment": "Text under the title discovery.not_responding.title, for a TV the user has not added yet. {brand} is its maker, such as Samsung. 'This device' is the iPhone or iPad. VoiceOver also speaks it when the TV shows up.",
+      "args": {
+        "brand": "string"
+      },
+      "values": {
+        "en": "Your {brand} TV is on this network, but it isn’t responding to this device.",
+        "fr": "Votre téléviseur {brand} est connecté à ce réseau, mais il ne répond pas à cet appareil.",
+        "es": "Tu televisor {brand} está en esta red, pero no responde a este dispositivo.",
+        "tr": "{brand} televizyonunuz bu ağda, ancak bu cihaza yanıt vermiyor.",
+        "ar": "تلفازك من {brand} متصل بهذه الشبكة، لكنه لا يستجيب لهذا الجهاز."
+      }
+    },
+    "discovery.not_responding.body_name": {
+      "comment": "Text under the title discovery.not_responding.title, for a TV the user added before. {tvName} is its name, such as Living Room. 'This device' is the iPhone or iPad. VoiceOver also speaks it when the TV shows up.",
+      "args": {
+        "tvName": "string"
+      },
+      "values": {
+        "en": "{tvName} is on this network, but it isn’t responding to this device.",
+        "fr": "Le téléviseur {tvName} est connecté à ce réseau, mais il ne répond pas à cet appareil.",
+        "es": "El televisor {tvName} está en esta red, pero no responde a este dispositivo.",
+        "tr": "{tvName} adlı televizyon bu ağda, ancak bu cihaza yanıt vermiyor.",
+        "ar": "التلفاز {tvName} متصل بهذه الشبكة، لكنه لا يستجيب لهذا الجهاز."
+      }
+    },
+    "discovery.not_responding.step_restart": {
+      "comment": "Step 1 of 2 for a TV that does not respond: a restart, not a factory reset. 'Its own remote' is the TV's remote, not the one in this app. Same words as remote.panel.unreachable_body.",
+      "values": {
+        "en": "Restart the TV: hold the power button on its own remote until the screen turns off and comes back on, or unplug the TV for 30 seconds.",
+        "fr": "Redémarrez le téléviseur\u00a0: maintenez enfoncée la touche Marche/Arrêt de sa propre télécommande jusqu’à ce que l’écran s’éteigne puis se rallume, ou débranchez le téléviseur pendant 30 secondes.",
+        "es": "Reinicia el televisor: mantén pulsado el botón de encendido de su propio control remoto hasta que la pantalla se apague y vuelva a encenderse, o desenchufa el televisor durante 30 segundos.",
+        "tr": "Televizyonu yeniden başlatın: Kendi kumandasındaki güç tuşunu, ekran kapanıp yeniden açılana kadar basılı tutun ya da televizyonun fişini 30 saniyeliğine çekin.",
+        "ar": "أعد تشغيل التلفاز: اضغط مطوّلًا على زر الطاقة في جهاز التحكم الخاص به حتى تنطفئ الشاشة ثم تعمل من جديد، أو افصل التلفاز عن الكهرباء لمدة 30 ثانية."
+      }
+    },
+    "discovery.not_responding.step_wait": {
+      "comment": "Step 2 of 2 for a TV that does not respond, after discovery.not_responding.step_restart: the TV needs a while to start. 'Here' is the TV search screen, which goes on searching.",
+      "values": {
+        "en": "Wait up to two minutes. The TV then appears here by itself.",
+        "fr": "Attendez jusqu’à deux minutes. Le téléviseur apparaîtra ensuite ici automatiquement.",
+        "es": "Espera hasta dos minutos. Después, el televisor aparecerá aquí automáticamente.",
+        "tr": "İki dakika kadar bekleyin. Ardından televizyon burada kendiliğinden görünür.",
+        "ar": "انتظر مدة تصل إلى دقيقتين. بعد ذلك سيظهر التلفاز هنا تلقائيًا."
+      }
+    },
+    "discovery.not_responding.status": {
+      "comment": "Short status under the name of a TV that does not respond, shown below the list of TVs that were found. The two steps to restart it follow.",
+      "values": {
+        "en": "Not responding",
+        "fr": "Ne répond pas",
+        "es": "No responde",
+        "tr": "Yanıt vermiyor",
+        "ar": "لا يستجيب"
       }
     },
     "discovery.no_network.title": {
@@ -530,6 +596,29 @@
         "es": "Ningún televisor respondió en {address}. Revisa la dirección y asegúrate de que el televisor esté encendido.",
         "tr": "{address} adresinde yanıt veren bir televizyon yok. Adresi kontrol edin ve televizyonun açık olduğundan emin olun.",
         "ar": "لم يستجب أي تلفاز على العنوان {address}. تحقق من العنوان وتأكد من أن التلفاز قيد التشغيل."
+      }
+    },
+    "discovery.manual.not_responding": {
+      "comment": "IP address form: nothing answered at the typed address, but a TV there is on and connected. {address} is that IP address. A 'Get Help' button follows, then the steps discovery.not_responding.step_restart and discovery.manual.step_try_again.",
+      "args": {
+        "address": "string"
+      },
+      "values": {
+        "en": "The TV at {address} is on this network, but it isn’t responding to this device.",
+        "fr": "Le téléviseur situé à l’adresse {address} est connecté à ce réseau, mais il ne répond pas à cet appareil.",
+        "es": "El televisor con la dirección {address} está en esta red, pero no responde a este dispositivo.",
+        "tr": "{address} adresindeki televizyon bu ağda, ancak bu cihaza yanıt vermiyor.",
+        "ar": "التلفاز الموجود على العنوان {address} متصل بهذه الشبكة، لكنه لا يستجيب لهذا الجهاز."
+      }
+    },
+    "discovery.manual.step_try_again": {
+      "comment": "IP address form: step 2 of 2 for a TV that does not respond, after discovery.not_responding.step_restart. The TV needs a while to start. The Connect button follows.",
+      "values": {
+        "en": "Wait up to two minutes, then try again.",
+        "fr": "Attendez jusqu’à deux minutes, puis réessayez.",
+        "es": "Espera hasta dos minutos y vuelve a intentarlo.",
+        "tr": "İki dakika kadar bekleyin, ardından yeniden deneyin.",
+        "ar": "انتظر مدة تصل إلى دقيقتين، ثم حاول مرة أخرى."
       }
     },
     "discovery.manual.blocked": {

@@ -71,7 +71,6 @@ struct DiscoveryCardLabel<Content: View>: View {
     private let content: Content
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .title2) private var iconSize: CGFloat = 44
 
     init(systemName: String, @ViewBuilder content: () -> Content) {
         self.systemName = systemName
@@ -83,15 +82,7 @@ struct DiscoveryCardLabel<Content: View>: View {
         let symbolAndText = OnboardingLayout.symbolRow(for: dynamicTypeSize, alignment: .center)
         HStack(spacing: Tokens.Spacing.md) {
             symbolAndText {
-                Image(systemName: systemName)
-                    .font(Tokens.Typography.title2.font)
-                    .foregroundStyle(Tokens.Color.accent.color)
-                    .frame(width: iconSize, height: iconSize)
-                    .background(
-                        Tokens.Color.accent.color.opacity(0.12),
-                        in: RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
-                    )
-                    .accessibilityHidden(true)
+                DiscoveryCardSymbol(systemName: systemName)
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs) {
                     content
                 }
@@ -112,6 +103,23 @@ struct DiscoveryCardLabel<Content: View>: View {
         }
         .contentShape(shape)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The symbol of a discovery card in a tinted rounded square. Decorative.
+struct DiscoveryCardSymbol: View {
+    let systemName: String
+    var tint = Tokens.Color.accent.color
+
+    @ScaledMetric(relativeTo: .title2) private var size: CGFloat = 44
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(Tokens.Typography.title2.font)
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 

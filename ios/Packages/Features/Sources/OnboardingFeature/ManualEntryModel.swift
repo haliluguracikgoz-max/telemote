@@ -27,6 +27,8 @@ public final class ManualEntryModel {
         case found(address: String)
         /// Nothing answered and nothing on this device explains it, or the check timed out.
         case notFound(address: String)
+        /// Nothing answered, but `tv` announces itself from the address: it needs a restart.
+        case notResponding(address: String, tv: UnresponsiveTV)
         /// Nothing answered, because this device itself can't reach the address.
         case unreachable(address: String, reason: UnreachableReason)
         /// A device answered, but this build cannot control it.
@@ -39,6 +41,15 @@ public final class ManualEntryModel {
     public private(set) var status: Status
     /// The text `status` belongs to: a result for older text is not shown (`visibleStatus`).
     public private(set) var checkedText: String?
+
+    /// The TVs that are on the network but do not respond, kept up to date by the discovery list. It
+    /// takes discovery a few seconds to tell, so one can come after its address was checked.
+    @ObservationIgnored var unresponsiveTVs: [UnresponsiveTV] = [] {
+        didSet {
+            guard case .notFound(let address) = status, let tv = unresponsiveTV(at: address) else { return }
+            status = .notResponding(address: address, tv: tv)
+        }
+    }
 
     @ObservationIgnored var onOutcome: (@MainActor (ManualEntryOutcome) -> Void)?
     @ObservationIgnored private let discovery: any TVDiscovering
@@ -106,6 +117,8 @@ public final class ManualEntryModel {
         switch status {
         case .unsupported(_, let tvProtocol):
             request = DiscoveryHelpRequest(reason: .deviceNotSupported, tvProtocol: tvProtocol)
+        case .notResponding(_, let tv):
+            request = DiscoveryHelpRequest(tv)
         case .unreachable(_, .localNetworkDenied):
             request = DiscoveryHelpRequest(reason: .localNetworkDenied)
         case .unreachable(_, .noNetwork):
@@ -181,6 +194,8 @@ public final class ManualEntryModel {
         case .notFound:
             if let unreachableReason {
                 status = .unreachable(address: address, reason: unreachableReason)
+            } else if let tv = unresponsiveTV(at: address) {
+                status = .notResponding(address: address, tv: tv)
             } else {
                 status = .notFound(address: address)
             }
@@ -194,6 +209,10 @@ public final class ManualEntryModel {
             status = .found(address: address)
             onOutcome?(.found(device))
         }
+    }
+
+    private func unresponsiveTV(at address: String) -> UnresponsiveTV? {
+        unresponsiveTVs.first { DiscoveryMerge.isSameHost($0.host, address) }
     }
 
     private func stopTasks() {

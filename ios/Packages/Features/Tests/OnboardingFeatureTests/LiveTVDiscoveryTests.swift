@@ -86,6 +86,54 @@ struct LiveTVDiscoveryTests {
         #expect(online == [.network(isAvailable: true)])
     }
 
+    @Test func reportsTVsThatDoNotRespond() {
+        var translator = DiscoverySnapshotTranslator()
+        var snapshot = DiscoverySnapshot(access: .granted, network: .available)
+        _ = translator.updates(for: snapshot)
+
+        let device = Samples.samsung
+        snapshot.unreachableTVs = [
+            UnreachableTV(id: "uuid:1", tvProtocol: .samsungTizen, host: "192.168.1.20", knownDevice: device),
+            UnreachableTV(id: "uuid:2", tvProtocol: .samsungTizen, host: "192.168.1.21"),
+        ]
+        let reported = translator.updates(for: snapshot)
+        let expected = [
+            UnresponsiveTV(id: "uuid:1", tvProtocol: .samsungTizen, host: "192.168.1.20", knownDevice: device),
+            UnresponsiveTV(id: "uuid:2", tvProtocol: .samsungTizen, host: "192.168.1.21"),
+        ]
+        #expect(reported == [.unresponsive(expected)])
+        let unchanged = translator.updates(for: snapshot)
+        #expect(unchanged.isEmpty)
+
+        snapshot.unreachableTVs = []
+        let silent = translator.updates(for: snapshot)
+        #expect(silent == [.unresponsive([])])
+    }
+
+    @Test func theAnswerOfSuchATVComesFirst() {
+        // The list takes the TV over at once: nothing in between says that it only fell silent.
+        var translator = DiscoverySnapshotTranslator()
+        var snapshot = DiscoverySnapshot(access: .granted)
+        snapshot.unreachableTVs = [UnreachableTV(id: "uuid:1", tvProtocol: .samsungTizen, host: "192.168.1.20")]
+        _ = translator.updates(for: snapshot)
+
+        snapshot.unreachableTVs = []
+        snapshot.results = [result(Samples.samsung)]
+        let answered = translator.updates(for: snapshot)
+        let expected: [DiscoveryUpdate] = [.devices([Samples.samsung]), .unresponsive([])]
+        #expect(answered == expected)
+    }
+
+    @Test func theStaticScannerReportsThemToo() async {
+        let tv = Samples.unresponsiveSamsung
+        var updates: [DiscoveryUpdate] = []
+        for await update in StaticTVDiscovery(devices: [Samples.lg], unresponsiveTVs: [tv]).scan().prefix(3) {
+            updates.append(update)
+        }
+        let expected: [DiscoveryUpdate] = [.access(.granted), .devices([Samples.lg]), .unresponsive([tv])]
+        #expect(updates == expected)
+    }
+
     @Test func mapsLocalNetworkAccess() {
         #expect(LocalNetworkAccess(DiscoverySnapshot.Access.undetermined) == .undetermined)
         #expect(LocalNetworkAccess(DiscoverySnapshot.Access.granted) == .granted)

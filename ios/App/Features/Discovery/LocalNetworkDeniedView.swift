@@ -87,30 +87,3 @@ struct LocalNetworkDeniedView: View {
         .screenBackground()
     }
 }
-
-/// One numbered instruction. The number is a localized numeral; at accessibility text sizes it sits
-/// above the text (`OnboardingLayout.symbolRow`).
-private struct NumberedStep: View {
-    let number: Int
-    let text: LocalizedStringResource
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .headline) private var badgeSize: CGFloat = 28
-
-    var body: some View {
-        let layout = OnboardingLayout.symbolRow(for: dynamicTypeSize)
-        layout {
-            Text(number, format: .number)
-                .font(Tokens.Typography.subheadline.font.weight(.bold))
-                .foregroundStyle(Tokens.Color.onAccent.color)
-                .frame(width: badgeSize, height: badgeSize)
-                .background(Tokens.Color.accent.color, in: Circle())
-            Text(text)
-                .font(Tokens.Typography.body.font)
-                .foregroundStyle(Tokens.Color.textPrimary.color)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}

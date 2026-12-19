@@ -24,6 +24,10 @@ public enum DiscoveryUpdate: Hashable, Sendable {
     /// 2014-2015 Samsung set that pairs only with encrypted PIN pairing). They are counted, not
     /// listed. Each update replaces the previous list.
     case unsupported([TVDevice])
+    /// TVs that are on and announce themselves on the network, but have not answered for a while: they
+    /// need a restart (#28). Each update replaces the previous list. A TV leaves it when it answers,
+    /// and also when it falls silent, as it does while it restarts.
+    case unresponsive([UnresponsiveTV])
     /// What iOS answered about local network access.
     case access(LocalNetworkAccess)
     /// Whether the device has a usable local network (Wi-Fi or Ethernet).
@@ -84,16 +88,20 @@ extension TVDiscovering {
 public struct StaticTVDiscovery: TVDiscovering {
     /// The TVs every scan reports.
     public var devices: [TVDevice]
+    /// The TVs every scan reports as announcing themselves without an answer.
+    public var unresponsiveTVs: [UnresponsiveTV]
     /// How long a scan waits before it reports them.
     public var delay: Duration
 
-    public init(devices: [TVDevice], delay: Duration = .zero) {
+    public init(devices: [TVDevice], unresponsiveTVs: [UnresponsiveTV] = [], delay: Duration = .zero) {
         self.devices = devices
+        self.unresponsiveTVs = unresponsiveTVs
         self.delay = delay
     }
 
     public func scan() -> AsyncStream<DiscoveryUpdate> {
         let devices = devices
+        let unresponsiveTVs = unresponsiveTVs
         let delay = delay
         return AsyncStream { continuation in
             let task = Task {
@@ -103,6 +111,9 @@ public struct StaticTVDiscovery: TVDiscovering {
                 guard !Task.isCancelled else { return }
                 continuation.yield(.access(.granted))
                 continuation.yield(.devices(devices))
+                if !unresponsiveTVs.isEmpty {
+                    continuation.yield(.unresponsive(unresponsiveTVs))
+                }
             }
             continuation.onTermination = { _ in
                 task.cancel()

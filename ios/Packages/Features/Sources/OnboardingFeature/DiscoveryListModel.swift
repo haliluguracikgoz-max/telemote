@@ -35,6 +35,8 @@ public final class DiscoveryListModel {
     /// Foreground time since the search window started or went on.
     @ObservationIgnored private var windowStopwatch: Stopwatch?
     @ObservationIgnored private var activationGraceTask: Task<Void, Never>?
+    /// One for each TV that does not respond and fell silent.
+    @ObservationIgnored private var restartGraceTasks: [UnresponsiveTV.ID: Task<Void, Never>] = [:]
 
     private enum PendingRoute {
         case selectTV(TVDevice)
@@ -57,6 +59,9 @@ public final class DiscoveryListModel {
 
     public var phase: DiscoveryPhase { state.phase }
     public var tvs: [DiscoveredTV] { state.tvs }
+    /// TVs that are on the network but do not respond: the screen asks the user to restart them. With
+    /// no other TV found, that is all it shows (`DiscoveryPhase.notResponding`).
+    public var unresponsiveTVs: [UnresponsiveTV] { state.unresponsiveTVs }
     public var unsupportedCount: Int { state.unsupportedCount }
     /// True while a scan runs (a small "searching" indicator next to found TVs).
     public var isScanning: Bool { state.status == .scanning }
@@ -90,7 +95,7 @@ public final class DiscoveryListModel {
         // A newer run() took over; it owns the state now.
         guard thisRun == runCount else { return }
         scanRequests = nil
-        state.apply(.scanStopped)
+        apply(.scanStopped)
     }
 
     /// "Search again": clears the list and starts a new scan, with a new search window.
@@ -102,14 +107,14 @@ public final class DiscoveryListModel {
     /// network prompt: a refusal that arrives now waits for `appBecameActive()`.
     public func appBecameInactive() {
         activationGraceTask?.cancel()
-        state.apply(.appBecameInactive)
+        apply(.appBecameInactive)
     }
 
     /// Call when the app goes to the background (scene phase `.background`): the scan stops, and
     /// the search window waits for `appBecameActive()`.
     public func appWentToBackground() {
         activationGraceTask?.cancel()
-        if state.apply(.appWentToBackground) == .pauseScan {
+        if apply(.appWentToBackground) == .pauseScan {
             pauseScan()
         }
     }
@@ -123,7 +128,7 @@ public final class DiscoveryListModel {
         if isManualEntryPresented {
             manualEntry.appBecameActive()
         }
-        switch state.apply(.appBecameActive) {
+        switch apply(.appBecameActive) {
         case .restartScan:
             requestScan(clearingList: false)
         case .resumeScan:
@@ -135,59 +140,45 @@ public final class DiscoveryListModel {
 
     /// The user tapped "Open Settings" on the recovery screen.
     public func openSettingsTapped() {
-        state.apply(.openSettingsTapped)
+        apply(.openSettingsTapped)
     }
 
     /// The user tapped "Check again" on the recovery screen.
     public func checkAgainTapped() {
-        if state.apply(.checkAgainTapped) == .restartScan {
+        if apply(.checkAgainTapped) == .restartScan {
             requestScan(clearingList: false)
         }
     }
 
-    // MARK: - Hand-offs
+    // MARK: - State
 
-    public func select(_ tv: DiscoveredTV) {
-        routes.selectTV(tv.device)
+    /// Every event goes through here, so that what depends on the TVs that do not respond follows:
+    /// the timers of the silent ones, and what the manual entry says about their addresses.
+    @discardableResult
+    private func apply(_ event: DiscoveryEvent) -> DiscoveryEffect? {
+        let effect = state.apply(event)
+        updateRestartGraceTasks()
+        manualEntry.unresponsiveTVs = state.unresponsiveTVs
+        return effect
     }
 
-    public func showManualEntry() {
-        manualEntry.prepareForPresentation()
-        pendingRoute = nil
-        isManualEntryPresented = true
-    }
-
-    /// Call from the manual entry sheet's `onDismiss`: the hand-off the sheet asked for runs once
-    /// the sheet is gone, so pairing or troubleshooting never fights its dismissal.
-    public func manualEntryDismissed() {
-        manualEntry.cancel()
-        isManualEntryPresented = false
-        guard let route = pendingRoute else { return }
-        pendingRoute = nil
-        switch route {
-        case .selectTV(let device):
-            routes.selectTV(device)
-        case .help(let request):
-            routes.needHelp(request)
+    /// Runs one timer for each silent TV, from the moment it fell silent. The time in the background
+    /// counts too: the advice must not outlive the restart.
+    private func updateRestartGraceTasks() {
+        let silentIDs = state.silentTVIDs
+        for (id, task) in restartGraceTasks where !silentIDs.contains(id) {
+            task.cancel()
+            restartGraceTasks[id] = nil
         }
-    }
-
-    public func needHelpTapped() {
-        let reason: DiscoveryHelpRequest.Reason
-        switch phase {
-        case .permissionDenied:
-            reason = .localNetworkDenied
-        case .noNetwork:
-            reason = .noNetwork
-        case .idle, .searching, .slow, .empty, .found:
-            reason = .tvNotFound
+        for id in silentIDs where restartGraceTasks[id] == nil {
+            let clock = clock
+            let grace = timings.restartGrace
+            restartGraceTasks[id] = Task { [weak self] in
+                try? await clock.sleep(for: grace)
+                guard !Task.isCancelled else { return }
+                self?.apply(.restartGracePassed(id))
+            }
         }
-        routes.needHelp(DiscoveryHelpRequest(reason: reason))
-    }
-
-    public func tryDemoTapped() {
-        guard isDemoAvailable else { return }
-        routes.tryDemo()
     }
 
     // MARK: - Activation
@@ -201,7 +192,7 @@ public final class DiscoveryListModel {
         activationGraceTask = Task { [weak self] in
             try? await clock.sleep(for: grace)
             guard !Task.isCancelled else { return }
-            self?.state.apply(.activationGracePassed)
+            self?.apply(.activationGracePassed)
         }
     }
 
@@ -213,7 +204,7 @@ public final class DiscoveryListModel {
         scanGeneration += 1
         windowElapsed = .zero
         startWindowStopwatch()
-        state.apply(.scanStarted(clearsList: clearingList))
+        apply(.scanStarted(clearsList: clearingList))
         scanRequests.yield(scanGeneration)
     }
 
@@ -230,7 +221,7 @@ public final class DiscoveryListModel {
         guard let scanRequests else { return }
         scanGeneration += 1
         startWindowStopwatch()
-        state.apply(.scanResumed)
+        apply(.scanResumed)
         scanRequests.yield(scanGeneration)
     }
 
@@ -271,10 +262,10 @@ public final class DiscoveryListModel {
             }
             for await update in updates {
                 guard generation == scanGeneration else { break }
-                state.apply(.received(update))
+                apply(.received(update))
             }
             if generation == scanGeneration, !Task.isCancelled {
-                state.apply(.scanFinished)
+                apply(.scanFinished)
             }
             group.cancelAll()
         }
@@ -282,7 +273,63 @@ public final class DiscoveryListModel {
 
     private func timerFired(_ event: DiscoveryEvent, generation: Int) {
         guard generation == scanGeneration else { return }
-        state.apply(event)
+        apply(event)
+    }
+}
+
+// MARK: - Hand-offs
+
+extension DiscoveryListModel {
+    public func select(_ tv: DiscoveredTV) {
+        routes.selectTV(tv.device)
+    }
+
+    public func showManualEntry() {
+        manualEntry.prepareForPresentation()
+        pendingRoute = nil
+        isManualEntryPresented = true
+    }
+
+    /// Call from the manual entry sheet's `onDismiss`: the hand-off the sheet asked for runs once
+    /// the sheet is gone, so pairing or troubleshooting never fights its dismissal.
+    public func manualEntryDismissed() {
+        manualEntry.cancel()
+        isManualEntryPresented = false
+        guard let route = pendingRoute else { return }
+        pendingRoute = nil
+        switch route {
+        case .selectTV(let device):
+            routes.selectTV(device)
+        case .help(let request):
+            routes.needHelp(request)
+        }
+    }
+
+    public func needHelpTapped() {
+        if phase == .notResponding, let tv = unresponsiveTVs.first {
+            needHelpTapped(for: tv)
+            return
+        }
+        let reason: DiscoveryHelpRequest.Reason
+        switch phase {
+        case .permissionDenied:
+            reason = .localNetworkDenied
+        case .noNetwork:
+            reason = .noNetwork
+        case .idle, .searching, .slow, .empty, .found, .notResponding:
+            reason = .tvNotFound
+        }
+        routes.needHelp(DiscoveryHelpRequest(reason: reason))
+    }
+
+    /// Help with a TV that does not respond, from its own row.
+    public func needHelpTapped(for tv: UnresponsiveTV) {
+        routes.needHelp(DiscoveryHelpRequest(tv))
+    }
+
+    public func tryDemoTapped() {
+        guard isDemoAvailable else { return }
+        routes.tryDemo()
     }
 
     private func manualEntryEnded(_ outcome: ManualEntryOutcome) {
