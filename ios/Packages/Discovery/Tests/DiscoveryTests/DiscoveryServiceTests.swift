@@ -86,8 +86,10 @@ struct DiscoveryServiceTests {
 
         let snapshot = try #require(await recorder.wait { !$0.devices.isEmpty })
         #expect(!snapshot.isMulticastActive)
-        #expect(network.channel.sent.contains { $0.host == Self.rokuHost })
-        #expect(network.channel.sent.allSatisfy { $0.host != SSDP.multicastAddress })
+        // The sweep may have found the TV before its search went out.
+        let channel = network.channel
+        #expect(await eventually { channel.sent.contains { $0.host == Self.rokuHost } })
+        #expect(channel.sent.allSatisfy { $0.host != SSDP.multicastAddress })
     }
 
     @Test func findsAndroidTVOverBonjour() async throws {
