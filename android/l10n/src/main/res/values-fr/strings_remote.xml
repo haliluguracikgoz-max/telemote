@@ -60,6 +60,7 @@
     <string name="remote_panel_unanswered_accept_body">Une demande de ce téléphone s’est affichée sur votre téléviseur, mais personne n’a répondu à temps. Touchez Réessayer, puis sélectionnez Accepter avec la télécommande du téléviseur.</string>
     <string name="remote_panel_unanswered_allow_body">Votre téléviseur a demandé s’il devait autoriser ce téléphone, mais personne n’a répondu à temps. Touchez Réessayer, puis sélectionnez Autoriser avec la télécommande du téléviseur.</string>
     <string name="remote_panel_unanswered_title">Demande restée sans réponse</string>
+    <string name="remote_panel_unreachable_body">Votre téléviseur est connecté à ce réseau, mais il ne répond pas à ce téléphone. Redémarrez le téléviseur : maintenez enfoncée la touche Marche/Arrêt de sa propre télécommande jusqu’à ce que l’écran s’éteigne puis se rallume, ou débranchez le téléviseur pendant 30 secondes. Ce téléphone se connectera ensuite automatiquement, en deux minutes environ.</string>
     <string name="remote_rocker_channel">CH</string>
     <string name="remote_rocker_volume">VOL</string>
     <string name="remote_source_close">Fermer</string>

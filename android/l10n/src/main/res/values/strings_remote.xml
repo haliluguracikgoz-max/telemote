@@ -61,6 +61,7 @@
     <string name="remote_panel_unanswered_accept_body">A request from this phone appeared on your TV, but no one answered in time. Tap Try Again, then select Accept with the TV remote.</string>
     <string name="remote_panel_unanswered_allow_body">Your TV asked whether to allow this phone, but no one answered in time. Tap Try Again, then select Allow with the TV remote.</string>
     <string name="remote_panel_unanswered_title">Request Not Answered</string>
+    <string name="remote_panel_unreachable_body">Your TV is on this network, but it isn’t responding to this phone. Restart the TV: hold the power button on its own remote until the screen turns off and comes back on, or unplug the TV for 30 seconds. This phone then connects by itself within about two minutes.</string>
     <string name="remote_rocker_channel">CH</string>
     <string name="remote_rocker_volume">VOL</string>
     <string name="remote_source_close">Close</string>

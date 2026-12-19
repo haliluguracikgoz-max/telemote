@@ -67,7 +67,7 @@ public enum RemoteIssue: Hashable, Sendable {
 
     /// Trying again may work: the panel offers Try Again first and help second.
     var retries: Bool {
-        self == .unexpectedReply || self == .unansweredPrompt
+        self == .unreachable || self == .unexpectedReply || self == .unansweredPrompt
     }
 
     /// The TV cannot take commands at all right now: drop the presses queued behind this one

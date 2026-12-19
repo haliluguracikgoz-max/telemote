@@ -193,7 +193,7 @@ extension RemotePanel {
         case .acceptOnTV: L10n.Remote.Panel.promptBody
         case .pairingLost: L10n.Remote.Issue.pairingLost
         case .paused: L10n.Remote.Issue.pausedRemotely
-        case .unreachable: L10n.Remote.Issue.unreachable
+        case .unreachable: L10n.Remote.Panel.unreachableBody
         case .unansweredPrompt(let button):
             button == .allow ? L10n.Remote.Panel.unansweredAllowBody : L10n.Remote.Panel.unansweredAcceptBody
         case .problem(let issue): issue.message

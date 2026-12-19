@@ -61,8 +61,23 @@ private struct DemoRemotePreview: View {
     DemoRemotePreview(connection: .asleep)
 }
 
-#Preview("Cannot reach the TV") {
+#Preview("Restart the TV") {
     DemoRemotePreview(connection: .failed(.unreachable))
+}
+
+#Preview("Restart the TV, landscape", traits: .landscapeLeft) {
+    DemoRemotePreview(connection: .failed(.unreachable))
+}
+
+#Preview("Restart the TV, largest text") {
+    DemoRemotePreview(connection: .failed(.unreachable))
+        .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("Restart the TV, Arabic") {
+    DemoRemotePreview(connection: .failed(.unreachable))
+        .environment(\.locale, Locale(identifier: "ar"))
+        .environment(\.layoutDirection, .rightToLeft)
 }
 
 #Preview("Answer the prompt on the TV") {

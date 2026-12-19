@@ -4,8 +4,8 @@ import RemoteFeature
 import SwiftUI
 
 /// What the remote shows in place of its controls while they cannot be used: a spinner while it
-/// connects for the first time, or why the TV cannot be used, with the next step (turn it on, try
-/// again, pair again, get help).
+/// connects for the first time, or why the TV cannot be used, with the next step (turn it on,
+/// restart it, try again, pair again, get help).
 struct RemotePanelView: View {
     let model: RemoteScreenModel
     let panel: RemotePanel
@@ -14,7 +14,15 @@ struct RemotePanelView: View {
         if panel == .connecting {
             LoadingStateView(L10n.Remote.Panel.connecting(model.device.displayName))
         } else {
-            explanation
+            // A long text can need more height than the remote leaves it, above all in landscape:
+            // it then scrolls under the header instead of running over it and off the screen.
+            ViewThatFits(in: .vertical) {
+                explanation
+                ScrollView {
+                    explanation
+                        .frame(maxWidth: .infinity)
+                }
+            }
         }
     }
 

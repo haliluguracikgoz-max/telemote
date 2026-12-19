@@ -60,6 +60,7 @@
     <string name="remote_panel_unanswered_accept_body">ظهر على التلفاز طلب من هذا الهاتف، لكن لم يُجب أحد في الوقت المحدد. اضغط على «إعادة المحاولة»، ثم اختر «قبول» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز.</string>
     <string name="remote_panel_unanswered_allow_body">سأل التلفاز عمّا إذا كنت تسمح لهذا الهاتف بالاتصال، لكن لم يُجب أحد في الوقت المحدد. اضغط على «إعادة المحاولة»، ثم اختر «السماح» باستخدام جهاز التحكم عن بُعد الخاص بالتلفاز.</string>
     <string name="remote_panel_unanswered_title">لم تتم الإجابة على الطلب</string>
+    <string name="remote_panel_unreachable_body">التلفاز متصل بهذه الشبكة، لكنه لا يستجيب لهذا الهاتف. أعد تشغيل التلفاز: اضغط مطوّلًا على زر الطاقة في جهاز التحكم الخاص به حتى تنطفئ الشاشة ثم تعمل من جديد، أو افصل التلفاز عن الكهرباء لمدة 30 ثانية. بعد ذلك سيتصل به هذا الهاتف تلقائيًا خلال دقيقتين تقريبًا.</string>
     <string name="remote_rocker_channel">القناة</string>
     <string name="remote_rocker_volume">الصوت</string>
     <string name="remote_source_close">إغلاق</string>

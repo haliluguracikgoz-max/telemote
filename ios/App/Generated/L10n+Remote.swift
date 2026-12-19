@@ -305,6 +305,11 @@ extension L10n {
             static var unansweredTitle: LocalizedStringResource {
                 LocalizedStringResource("remote.panel.unanswered_title", defaultValue: "Request Not Answered", table: "Remote")
             }
+
+            /// Your TV is on this network, but it isn’t responding to this phone. Restart the TV: hold the power button on its own remote until the screen turns off and comes back on, or unplug the TV for 30 seconds. This phone then connects by itself within about two minutes.
+            static var unreachableBody: LocalizedStringResource {
+                LocalizedStringResource("remote.panel.unreachable_body", defaultValue: "Your TV is on this network, but it isn’t responding to this phone. Restart the TV: hold the power button on its own remote until the screen turns off and comes back on, or unplug the TV for 30 seconds. This phone then connects by itself within about two minutes.", table: "Remote")
+            }
         }
 
         nonisolated enum Rocker {

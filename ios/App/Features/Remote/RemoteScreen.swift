@@ -2,6 +2,7 @@ import DesignSystem
 import RemoteCore
 import RemoteFeature
 import SwiftUI
+import UIKit
 
 /// The remote for one TV: the connection chip, the Source key and the power key, then the controls
 /// the TV supports (D-pad, Back, Home and Menu, volume and channel rockers, number pad, media
@@ -61,7 +62,7 @@ struct RemoteScreen<Companion: View>: View {
         .padding(.vertical, Tokens.Spacing.md)
         .screenBackground()
         .overlay(alignment: .bottom) { toastOverlay }
-        .animation(.easeInOut(duration: Tokens.Motion.normal), value: model.toast)
+        .animation(.easeInOut(duration: Tokens.Motion.normal), value: model.visibleToast)
         .animation(.easeInOut(duration: Tokens.Motion.fast), value: model.isNumberPadShown)
         .animation(.easeInOut(duration: Tokens.Motion.normal), value: model.panel)
         .onAppear { HapticEngine.shared.prepare() }
@@ -77,7 +78,10 @@ struct RemoteScreen<Companion: View>: View {
         .onChange(of: isVoiceOverRunning, initial: true) { _, isRunning in
             model.setKeepsToastsVisible(isRunning)
         }
-        .onChange(of: model.failureCount) { HapticEngine.shared.play(.error) }
+        .onChange(of: model.failureCount) {
+            HapticEngine.shared.play(.error)
+            announceHiddenToast()
+        }
         .onChange(of: model.longPressCount) { HapticEngine.shared.play(.firmPress) }
         .modifier(RemoteReviewRequest(model: model))
         .modifier(RemoteSourceSheet(model: model))
@@ -175,9 +179,16 @@ struct RemoteScreen<Companion: View>: View {
 
     // MARK: - Toast
 
+    /// VoiceOver reads a toast as it appears. When the panel explains the failure instead, it reads
+    /// the panel's text.
+    private func announceHiddenToast() {
+        guard model.toast != nil, model.visibleToast == nil, let message = model.panel?.message else { return }
+        UIAccessibility.post(notification: .announcement, argument: String(localized: message))
+    }
+
     @ViewBuilder
     private var toastOverlay: some View {
-        if let toast = model.toast {
+        if let toast = model.visibleToast {
             InlineToast(
                 style: .error,
                 message: toast.message.text,

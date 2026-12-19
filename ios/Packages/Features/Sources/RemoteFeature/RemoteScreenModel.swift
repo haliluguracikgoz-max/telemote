@@ -21,7 +21,8 @@ public final class RemoteScreenModel {
     /// keys it reported at its last connection (`TVDevice.supportedKeys`), so a known TV shows its
     /// remote at once; for a TV never connected, from the keys its capabilities imply.
     public private(set) var controls: RemoteControls
-    /// The message about the last failed command, while it is shown.
+    /// The message about the last failed command, until it times out or is dismissed. Show
+    /// `visibleToast`: some panels say it better.
     public private(set) var toast: RemoteToast?
     /// Goes up by one for every failed command: play the error haptic when it changes.
     public internal(set) var failureCount = 0
@@ -124,6 +125,8 @@ public final class RemoteScreenModel {
 
     /// Applies a new snapshot from the TV.
     public func apply(_ newState: ControllerState) {
+        // A toast the panel kept hidden must not turn up once the panel is gone.
+        let wasToastHidden = toast != visibleToast
         state = newState
         reviewPrompter?.connectionChanged(newState.connection)
         if !newState.supportedKeys.isEmpty {
@@ -133,7 +136,7 @@ public final class RemoteScreenModel {
             reportedCapabilities = newState.capabilities
         }
         refreshControls()
-        if newState.connection == .connected, toast?.issue == .unreachable {
+        if wasToastHidden || (newState.connection == .connected && toast?.issue == .unreachable) {
             dismissToast()
         }
         if availability != .ready {

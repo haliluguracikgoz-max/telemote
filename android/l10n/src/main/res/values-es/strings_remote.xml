@@ -60,6 +60,7 @@
     <string name="remote_panel_unanswered_accept_body">En tu televisor apareció una solicitud de este teléfono, pero nadie respondió a tiempo. Toca Reintentar y luego selecciona Aceptar con el control remoto del televisor.</string>
     <string name="remote_panel_unanswered_allow_body">Tu televisor preguntó si querías permitir este teléfono, pero nadie respondió a tiempo. Toca Reintentar y luego selecciona Permitir con el control remoto del televisor.</string>
     <string name="remote_panel_unanswered_title">Solicitud sin respuesta</string>
+    <string name="remote_panel_unreachable_body">Tu televisor está en esta red, pero no responde a este teléfono. Reinicia el televisor: mantén pulsado el botón de encendido de su propio control remoto hasta que la pantalla se apague y vuelva a encenderse, o desenchufa el televisor durante 30 segundos. Después, este teléfono se conectará automáticamente en unos dos minutos.</string>
     <string name="remote_rocker_channel">CANAL</string>
     <string name="remote_rocker_volume">VOL</string>
     <string name="remote_source_close">Cerrar</string>

@@ -28,7 +28,8 @@ public enum RemotePanel: Hashable, Sendable {
     case pairingLost
     /// Control of this kind of TV is paused remotely.
     case paused
-    /// The TV does not answer.
+    /// The TV is on this network (it announces itself) but does not answer this phone (#28). Only
+    /// restarting the TV helps, and the text says how; the session then connects by itself.
     case unreachable
     /// No one answered the TV's prompt in time (`.pairingTimedOut`): Try Again makes the TV ask once
     /// more, and the text names the button to choose on it.
@@ -100,12 +101,22 @@ extension RemoteScreenModel {
         onRoute?(.troubleshooting(device.tvProtocol, state.connection.failure))
     }
 
+    /// The toast to show. Beside the panel that says to restart the TV, the toast about the same
+    /// failure would contradict it ("Make sure it's on..."), so it stays hidden; `toast` still says
+    /// what failed.
+    public var visibleToast: RemoteToast? {
+        panel == .unreachable && toast?.issue == .unreachable ? nil : toast
+    }
+
     private static func panel(for error: TVError) -> RemotePanel {
         switch RemoteIssue(error) {
         case .pausedRemotely: .paused
         case .pairingLost: .pairingLost
-        case .unreachable, nil: .unreachable
+        // The session says `.unreachable` of a TV it knows to be on this network. The other errors
+        // of a TV that gives no answer do not say that, so they do not ask for a restart.
+        case .unreachable where error == .unreachable: .unreachable
         case .some(let issue): .problem(issue)
+        case nil: .problem(.unreachable)
         }
     }
 }

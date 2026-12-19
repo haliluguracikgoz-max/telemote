@@ -660,6 +660,16 @@
         "ar": "تعذّر الوصول إلى التلفاز"
       }
     },
+    "remote.panel.unreachable_body": {
+      "comment": "Text under the title remote.panel.failed_title when the TV is on this network but does not answer this phone (a Try Again button and a Get Help button follow). Only restarting the TV helps. Holding the power button and the 30 seconds without power are Samsung's own instructions; describe the first as the troubleshooting step that restarts a Samsung TV does. The second is for TVs that their remote cannot restart.",
+      "values": {
+        "en": "Your TV is on this network, but it isn’t responding to this phone. Restart the TV: hold the power button on its own remote until the screen turns off and comes back on, or unplug the TV for 30 seconds. This phone then connects by itself within about two minutes.",
+        "fr": "Votre téléviseur est connecté à ce réseau, mais il ne répond pas à ce téléphone. Redémarrez le téléviseur : maintenez enfoncée la touche Marche/Arrêt de sa propre télécommande jusqu’à ce que l’écran s’éteigne puis se rallume, ou débranchez le téléviseur pendant 30 secondes. Ce téléphone se connectera ensuite automatiquement, en deux minutes environ.",
+        "es": "Tu televisor está en esta red, pero no responde a este teléfono. Reinicia el televisor: mantén pulsado el botón de encendido de su propio control remoto hasta que la pantalla se apague y vuelva a encenderse, o desenchufa el televisor durante 30 segundos. Después, este teléfono se conectará automáticamente en unos dos minutos.",
+        "tr": "Televizyonunuz bu ağda, ancak bu telefona yanıt vermiyor. Televizyonu yeniden başlatın: Kendi kumandasındaki güç tuşunu, ekran kapanıp yeniden açılana kadar basılı tutun ya da televizyonun fişini 30 saniyeliğine çekin. Ardından bu telefon yaklaşık iki dakika içinde kendiliğinden bağlanır.",
+        "ar": "التلفاز متصل بهذه الشبكة، لكنه لا يستجيب لهذا الهاتف. أعد تشغيل التلفاز: اضغط مطوّلًا على زر الطاقة في جهاز التحكم الخاص به حتى تنطفئ الشاشة ثم تعمل من جديد، أو افصل التلفاز عن الكهرباء لمدة 30 ثانية. بعد ذلك سيتصل به هذا الهاتف تلقائيًا خلال دقيقتين تقريبًا."
+      }
+    },
     "remote.panel.problem_title": {
       "comment": "Title on the remote screen in place of the buttons for any other connection problem (an explanation and a button follow).",
       "values": {

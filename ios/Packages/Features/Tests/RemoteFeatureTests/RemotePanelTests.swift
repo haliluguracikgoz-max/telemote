@@ -34,8 +34,9 @@ struct RemotePanelTests: RemoteModelTesting {
 
     @Test(arguments: [
         (TVError.unreachable, RemotePanel.unreachable),
-        (.timedOut, .unreachable),
-        (.cancelled, .unreachable),
+        (.connectionRefused, .problem(.unreachable)),
+        (.timedOut, .problem(.unreachable)),
+        (.cancelled, .problem(.unreachable)),
         (.unauthorized, .pairingLost),
         (.pairingRequired, .pairingLost),
         (.pairingTimedOut, .unansweredPrompt(.accept)),
@@ -68,14 +69,16 @@ struct RemotePanelTests: RemoteModelTesting {
 
     @Test func theButtonTriesAgainWhenTheTVDoesNotAnswer() async {
         let model = makeModel(connection: .failed(.unreachable))
+        #expect(model.panel?.offersHelp == true)
         model.performPanelAction()
         #expect(model.isBusy)
         await model.waitUntilIdle()
         #expect(await sink.calls == [.reconnect])
     }
 
-    @Test func anUnexpectedReplyOffersToTryAgainThenHelp() async {
-        let model = makeModel(connection: .failed(.protocolViolation("Bad frame")))
+    @Test(arguments: [TVError.timedOut, .protocolViolation("Bad frame")])
+    func aProblemThatMayPassOffersToTryAgainThenHelp(error: TVError) async {
+        let model = makeModel(connection: .failed(error))
         #expect(model.panel?.action == .reconnect)
         #expect(model.panel?.offersHelp == true)
         model.performPanelAction()
@@ -101,5 +104,50 @@ struct RemotePanelTests: RemoteModelTesting {
         #expect(model.panel?.action == nil)
         #expect(routes.routes.isEmpty)
         #expect(!model.isBusy)
+    }
+
+    // MARK: - The toast beside the panel
+
+    @Test func aFailedTryAgainLeavesTheAdviceToThePanel() async {
+        await sink.fail(.reconnect, with: .unreachable)
+        let model = makeModel(connection: .failed(.unreachable))
+        model.performPanelAction()
+        await model.waitUntilIdle()
+        #expect(model.visibleToast == nil)
+        // The error haptic still plays, and the app still learns what failed.
+        #expect(model.failureCount == 1)
+        #expect(model.toast?.issue == .unreachable)
+    }
+
+    @Test func aToastLeavesWhenThePanelSaysToRestartTheTV() async {
+        await sink.fail(.tap(.up), with: .timedOut)
+        let model = makeModel()
+        model.activate(.up)
+        await model.waitUntilIdle()
+        #expect(model.visibleToast?.issue == .unreachable)
+        model.apply(ControllerState(connection: .failed(.unreachable)))
+        #expect(model.visibleToast == nil)
+        // Trying again takes the panel away and must not bring the toast back.
+        model.apply(ControllerState(connection: .reconnecting(attempt: 1)))
+        #expect(model.panel == nil)
+        #expect(model.visibleToast == nil)
+    }
+
+    @Test func anotherFailureShowsItsToastBesideThePanel() async {
+        await sink.fail(.reconnect, with: .protocolViolation("Bad frame"))
+        let model = makeModel(connection: .failed(.unreachable))
+        model.performPanelAction()
+        await model.waitUntilIdle()
+        #expect(model.visibleToast?.issue == .unexpectedReply)
+    }
+
+    /// "Your TV is off" and "Make sure it's on" ask for the same thing.
+    @Test func aFailedWakeShowsItsToastBesideThePanel() async {
+        await sink.fail(.wake, with: .unreachable)
+        let model = makeModel(connection: .asleep, device: Fixtures.wakeableDevice)
+        model.performPanelAction()
+        await model.waitUntilIdle()
+        #expect(model.panel == .asleep(canWake: true))
+        #expect(model.visibleToast?.issue == .unreachable)
     }
 }

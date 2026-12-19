@@ -60,6 +60,7 @@
     <string name="remote_panel_unanswered_accept_body">TV’nizde bu telefondan gelen bir istek göründü, ancak zamanında yanıt verilmedi. Tekrar Dene’ye dokunun, ardından TV kumandasıyla Kabul Et’i seçin.</string>
     <string name="remote_panel_unanswered_allow_body">TV’niz bu telefona izin verilip verilmeyeceğini sordu, ancak zamanında yanıt verilmedi. Tekrar Dene’ye dokunun, ardından TV kumandasıyla İzin Ver’i seçin.</string>
     <string name="remote_panel_unanswered_title">İstek yanıtlanmadı</string>
+    <string name="remote_panel_unreachable_body">Televizyonunuz bu ağda, ancak bu telefona yanıt vermiyor. Televizyonu yeniden başlatın: Kendi kumandasındaki güç tuşunu, ekran kapanıp yeniden açılana kadar basılı tutun ya da televizyonun fişini 30 saniyeliğine çekin. Ardından bu telefon yaklaşık iki dakika içinde kendiliğinden bağlanır.</string>
     <string name="remote_rocker_channel">KANAL</string>
     <string name="remote_rocker_volume">SES</string>
     <string name="remote_source_close">Kapat</string>
