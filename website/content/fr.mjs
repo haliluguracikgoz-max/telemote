@@ -292,7 +292,7 @@ export default {
                 'La marche à suivre dépend de votre téléphone :',
                 {
                   list: [
-                    '**iPhone :** ouvrez l’app Réglages, accédez à Confidentialité et sécurité > Réseau local et activez Telemote.',
+                    '**iPhone :** ouvrez l’app Réglages, accédez à Confidentialité et sécurité > Réseau local et activez Telemote. Si Réseau local est déjà activé, désactivez-le, puis réactivez-le. Si le problème persiste, redémarrez cet appareil.',
                     '**Android 17 ou version ultérieure :** ouvrez l’application Paramètres, accédez à Applications > Telemote > Autorisations > Appareils à proximité et sélectionnez Autoriser.',
                     '**Android 16 ou version antérieure :** aucune autorisation n’est nécessaire pour accéder à votre réseau local, il n’y a donc rien à activer.',
                   ],
@@ -312,7 +312,7 @@ export default {
                     'Votre routeur n’isole pas les appareils les uns des autres (isolation AP ou isolation des clients), une pratique courante sur les réseaux invités.',
                   ],
                 },
-                'Vous pouvez aussi vous connecter avec l’adresse IP du téléviseur.',
+                'Si le téléviseur est allumé mais n’apparaît toujours pas dans la liste, touchez Saisir l’adresse IP dans Telemote et saisissez celle du téléviseur. Elle figure dans ses réglages réseau.',
               ],
             },
             {

@@ -292,7 +292,7 @@ export default {
                 'Los pasos dependen de tu teléfono:',
                 {
                   list: [
-                    '**iPhone:** abre la app Ajustes, ve a Privacidad y seguridad > Red local y activa Telemote.',
+                    '**iPhone:** abre la app Ajustes, ve a Privacidad y seguridad > Red local y activa Telemote. Si Red local ya está activada, desactívala y vuelve a activarla. Si el problema persiste, reinicia este dispositivo.',
                     '**Android 17 o versiones posteriores:** abre la configuración del teléfono, ve a Aplicaciones > Telemote > Permisos > Dispositivos cercanos y elige Permitir.',
                     '**Android 16 o versiones anteriores:** Telemote no necesita ningún permiso para acceder a tu red local, así que no hay nada que activar.',
                   ],
@@ -312,7 +312,7 @@ export default {
                     'Tu router no aísla los dispositivos entre sí (aislamiento de AP o de clientes), algo habitual en las redes de invitados.',
                   ],
                 },
-                'También puedes conectarte con la dirección IP del televisor.',
+                'Si el televisor está encendido pero sigue sin aparecer en la lista, toca Escribir dirección IP en Telemote y escribe la dirección IP del televisor. La encontrarás en sus ajustes de red.',
               ],
             },
             {

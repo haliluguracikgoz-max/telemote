@@ -292,7 +292,7 @@ export default {
                 'Adımlar telefonunuza göre değişir:',
                 {
                   list: [
-                    '**iPhone:** Ayarlar uygulamasını açın, Gizlilik ve Güvenlik > Yerel Ağ bölümüne gidin ve Telemote seçeneğini açın.',
+                    '**iPhone:** Ayarlar uygulamasını açın, Gizlilik ve Güvenlik > Yerel Ağ bölümüne gidin ve Telemote seçeneğini açın. Yerel Ağ zaten açıksa kapatıp yeniden açın. Sorun devam ederse bu cihazı yeniden başlatın.',
                     '**Android 17 ve sonraki sürümler:** Ayarlar uygulamasını açın, Uygulamalar > Telemote > İzinler > Yakındaki cihazlar bölümüne gidin ve İzin ver’i seçin.',
                     '**Android 16 ve önceki sürümler:** Telemote’un yerel ağınıza erişmek için izne ihtiyacı yoktur, bu nedenle açmanız gereken bir ayar yok.',
                   ],
@@ -312,7 +312,7 @@ export default {
                     'Yönlendiriciniz cihazları birbirinden yalıtmıyor (AP izolasyonu ya da istemci izolasyonu); misafir ağlarında bu yaygın bir durumdur.',
                   ],
                 },
-                'TV’nin IP adresiyle de bağlanabilirsiniz.',
+                'TV açık olmasına rağmen hâlâ listede görünmüyorsa Telemote’ta IP Adresini Gir düğmesine dokunup TV’nin IP adresini yazın. TV bu adresi ağ ayarlarında gösterir.',
               ],
             },
             {

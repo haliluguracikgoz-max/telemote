@@ -296,7 +296,7 @@ export default {
                 'The steps depend on your phone:',
                 {
                   list: [
-                    '**iPhone:** open the Settings app, go to Privacy & Security > Local Network and turn on Telemote.',
+                    '**iPhone:** open the Settings app, go to Privacy & Security > Local Network and turn on Telemote. If Local Network is already on, turn it off and on again. If that doesn’t help, restart this device.',
                     '**Android 17 and later:** open the Settings app, go to Apps > Telemote > Permissions > Nearby devices and choose Allow.',
                     '**Android 16 and earlier:** Telemote needs no permission to reach your local network, so there’s nothing to turn on.',
                   ],
@@ -316,7 +316,7 @@ export default {
                     'Your router doesn’t isolate devices from each other (AP or client isolation), which is common on guest networks.',
                   ],
                 },
-                'You can also connect with the TV’s IP address.',
+                'If the TV is on but still isn’t listed, tap Enter IP Address in Telemote and type the TV’s IP address. The TV shows it in its network settings.',
               ],
             },
             {

@@ -46,7 +46,7 @@ export const site = {
   /** Dates shown on the legal pages and used as `lastmod` in the sitemap (ISO 8601). */
   dates: {
     site: '2026-12-13',
-    support: '2026-12-16',
+    support: '2026-12-19',
     privacy: '2026-12-16',
     terms: '2026-12-16',
     deleteAccount: '2026-12-16',
