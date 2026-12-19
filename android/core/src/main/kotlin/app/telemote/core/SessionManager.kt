@@ -33,6 +33,12 @@ import kotlinx.coroutines.withContext
  * - A paired TV stays paired (#21): in the foreground the session keeps trying a TV that does not
  *   answer, the delay growing to the backoff's maximum, until it answers. Only a refusal of the
  *   stored pairing stops it ([SessionState.needsPairing]). It never deletes stored secrets.
+ * - A TV that does not answer but still announces itself ([TVPresence]) is on and cannot be reached:
+ *   it shows as [ConnectionState.Failed] with [TVError.Unreachable] instead of asleep, and the session
+ *   tries again every [Configuration.awakeRetryInterval] (#28).
+ * - A TV that refuses the connection is starting up, unless it was just switched off: it shows as
+ *   reconnecting and is tried as often, for up to [Configuration.startupWindow]. Only then it shows as
+ *   failed with [TVError.ConnectionRefused].
  * - A prompt the TV shows during an automatic reconnect (Allow) is published as
  *   [ConnectionState.Pairing], and the session waits for the answer. It never asks again by itself:
  *   when nobody answers ([TVError.PairingTimedOut]), it stops until the user tries again.
@@ -63,6 +69,8 @@ class SessionManager(
     internal val waker: TVWaker? = null,
     /** Where reports of the TVs about themselves are saved. */
     internal val devices: DeviceRepository? = null,
+    /** Without it every TV that does not answer looks asleep. */
+    internal val presence: TVPresence? = null,
     internal val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     internal val configuration: Configuration = Configuration(),
 ) {
@@ -76,6 +84,24 @@ class SessionManager(
          * paired and reconnects by itself (#21). A refusal of the stored pairing stops it.
          */
         val keepsTrying: Boolean = true,
+        /**
+         * A TV that does not answer but announces itself ([TVPresence]) is on. It is shown as
+         * unreachable not sooner than this after the connection was lost or the connect began: until
+         * then it may be a hiccup.
+         */
+        val unreachableDelay: Duration = 8.seconds,
+        /**
+         * A TV that refuses the connection is starting up: it is on the network before the service
+         * that accepts connections. It is shown as reconnecting for this long, and only then as failed
+         * with [TVError.ConnectionRefused].
+         */
+        val startupWindow: Duration = 120.seconds,
+        /**
+         * The longest pause between attempts while the TV is on, because it announces itself or starts
+         * up, instead of the growing backoff: the next attempt should come soon after the moment when
+         * the TV can be reached.
+         */
+        val awakeRetryInterval: Duration = 3.seconds,
         /** How long the connection stays open in the background. */
         val backgroundTimeout: Duration = 300.seconds,
         /** After a wake signal, how long to keep trying to connect, and how often. */
@@ -119,9 +145,10 @@ class SessionManager(
     /**
      * Makes [device] the active TV and connects to it, pairing through [pairing] when the TV asks.
      * The previous TV's session is closed first. Returns once connected; otherwise throws why
-     * ([TVError.DisabledRemotely], [TVError.PairingRequired], [TVError.Unreachable] when it looks
-     * asleep...), and the state shows it too. Cancelling the caller (the pairing screen closed) stops
-     * the attempt.
+     * ([TVError.DisabledRemotely], [TVError.PairingRequired], [TVError.Unreachable] when the TV does
+     * not answer...), and the state shows it too. Without [pairing] this can take a while: several
+     * attempts, and up to [Configuration.startupWindow] for a TV that starts up. Cancelling the caller
+     * (the pairing screen closed) stops the attempt.
      */
     suspend fun connect(device: TVDevice, pairing: PairingInteraction? = null) {
         startAndAwait {
@@ -216,6 +243,7 @@ class SessionManager(
             if (isInBackground) return@isolated
             isInBackground = true
             stopKeepingTrying()
+            forgetPresence()
             backgroundSince = timeSource.markNow()
             backgroundTimer?.cancel()
             val timeout = configuration.backgroundTimeout
@@ -238,13 +266,17 @@ class SessionManager(
             backgroundSince = null
             backgroundTimer?.cancel()
             backgroundTimer = null
-            val connected = session
-            if (connected != null && connected.phase == Phase.Connected && timeAway != null &&
-                timeAway >= configuration.backgroundTimeout
-            ) {
-                // The app was frozen before the timer could close the connection, which is most
-                // likely dead by now: start over.
-                stopConnection(connected.id, Phase.Suspended)
+            val before = session
+            // The time away says nothing about how long the TV takes to start up.
+            before?.startup = null
+            if (before != null && timeAway != null && timeAway >= configuration.backgroundTimeout) {
+                // A TV switched off from the app before that may be on again.
+                before.announcements = Announcements.Unknown
+                if (before.phase == Phase.Connected) {
+                    // The app was frozen before the timer could close the connection, which is most
+                    // likely dead by now: start over.
+                    stopConnection(before.id, Phase.Suspended)
+                }
             }
             val current = session ?: return@isolated
             if (isInBackground || current.isWaitingForAnswerOnTV ||
@@ -276,9 +308,13 @@ class SessionManager(
 
     // Retrying, waking and kill switches
 
-    /** Tries the active TV again now (a "Try again" button). Returns once connected. */
+    /**
+     * Tries the active TV again now (a "Try again" button). Returns once connected. When the caller
+     * stops waiting, the session goes on by itself: a screen that closes never leaves the TV
+     * disconnected (#21).
+     */
     suspend fun reconnect() {
-        startAndAwait {
+        startAndAwait(endsWithCaller = false) {
             val current = session ?: throw TVError.Unreachable
             if (current.phase == Phase.Connected) return@startAndAwait null
             startRun(Run.Resume, current.id) ?: throw TVError.Cancelled
@@ -287,8 +323,10 @@ class SessionManager(
 
     /**
      * Wakes the active TV through the [TVWaker] and reconnects, retrying for
-     * [Configuration.wakeRetryWindow]. Throws [TVError.Unsupported] when the TV has no MAC address
-     * or there is no waker.
+     * [Configuration.wakeRetryWindow], or longer while the TV starts up. Throws [TVError.Unsupported]
+     * when the TV has no MAC address or there is no waker, [TVError.ConnectionRefused] when the TV
+     * never finishes starting up, and [TVError.Unreachable] when it still does not answer: the state
+     * then shows it asleep, or failed with [TVError.Unreachable] when it announces itself.
      */
     suspend fun wake() {
         startAndAwait {
@@ -391,26 +429,30 @@ class SessionManager(
     /**
      * Runs [start] on the serial dispatcher and waits for the run it returns (none: nothing to wait
      * for). A caller cancelled while [start] runs, even on its way back when [isolated] drops the
-     * result, still cancels the run, as on iOS.
+     * result, still cancels the run, as on iOS. Without [endsWithCaller] only the wait ends, and the
+     * run goes on.
      */
-    private suspend fun startAndAwait(start: suspend CoroutineScope.() -> Deferred<Unit>?) {
+    private suspend fun startAndAwait(
+        endsWithCaller: Boolean = true,
+        start: suspend CoroutineScope.() -> Deferred<Unit>?,
+    ) {
         var started: Deferred<Unit>? = null
         try {
             isolated { start().also { started = it } }
         } catch (error: CancellationException) {
-            started?.cancel()
+            if (endsWithCaller) started?.cancel()
             throw error
         }
-        awaitRun(started ?: return)
+        awaitRun(started ?: return, endsWithCaller)
     }
 
-    /** Waits for a run, forwarding cancellation of the caller to it. */
-    private suspend fun awaitRun(run: Deferred<Unit>) {
+    /** Waits for a run. With [endsWithCaller], cancelling the caller cancels the run too. */
+    private suspend fun awaitRun(run: Deferred<Unit>, endsWithCaller: Boolean) {
         try {
             run.await()
         } catch (error: CancellationException) {
             if (!currentCoroutineContext().isActive) {
-                run.cancel()
+                if (endsWithCaller) run.cancel()
                 throw error
             }
             // The run was stopped by another one.
@@ -487,6 +529,7 @@ class SessionManager(
         ending.gate.set(ConnectionGate.Status.Closed(TVError.Cancelled))
         ending.observer?.cancel()
         ending.run?.cancel()
+        ending.presenceQuestion?.cancel()
         publish()
         ending.engine.cancelHolds()
         ending.controller.close()

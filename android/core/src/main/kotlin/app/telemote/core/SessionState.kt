@@ -18,7 +18,8 @@ interface TVWaker {
 interface TVPresence {
     /**
      * True as soon as the TV announces itself on the network; false when it did not within a few
-     * seconds, or when this kind of TV does not announce itself.
+     * seconds, or when this kind of TV does not announce itself. It runs on the session's dispatcher,
+     * so it must not block the thread.
      */
     suspend fun isAnnouncing(device: TVDevice): Boolean
 }

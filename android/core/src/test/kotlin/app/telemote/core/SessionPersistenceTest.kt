@@ -7,15 +7,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -66,7 +63,7 @@ class SessionPersistenceTest {
             listOf(
                 ConnectStep.Fail(TVError.Unreachable),
                 ConnectStep.Fail(TVError.TimedOut),
-                ConnectStep.Fail(TVError.ConnectionRefused),
+                ConnectStep.Fail(TVError.TimedOut),
                 ConnectStep.Fail(TVError.Unreachable),
                 ConnectStep.Succeed,
             ),
@@ -251,6 +248,51 @@ class SessionPersistenceTest {
         assertEquals(0L, testScheduler.currentTime)
     }
 
+    /** "Test again" in the help center: the user closes it before the TV answers. */
+    @Test
+    fun theSessionGoesOnWhenNobodyWaitsForTryAgain() = runTest {
+        val (manager, fake) = SessionHarness(this).asleep(
+            sampleDevice(),
+            listOf(ConnectStep.Hang, ConnectStep.Succeed),
+            KEEPS_TRYING,
+        )
+        val waiting = launch { manager.reconnect() }
+        fake.connects.waitFor(2)
+        waiting.cancelAndJoin()
+        assertTrue(waiting.isCancelled)
+        runCurrent()
+        // Only the wait ended, not the attempt: the TV never shows as disconnected.
+        assertEquals(ConnectionState.Reconnecting(1), manager.state.value.connection)
+        fake.failConnect(TVError.TimedOut)
+        runCurrent()
+        assertEquals(ConnectionState.Asleep, manager.state.value.connection)
+        expectPause(fake, 2.seconds)
+        assertTrue(manager.state.value.isConnected)
+    }
+
+    /** The same when the user closes it while the attempt is being started. */
+    @Test
+    fun theSessionGoesOnWhenTheCallerLeavesWhileTryAgainStarts() = runTest {
+        val (manager, fake) = SessionHarness(this).asleep(
+            sampleDevice(),
+            listOf(ConnectStep.Succeed),
+            KEEPS_TRYING,
+        )
+        val waiting = launch { manager.reconnect() }
+        // Unconfined: it sees the state at once, before the attempt exists.
+        launch(UnconfinedTestDispatcher(testScheduler)) {
+            manager.waitForState { it.connection == ConnectionState.Reconnecting(1) }
+            assertEquals(1, fake.connects.value)
+            waiting.cancel()
+        }
+        waiting.join()
+        assertTrue(waiting.isCancelled)
+        runCurrent()
+        assertTrue(manager.state.value.isConnected)
+        assertEquals(2, fake.connects.value)
+        assertEquals(0L, testScheduler.currentTime)
+    }
+
     @Test
     fun aNetworkChangeLeavesAConnectedTVAlone() = runTest {
         val (manager, fake) = SessionHarness(this).connected(configuration = KEEPS_TRYING)
@@ -360,34 +402,6 @@ class SessionPersistenceTest {
                 NetworkChange -> manager.networkDidChange()
             }
         }
-    }
-
-    /**
-     * Checks that the session's next pause does not end before [delay] (no new attempt), lets it
-     * pass, and checks that the next attempt started. A longer pause shows as a missing attempt.
-     */
-    private fun TestScope.expectPause(fake: FakeTVController, delay: Duration) {
-        val before = fake.connects.value
-        advance(delay - 1.milliseconds)
-        assertEquals(before, fake.connects.value, "The pause ended before $delay")
-        advance(1.milliseconds)
-        assertEquals(before + 1, fake.connects.value, "No attempt after $delay")
-    }
-
-    /**
-     * The connections the session shows, without repeats, until [until]. It collects unconfined, so
-     * it sees every state the session publishes, not only the latest.
-     */
-    private fun TestScope.connections(
-        manager: SessionManager,
-        until: ConnectionState,
-    ): Deferred<List<ConnectionState>> = async(UnconfinedTestDispatcher(testScheduler)) {
-        val shown = mutableListOf<ConnectionState>()
-        manager.state.first { state ->
-            if (shown.lastOrNull() != state.connection) shown += state.connection
-            state.connection == until
-        }
-        shown
     }
 
     companion object {

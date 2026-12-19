@@ -31,7 +31,10 @@ internal sealed interface Run {
     /** Foreground, "Try again", or a kill switch lifted: first attempt at once. */
     data object Resume : Run
 
-    /** The connection dropped: backoff before every attempt, never a wake. */
+    /**
+     * The connection dropped, or a TV that did not answer is starting up: backoff before every
+     * attempt, never a wake.
+     */
     data object Reconnect : Run
 
     /** `wake()` or power on while asleep. */
@@ -92,12 +95,22 @@ internal class Session(
      */
     var poweredOffAt: ComparableTimeMark? = null
 
+    /** The question to [TVPresence] whose answer the session has not used yet. */
+    var presenceQuestion: PresenceQuestion? = null
+
+    /** What the TV's announcements said while it did not answer. */
+    var announcements: Announcements = Announcements.Unknown
+
+    /** The TV refuses connections, as one that starts up does; null when it does not. */
+    var startup: Startup? = null
+
     val wasPoweredOffRecently: Boolean
         get() = poweredOffAt?.let { it.elapsedNow() < POWER_OFF_WINDOW } == true
 
     /**
-     * The session reconnects by itself after a drop (nobody waits for that run), so the foreground
-     * or a network change may try again at once instead of waiting out the backoff.
+     * The session reconnects by itself after a drop, or while the TV starts up (nobody waits for that
+     * run), so the foreground or a network change may try again at once instead of waiting out the
+     * backoff.
      */
     val isReconnectingAfterDrop: Boolean
         get() = phase is Phase.Reconnecting && run != null && runKind == Run.Reconnect

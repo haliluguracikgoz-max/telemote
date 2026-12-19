@@ -22,14 +22,18 @@ sealed interface ConnectStep {
 
     data class Fail(val error: TVError) : ConnectStep
 
-    /** Waits until [FakeTVController.finishConnect], [FakeTVController.disconnect] or cancellation of the caller. */
+    /**
+     * Waits until [FakeTVController.finishConnect], [FakeTVController.failConnect],
+     * [FakeTVController.disconnect] or cancellation of the caller.
+     */
     data object Hang : ConnectStep
 
     /**
      * Plays the adapter's side of pairing: runs [script] with the attempt number (1 for the first
      * `connect`) and the pairing UI, then connects unless it throws. Without a pairing UI `connect`
-     * throws [TVError.PairingRequired], as an adapter does. [FakeTVController.finishConnect] and
-     * [FakeTVController.disconnect] end the script early (it is cancelled), like [Hang].
+     * throws [TVError.PairingRequired], as an adapter does. [FakeTVController.finishConnect],
+     * [FakeTVController.failConnect] and [FakeTVController.disconnect] end the script early (it is
+     * cancelled), like [Hang].
      */
     class Pair(val script: suspend (attempt: Int, pairing: PairingInteraction) -> Unit) : ConnectStep
 }
@@ -159,6 +163,12 @@ class FakeTVController(
     fun finishConnect() {
         val pending = synchronized(lock) { pendingConnect.also { pendingConnect = null } }
         pending?.resume()
+    }
+
+    /** Makes a `connect` waiting in [ConnectStep.Hang] or [ConnectStep.Pair] fail now, like one that timed out. */
+    fun failConnect(error: TVError) {
+        val pending = synchronized(lock) { pendingConnect.also { pendingConnect = null } }
+        pending?.resume(Result.failure(error))
     }
 
     /** Updates published after `Connecting`, before the connected state. */

@@ -52,6 +52,9 @@ internal val TVError.isTransient: Boolean
     get() = this == TVError.Unreachable || this == TVError.ConnectionRefused || this == TVError.TimedOut ||
         this is TVError.ProtocolViolation
 
-/** The TV looks switched off or asleep rather than broken. */
-internal val TVError.suggestsAsleep: Boolean
-    get() = this == TVError.Unreachable || this == TVError.ConnectionRefused || this == TVError.TimedOut
+/**
+ * Nothing came back from the TV: it is off, or on and cannot be reached (#28). A TV that refuses the
+ * connection was reached.
+ */
+internal val TVError.isNoAnswer: Boolean
+    get() = this == TVError.Unreachable || this == TVError.TimedOut

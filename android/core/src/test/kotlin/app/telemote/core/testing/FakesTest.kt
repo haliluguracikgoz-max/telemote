@@ -39,7 +39,7 @@ class FakesTest {
     }
 
     @Test
-    fun aHangingConnectEndsWithFinishConnectOrDisconnect() = runTest {
+    fun aHangingConnectEndsWhenTheTestSays() = runTest {
         val fake = FakeTVController(device, otherwise = ConnectStep.Hang)
         val first = async { runCatching { fake.connect(null) } }
         runCurrent()
@@ -54,6 +54,12 @@ class FakesTest {
         assertEquals(TVError.Cancelled, second.await().exceptionOrNull())
         assertEquals(ConnectionState.Disconnected, fake.state.value.connection)
         assertEquals(1, fake.disconnects.value)
+
+        val third = async { runCatching { fake.connect(null) } }
+        runCurrent()
+        fake.failConnect(TVError.TimedOut)
+        assertEquals(TVError.TimedOut, third.await().exceptionOrNull())
+        assertEquals(ConnectionState.Disconnected, fake.state.value.connection)
     }
 
     @Test

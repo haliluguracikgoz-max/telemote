@@ -2,6 +2,7 @@ package app.telemote.core
 
 import kotlin.math.max
 import kotlin.time.Duration
+import kotlin.time.TimeMark
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -55,6 +56,8 @@ internal suspend fun SessionManager.startRun(kind: Run, id: Int): Deferred<Unit>
         try {
             runConnection(kind, id, runId)
         } finally {
+            // The next run starts after this one has ended, so a question here is this run's.
+            if (session?.id == id) stopAskingForPresence()
             withContext(NonCancellable) { runEnded(id, runId) }
         }
     }
@@ -132,13 +135,12 @@ private suspend fun SessionManager.runConnection(kind: Run, id: Int, runId: Int)
         }
         throw TVError.DisabledRemotely
     }
-    ensureCurrent(id, runId)
-    when (kind) {
-        Run.Wake -> return wakeAndRetry(id, runId)
-        Run.Probe -> return keepTrying(id, runId)
-        Run.Adopt -> if (takeOverConnection(id, runId)) return
-        else -> Unit
-    }
+    val current = current(id, runId)
+    if (kind == Run.Probe) return keepTrying(id, runId)
+    // Every other run gives a TV that starts up the whole startup window again.
+    current.startup = null
+    if (kind == Run.Wake) return wakeAndRetry(id, runId)
+    if (kind == Run.Adopt && takeOverConnection(id, runId)) return
     try {
         connectWithRetries(kind, id, runId)
     } catch (failure: TVError) {
@@ -148,26 +150,79 @@ private suspend fun SessionManager.runConnection(kind: Run, id: Int, runId: Int)
 }
 
 private suspend fun SessionManager.connectWithRetries(kind: Run, id: Int, runId: Int) {
+    val start = timeSource.markNow()
+    val session = current(id, runId)
+    session.announcements = session.announcements.forgotten()
     val pairing = kind.pairing
     val attempts = if (pairing == null) max(1, configuration.maximumReconnectAttempts) else 1
-    var lastError: TVError = TVError.Unreachable
-    for (attempt in 1..attempts) {
-        kind.delayBefore(attempt, configuration.backoff)?.let { pause(it, id, runId) }
+    var delay = kind.delayBefore(1, configuration.backoff)
+    var attempt = 1
+    while (true) {
+        delay?.let { pause(it, id, runId) }
         setPhase(kind.phaseFor(attempt), id, runId)
-        try {
-            attemptConnect(id, runId, if (attempt == 1) pairing else null)
-            return
-        } catch (failure: TVError) {
-            lastError = failure
-            stopUnlessTransient(failure, id, runId)
+        val isLast = attempt >= attempts
+        // One failed attempt may be a hiccup. The last one does not ask about a TV that was silent so
+        // far: waiting for the answer would only hold up what the screen says.
+        if (attempt > 1 && !(isLast && session.announcements.isOff)) askForPresence(id)
+        val failure = tryToConnect(id, runId, if (attempt == 1) pairing else null) ?: return
+        val backoff = if (isLast) null else kind.delayBefore(attempt + 1, configuration.backoff)
+        delay = delayBeforeRetry(failure, backoff, start, id, runId)
+        attempt += 1
+    }
+}
+
+/**
+ * The pause before the next attempt of a run that began at [start], after one failed with [failure].
+ * [backoff] is the planned pause, null when the attempts ran out: then the run gives up, which sets the
+ * phase and throws.
+ *
+ * A TV that starts up or announces itself is on. It is tried again soon, also after the last attempt:
+ * for [SessionManager.Configuration.startupWindow] when it starts up, otherwise until
+ * [SessionManager.Configuration.unreachableDelay] after the start. Then the run gives up and calls the
+ * TV unreachable when it only announces itself.
+ */
+private suspend fun SessionManager.delayBeforeRetry(
+    failure: TVError,
+    backoff: Duration?,
+    start: TimeMark,
+    id: Int,
+    runId: Int,
+): Duration {
+    val failedAt = timeSource.markNow()
+    val soon = configuration.awakeRetryInterval
+    val startup = startupInProgress(id)
+    if (startup != null && !startup.isQuiet) return minOf(backoff ?: soon, soon)
+    var next = backoff
+    val isShort = next != null && next <= soon
+    // Early on, a short pause does not wait for the answer, which would change nothing yet.
+    if (!isShort || start.elapsedNow() >= configuration.unreachableDelay) {
+        val announcements = hearPresence(id, runId)
+        if (announcements == Announcements.Steady && startup == null &&
+            start.elapsedNow() >= configuration.unreachableDelay
+        ) {
+            setPhase(Phase.Failed(TVError.Unreachable), id, runId)
+            throw TVError.Unreachable
         }
+        if (announcements.isOn) next = minOf(next ?: soon, soon)
     }
-    if (lastError.suggestsAsleep) {
-        setPhase(Phase.Asleep, id, runId)
-        throw TVError.Unreachable
-    }
-    setPhase(Phase.Failed(lastError), id, runId)
-    throw lastError
+    if (next == null) throw settle(failure, id, runId).commandError
+    // The wait for the answer is part of the pause.
+    return next - failedAt.elapsedNow()
+}
+
+/**
+ * Shows what a TV that failed with [failure] looks like while no attempt follows soon, and returns that
+ * phase: asleep when it does not answer, otherwise the failure.
+ */
+private suspend fun SessionManager.settle(failure: TVError, id: Int, runId: Int): Phase {
+    val session = current(id, runId)
+    // A TV that was just switched off refuses connections because it goes off.
+    val isGoingOff = failure == TVError.ConnectionRefused && session.announcements == Announcements.Fading
+    val phase = if (failure.isNoAnswer || isGoingOff) Phase.Asleep else Phase.Failed(failure)
+    setPhase(phase, id, runId)
+    // If it refuses connections after this, it starts up from the beginning.
+    if (phase == Phase.Asleep) session.startup = null
+    return phase
 }
 
 private suspend fun SessionManager.wakeAndRetry(id: Int, runId: Int) {
@@ -178,6 +233,8 @@ private suspend fun SessionManager.wakeAndRetry(id: Int, runId: Int) {
         throw TVError.Unsupported
     }
     setPhase(Phase.Reconnecting(attempt = 1), id, runId)
+    // The user wants the TV on: what it announces or refuses counts again, also after a power off.
+    current(id, runId).announcements = Announcements.Unknown
     sendWake(waker, device)
     val started = timeSource.markNow()
     var attempt = 1
@@ -185,36 +242,73 @@ private suspend fun SessionManager.wakeAndRetry(id: Int, runId: Int) {
         pause(configuration.wakeRetryInterval, id, runId)
         attempt += 1
         setPhase(Phase.Reconnecting(attempt), id, runId)
-        try {
-            attemptConnect(id, runId, null)
-            return
-        } catch (failure: TVError) {
-            stopUnlessTransient(failure, id, runId)
-            // The TV may have missed the packet while its network was asleep.
-            sendWake(waker, device)
-        }
+        askForPresence(id)
+        if (tryToConnect(id, runId) == null) return
+        // The TV may have missed the packet while its network was asleep.
+        sendWake(waker, device)
     }
-    setPhase(Phase.Asleep, id, runId)
+    if (startupInProgress(id) != null) {
+        // It woke up, but starting up takes it longer.
+        connectWithRetries(Run.Reconnect, id, runId)
+        return
+    }
+    // Only now: a TV that starts up may announce itself before it accepts connections.
+    val announcements = hearPresence(id, runId)
+    setPhase(if (announcements.isOn) Phase.Failed(TVError.Unreachable) else Phase.Asleep, id, runId)
     throw TVError.Unreachable
 }
 
 /**
- * Keeps trying a TV that does not answer, after the run that gave up: the delay grows from where
- * that run stopped to the backoff's maximum. The phase (asleep, or a failure that may pass) stays
- * until the TV answers; a refusal of the stored pairing ends the run.
+ * Keeps trying a TV that does not answer, after the run that gave up: the delay grows from where that
+ * run stopped to the backoff's maximum, or stays at [SessionManager.Configuration.awakeRetryInterval]
+ * while the TV announces itself. The phase (asleep, unreachable, or a failure that may pass) stays
+ * during each attempt. The run ends when the TV refuses the stored pairing, or when it starts up: then a
+ * reconnect follows (see [keepTryingIfUnanswered]).
  */
 private suspend fun SessionManager.keepTrying(id: Int, runId: Int) {
+    val session = current(id, runId)
     var attempt = max(1, configuration.maximumReconnectAttempts)
+    var waited = Duration.ZERO
     while (true) {
-        attempt += 1
-        pause(configuration.backoff.delay(attempt), id, runId)
-        try {
-            attemptConnect(id, runId, null)
-            return
-        } catch (failure: TVError) {
-            stopUnlessTransient(failure, id, runId)
-            setPhase(if (failure.suggestsAsleep) Phase.Asleep else Phase.Failed(failure), id, runId)
+        val phaseBefore = session.phase
+        var delay = configuration.awakeRetryInterval
+        if (!session.announcements.isOn) {
+            attempt += 1
+            delay = configuration.backoff.delay(attempt)
         }
+        // The wait for the answer after the last attempt was part of the pause.
+        pause(delay - waited, id, runId)
+        askForPresence(id)
+        val failure = tryToConnect(id, runId) ?: return
+        if (startupInProgress(id) != null) throw failure
+        val failedAt = timeSource.markNow()
+        val announcements = hearPresence(id, runId)
+        waited = failedAt.elapsedNow()
+        if (announcements == Announcements.Steady) {
+            setPhase(Phase.Failed(TVError.Unreachable), id, runId)
+        } else if (settle(failure, id, runId) == Phase.Asleep && phaseBefore != Phase.Asleep) {
+            // It was on until now. The user may be restarting it, so the backoff starts over.
+            attempt = 0
+        }
+    }
+}
+
+/**
+ * One attempt of a run that takes several. Returns null once connected, and otherwise why it failed when
+ * another attempt may work; throws when the run is over (see [stopUnlessTransient]).
+ */
+private suspend fun SessionManager.tryToConnect(
+    id: Int,
+    runId: Int,
+    pairing: PairingInteraction? = null,
+): TVError? {
+    try {
+        attemptConnect(id, runId, pairing)
+        return null
+    } catch (failure: TVError) {
+        stopUnlessTransient(failure, id, runId)
+        learn(failure)
+        return failure
     }
 }
 
@@ -266,6 +360,8 @@ private suspend fun SessionManager.takeOverConnection(id: Int, runId: Int): Bool
     current.latest = snapshot
     current.lastConnected = snapshot
     current.poweredOffAt = null
+    current.announcements = Announcements.Unknown
+    current.startup = null
     current.engine.setHoldableKeys(snapshot.holdableKeys)
     publish()
     recordReport(before.controller, snapshot.supportedKeys, id, runId)
@@ -301,14 +397,15 @@ private suspend fun SessionManager.runEnded(id: Int, runId: Int) {
 
 /**
  * Starts the [Run.Probe] run for a TV that does not answer (asleep, or failed for a reason that may
- * pass), in the foreground and when the configuration keeps trying.
+ * pass), in the foreground and when the configuration keeps trying. A TV that starts up gets a
+ * [Run.Reconnect] run: the screen says that it is coming back.
  */
 private suspend fun SessionManager.keepTryingIfUnanswered(id: Int) {
     // In a cancelled scope the new run would end at once, and start the next one, forever.
     if (!configuration.keepsTrying || isInBackground || !scope.isActive) return
     val current = session ?: return
     if (current.id != id || !current.phase.isWorthRetrying) return
-    startRun(Run.Probe, id)
+    startRun(if (startupInProgress(id) == null) Run.Probe else Run.Reconnect, id)
 }
 
 // Drops
@@ -391,6 +488,9 @@ private fun SessionManager.recordReport(controller: TVController, keys: Set<Remo
 
 private suspend fun SessionManager.connectionDropped(id: Int, error: TVError?) {
     val current = session?.takeIf { it.id == id && it.phase == Phase.Connected } ?: return
+    if (current.wasPoweredOffRecently || current.latest.connection == ConnectionState.Asleep) {
+        current.announcements = Announcements.Fading
+    }
     when {
         error != null && !error.isTransient -> stopConnection(id, Phase.Failed(error))
         current.wasPoweredOffRecently -> {
@@ -410,8 +510,9 @@ private suspend fun SessionManager.connectionDropped(id: Int, error: TVError?) {
 
 private fun SessionManager.shouldWakeAutomatically(kind: Run, id: Int): Boolean {
     val current = session
+    // Only a TV that looks asleep: one that announces itself is on already.
     if (!configuration.wakesOnConnect || waker == null || current == null || current.id != id ||
-        current.device.macAddress == null || current.wasPoweredOffRecently
+        current.phase != Phase.Asleep || current.device.macAddress == null || current.wasPoweredOffRecently
     ) {
         return false
     }
@@ -444,7 +545,7 @@ private fun SessionManager.isSameRun(id: Int, runId: Int): Boolean {
 private suspend fun SessionManager.isCurrent(id: Int, runId: Int): Boolean =
     isSameRun(id, runId) && currentCoroutineContext().isActive
 
-private suspend fun SessionManager.current(id: Int, runId: Int): Session {
+internal suspend fun SessionManager.current(id: Int, runId: Int): Session {
     val current = session
     if (current == null || !isCurrent(id, runId)) throw TVError.Cancelled
     return current

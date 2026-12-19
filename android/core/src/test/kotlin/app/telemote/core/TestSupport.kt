@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.fail
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.AbstractLongTimeSource
 import kotlin.time.DurationUnit
@@ -20,6 +21,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.yield
@@ -49,8 +51,11 @@ internal fun testingConfiguration(
     wakesOnConnect = wakesOnConnect,
 )
 
-/** The fakes a session test needs, fresh for every test. The manager runs on the test's virtual time. */
-internal class SessionHarness(private val test: TestScope) {
+/**
+ * The fakes a session test needs, fresh for every test. The manager runs on the test's virtual time.
+ * Without [presence], as in the tests that are not about it, every TV that does not answer looks asleep.
+ */
+internal class SessionHarness(private val test: TestScope, private val presence: TVPresence? = null) {
     val factory = FakeFactory()
     val killSwitches = FakeKillSwitches()
     val waker = FakeWaker()
@@ -65,6 +70,7 @@ internal class SessionHarness(private val test: TestScope) {
         scope = test.backgroundScope,
         waker = waker,
         devices = devices,
+        presence = presence,
         timeSource = timeSource,
         configuration = configuration,
     )
@@ -115,6 +121,55 @@ internal class SkewedTimeSource(
 /** Returns the first session state that matches, the current one included. */
 internal suspend fun SessionManager.waitForState(predicate: (SessionState) -> Boolean): SessionState =
     state.first(predicate)
+
+/**
+ * The connections the session shows, without repeats, until [until]. It collects unconfined, so it sees
+ * every state the session publishes, not only the latest.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun TestScope.connections(
+    manager: SessionManager,
+    until: ConnectionState,
+): Deferred<List<ConnectionState>> = async(UnconfinedTestDispatcher(testScheduler)) {
+    val shown = mutableListOf<ConnectionState>()
+    manager.state.first { state ->
+        if (shown.lastOrNull() != state.connection) shown += state.connection
+        state.connection == until
+    }
+    shown
+}
+
+/**
+ * Checks that the session's next pause does not end before [delay] (no new attempt), lets it pass, and
+ * checks that the next attempt started. A longer pause shows as a missing attempt.
+ */
+internal fun TestScope.expectPause(fake: FakeTVController, delay: Duration) {
+    val before = fake.connects.value
+    advance(delay - 1.milliseconds)
+    assertEquals(before, fake.connects.value, "The pause ended before $delay")
+    advance(1.milliseconds)
+    assertEquals(before + 1, fake.connects.value, "No attempt after $delay")
+}
+
+/** Several pauses in a row, in seconds (see [expectPause]). Each attempt between them must end at once. */
+internal fun TestScope.expectPauses(fake: FakeTVController, vararg seconds: Int) {
+    for (pause in seconds) expectPause(fake, pause.seconds)
+}
+
+/** Checks that the session stopped trying: a minute passes without another attempt. */
+internal fun TestScope.expectNoAttempt(fake: FakeTVController) {
+    val before = fake.connects.value
+    advance(60.seconds)
+    assertEquals(before, fake.connects.value, "The session still tries")
+}
+
+/** [count] connects that fail with [error]. */
+internal fun failures(count: Int, error: TVError = TVError.Unreachable): List<ConnectStep> =
+    List(count) { ConnectStep.Fail(error) }
+
+/** The last attempt failed, and the session waits for the answer of its presence check. */
+internal val SessionManager.isWaitingForPresence: Boolean
+    get() = session?.let { it.presenceQuestion != null && it.attemptingRun == null } == true
 
 /** Yields until [condition] holds, for state that sends no notification. */
 internal suspend fun eventually(condition: suspend () -> Boolean) {
