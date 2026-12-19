@@ -3,6 +3,7 @@ package app.telemote.discovery
 
 import app.telemote.core.DeviceId
 import app.telemote.core.TVDevice
+import app.telemote.core.TVProtocol
 
 /** How a TV was found. A TV found several ways lists each of them. */
 enum class DiscoverySource {
@@ -58,10 +59,32 @@ data class DiscoveryResult(
     val id: DeviceId get() = device.id
 }
 
+/**
+ * A TV that is on and announces itself on the network, but answers nothing that the app sends to it
+ * (issues #28 and #48). Some TVs stop receiving what is sent to everyone on the network, so no device
+ * can look up their hardware address. A restart of the TV cures that.
+ */
+data class UnreachableTV(
+    /** The TV's hardware id, as in [TVDevice.hardwareIds]. */
+    val id: String,
+    val tvProtocol: TVProtocol,
+    val host: String,
+    /**
+     * The known device passed to the scan that this TV is. Null for a TV that was never saved: its
+     * announcement tells no name.
+     */
+    val knownDevice: TVDevice? = null,
+)
+
 /** The state of a running scan. Each snapshot replaces the previous one. */
 data class DiscoverySnapshot(
     /** Every TV found so far (supported or not), in the order they were first found. */
     val results: List<DiscoveryResult> = emptyList(),
+    /**
+     * The TVs that are on, but have not answered for a while. A TV leaves this list as soon as it
+     * answers, or when it stops announcing itself.
+     */
+    val unreachableTVs: List<UnreachableTV> = emptyList(),
     val access: Access = Access.Undetermined,
     val network: NetworkStatus = NetworkStatus.Unknown,
     /**
