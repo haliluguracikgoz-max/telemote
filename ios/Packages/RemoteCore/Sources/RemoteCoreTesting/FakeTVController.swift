@@ -5,12 +5,13 @@ import RemoteCore
 public enum ConnectStep: Sendable {
     case succeed
     case fail(TVError)
-    /// Waits until `finishConnect()`, `disconnect()` or cancellation of the caller.
+    /// Waits until `finishConnect()`, `failConnect(with:)`, `disconnect()` or cancellation of the
+    /// caller.
     case hang
     /// Plays the adapter's side of pairing: runs the script with the attempt number (1 for the
     /// first `connect`) and the pairing UI, then connects unless it throws. Without a pairing UI
-    /// `connect` throws `TVError.pairingRequired`, as an adapter does. `finishConnect()` and
-    /// `disconnect()` end the script early (it is cancelled), like `.hang`.
+    /// `connect` throws `TVError.pairingRequired`, as an adapter does. `finishConnect()`,
+    /// `failConnect(with:)` and `disconnect()` end the script early (it is cancelled), like `.hang`.
     case pair(@Sendable (_ attempt: Int, _ pairing: any PairingInteraction) async throws -> Void)
 }
 
@@ -145,6 +146,12 @@ public actor FakeTVController: TVController {
     /// Lets a `connect` waiting in `.hang` or `.pair` succeed now.
     public func finishConnect() {
         pendingConnect?.resume(with: .success(()))
+        pendingConnect = nil
+    }
+
+    /// Makes a `connect` waiting in `.hang` or `.pair` fail now, like one that timed out.
+    public func failConnect(with error: TVError) {
+        pendingConnect?.resume(with: .failure(error))
         pendingConnect = nil
     }
 

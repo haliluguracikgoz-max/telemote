@@ -9,6 +9,14 @@ extension SessionManager {
         /// foreground, the delay growing to the backoff's maximum, until it answers: a paired TV
         /// stays paired and reconnects by itself (#21). A refusal of the stored pairing stops it.
         public var keepsTrying: Bool
+        /// A TV that does not answer but announces itself (`TVPresence`) is on. It is shown as
+        /// unreachable not sooner than this after the connection was lost or the connect began:
+        /// until then it may be a hiccup.
+        public var unreachableDelay: Duration
+        /// The pause between attempts while such a TV announces itself, instead of the growing
+        /// backoff: anything the TV sends may open the way, and the next attempt should come soon
+        /// after it.
+        public var unreachableRetryInterval: Duration
         /// How long the connection stays open in the background.
         public var backgroundTimeout: Duration
         /// After a wake signal, how long to keep trying to connect, and how often.
@@ -25,6 +33,8 @@ extension SessionManager {
             backoff: ExponentialBackoff = ExponentialBackoff(),
             maximumReconnectAttempts: Int = 6,
             keepsTrying: Bool = true,
+            unreachableDelay: Duration = .seconds(8),
+            unreachableRetryInterval: Duration = .seconds(3),
             backgroundTimeout: Duration = .seconds(300),
             wakeRetryWindow: Duration = .seconds(25),
             wakeRetryInterval: Duration = .seconds(2),
@@ -35,6 +45,8 @@ extension SessionManager {
             self.backoff = backoff
             self.maximumReconnectAttempts = maximumReconnectAttempts
             self.keepsTrying = keepsTrying
+            self.unreachableDelay = unreachableDelay
+            self.unreachableRetryInterval = unreachableRetryInterval
             self.backgroundTimeout = backgroundTimeout
             self.wakeRetryWindow = wakeRetryWindow
             self.wakeRetryInterval = wakeRetryInterval
@@ -81,6 +93,10 @@ extension SessionManager {
         /// When the user last switched the TV off from the app: a drop soon after is expected,
         /// so the session shows the TV asleep instead of reconnecting.
         var poweredOffAt: Stopwatch?
+        /// The question to `TVPresence` whose answer the session has not used yet.
+        var presenceQuestion: PresenceQuestion?
+        /// What the TV's announcements said while it did not answer.
+        var announcements = Announcements.unknown
 
         var wasPoweredOffRecently: Bool {
             guard let poweredOffAt else { return false }

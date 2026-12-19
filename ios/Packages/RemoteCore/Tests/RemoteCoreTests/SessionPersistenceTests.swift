@@ -43,10 +43,10 @@ struct SessionPersistenceTests {
             then: [.fail(.unreachable), .fail(.timedOut), .fail(.connectionRefused), .fail(.unreachable), .succeed],
             configuration: Self.keepsTrying
         )
-        let shown = Self.connections(in: manager.stateUpdates(), until: .connected)
+        let shown = connections(in: manager.stateUpdates(), until: .connected)
         // The pause grows from where the first run stopped to the backoff's maximum, and stays.
         for (attempt, seconds) in [(2, 2), (3, 4), (4, 8), (5, 8), (6, 8)] {
-            await expectPause(.seconds(seconds))
+            await harness.expectPause(.seconds(seconds))
             await fake.connects.wait(for: attempt)
         }
         // No flicker while it tries: the TV shows as asleep until it answers.
@@ -62,14 +62,14 @@ struct SessionPersistenceTests {
         let badFrame = TVError.protocolViolation("bad frame")
         await fake.script([.fail(badFrame), .fail(badFrame), .fail(badFrame), .succeed])
         await fake.simulateDrop()
-        await expectPause(.seconds(1))
-        await expectPause(.seconds(2))
+        await harness.expectPause(.seconds(1))
+        await harness.expectPause(.seconds(2))
         // The reconnect ran out of attempts; the session keeps trying by itself.
         let failed = await waitForState(of: manager) { $0.connection == .failed(badFrame) }
         #expect(!failed.needsPairing)
-        await expectPause(.seconds(4))
+        await harness.expectPause(.seconds(4))
         await fake.connects.wait(for: 4)
-        await expectPause(.seconds(8))
+        await harness.expectPause(.seconds(8))
         await waitForState(of: manager) { $0.isConnected }
         #expect(fake.connects.value == 5)
     }
@@ -78,7 +78,7 @@ struct SessionPersistenceTests {
         let (manager, fake) = try await harness.connected(configuration: Self.keepsTrying)
         await fake.script([.fail(.pairingTimedOut), .succeed])
         await fake.simulateDrop()
-        await expectPause(.seconds(1))
+        await harness.expectPause(.seconds(1))
         let unanswered = await waitForState(of: manager) { $0.connection == .failed(.pairingTimedOut) }
         // The TV did not refuse, so the pairing is not lost. But another attempt would make the TV
         // ask again, which the app never does by itself: it waits for the user.
@@ -100,7 +100,7 @@ struct SessionPersistenceTests {
             then: [.fail(refusal)],
             configuration: Self.keepsTrying
         )
-        await expectPause(.seconds(2))
+        await harness.expectPause(.seconds(2))
         let lost = await waitForState(of: manager) { $0.connection == .failed(refusal) }
         #expect(lost.needsPairing)
         #expect(fake.connects.value == 2)
@@ -116,10 +116,10 @@ struct SessionPersistenceTests {
         await fake.script([.fail(.unreachable), .succeed])
         await fake.simulateDrop()
         await waitForState(of: manager) { $0.connection == .asleep }
-        await expectPause(.seconds(2))
+        await harness.expectPause(.seconds(2))
         await fake.connects.wait(for: 2)
         // Switched on again with its own remote.
-        await expectPause(.seconds(4))
+        await harness.expectPause(.seconds(4))
         await waitForState(of: manager) { $0.isConnected }
         #expect(fake.connects.value == 3)
         #expect(waker.wakes.value == 0)
@@ -144,7 +144,7 @@ struct SessionPersistenceTests {
         let (manager, fake) = try await harness.connected(configuration: Self.keepsTrying)
         await fake.script([.hang])
         await fake.simulateDrop()
-        await expectPause(.seconds(1))
+        await harness.expectPause(.seconds(1))
         await fake.connects.wait(for: 2)
         await fake.publishState(Self.allowOnTV)
         let asking = await waitForState(of: manager) { $0.connection == .pairing(.acceptOnTV) }
@@ -158,9 +158,9 @@ struct SessionPersistenceTests {
 
     @Test func theForegroundAndANetworkChangeLeaveThePromptOnTheTV() async throws {
         let (manager, fake) = try await harness.asleep(.sample(), then: [.hang], configuration: Self.keepsTrying)
-        await expectPause(.seconds(2))
+        await harness.expectPause(.seconds(2))
         await fake.connects.wait(for: 2)
-        let shown = Self.connections(in: manager.stateUpdates(), until: .connected)
+        let shown = connections(in: manager.stateUpdates(), until: .connected)
         await fake.publishState(Self.allowOnTV)
         await waitForState(of: manager) { $0.connection == .pairing(.acceptOnTV) }
         await manager.enterForeground()
@@ -219,7 +219,7 @@ struct SessionPersistenceTests {
 
     @Test func triesNothingInTheBackground() async throws {
         let (manager, fake) = try await harness.asleep(.sample(), then: [.hang], configuration: Self.keepsTrying)
-        await expectPause(.seconds(2))
+        await harness.expectPause(.seconds(2))
         await fake.connects.wait(for: 2)
         await manager.enterBackground()
         // The attempt in progress stops (iOS may suspend sockets anyway); the TV still shows asleep.
@@ -254,9 +254,9 @@ struct SessionPersistenceTests {
         let manager = harness.makeManager(.testing(attempts: 2, keepsTrying: true), devices: devices)
         try await manager.connect(to: device)
         await fake.simulateDrop()
-        await expectPause(.seconds(1))
-        await expectPause(.seconds(2))
-        await expectPause(.seconds(4))
+        await harness.expectPause(.seconds(1))
+        await harness.expectPause(.seconds(2))
+        await harness.expectPause(.seconds(4))
         await waitForState(of: manager) { $0.connection == .failed(.pairingTimedOut) }
         // Try again: the TV refuses the stored pairing.
         await #expect(throws: TVError.unauthorized) {
@@ -284,34 +284,6 @@ extension SessionPersistenceTests {
             case .networkChange:
                 await manager.networkDidChange()
             }
-        }
-    }
-
-    /// Waits for the session's next pause, checks that it does not end before `delay`, and lets
-    /// `delay` pass. A longer pause shows as the next attempt never starting.
-    private func expectPause(_ delay: Duration) async {
-        await clock.waitForSleepers(1)
-        clock.advance(by: delay - .milliseconds(1))
-        #expect(clock.sleeperCount == 1, "The pause ended before \(delay)")
-        clock.advance(by: .milliseconds(1))
-    }
-
-    /// The connections `updates` shows, without repeats, until `end`.
-    private static func connections(
-        in updates: AsyncStream<SessionState>,
-        until end: ConnectionState
-    ) -> Task<[ConnectionState], Never> {
-        Task {
-            var shown: [ConnectionState] = []
-            for await state in updates {
-                if shown.last != state.connection {
-                    shown.append(state.connection)
-                }
-                if state.connection == end {
-                    break
-                }
-            }
-            return shown
         }
     }
 

@@ -36,6 +36,12 @@ extension TVError {
             false
         }
     }
+
+    /// Nothing came back from the TV: it is off, or on and cannot be reached (#28). A TV that
+    /// refuses the connection was reached.
+    var isNoAnswer: Bool {
+        self == .unreachable || self == .timedOut
+    }
 }
 
 /// Whether commands can reach the TV right now. The session manager moves it as the connection

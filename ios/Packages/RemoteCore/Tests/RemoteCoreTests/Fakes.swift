@@ -10,6 +10,8 @@ struct SessionHarness {
     let factory = FakeFactory()
     let killSwitches = FakeKillSwitches()
     let waker = FakeWaker()
+    /// Nil, as in the tests that are not about it: every TV that does not answer looks asleep.
+    var presence: (any TVPresence)?
 
     func makeManager(
         _ configuration: SessionManager.Configuration = .testing(),
@@ -19,6 +21,7 @@ struct SessionHarness {
             factory: factory,
             killSwitches: killSwitches,
             waker: waker,
+            presence: presence,
             devices: devices,
             clock: clock,
             configuration: configuration
@@ -52,6 +55,15 @@ struct SessionHarness {
         }
         #expect(manager.state.connection == .asleep)
         return (manager, fake)
+    }
+
+    /// Waits for the session's next pause, checks that it does not end before `delay`, and lets
+    /// `delay` pass. A longer pause shows as the next attempt never starting.
+    func expectPause(_ delay: Duration) async {
+        await clock.waitForSleepers(1)
+        clock.advance(by: delay - .milliseconds(1))
+        #expect(clock.sleeperCount == 1, "The pause ended before \(delay)")
+        clock.advance(by: .milliseconds(1))
     }
 }
 
@@ -101,6 +113,22 @@ func waitForState(of manager: SessionManager, where predicate: (SessionState) ->
         return state
     }
     return manager.state
+}
+
+/// The connections `updates` shows, without repeats, until `end`.
+func connections(in updates: AsyncStream<SessionState>, until end: ConnectionState) -> Task<[ConnectionState], Never> {
+    Task {
+        var shown: [ConnectionState] = []
+        for await state in updates {
+            if shown.last != state.connection {
+                shown.append(state.connection)
+            }
+            if state.connection == end {
+                break
+            }
+        }
+        return shown
+    }
 }
 
 /// Yields until `condition` holds, for state that sends no notification.

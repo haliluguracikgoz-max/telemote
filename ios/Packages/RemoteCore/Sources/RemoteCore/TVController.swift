@@ -3,7 +3,9 @@ import Foundation
 /// Errors every adapter reports. Associated text is a short static description for diagnostics:
 /// never a token, code, address or name.
 public enum TVError: Error, Hashable, Sendable {
-    /// The TV did not answer (off, asleep or on another network).
+    /// The TV did not answer (off, asleep or on another network). As the state of a session
+    /// (`.failed(.unreachable)`) it says more: the TV is on, because it announces itself on the
+    /// network, but it cannot be reached.
     case unreachable
     case connectionRefused
     case timedOut
@@ -38,7 +40,9 @@ public enum ConnectionState: Hashable, Sendable {
     case pairing(PairingPrompt)
     case connected
     case reconnecting(attempt: Int)
-    /// Known TV that does not answer; the UI offers "Wake TV" when `.powerOn` is supported.
+    /// Known TV that does not answer and does not announce itself either; the UI offers "Wake TV"
+    /// when `.powerOn` is supported. A TV that is on but cannot be reached is
+    /// `.failed(.unreachable)`.
     case asleep
     case failed(TVError)
 }

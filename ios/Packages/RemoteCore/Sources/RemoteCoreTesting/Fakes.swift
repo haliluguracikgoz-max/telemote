@@ -54,6 +54,55 @@ public final class FakeWaker: TVWaker {
     }
 }
 
+/// Hears the TV announce itself whenever the test says so, and records the TVs it was asked about.
+public final class FakePresence: TVPresence {
+    /// Counts `isAnnouncing` calls. Once a call counts, its answer is settled, unless it is held.
+    public let questions = AsyncCounter()
+    /// Counts held questions that were cancelled before the test let them answer.
+    public let cancellations = AsyncCounter()
+    private let announcing: Locked<Bool>
+    private let devices = Locked<[TVDevice]>([])
+    private let held = Locked<Suspension?>(nil)
+
+    public init(isAnnouncing: Bool = false) {
+        announcing = Locked(isAnnouncing)
+    }
+
+    /// The TVs asked about, in order.
+    public var asked: [TVDevice] {
+        devices.value
+    }
+
+    /// What the next questions are answered.
+    public func setAnnouncing(_ isAnnouncing: Bool) {
+        announcing.set(isAnnouncing)
+    }
+
+    /// The next question waits until the returned suspension is resumed, and then gets the answer
+    /// of that moment; false at once when it is cancelled.
+    public func holdNextAnswer() -> Suspension {
+        let wait = Suspension()
+        held.set(wait)
+        return wait
+    }
+
+    public func isAnnouncing(_ device: TVDevice) async -> Bool {
+        devices.update { $0.append(device) }
+        let answer = announcing.value
+        let wait = held.value
+        held.set(nil)
+        questions.increment()
+        guard let wait else { return answer }
+        do {
+            try await wait.wait()
+        } catch {
+            cancellations.increment()
+            return false
+        }
+        return announcing.value
+    }
+}
+
 /// A pairing UI that shows nothing and answers a code request with `code`, or cancels without one.
 public struct FakePairing: PairingInteraction {
     public let code: String?
