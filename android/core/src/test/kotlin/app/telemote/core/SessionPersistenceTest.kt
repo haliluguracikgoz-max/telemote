@@ -275,7 +275,7 @@ class SessionPersistenceTest {
     fun theSessionGoesOnWhenTheCallerLeavesWhileTryAgainStarts() = runTest {
         val (manager, fake) = SessionHarness(this).asleep(
             sampleDevice(),
-            listOf(ConnectStep.Succeed),
+            listOf(ConnectStep.Hang),
             KEEPS_TRYING,
         )
         val waiting = launch { manager.reconnect() }
@@ -288,8 +288,11 @@ class SessionPersistenceTest {
         waiting.join()
         assertTrue(waiting.isCancelled)
         runCurrent()
-        assertTrue(manager.state.value.isConnected)
         assertEquals(2, fake.connects.value)
+        assertEquals(ConnectionState.Reconnecting(1), manager.state.value.connection)
+        fake.finishConnect()
+        runCurrent()
+        assertTrue(manager.state.value.isConnected)
         assertEquals(0L, testScheduler.currentTime)
     }
 

@@ -120,6 +120,23 @@ class SessionStartupTest {
         assertEquals(states(ConnectionState.Asleep, attempts = 2, end = ConnectionState.Connected), shown.await())
     }
 
+    /** It was starting up before, but went off again: the time from back then does not count. */
+    @Test
+    fun aTVThatWasOffInBetweenGetsItsWholeTimeAgain() = runTest {
+        val (manager, fake) = SessionHarness(this).connected(
+            configuration = KEEPS_TRYING.copy(startupWindow = 10.seconds),
+        )
+        fake.script(refusals(1) + failures(4) + refusals(1) + ConnectStep.Succeed)
+        fake.simulateDrop()
+        runCurrent()
+        expectPauses(fake, 1, 3, 3)
+        assertEquals(ConnectionState.Asleep, manager.state.value.connection)
+        val shown = connections(manager, until = ConnectionState.Connected)
+        // Refused again 20 s after the first time.
+        expectPauses(fake, 2, 4, 8, 1)
+        assertEquals(states(ConnectionState.Asleep, attempts = 1, end = ConnectionState.Connected), shown.await())
+    }
+
     /** What the app shows while the user restarts a TV that could not be reached. */
     @Test
     fun aRestartedTVIsOffAndThenComesBack() = runTest {
@@ -190,6 +207,23 @@ class SessionStartupTest {
         runCurrent()
         expectPauses(fake, 1, 2)
         assertEquals(states(ConnectionState.Connected, attempts = 2, end = ConnectionState.Asleep), shown.await())
+    }
+
+    /** Once connected it is up, so the refusals from before mean nothing any more. */
+    @Test
+    fun aTVSwitchedOffSoonAfterItStartedUpIsAsleep() = runTest {
+        val (manager, fake) = SessionHarness(this).connected(configuration = KEEPS_TRYING)
+        fake.script(refusals(1) + ConnectStep.Succeed + failures(1))
+        fake.simulateDrop()
+        runCurrent()
+        expectPauses(fake, 1, 3)
+        assertTrue(manager.state.value.isConnected)
+        manager.send(Command.PowerOff)
+        fake.simulateDrop()
+        runCurrent()
+        assertEquals(ConnectionState.Asleep, manager.state.value.connection)
+        expectPause(fake, 2.seconds)
+        assertEquals(ConnectionState.Asleep, manager.state.value.connection)
     }
 
     // When someone waits for the TV

@@ -221,6 +221,24 @@ class SessionPresenceTest {
         expectNoAttempt(fake)
     }
 
+    @Test
+    fun tryAgainForgetsTheSilenceBefore() = runTest {
+        presence.isAnnouncing = false
+        val (manager, fake) = harness().connected(configuration = testingConfiguration(attempts = 2))
+        fake.script(failures(7))
+        fake.simulateDrop()
+        runCurrent()
+        expectPauses(fake, 1, 2)
+        assertEquals(ConnectionState.Asleep, manager.state.value.connection)
+        // Switched on since then, but it cannot be reached.
+        presence.isAnnouncing = true
+        val trying = attempt { manager.reconnect() }
+        runCurrent()
+        expectPauses(fake, 1, 3, 3, 3)
+        assertEquals(UNREACHABLE, manager.state.value.connection)
+        assertEquals(TVError.Unreachable, trying.await().exceptionOrNull())
+    }
+
     // While the session keeps trying
 
     @Test
@@ -237,6 +255,24 @@ class SessionPresenceTest {
         assertEquals(listOf(UNREACHABLE, ConnectionState.Connected), shown.await())
         assertFalse(true in fake.pairingFlags)
         assertEquals(0, harness.waker.wakes.value)
+    }
+
+    @Test
+    fun theWaitForTheAnswerIsPartOfThisPauseToo() = runTest {
+        presence.isAnnouncing = false
+        val (manager, fake) = harness().asleep(
+            sampleDevice(),
+            failures(1) + ConnectStep.Succeed,
+            testingConfiguration(attempts = 1, keepsTrying = true),
+        )
+        val answer = presence.holdNextAnswer()
+        expectPause(fake, 2.seconds)
+        assertTrue(manager.isWaitingForPresence)
+        // The pause of 4 s began when the attempt failed.
+        advance(3.seconds)
+        answer.resume()
+        expectPause(fake, 1.seconds)
+        assertTrue(manager.state.value.isConnected)
     }
 
     @Test

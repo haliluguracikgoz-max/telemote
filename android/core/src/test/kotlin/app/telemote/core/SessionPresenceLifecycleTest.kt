@@ -97,6 +97,23 @@ class SessionPresenceLifecycleTest {
         assertEquals(UNREACHABLE, manager.state.value.connection)
     }
 
+    /** Switched on again with its own remote before it was silent: the connection says that it is on. */
+    @Test
+    fun aTVThatCameBackMayBeOutOfReachLater() = runTest {
+        val (manager, fake) = harness().connected(configuration = KEEPS_TRYING)
+        manager.send(Command.PowerOff)
+        fake.script(listOf(ConnectStep.Succeed) + failures(2))
+        fake.simulateDrop()
+        runCurrent()
+        assertEquals(ConnectionState.Asleep, manager.state.value.connection)
+        expectPause(fake, 2.seconds)
+        assertTrue(manager.state.value.isConnected)
+        fake.simulateDrop()
+        runCurrent()
+        expectPauses(fake, 1, 2)
+        assertEquals(UNREACHABLE, manager.state.value.connection)
+    }
+
     // Background and Demo TV
 
     @Test
