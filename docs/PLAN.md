@@ -83,13 +83,14 @@
 - [x] Session manager: one foreground session, auto-reconnect, ping replies, close after 5 min in background, wake-and-retry
 - [x] Discovery: Bonjour (`NSBonjourServices`), SSDP gated on the multicast entitlement, unicast TCP probe + unicast M-SEARCH, manual IP; dedupe by MAC/UUID/IP; results in < 3 s (§5)
 - [x] Local-network pre-permission explainer and denied-permission recovery to Settings (#11; iOS run 49099157421)
-- [ ] Discovery finds the owner's Samsung again on a fresh install, and the search runs 5 minutes before
+- [x] Discovery finds the owner's Samsung again on a fresh install, and the search runs 5 minutes before
   "No TVs Found" (owner report and decision 2026-12-14, ADR 0001 decision 8, #28). Cause, measured 2026-12-19: the TV
   was on, but its Wi-Fi no longer received anything sent to everyone, ARP requests included, so no device could connect
   to it, also not by its address. An app cannot repair that; restarting the TV does. TestFlight build 12 (59db4e3; iOS
   runs 50509136511, 50509145170, 50509153549, 50509162505, 50509170684) hears the TV's own announcement (UDP
   224.0.0.7:8001), says "restart the TV" instead of "not found" or "your TV is off", waits for a TV that is starting
-  up, and sweeps the subnet at a calmer pace; left: a first run on the owner's phone, then the same on Android
+  up, and sweeps the subnet at a calmer pace. It found the TV on the owner's iPhone (2026-12-19), which also heard an
+  announcement from a PC that stood in for a TV. Android: #48
 - [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV (unicast and the stored MAC
   work: `WakeOnLANSender`, `WakeOnLANWaker`; the directed broadcast is on since b25c88b (TestFlight build 10);
   turning the owner's Samsung off and on again from the app works (build 10, 2026-12-19); left: waking it after hours
@@ -401,6 +402,8 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         (#45 closed: 4745c11, c1dbd46, 0c2e9af, fac9d05, android.yml run 49757153711 green. Settings' "Rate" opens
         the Play listing; the app never prompts until the owner approves Play In-App Review (ADR 0005). The number
         pad fix 3286284 (#43, android.yml run 49762071010 green) is in the store screenshots, 83a98ef.)
+- [ ] A TV that is on but out of reach, as on iOS since TestFlight build 12 (#28): hear its announcement, say "restart
+      the TV", wait for a TV that is starting up, sweep at a calmer pace (#48; waits for the owner's word)
 - [ ] B3 premium input features: keyboard, app list, channel list (after their iOS counterparts)
 - [ ] B4 more brands, incl. Fire TV ADB fallback (`dadb`)
 - [ ] B5 Glance widgets, Quick Settings tile, notification remote, hardware volume keys, shortcuts, Wear OS app + Tile
