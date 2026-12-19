@@ -16,6 +16,11 @@ https://developer.apple.com/contact/request/networking-multicast with this justi
 
 The app must keep working without the entitlement (degraded discovery), because Apple can deny it.
 
+Granted on 2026-12-18 (request ID JMJ93244C6). The App ID `app.telemote` has the Multicast Networking capability
+since 2026-12-19; the app declares the entitlement (9d7eec8) and uses it for multicast SSDP and the Wake-on-LAN
+directed broadcast (b25c88b). TestFlight build 10 is the first build with it. The fallbacks stay: when sending to
+the multicast group fails, discovery uses unicast M-SEARCH, Bonjour and the unicast probe.
+
 ## App Review access (Phase 10, in App Store Connect since 2026-12-16)
 
 - Sign-in: required. App Store Connect -> App Review Information -> Sign-In Information holds the

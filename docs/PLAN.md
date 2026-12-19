@@ -8,8 +8,9 @@
 
 - [x] Request the iOS Multicast Networking entitlement (text: `docs/REVIEW_NOTES.md`, "Multicast entitlement request";
   sent 2026-12-13 with Apple's form, request ID JMJ93244C6)
-- [ ] Apple grants the multicast entitlement: then enable it on the App ID and add
-  `com.apple.developer.networking.multicast` to the app's entitlements
+- [x] Apple grants the multicast entitlement: then enable it on the App ID and add
+  `com.apple.developer.networking.multicast` to the app's entitlements (granted 2026-12-18; entitlement 9d7eec8,
+  multicast SSDP and Wake-on-LAN broadcast b25c88b; App ID capability on since 2026-12-19; TestFlight build 10)
 - [x] Register App ID `app.telemote` (App Groups capability) and App Group `group.app.telemote` (team `8593F529V2`; the Keychain group needs no registration)
 - [ ] Register the extension App IDs (`.widgets`, `.broadcast`, `.watchkitapp`) when those targets exist
 - [x] Create the App Store Connect app "Telemote - Universal TV Remote" (bundle id `app.telemote`, Apple ID 6846630111, SKU `telemote-ios`; the colon variant of the name was taken)
@@ -85,7 +86,8 @@
 - [ ] Discovery finds the owner's Samsung again on a fresh install, and the search runs 5 minutes before
   "No TVs Found" (owner report and decision 2026-12-14, ADR 0001 decision 8, #28)
 - [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV (unicast and the stored MAC
-  work: `WakeOnLANSender`, `WakeOnLANWaker`; directed broadcast waits for Apple's multicast entitlement)
+  work: `WakeOnLANSender`, `WakeOnLANWaker`; the directed broadcast is on since b25c88b (TestFlight build 10);
+  left: waking a real TV in network standby)
 - [x] Fuzz tests for every parser (malformed JSON, truncated protobuf, oversized frames) (core 2464c1f, a75143e;
   transport fe6fdb3, 1823a10, cf25829; discovery 06e53d2, 5efad00, 3d22dcc; samsung d6fddb1, 239b643; lg 302804d,
   21ce0de; roku c05076b, fe91a85, 6f0cb68; androidtv f4244f4; Linux CI 49136888560, macOS 49137259336)
