@@ -84,10 +84,15 @@
 - [x] Discovery: Bonjour (`NSBonjourServices`), SSDP gated on the multicast entitlement, unicast TCP probe + unicast M-SEARCH, manual IP; dedupe by MAC/UUID/IP; results in < 3 s (§5)
 - [x] Local-network pre-permission explainer and denied-permission recovery to Settings (#11; iOS run 49099157421)
 - [ ] Discovery finds the owner's Samsung again on a fresh install, and the search runs 5 minutes before
-  "No TVs Found" (owner report and decision 2026-12-14, ADR 0001 decision 8, #28)
+  "No TVs Found" (owner report and decision 2026-12-14, ADR 0001 decision 8, #28). Measured 2026-12-19: that TV
+  answers no search at all, only a request to its own address, and builds up to 10 stopped sweeping the addresses once
+  another TV was listed. The sweep always runs since 3fc68a4, and the app says when iOS blocks the local network since
+  b9f6aa6 and 9e8502f (TestFlight build 11; iOS runs 50488851659, 50489387976, 50489396997, 50489405333, 50489414327);
+  left: the owner's phone
 - [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV (unicast and the stored MAC
   work: `WakeOnLANSender`, `WakeOnLANWaker`; the directed broadcast is on since b25c88b (TestFlight build 10);
-  left: waking a real TV in network standby)
+  turning the owner's Samsung off and on again from the app works (build 10, 2026-12-19); left: waking it after hours
+  in network standby)
 - [x] Fuzz tests for every parser (malformed JSON, truncated protobuf, oversized frames) (core 2464c1f, a75143e;
   transport fe6fdb3, 1823a10, cf25829; discovery 06e53d2, 5efad00, 3d22dcc; samsung d6fddb1, 239b643; lg 302804d,
   21ce0de; roku c05076b, fe91a85, 6f0cb68; androidtv f4244f4; Linux CI 49136888560, macOS 49137259336)
