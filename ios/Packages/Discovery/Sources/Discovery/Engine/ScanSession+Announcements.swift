@@ -45,13 +45,19 @@ extension ScanSession {
     }
 
     /// An announcement is a hint like any other, and it comes again every 2 s: a TV that is not listed yet
-    /// is asked each time, one attempt after the other (`ProbeLedger`).
+    /// is asked each time, one attempt after the other (`ProbeLedger`). A device that invents TVs does not
+    /// get more addresses asked than `announcedTVs` remembers.
     private func ingest(_ announcement: SamsungAnnouncement) {
         announcedTVs.hear(announcement, at: .now)
-        if !announcement.isGoodbye, !registry.hasEntry(of: .samsungTizen, at: announcement.host) {
+        if !announcement.isGoodbye, isAnnouncedTVMissing(at: announcement.host) {
             enqueueProbe(announcement.host, brands: [.samsung])
         }
         publish()
+    }
+
+    /// Whether a TV announced itself at `host` that is not listed yet.
+    private func isAnnouncedTVMissing(at host: String) -> Bool {
+        announcedTVs.hosts.contains(host) && !registry.hasEntry(of: .samsungTizen, at: host)
     }
 
     // MARK: - Unreachable TVs
@@ -108,7 +114,7 @@ extension ScanSession {
         let listed = Set(registry.entries.map(\.device.id))
         let missing = knownDevices.filter { $0.host == host && !listed.contains($0.id) }
         var brands = Set(missing.compactMap { ProbeBrand($0.tvProtocol) })
-        if announcedTVs.hosts.contains(host), !registry.hasEntry(of: .samsungTizen, at: host) {
+        if isAnnouncedTVMissing(at: host) {
             brands.insert(.samsung)
         }
         return brands

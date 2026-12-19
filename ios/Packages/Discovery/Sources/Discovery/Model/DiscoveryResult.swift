@@ -97,7 +97,7 @@ public struct DiscoverySnapshot: Hashable, Sendable {
     /// Every TV found so far (supported or not), in the order they were first found.
     public var results: [DiscoveryResult]
     /// The TVs that are on, but have not answered for a while. A TV leaves this list as soon as it
-    /// answers, or when it stops announcing itself.
+    /// answers, or when it stops announcing itself. Empty while `access` is `denied`: no TV can answer then.
     public var unreachableTVs: [UnreachableTV]
     public var access: Access
     public var network: NetworkStatus

@@ -99,8 +99,8 @@ asks again every 2.5 s at the address of a known TV, and where a TV announced it
 unreachable: it did answer.
 
 Anybody on the network can send an announcement. The scan reads only one from the phone's own subnet that points at
-its sender, remembers 32 TVs at most, and learns from the TV's own API what it is. A known TV counts as announced
-when its UUID matches. One that was saved without a UUID is known by its address.
+its sender, asks and remembers 32 such addresses at most, and learns from the TV's own API what it is. A known TV
+counts as announced when its UUID matches. One that was saved without a UUID is known by its address.
 
 ## Local network access (issue #28)
 

@@ -86,6 +86,27 @@ struct AnnouncementScanTests {
         #expect(await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty } != nil)
     }
 
+    /// A device that invents TVs does not keep the scan busy: only the first 32 addresses are asked.
+    @Test func inventedTVsAreNotAllAsked() async throws {
+        var network = try Self.network { false }
+        network.interfaces = TestInterfaces()
+        let http = network.http
+        let announcements = network.announcements
+        let recorder = SnapshotRecorder(network.service(Self.withoutSweep).discover())
+        defer { recorder.stop() }
+
+        #expect(await eventually(timeout: .seconds(20)) { !announcements.networks.isEmpty })
+        for number in 100..<200 {
+            let uuid = "00000\(number)-0000-4000-8000-000000000000"
+            announcements.send(Announcement.samsung(uuid: uuid, from: "192.168.1.\(number)"))
+        }
+        let limit = AnnouncedTVs.maximumCount
+        let askedHosts = { Set(http.requests.compactMap(\.url.host)).count }
+        #expect(await eventually(timeout: .seconds(20)) { askedHosts() >= limit })
+        #expect(await recorder.wait(timeout: .seconds(20)) { $0.unreachableTVs.count == limit } != nil)
+        #expect(askedHosts() == limit)
+    }
+
     /// The listener follows the device to another network, where the last one's TVs do not count, and
     /// closes with the scan.
     @Test func theListenerFollowsTheNetwork() async throws {
