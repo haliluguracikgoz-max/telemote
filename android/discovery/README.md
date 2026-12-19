@@ -10,8 +10,9 @@ Entry points:
 - `LocalNetworkDiscovery`: the implementation. Its defaults live in `LocalNetworkDiscovery.Configuration`;
   this page records them, so change both together.
 - `LocalNetworkDiscovery.live(context, http, webSockets, streams, socketBinding, dispatcher)`: the service
-  on a device. Pass the Wi-Fi `SocketBinding` of `:transport-android` (`SocketBinding.SYSTEM` until it
-  exists) and `Dispatchers.IO`.
+  on a device. Pass the Wi-Fi `SocketBinding` of `:transport-android` and `Dispatchers.IO`.
+- `AnnouncementPresence.live(context, socketBinding, dispatcher)`: tells the session manager whether a saved
+  TV that does not answer is on (`TVPresence` in `:core`). Pass the same `SocketBinding`.
 - `ManualAddress.parse(input, allowsLoopback)`: the typed-address check, without traffic.
 
 The app declares `INTERNET`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` and (Android 17)
@@ -26,8 +27,9 @@ its sockets and releases its multicast lock.
 - **Local network permission.** On Android 17 and later, with targetSdk 37, the scan reads
   `ACCESS_LOCAL_NETWORK` at the start and on every interface check (2 s). While it is missing, the
   snapshot says `Access.PermissionNeeded`, `isSearching` stays true and **nothing** is sent: no NSD
-  browse, no SSDP, no sweep, no known-TV probe. Once it is granted, the scan starts at the next check
-  (within 2 s), and the 5-minute window starts then. Android 16 and earlier need no runtime permission.
+  browse, no SSDP, no sweep, no known-TV probe, and nobody listens for announcements. Once it is granted,
+  the scan starts at the next check (within 2 s), and the 5-minute window starts then. Android 16 and
+  earlier need no runtime permission.
 - **NSD** (`NsdBrowser`) browses `MdnsServiceType.ALL` (`_androidtvremote2._tcp`, `_samsungmsf._tcp`,
   `_airplay._tcp`, `_googlecast._tcp`) for the whole scan, one discovery per type, started again after
   a failed start (2, 4, 8, 16, then 30 s apart). Android gives the TXT record only with the
@@ -38,9 +40,15 @@ its sockets and releases its multicast lock.
 - **SSDP** (`UdpDatagramChannel` on an ephemeral port). Every search round sends multicast M-SEARCH,
   **and** unicast M-SEARCH to the known TVs and the hosts that answered anything so far (an access point
   may drop multicast). Every search goes out twice, 150 ms apart.
+- **Announcements** (`UdpDatagramChannel` on the group 224.0.0.7, port 8001): Samsung TVs tell everyone on
+  the network every 2 s that they are there (`docs/protocols/samsung.md` §2). The scan probes such a TV at
+  once and at every further announcement, until it answers.
 - **The subnet sweep** asks every host of the subnet, one after the other: the whole /24, /23 or /22, and
   the /22 around the phone for a wider mask. See below.
 - **Known TVs** are probed at the start, on every new network and when the permission is granted.
+
+TVs that a strategy finds are identified over their brand's API. The scan also says which TVs are on but
+cannot be reached (`DiscoverySnapshot.unreachableTVs`, below).
 
 The scan holds the Wi-Fi multicast lock from the grant to its end, because the Wi-Fi chip drops what is
 sent to a group otherwise. Each scan has a lock of its own, so the end of one takes it from no other.
@@ -78,6 +86,31 @@ another order, the likely hosts first.
 The first Android version (0.1.0) sent every search to the nearest 254 hosts, in every round. On a /24 that
 alone made about 760 broadcasts within 1.5 s, and every router in the test loses a quarter of them or more.
 
+## TVs that are on but cannot be reached (issues #28 and #48)
+
+A TV's Wi-Fi can stop receiving what is sent to everyone, while the TV works as usual and goes on announcing
+itself. No phone can look up its hardware address then, so no connection gets through, not even to a typed
+address; a restart of the TV cures it. The rules are those of iOS, whose README tells the whole story:
+
+- **`DiscoverySnapshot.unreachableTVs`** lists a TV once it has announced itself for 6 s without answering
+  anything, with the known device that it is. It leaves the list when it answers, when it says that it goes
+  off, after 8 s without an announcement, and on another network.
+- **`AnnouncementPresence`** listens for up to 4.5 s and answers at the first announcement of the saved TV:
+  yes, or no when the TV says goodbye. It holds a multicast lock of its own only meanwhile.
+- **The scan goes on asking,** at every announcement. Linux takes a hardware address that it asked for from
+  any ARP packet of the TV, so a connection that waits for it gets through at that moment.
+- **A TV that refuses connections is starting up.** The scan asks again every 2.5 s at the address of a known
+  TV, and where a TV announced itself. Such a TV is not listed as unreachable: it did answer.
+
+Anybody on the network can send an announcement. The scan reads only one from the phone's own subnet that
+points at its sender, asks and remembers 32 such addresses at most, and learns from the TV's own API what it
+is. A known TV counts as announced when its UUID matches, or by its address when it was saved without one.
+
+The group socket is bound to the group, so it takes nothing that is sent to the phone itself from another
+app on port 8001, and it shares the port (`SO_REUSEADDR`): Samsung's own apps listen there too. It is bound
+to the Wi-Fi network and joins the group on the scanned interface. While another app keeps the port for
+itself, the scan goes on without announcements and tries again every 2 s.
+
 ## Timings
 
 | What | Default |
@@ -92,7 +125,13 @@ alone made about 760 broadcasts within 1.5 s, and every router in the test loses
 | Targeted probe: a hint, an open port, a second look, a known TV, a typed address (`targetedProbeTimeout`) | 3 s |
 | mDNS resolution (`resolveTimeout`) | 2 s, 3 attempts |
 | Hold-back (`reprobeInterval`) | a host and brand that answered is not swept again for 15 s; a silent host waits for the next sweep |
+| A TV that announces itself | probed at every announcement (every 2 s) until it answers, one attempt at a time |
+| A TV that is starting up (`startupRetryInterval`) | asked again every 2.5 s |
+| Unreachable (`unreachableAfter`) | once a TV has announced itself for 6 s without any answer |
+| Gone (`announcementLifetime`) | after 8 s without an announcement, as the TV itself says |
+| Presence of a saved TV (`AnnouncementPresence`) | listens for up to 4.5 s, so one of two announcements may get lost |
 | Interface and permission check | every 2 s; a new network is searched and swept at once |
+| Start over | a new network, the grant, a return from a freeze: a search round and a sweep run at once, and both schedules start over |
 
 After the active search the scan goes on at the last pace until the collector stops it.
 
@@ -106,6 +145,8 @@ After the active search the scan goes on at the last pace until the collector st
   likeliest hosts have their turn within 10 s as well, and the next one starts after 5 minutes.
 - A unicast search round sends every search target (4) twice to the known TVs and the hosts that answered,
   up to 254 of them: a few dozen small datagrams in most homes.
+- Listening for announcements sends nothing but the request to join the group. It takes a socket, and a
+  thread of `dispatcher` that waits for datagrams, like the searches.
 
 ## iOS and Android names
 
@@ -116,6 +157,7 @@ After the active search the scan goes on at the last pace until the collector st
 | `BonjourBrowsing`, `NetworkBonjourBrowser` | `MdnsBrowsing`, `NsdBrowser` |
 | `BonjourService`, `BonjourServiceType`, `BonjourClue`, `TXTRecord` | `MdnsService`, `MdnsServiceType`, `MdnsClue`, `TxtRecord` |
 | `POSIXDatagramChannel` | `UdpDatagramChannel` |
+| `SamsungAnnouncement`, `AnnouncedTVs`, `AnnouncementPresence` | `SamsungAnnouncement`, `AnnouncedTvs`, `AnnouncementPresence` |
 | `SystemNetworkInterfaces` | `SystemNetworkInterfaces` |
 | the multicast entitlement | `WifiMulticastLock` (`MulticastLockHolding`) |
 | local network access, inferred from failures | `AndroidLocalNetworkPermission` (`LocalNetworkPermission`) |
@@ -124,14 +166,17 @@ After the active search the scan goes on at the last pace until the collector st
 
 ## Differences from iOS
 
-- The permission is read, not inferred: iOS learns about a denial from a policy-denied Bonjour browse
-  and failed sends, and searches again after the first local answer. Android sends nothing before the
-  grant, so there is nothing to repeat, and the 5-minute window starts at the grant.
+- The permission is read, not inferred. iOS has no API for it, so there the scan learns about it from its own
+  traffic (`AccessTracker`, the connection checks) and searches again once connections get out. None of that
+  exists here: Android sends nothing before the grant, the scan and the 5-minute window start with it, and a
+  TV that does not answer is never the fault of a missing permission.
 - The sweep's pace, as above.
 - SSDP searches by multicast and by unicast in every round. iOS searches by unicast only in a round whose
   multicast fails.
-- The sockets are opened again on every network, and the scan holds a multicast lock. iOS needs neither: its
-  sockets belong to no network, and its counterpart of the lock is an entitlement.
+- The SSDP socket is opened again on every network, and the scan and the presence hold a multicast lock. iOS
+  needs neither: its sockets belong to no network, and its counterpart of the lock is an entitlement.
+- The group socket is bound to the Wi-Fi network too. On Windows, where the tests run as well, no socket can
+  be bound to a group, so there it is bound to the port alone.
 - NSD classifies a service after resolving it (TXT record), iOS when it finds it.
 - A known TV keeps its `supportedKeys` too.
 - Time and threads are injected (`dispatcher`, `timeSource`, `wallClock`), so the scan tests run on
@@ -141,6 +186,6 @@ After the active search the scan goes on at the last pace until the collector st
 
 `& android/gw.ps1 -Tag discovery :discovery:testDebugUnitTest :discovery:lintDebug` runs the parser,
 fuzz and engine tests on the JVM, the NSD, Wi-Fi lock and permission tests on Robolectric, and the
-UDP socket over loopback. With `TELEMOTE_INTEGRATION=1` (as in `android.yml`, with Node 22),
+UDP sockets over loopback. With `TELEMOTE_INTEGRATION=1` (as in `android.yml`, with Node 22),
 `SamsungMockDiscoveryTest` also runs against `tools/mock-tvs/samsung` through the real
 `OkHttpHttpClient` and `SocketStreamConnector`.

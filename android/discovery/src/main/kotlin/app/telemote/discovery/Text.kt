@@ -157,7 +157,12 @@ internal object DisplayText {
  * kind has a prefix so values of different kinds never collide; values are lower-cased.
  */
 internal object HardwareId {
-    fun uuid(value: String): String = "uuid:" + value.lowercase()
+    private const val UUID_PREFIX = "uuid:"
+
+    fun uuid(value: String): String = UUID_PREFIX + value.lowercase()
+
+    /** Whether [id], as in [app.telemote.core.TVDevice.hardwareIds], is a UUID. */
+    fun isUuid(id: String): Boolean = id.startsWith(UUID_PREFIX)
 
     fun serial(value: String): String = "serial:" + value.lowercase()
 
@@ -173,8 +178,8 @@ internal object HardwareId {
     fun uuidValue(text: String?): String? {
         if (text == null) return null
         var body = UnicodeText.trim(text, UnicodeText::isHorizontalWhitespace)
-        if (body.length >= 5 && body.substring(0, 5).lowercase() == "uuid:") {
-            body = body.substring(5)
+        if (body.startsWith(UUID_PREFIX, ignoreCase = true)) {
+            body = body.substring(UUID_PREFIX.length)
         }
         val separator = body.indexOf("::")
         if (separator >= 0) {

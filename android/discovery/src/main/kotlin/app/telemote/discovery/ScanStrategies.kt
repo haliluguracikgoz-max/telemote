@@ -12,6 +12,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 
 // region mDNS
@@ -44,8 +46,8 @@ internal suspend fun ScanSession.holdMulticastLock() {
 /**
  * Runs [use] with a channel on the scanned network for as long as the scan lasts. Another network, and
  * the way back from a freeze, get a new channel: Android ties a socket to the network it was opened on.
- * A channel that does not open, or fails, is replaced after `interfaceCheckInterval`. Nothing is opened
- * before the scan may reach the local network.
+ * What still waits in the old one is dropped. A channel that does not open, or fails, is replaced after
+ * `interfaceCheckInterval`. Nothing is opened before the scan may reach the local network.
  */
 internal suspend fun ScanSession.withChannelPerNetwork(
     open: (NetworkInterface) -> DatagramChannel,
@@ -57,8 +59,9 @@ internal suspend fun ScanSession.withChannelPerNetwork(
         val network = scannedInterface
         val channel = network?.let { openQuietly(it, open) }
         if (network != null && channel != null) {
+            val isReplaced = { generation != socketGeneration }
             try {
-                runUntil({ generation != socketGeneration }) { use(channel, network) }
+                runUntil(isReplaced) { use(CurrentChannel(channel, isReplaced), network) }
             } finally {
                 channel.close()
             }
@@ -67,7 +70,16 @@ internal suspend fun ScanSession.withChannelPerNetwork(
     }
 }
 
-private fun openQuietly(network: NetworkInterface, open: (NetworkInterface) -> DatagramChannel): DatagramChannel? = try {
+/** [channel] until it [isReplaced]: then its datagrams end. */
+private class CurrentChannel(
+    private val channel: DatagramChannel,
+    private val isReplaced: () -> Boolean,
+) : DatagramChannel by channel {
+    override val datagrams: Flow<ReceivedDatagram> get() = channel.datagrams.takeWhile { !isReplaced() }
+}
+
+/** Null when [open] fails. */
+internal fun openQuietly(network: NetworkInterface, open: (NetworkInterface) -> DatagramChannel): DatagramChannel? = try {
     open(network)
 } catch (error: CancellationException) {
     throw error

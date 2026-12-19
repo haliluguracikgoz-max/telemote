@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The [DiscoveryService] of the app: NSD (mDNS), SSDP searches over multicast and to the hosts that
- * are there, and a sweep that asks every host of the subnet (spec §5).
+ * are there, the announcements of Samsung TVs, and a sweep that asks every host of the subnet (spec §5).
  *
  * Each [discover] collection runs its own scan, confined to one coroutine at a time on
  * [Dependencies.dispatcher]: the first TVs typically arrive within 3 seconds. The timings are in
@@ -111,6 +111,19 @@ class LocalNetworkDiscovery(
          * that got no answer holds nothing back.
          */
         val reprobeInterval: Duration = 15.seconds,
+        /**
+         * A TV that is starting up is asked again after this long: one that refused the connection at a
+         * known TV's address, or where a TV announced itself. A 2023 Samsung refuses connections for
+         * about 50 s after a restart (samsung.md §14.1).
+         */
+        val startupRetryInterval: Duration = 2_500.milliseconds,
+        /** A TV that announces itself is listed as unreachable once it has answered nothing for this long. */
+        val unreachableAfter: Duration = 6.seconds,
+        /**
+         * A TV that announced nothing for this long is gone. Samsung TVs announce themselves every 2 s,
+         * and say themselves that it counts for 8 s.
+         */
+        val announcementLifetime: Duration = 8.seconds,
         /** Hosts that the sweep asks at once at most, each with one connection per brand. */
         val sweepConcurrency: Int = 16,
         /** Probes, description fetches and resolutions at once outside the sweep. */
@@ -137,8 +150,13 @@ class LocalNetworkDiscovery(
         /** Opens the SSDP socket; may throw an [java.io.IOException]. A scan opens one per network. */
         val makeDatagramChannel: () -> DatagramChannel,
         /**
+         * Opens the socket that hears what Samsung TVs announce ([SamsungAnnouncement]) on the network of
+         * an interface; may throw an [java.io.IOException]. A scan opens one per network.
+         */
+        val makeAnnouncementChannel: (NetworkInterface) -> DatagramChannel,
+        /**
          * Makes the lock that a scan holds while it runs. Null where the platform has no multicast: SSDP
-         * searches then go only to the hosts that are there.
+         * searches then go only to the hosts that are there, and nobody listens for announcements.
          */
         val makeMulticastLock: (() -> MulticastLockHolding)?,
         val permission: LocalNetworkPermission,

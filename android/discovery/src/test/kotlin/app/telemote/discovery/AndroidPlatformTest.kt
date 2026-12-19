@@ -2,6 +2,9 @@ package app.telemote.discovery
 
 import android.app.Application
 import android.net.wifi.WifiManager
+import app.telemote.core.TVDevice
+import app.telemote.core.TVPresence
+import app.telemote.core.TVProtocol
 import app.telemote.transport.TransportError
 import app.telemote.transport.testing.FakeHttpClient
 import app.telemote.transport.testing.FakeStreamConnector
@@ -16,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 
-/** The Wi-Fi multicast lock, the local network permission and the live service, on Robolectric. */
+/** The Wi-Fi multicast lock, the local network permission and what the app builds, on Robolectric. */
 @RunWith(RobolectricTestRunner::class)
 class AndroidPlatformTest {
     private val application: Application = RuntimeEnvironment.getApplication()
@@ -78,6 +81,13 @@ class AndroidPlatformTest {
         )
         assertEquals(IdentificationResult.Refused(ManualAddressError.NotLocal), service.identify("8.8.8.8"))
         assertTrue(http.requests.isEmpty())
+    }
+
+    /** The presence that the app builds. Only Samsung TVs announce themselves, so it listens for no other. */
+    @Test
+    fun theLivePresenceIsWired() = runTest {
+        val presence: TVPresence = AnnouncementPresence.live(application)
+        assertFalse(presence.isAnnouncing(TVDevice(tvProtocol = TVProtocol.RokuEcp, name = "Den", host = "192.168.1.20")))
     }
 
     private companion object {

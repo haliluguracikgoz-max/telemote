@@ -31,6 +31,9 @@ class TestNetwork {
 
     /** Opens the SSDP channel of each network: [channel], unless a test needs one each. */
     var makeDatagramChannel: () -> DatagramChannel = { channel }
+
+    /** Heard only with a [makeMulticastLock]. */
+    var announcements = FakeAnnouncements()
     var makeMulticastLock: (() -> MulticastLockHolding)? = null
     var permission: LocalNetworkPermission = LocalNetworkPermission.ALWAYS_GRANTED
 
@@ -45,6 +48,7 @@ class TestNetwork {
             mdns = mdns,
             interfaces = interfaces,
             makeDatagramChannel = makeDatagramChannel,
+            makeAnnouncementChannel = announcements::open,
             makeMulticastLock = makeMulticastLock,
             permission = permission,
             dispatcher = dispatcher,

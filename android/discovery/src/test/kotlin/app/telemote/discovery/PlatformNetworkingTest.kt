@@ -2,6 +2,10 @@
 package app.telemote.discovery
 
 import app.telemote.core.Bytes
+import java.net.DatagramPacket
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.MulticastSocket
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -14,6 +18,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.net.NetworkInterface as PlatformInterface
 
 /** The real UDP socket and interface list, over the loopback interface, in real time. */
 class PlatformNetworkingTest {
@@ -65,6 +70,44 @@ class PlatformNetworkingTest {
         }
     }
 
+    /**
+     * The loopback interface plays the network here: both listeners on one port get what a TV sends to
+     * the group.
+     */
+    @Test
+    fun everyListenerHearsWhatIsSentToTheGroup() = runBlocking {
+        val group = SamsungAnnouncement.MULTICAST_ADDRESS
+        val channels = ArrayList<UdpDatagramChannel>()
+        try {
+            repeat(2) { channels += UdpDatagramChannel(group, port = 28_001, interfaceAddress = "127.0.0.1") }
+            val payload = Announcement.samsung().payload
+            sendOverLoopback(payload, group, port = 28_001)
+            for (channel in channels) {
+                val datagram = required(withTimeoutOrNull(5.seconds) { channel.datagrams.first() }, "the announcement")
+                assertEquals(payload, datagram.payload)
+                assertEquals("127.0.0.1", datagram.host)
+            }
+        } finally {
+            channels.forEach { it.close() }
+        }
+    }
+
+    @Test
+    fun joinsOnlyMulticastGroupsOnItsOwnInterfaces() = runBlocking {
+        val group = SamsungAnnouncement.MULTICAST_ADDRESS
+        // No address, no group, no port, and an address that no interface has (RFC 5737).
+        for ((address, port, interfaceAddress) in listOf(
+            Triple("somewhere", 28_002, "127.0.0.1"),
+            Triple("127.0.0.1", 28_002, "127.0.0.1"),
+            Triple(group, 0, "127.0.0.1"),
+            Triple(group, 28_002, "192.0.2.1"),
+        )) {
+            assertRefused(DatagramChannelException.Reason.InvalidAddress) {
+                UdpDatagramChannel(address, port, interfaceAddress).close()
+            }
+        }
+    }
+
     @Test
     fun readsTheLoopbackInterface() {
         val interfaces = SystemNetworkInterfaces().currentInterfaces()
@@ -81,6 +124,16 @@ class PlatformNetworkingTest {
         assertEquals("255.255.255.0", SystemNetworkInterfaces.netmask(24))
         assertEquals("255.255.255.240", SystemNetworkInterfaces.netmask(28))
         assertEquals("255.255.255.255", SystemNetworkInterfaces.netmask(32))
+    }
+
+    /** Sends [payload] to a multicast group through the loopback interface. */
+    private fun sendOverLoopback(payload: Bytes, group: String, port: Int) {
+        val loopback = PlatformInterface.getByInetAddress(InetAddress.getByName("127.0.0.1"))
+        MulticastSocket(InetSocketAddress("127.0.0.1", 0)).use { socket ->
+            socket.networkInterface = loopback
+            val bytes = payload.toByteArray()
+            socket.send(DatagramPacket(bytes, bytes.size, InetAddress.getByName(group), port))
+        }
     }
 
     private suspend fun assertRefused(reason: DatagramChannelException.Reason, send: suspend () -> Unit) {

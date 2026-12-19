@@ -44,6 +44,10 @@ object TestConfiguration {
         searchSchedule = listOf(Duration.ZERO),
         sweepSchedule = listOf(Duration.ZERO),
         searchBurstSize = 1024,
+        // Nothing is asked again because of it, and no TV is forgotten, unless a test says otherwise.
+        startupRetryInterval = 60.seconds,
+        announcementLifetime = 60.seconds,
+        unreachableAfter = 200.milliseconds,
     )
 }
 

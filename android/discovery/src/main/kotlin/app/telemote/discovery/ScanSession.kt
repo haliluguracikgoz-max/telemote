@@ -67,6 +67,13 @@ internal class ScanSession(
     /** The hosts that answered anything on this network. */
     val answeringHosts = HashSet<String>()
 
+    /** The TVs that announce themselves on this network. */
+    var announcedTvs = AnnouncedTvs(configuration.announcementLifetime)
+        private set
+
+    /** Which brands' TVs are starting up on this network, per host: they refuse connections. */
+    val startingTvs = HashMap<String, Set<ProbeBrand>>()
+
     /** Changes when the scan needs new sockets: on another network, and back from a freeze. */
     var socketGeneration = 0
         private set
@@ -93,6 +100,8 @@ internal class ScanSession(
                 launch { processJobs() }
                 launch { browseMdns() }
                 launch { runSsdp() }
+                launch { listenForAnnouncements() }
+                launch { askStartingTvs() }
                 launch { sweepPeriodically() }
                 launch { watchNetwork() }
             }
@@ -114,6 +123,7 @@ internal class ScanSession(
     fun publish() {
         val snapshot = DiscoverySnapshot(
             results = registry.results,
+            unreachableTVs = unreachableTvs(),
             access = access,
             network = network,
             isMulticastActive = isMulticastActive,
@@ -170,9 +180,13 @@ internal class ScanSession(
         jobs.trySend(ScanJob.Resolve(service))
     }
 
-    /** Records a finished probe in the ledger and merges what it found. */
+    /**
+     * Records a finished probe in the ledger and merges what it found. The refusal of a TV that is
+     * starting up is no answer: the TV is asked again soon.
+     */
     fun finish(ticket: ProbeTicket, report: BrandProber.Report) {
-        ledger.finish(ticket, report.respondedBrands, time.markNow())
+        val starting = noteStartingTvs(ticket, report)
+        ledger.finish(ticket, report.respondedBrands - starting, time.markNow())
         ingest(report, ticket.host)
     }
 
@@ -339,6 +353,8 @@ internal class ScanSession(
         scannedInterface = preferred
         isMulticastActive = false
         answeringHosts.clear()
+        announcedTvs = AnnouncedTvs(configuration.announcementLifetime)
+        startingTvs.clear()
         ledger.forget()
         socketGeneration += 1
         if (preferred == null) {
@@ -350,10 +366,11 @@ internal class ScanSession(
         }
     }
 
-    /** Searches and sweeps again at once, with new sockets. */
+    /** Searches and sweeps again at once, with new sockets. Every TV gets its time to answer again. */
     fun startOver() {
         isSweepRequested = true
         socketGeneration += 1
+        announcedTvs.startOver(time.markNow())
     }
 
     /**

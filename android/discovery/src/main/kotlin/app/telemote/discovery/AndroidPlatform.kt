@@ -1,5 +1,5 @@
-// The Android pieces of discovery: the Wi-Fi multicast lock, the local network permission and the
-// service the app builds.
+// The Android pieces of discovery: the Wi-Fi multicast lock, the local network permission, and the service
+// and the presence that the app builds.
 package app.telemote.discovery
 
 import android.Manifest
@@ -74,6 +74,19 @@ class AndroidLocalNetworkPermission internal constructor(
             context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
 }
 
+/** Receives what Samsung TVs announce on the network of [networkInterface]. */
+private fun announcementChannel(
+    networkInterface: NetworkInterface,
+    socketBinding: SocketBinding,
+    dispatcher: CoroutineDispatcher,
+): DatagramChannel = UdpDatagramChannel(
+    group = SamsungAnnouncement.MULTICAST_ADDRESS,
+    port = SamsungAnnouncement.PORT,
+    interfaceAddress = networkInterface.address,
+    binding = socketBinding,
+    ioDispatcher = dispatcher,
+)
+
 /**
  * Discovery on this device: NSD for mDNS, sockets routed by [socketBinding] (the Wi-Fi binding of
  * `:transport-android`, like the app's other LAN sockets), the Wi-Fi multicast lock while a scan runs,
@@ -101,9 +114,26 @@ fun LocalNetworkDiscovery.Companion.live(
         mdns = NsdBrowser(context),
         interfaces = SystemNetworkInterfaces(),
         makeDatagramChannel = { UdpDatagramChannel(socketBinding, dispatcher) },
+        makeAnnouncementChannel = { announcementChannel(it, socketBinding, dispatcher) },
         makeMulticastLock = { WifiMulticastLock(context) },
         permission = AndroidLocalNetworkPermission(context),
         dispatcher = dispatcher,
     )
     return LocalNetworkDiscovery(dependencies, configuration)
 }
+
+/**
+ * Hears the saved TVs on this device's network. [socketBinding] is the one of the app's other LAN sockets,
+ * and [dispatcher] runs the blocking socket calls.
+ */
+fun AnnouncementPresence.Companion.live(
+    context: Context,
+    socketBinding: SocketBinding = SocketBinding.SYSTEM,
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+): AnnouncementPresence = AnnouncementPresence(
+    interfaces = SystemNetworkInterfaces(),
+    permission = AndroidLocalNetworkPermission(context),
+    makeMulticastLock = { WifiMulticastLock(context) },
+    makeChannel = { announcementChannel(it, socketBinding, dispatcher) },
+    dispatcher = dispatcher,
+)

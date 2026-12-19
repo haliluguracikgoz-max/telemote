@@ -124,7 +124,10 @@ class LocalNetworkDiscoveryTest {
         assertEquals(setOf(computer, saved.host), searched())
     }
 
-    /** Another network gets a new channel: Android ties a socket to the network it was opened on. */
+    /**
+     * Another network gets a new channel: Android ties a socket to the network it was opened on. Nothing
+     * of the last network counts there.
+     */
     @Test
     fun theSearchFollowsTheNetwork() = runTest {
         val channels = ArrayList<FakeDatagramChannel>()
@@ -133,16 +136,21 @@ class LocalNetworkDiscoveryTest {
         network.makeDatagramChannel = { FakeDatagramChannel().also(channels::add) }
         val recorder = record(network.service(this).discover())
 
-        assertTrue(eventually { channels.singleOrNull()?.sent?.isNotEmpty() == true })
+        assertNotNull(recorder.wait { it.isMulticastActive })
+        channels.single().deliver(rokuAnswer())
+        assertNotNull(recorder.wait { it.devices.isNotEmpty() })
         network.interfaces.set(listOf(TestInterfaces.HOME_WIFI.copy(address = "10.0.0.2")))
-        assertTrue(eventually { channels.size == 2 && channels[1].sent.isNotEmpty() })
+        assertTrue(eventually { channels.size == 2 })
         assertTrue(channels[0].isClosed && !channels[1].isClosed)
+        delay(2.seconds)
+        assertEquals(setOf(Ssdp.MULTICAST_ADDRESS), channels[1].sent.map { it.host }.toSet())
+        assertTrue(required(recorder.wait { true }, "a snapshot").isMulticastActive)
         // Offline, there is none.
         network.interfaces.set(emptyList())
-        assertTrue(eventually { channels[1].isClosed })
+        assertNotNull(recorder.wait { it.network == DiscoverySnapshot.NetworkStatus.Unavailable && !it.isMulticastActive })
         delay(2.seconds)
         assertEquals(2, channels.size)
-        assertFalse(required(recorder.wait { true }, "a snapshot").isMulticastActive)
+        assertTrue(channels[1].isClosed)
     }
 
     /** A socket that does not open, or fails, is replaced. */
