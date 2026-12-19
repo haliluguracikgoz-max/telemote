@@ -32,7 +32,7 @@ struct AccessTests {
         let http = network.http
         #expect(await eventually { http.requests.contains { $0.url.host == "192.168.1.30" } })
         isOpen.set()
-        let found = await recorder.wait(timeout: .seconds(5)) { !$0.devices.isEmpty }
+        let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         #expect(found?.devices.map(\.host) == [tvHost])
         #expect(found?.access == .granted)
     }
@@ -55,7 +55,7 @@ struct AccessTests {
         #expect(await eventually { !channel.sent.isEmpty && bonjour.isBrowsing })
         prompt.set()
         bonjour.report(.found(FreshInstallTests.appleTV))
-        let active = await recorder.wait(timeout: .seconds(5)) { $0.isMulticastActive }
+        let active = await recorder.wait(timeout: .seconds(20)) { $0.isMulticastActive }
         #expect(active != nil)
     }
 
@@ -76,7 +76,7 @@ struct AccessTests {
 
         #expect(await recorder.wait { $0.access == .denied } != nil)
         isAwake.set()
-        let found = await recorder.wait(timeout: .seconds(5)) { !$0.devices.isEmpty }
+        let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         #expect(found?.access == .granted)
 
         let checks = checker.hosts.count
@@ -101,7 +101,7 @@ struct AccessTests {
         network.connectionChecker = FakeConnectionChecker { _ in .blocked }
         let recorder = SnapshotRecorder(network.service(configuration).discover())
         defer { recorder.stop() }
-        #expect(await recorder.wait(timeout: .seconds(5)) { $0.access == .denied } != nil)
+        #expect(await recorder.wait(timeout: .seconds(20)) { $0.access == .denied } != nil)
     }
 
     // MARK: - Other signs

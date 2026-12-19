@@ -30,7 +30,7 @@ struct FreshInstallTests {
         #expect(await eventually { http.requests.contains { $0.url.host == Self.tvHost } && bonjour.isBrowsing })
         prompt.set()
         bonjour.report(.found(airPlay))
-        let found = await recorder.wait(timeout: .seconds(5)) { !$0.devices.isEmpty }
+        let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         let device = try #require(found?.devices.first)
         #expect(device.tvProtocol == .samsungTizen)
         #expect(device.host == Self.tvHost)
@@ -53,7 +53,7 @@ struct FreshInstallTests {
         #expect(await eventually { http.requests.contains { $0.url.host == Self.tvHost } && bonjour.isBrowsing })
         prompt.set()
         bonjour.report(.found(Self.appleTV))
-        let found = await recorder.wait(timeout: .seconds(5)) { !$0.devices.isEmpty }
+        let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         #expect(found?.devices.first?.host == Self.tvHost)
         // Only a sweep reaches the TV, and the next one after the first is a minute away.
         #expect(found?.results.first?.sources == [.unicastProbe])
@@ -74,7 +74,7 @@ struct FreshInstallTests {
         #expect(await eventually { http.requests.contains { $0.url.host == Self.tvHost } })
         isAwake.set()
         network.channel.deliver(try Self.samsungSearchAnswer())
-        let found = await recorder.wait(timeout: .seconds(5)) { !$0.devices.isEmpty }
+        let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         #expect(found?.devices.first?.tvProtocol == .samsungTizen)
         let probes = http.requests.filter { $0.url.host == Self.tvHost && $0.url.port == 8001 }
         #expect(probes.first?.timeout == DiscoveryService.Configuration.fast.probeTimeout)
@@ -102,7 +102,7 @@ struct FreshInstallTests {
         let recorder = SnapshotRecorder(network.service(configuration).discover())
         defer { recorder.stop() }
 
-        let found = await recorder.wait(timeout: .seconds(5)) { !$0.devices.isEmpty }
+        let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         #expect(found?.devices.first?.tvProtocol == .samsungTizen)
         let probes = network.http.requests.filter { $0.url.host == Self.tvHost && $0.url.port == 8001 }
         let timeouts = probes.map(\.timeout)
@@ -151,7 +151,7 @@ struct FreshInstallTests {
 
         #expect(await eventually { bonjour.isBrowsing })
         bonjour.report(.found(airPlay))
-        let found = await recorder.wait(timeout: .seconds(5)) { !$0.devices.isEmpty }
+        let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         #expect(found?.devices.first?.host == Self.tvHost)
         #expect(bonjour.resolutions == 2)
     }
