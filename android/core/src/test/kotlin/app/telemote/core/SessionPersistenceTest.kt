@@ -13,12 +13,14 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
@@ -292,6 +294,17 @@ class SessionPersistenceTest {
         manager.enterForeground()
         manager.waitForState { it.isConnected }
         assertEquals(3, fake.connects.value)
+    }
+
+    /** On a thread of its own: a session that goes on would never give the thread back. */
+    @Test
+    @Timeout(10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    fun stopsTryingWhenItsScopeIsCancelled() = runTest {
+        val (manager, fake) = SessionHarness(this).asleep(sampleDevice(), emptyList(), KEEPS_TRYING)
+        manager.scope.cancel()
+        advance(60.seconds)
+        assertEquals(1, fake.connects.value)
+        assertEquals(ConnectionState.Asleep, manager.state.value.connection)
     }
 
     // Stored secrets

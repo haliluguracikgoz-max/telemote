@@ -304,8 +304,10 @@ private suspend fun SessionManager.runEnded(id: Int, runId: Int) {
  * pass), in the foreground and when the configuration keeps trying.
  */
 private suspend fun SessionManager.keepTryingIfUnanswered(id: Int) {
+    // In a cancelled scope the new run would end at once, and start the next one, forever.
+    if (!configuration.keepsTrying || isInBackground || !scope.isActive) return
     val current = session ?: return
-    if (!configuration.keepsTrying || isInBackground || current.id != id || !current.phase.isWorthRetrying) return
+    if (current.id != id || !current.phase.isWorthRetrying) return
     startRun(Run.Probe, id)
 }
 
