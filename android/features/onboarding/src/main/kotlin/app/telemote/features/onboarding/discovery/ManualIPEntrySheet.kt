@@ -45,6 +45,7 @@ import app.telemote.designsystem.InlineToast
 import app.telemote.designsystem.LabeledAction
 import app.telemote.designsystem.LocalHaptics
 import app.telemote.designsystem.PrimaryButton
+import app.telemote.designsystem.TelemoteCard
 import app.telemote.designsystem.TelemoteTheme
 import app.telemote.designsystem.TertiaryButton
 import app.telemote.designsystem.ToastStyle
@@ -244,6 +245,18 @@ private fun CheckStatus(status: ManualEntryStatus, onHelp: () -> Unit) {
             playsHaptic = false,
             modifier = Modifier.testTag("discovery.manual.notFound"),
         )
+        is ManualEntryStatus.NotResponding -> Column(verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.md.dp)) {
+            InlineToast(
+                style = ToastStyle.Warning,
+                message = stringResource(R.string.discovery_manual_not_responding, status.address),
+                action = help,
+                playsHaptic = false,
+                modifier = Modifier.testTag("discovery.manual.notResponding"),
+            )
+            TelemoteCard(modifier = Modifier.testTag("discovery.manual.restartSteps")) {
+                RestartTVSteps(waitStep = R.string.discovery_manual_step_try_again)
+            }
+        }
         is ManualEntryStatus.Unsupported -> InlineToast(
             style = ToastStyle.Warning,
             message = stringResource(R.string.discovery_manual_unsupported, status.address),
@@ -264,10 +277,13 @@ private fun StatusHaptics(status: ManualEntryStatus, play: (HapticPattern) -> Un
     var shown by remember { mutableStateOf(status) }
     LaunchedEffect(status) {
         if (status == shown) return@LaunchedEffect
+        val previous = shown
         shown = status
         when (status) {
             is ManualEntryStatus.Invalid, is ManualEntryStatus.NotFound, is ManualEntryStatus.Unsupported ->
                 play(HapticPattern.Error)
+            // A better explanation for a check that already failed is no new failure.
+            is ManualEntryStatus.NotResponding -> if (previous !is ManualEntryStatus.NotFound) play(HapticPattern.Error)
             is ManualEntryStatus.Found -> play(HapticPattern.Success)
             ManualEntryStatus.Editing, is ManualEntryStatus.Checking -> Unit
         }

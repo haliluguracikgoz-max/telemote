@@ -41,6 +41,9 @@ sealed interface ManualEntryStatus {
     /** Nothing answered, or the check timed out. */
     data class NotFound(val address: String) : ManualEntryStatus
 
+    /** Nothing answered, but [tv] announces itself from the address: it needs a restart. */
+    data class NotResponding(val address: String, val tv: UnresponsiveTV) : ManualEntryStatus
+
     /** A device answered, but this build cannot control it. */
     data class Unsupported(val address: String, val tvProtocol: TVProtocol) : ManualEntryStatus
 }
@@ -87,6 +90,19 @@ class ManualEntryController internal constructor(
     /** The last check and its result. */
     val check: StateFlow<ManualEntryCheck> = mutableCheck.asStateFlow()
 
+    /**
+     * The TVs that are on the network but do not respond, kept up to date by the discovery list. It takes
+     * discovery a few seconds to tell, so one can come after its address was checked.
+     */
+    internal var unresponsiveTVs: List<UnresponsiveTV> = emptyList()
+        set(value) {
+            field = value
+            val current = mutableCheck.value
+            if (current.status is ManualEntryStatus.NotFound) {
+                mutableCheck.value = current.copy(status = withoutAnAnswer(current.status.address))
+            }
+        }
+
     private var attempt = 0
     private var probeJob: Job? = null
     private var timeoutJob: Job? = null
@@ -123,6 +139,7 @@ class ManualEntryController internal constructor(
         val request = when (val status = mutableCheck.value.status) {
             is ManualEntryStatus.Unsupported ->
                 DiscoveryHelpRequest(DiscoveryHelpRequest.Reason.DeviceNotSupported, status.tvProtocol)
+            is ManualEntryStatus.NotResponding -> DiscoveryHelpRequest(status.tv)
             else -> DiscoveryHelpRequest(DiscoveryHelpRequest.Reason.AddressNotAnswering)
         }
         onOutcome(ManualEntryOutcome.NeedsHelp(request))
@@ -176,7 +193,7 @@ class ManualEntryController internal constructor(
         stopJobs()
         val address = status.address
         val next = when (result) {
-            ProbeResult.NotFound -> ManualEntryStatus.NotFound(address)
+            ProbeResult.NotFound -> withoutAnAnswer(address)
             is ProbeResult.Unsupported -> ManualEntryStatus.Unsupported(address, result.device.tvProtocol)
             is ProbeResult.Found ->
                 if (result.device.tvProtocol in supportedProtocols) {
@@ -189,6 +206,12 @@ class ManualEntryController internal constructor(
         if (result is ProbeResult.Found && next is ManualEntryStatus.Found) {
             onOutcome(ManualEntryOutcome.Found(result.device))
         }
+    }
+
+    /** Nothing answered at [address]: a TV that announces itself from there explains it. */
+    private fun withoutAnAnswer(address: String): ManualEntryStatus {
+        val tv = unresponsiveTVs.firstOrNull { DiscoveryMerge.isSameHost(it.host, address) }
+        return if (tv != null) ManualEntryStatus.NotResponding(address, tv) else ManualEntryStatus.NotFound(address)
     }
 
     private fun stopJobs() {

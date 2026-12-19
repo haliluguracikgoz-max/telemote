@@ -14,6 +14,7 @@ import app.telemote.features.onboarding.testDependencies
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +34,11 @@ import org.junit.Test
  * A discovery screen with a fake scanner on virtual time. [start] and [stop] stand in for the
  * screen appearing and going away; [routes] records every hand-off.
  */
-private class Harness(private val scope: TestScope, isDemoAvailable: Boolean = true) {
+internal class Harness(
+    private val scope: TestScope,
+    isDemoAvailable: Boolean = true,
+    timeSource: TimeSource = scope.testScheduler.timeSource,
+) {
     val discovery = FakeDiscovery()
     val foreground = MutableStateFlow(true)
     val store = ViewModelStore()
@@ -41,7 +46,7 @@ private class Harness(private val scope: TestScope, isDemoAvailable: Boolean = t
         DiscoveryListViewModel(
             testDependencies(
                 discovery,
-                scope.testScheduler.timeSource,
+                timeSource,
                 isDemoAvailable = isDemoAvailable,
                 isInForeground = foreground,
             ),

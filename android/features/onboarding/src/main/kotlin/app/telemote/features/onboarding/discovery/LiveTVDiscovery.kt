@@ -6,6 +6,7 @@ import app.telemote.discovery.DiscoveryService
 import app.telemote.discovery.DiscoverySnapshot
 import app.telemote.discovery.IdentificationResult
 import app.telemote.discovery.TVSupport
+import app.telemote.discovery.UnreachableTV
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
@@ -67,6 +68,7 @@ internal class DiscoverySnapshotTranslator {
     private var lastNetworkAvailability: Boolean? = null
     private var lastDevices: List<TVDevice>? = null
     private var lastUnsupported: List<TVDevice>? = null
+    private var lastUnresponsive: List<UnresponsiveTV> = emptyList()
     private var hasReportedSearchFinished = false
 
     fun updates(snapshot: DiscoverySnapshot): List<DiscoveryUpdate> = buildList {
@@ -89,6 +91,12 @@ internal class DiscoverySnapshotTranslator {
         if (unsupported != lastUnsupported) {
             lastUnsupported = unsupported
             add(DiscoveryUpdate.Unsupported(unsupported))
+        }
+        // After the lists above: a TV that answered is listed before it goes missing here.
+        val unresponsive = snapshot.unreachableTVs.map(::unresponsiveTV)
+        if (unresponsive != lastUnresponsive) {
+            lastUnresponsive = unresponsive
+            add(DiscoveryUpdate.Unresponsive(unresponsive))
         }
         // Only the first search counts: later background sweeps must not bring the spinner back.
         if (!snapshot.isSearching && !hasReportedSearchFinished) {
@@ -113,6 +121,9 @@ internal class DiscoverySnapshotTranslator {
             DiscoverySnapshot.Access.Granted -> LocalNetworkAccess.Granted
             DiscoverySnapshot.Access.PermissionNeeded -> LocalNetworkAccess.Denied
         }
+
+        private fun unresponsiveTV(tv: UnreachableTV): UnresponsiveTV =
+            UnresponsiveTV(id = tv.id, tvProtocol = tv.tvProtocol, host = tv.host, knownDevice = tv.knownDevice)
 
         /** Null while discovery does not know yet. */
         private fun isAvailable(status: DiscoverySnapshot.NetworkStatus): Boolean? = when (status) {

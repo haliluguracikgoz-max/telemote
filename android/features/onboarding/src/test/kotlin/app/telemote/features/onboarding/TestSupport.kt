@@ -14,6 +14,7 @@ import app.telemote.features.onboarding.discovery.DiscoveryTimings
 import app.telemote.features.onboarding.discovery.DiscoveryUpdate
 import app.telemote.features.onboarding.discovery.ProbeResult
 import app.telemote.features.onboarding.discovery.TVDiscovering
+import app.telemote.features.onboarding.discovery.UnresponsiveTV
 import kotlin.reflect.KClass
 import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
@@ -115,6 +116,18 @@ object Samples {
     val samsung = tv(TVProtocol.SamsungTizen, name = "Living Room TV", host = "192.168.1.20", model = "QN65Q80C")
     val lg = tv(TVProtocol.LgWebOs, name = "Bedroom TV", host = "192.168.1.30", model = "OLED55C3")
     val roku = tv(TVProtocol.RokuEcp, name = "Kitchen Roku", host = "192.168.1.40", manufacturer = "TCL")
+
+    /** The TV at [samsung]'s address, never saved, while it announces itself but does not respond. */
+    val unresponsiveSamsung =
+        UnresponsiveTV(id = "uuid:samsung-1", tvProtocol = TVProtocol.SamsungTizen, host = samsung.host)
+
+    /** A saved TV that announces itself but does not respond. */
+    val unresponsiveDen = UnresponsiveTV(
+        id = "uuid:samsung-2",
+        tvProtocol = TVProtocol.SamsungTizen,
+        host = "192.168.1.21",
+        knownDevice = tv(TVProtocol.SamsungTizen, name = "Den", host = "192.168.1.21"),
+    )
 }
 
 fun testDependencies(

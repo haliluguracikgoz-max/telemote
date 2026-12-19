@@ -75,12 +75,18 @@ class DiscoveryListViewModel(private val dependencies: DiscoveryDependencies) : 
     /** When the search window started or went on, in foreground time. */
     private var windowMark: TimeMark? = null
 
+    /** The TVs that do not respond and fell silent, by id. */
+    private val silentTVs = mutableMapOf<String, SilentTV>()
+
+    private class SilentTV(val since: TimeMark, val timer: Job)
+
     // Lifecycle
 
     /** The screen appeared: scanning starts. Calling it again while the screen shows does nothing. */
     fun screenShown() {
         if (isShown) return
         isShown = true
+        catchUpWithRestarts()
         requestScan(clearingList = false)
         foregroundWatcher = viewModelScope.launch { watchForeground() }
     }
@@ -138,17 +144,25 @@ class DiscoveryListViewModel(private val dependencies: DiscoveryDependencies) : 
     }
 
     fun needHelpTapped() {
-        val reason = when (mutableState.value.phase) {
-            DiscoveryPhase.PermissionDenied -> DiscoveryHelpRequest.Reason.LocalNetworkDenied
-            DiscoveryPhase.NoNetwork -> DiscoveryHelpRequest.Reason.NoNetwork
+        val current = mutableState.value
+        val request = when (current.phase) {
+            DiscoveryPhase.PermissionDenied -> DiscoveryHelpRequest(DiscoveryHelpRequest.Reason.LocalNetworkDenied)
+            DiscoveryPhase.NoNetwork -> DiscoveryHelpRequest(DiscoveryHelpRequest.Reason.NoNetwork)
+            // The screen is about the first of them.
+            DiscoveryPhase.NotResponding -> DiscoveryHelpRequest(current.unresponsiveTVs.first())
             DiscoveryPhase.Idle,
             DiscoveryPhase.Searching,
             DiscoveryPhase.Slow,
             DiscoveryPhase.Empty,
             DiscoveryPhase.Found,
-            -> DiscoveryHelpRequest.Reason.TvNotFound
+            -> DiscoveryHelpRequest(DiscoveryHelpRequest.Reason.TvNotFound)
         }
-        routeChannel.trySend(DiscoveryRoute.NeedHelp(DiscoveryHelpRequest(reason)))
+        routeChannel.trySend(DiscoveryRoute.NeedHelp(request))
+    }
+
+    /** Help with [tv], a TV that does not respond, from its own card. */
+    fun needHelpTapped(tv: UnresponsiveTV) {
+        routeChannel.trySend(DiscoveryRoute.NeedHelp(DiscoveryHelpRequest(tv)))
     }
 
     fun tryDemoTapped() {
@@ -188,6 +202,7 @@ class DiscoveryListViewModel(private val dependencies: DiscoveryDependencies) : 
      * background, and starts a new search when the last one is over.
      */
     internal fun appBecameActive() {
+        catchUpWithRestarts()
         when (apply(DiscoveryEvent.AppBecameActive)) {
             DiscoveryEffect.RestartScan -> requestScan(clearingList = false)
             DiscoveryEffect.ResumeScan -> resumeScan()
@@ -296,9 +311,55 @@ class DiscoveryListViewModel(private val dependencies: DiscoveryDependencies) : 
         mutableManualEntryPresented.value = false
     }
 
+    // State
+
+    /**
+     * Every event goes through here, so that what depends on the TVs that do not respond follows: the
+     * timers of the silent ones, and what the manual entry says about their addresses.
+     */
     private fun apply(event: DiscoveryEvent): DiscoveryEffect? {
         val transition = mutableState.value.reduce(event)
         mutableState.value = transition.state
+        updateRestartTimers()
+        manualEntry.unresponsiveTVs = transition.state.unresponsiveTVs
         return transition.effect
+    }
+
+    /**
+     * Runs one timer for each silent TV, from the moment it fell silent. The time in the background
+     * counts too: the advice must not outlive the restart.
+     */
+    private fun updateRestartTimers() {
+        val silentIds = mutableState.value.silentTVIds
+        for (id in silentTVs.keys - silentIds) {
+            silentTVs.remove(id)?.timer?.cancel()
+        }
+        for (id in silentIds - silentTVs.keys) {
+            startRestartTimer(id, since = dependencies.timeSource.markNow(), timeLeft = timings.restartGrace)
+        }
+    }
+
+    private fun startRestartTimer(id: String, since: TimeMark, timeLeft: Duration) {
+        val timer = viewModelScope.launch {
+            delay(timeLeft)
+            apply(DiscoveryEvent.RestartGracePassed(id))
+        }
+        silentTVs[id] = SilentTV(since, timer)
+    }
+
+    /**
+     * Timers stand still while the phone sleeps, and a TV that restarts does not. Back on the screen,
+     * the TVs whose time is over are forgotten, and the timers of the others run for the rest of it.
+     */
+    private fun catchUpWithRestarts() {
+        for ((id, tv) in silentTVs.toMap()) {
+            tv.timer.cancel()
+            val timeLeft = timings.restartGrace - tv.since.elapsedNow()
+            if (timeLeft > Duration.ZERO) {
+                startRestartTimer(id, tv.since, timeLeft)
+            } else {
+                apply(DiscoveryEvent.RestartGracePassed(id))
+            }
+        }
     }
 }

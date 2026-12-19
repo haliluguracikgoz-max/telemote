@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.telemote.designsystem.HapticPattern
 import app.telemote.designsystem.LocalHaptics
+import app.telemote.designsystem.TelemoteColors
 import app.telemote.designsystem.TelemoteSizes
 import app.telemote.designsystem.TelemoteTheme
 import app.telemote.designsystem.generated.Tokens
@@ -72,7 +74,7 @@ internal fun DiscoveryCard(
             }
             .clip(shape)
             .background(colors.surface)
-            .border(CARD_BORDER, colors.separator.copy(alpha = CARD_BORDER_ALPHA), shape)
+            .discoveryCardBorder(colors)
             .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button) {
                 haptics.play(haptic)
                 onClick()
@@ -83,16 +85,7 @@ internal fun DiscoveryCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SymbolRow(
-            symbol = {
-                Box(
-                    modifier = Modifier
-                        .size(CARD_SYMBOL)
-                        .background(colors.accent.copy(alpha = CARD_SYMBOL_ALPHA), RoundedCornerShape(Tokens.Radius.md.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(CARD_ICON))
-                }
-            },
+            symbol = { DiscoveryCardSymbol(icon, tint = colors.accent) },
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             text = content,
@@ -103,6 +96,36 @@ internal fun DiscoveryCard(
             tint = colors.textSecondary,
             modifier = Modifier.size(CHEVRON),
         )
+    }
+}
+
+/** The hairline around every card of the list. */
+internal fun Modifier.discoveryCardBorder(colors: TelemoteColors): Modifier =
+    border(CARD_BORDER, colors.separator.copy(alpha = CARD_BORDER_ALPHA), RoundedCornerShape(Tokens.Radius.lg.dp))
+
+/** A symbol in a tinted square, in front of a card's text. Decorative. */
+@Composable
+internal fun DiscoveryCardSymbol(icon: ImageVector, tint: Color) {
+    Box(
+        modifier = Modifier
+            .size(CARD_SYMBOL)
+            .background(tint.copy(alpha = CARD_SYMBOL_ALPHA), RoundedCornerShape(Tokens.Radius.md.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(CARD_ICON))
+    }
+}
+
+/** The short line under a TV's name and brand, with a small symbol. */
+@Composable
+internal fun DiscoveryCardNote(icon: ImageVector, tint: Color, text: String, textColor: Color = tint) {
+    Row(
+        modifier = Modifier.padding(top = Tokens.Spacing.xxs.dp),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.xs.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(NOTE_ICON))
+        Text(text = text, style = Tokens.Typography.footnote.textStyle, color = textColor)
     }
 }
 
@@ -119,18 +142,7 @@ internal fun DiscoveredTVRow(tv: DiscoveredTV, onClick: () -> Unit, modifier: Mo
             Text(text = details, style = Tokens.Typography.subheadline.textStyle, color = colors.textSecondary)
         }
         tv.hint?.let { hint ->
-            Row(
-                modifier = Modifier.padding(top = Tokens.Spacing.xxs.dp),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.xs.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(hint.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(HINT_ICON))
-                Text(
-                    text = stringResource(hint.message),
-                    style = Tokens.Typography.footnote.textStyle,
-                    color = colors.accent,
-                )
-            }
+            DiscoveryCardNote(icon = hint.icon, tint = colors.accent, text = stringResource(hint.message))
         }
     }
 }
@@ -162,4 +174,4 @@ private val CARD_SYMBOL = 44.dp
 private const val CARD_SYMBOL_ALPHA = 0.12f
 private val CARD_ICON = 24.dp
 private val CHEVRON = 20.dp
-private val HINT_ICON = 16.dp
+private val NOTE_ICON = 16.dp

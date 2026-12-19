@@ -24,6 +24,12 @@ enum class DiscoveryPhase {
     /** At least one supported TV is listed; scanning may go on. */
     Found,
 
+    /**
+     * No TV is listed, but one is on the network and does not respond: the steps to restart it. They
+     * stay while it restarts, and the search goes on.
+     */
+    NotResponding,
+
     /** Local network access was refused: the recovery screen. */
     PermissionDenied,
 
@@ -62,6 +68,9 @@ sealed interface DiscoveryEvent {
     data object CheckAgainTapped : DiscoveryEvent
 
     data object RecheckGracePassed : DiscoveryEvent
+
+    /** The TV [id], which does not respond, was silent for [DiscoveryTimings.restartGrace]. */
+    data class RestartGracePassed(val id: String) : DiscoveryEvent
 }
 
 /** Work the state machine asks its owner to do. */
@@ -127,6 +136,15 @@ data class DiscoveryListState(
      * list does not flash empty when scanning restarts.
      */
     val isListFromEarlierScan: Boolean = false,
+    /**
+     * Supported TVs that are on the network but do not respond, in the order they were first reported.
+     * They are never in [tvs] at the same time. A TV does not announce itself while it restarts, which
+     * takes up to two minutes, so one that fell silent stays: until it responds, the user searches
+     * again, or [DiscoveryTimings.restartGrace] has passed.
+     */
+    val unresponsiveTVs: List<UnresponsiveTV> = emptyList(),
+    /** The ids of those that fell silent: [DiscoveryEvent.RestartGracePassed] ends their wait. */
+    internal val silentTVIds: Set<String> = emptySet(),
     private val unsupportedProtocolCount: Int = 0,
     private val reportedUnsupportedCount: Int = 0,
 ) {
@@ -153,6 +171,7 @@ data class DiscoveryListState(
             permission.isBlocking -> DiscoveryPhase.PermissionDenied
             !isNetworkAvailable -> DiscoveryPhase.NoNetwork
             tvs.isNotEmpty() -> DiscoveryPhase.Found
+            unresponsiveTVs.isNotEmpty() -> DiscoveryPhase.NotResponding
             else -> when (status) {
                 ScanStatus.Idle -> DiscoveryPhase.Idle
                 ScanStatus.Finished -> DiscoveryPhase.Empty
@@ -171,9 +190,10 @@ data class DiscoveryListState(
         DiscoveryEvent.SlowThresholdPassed -> Transition(copy(waitStage = maxOf(waitStage, WaitStage.Slow)))
         DiscoveryEvent.EmptyThresholdPassed ->
             Transition(copy(waitStage = WaitStage.Long, status = ScanStatus.Finished).droppingEarlierScanList())
-        DiscoveryEvent.ScanFinished -> Transition(copy(status = ScanStatus.Finished).droppingEarlierScanList())
-        DiscoveryEvent.ScanStopped -> Transition(copy(status = ScanStatus.Idle))
-        DiscoveryEvent.AppWentToBackground -> pausingForBackground()
+        DiscoveryEvent.ScanFinished ->
+            Transition(copy(status = ScanStatus.Finished).hearingNothing().droppingEarlierScanList())
+        DiscoveryEvent.ScanStopped -> Transition(copy(status = ScanStatus.Idle).hearingNothing())
+        DiscoveryEvent.AppWentToBackground -> hearingNothing().pausingForBackground()
         DiscoveryEvent.OpenSettingsTapped ->
             Transition(copy(permission = permission.handle(LocalNetworkPermission.Event.OpenSettingsTapped).permission))
         DiscoveryEvent.AppBecameActive -> becomingActive()
@@ -183,11 +203,18 @@ data class DiscoveryListState(
         }
         DiscoveryEvent.RecheckGracePassed ->
             Transition(copy(permission = permission.handle(LocalNetworkPermission.Event.RecheckGracePassed).permission))
+        is DiscoveryEvent.RestartGracePassed ->
+            Transition(if (event.id in silentTVIds) forgettingUnresponsive { it.id == event.id } else this)
     }
 
     private fun startingScan(clearingList: Boolean): DiscoveryListState {
         val base = if (clearingList) {
-            copy(tvs = emptyList(), unsupportedProtocolCount = 0, reportedUnsupportedCount = 0)
+            copy(
+                tvs = emptyList(),
+                unresponsiveTVs = emptyList(),
+                unsupportedProtocolCount = 0,
+                reportedUnsupportedCount = 0,
+            )
         } else {
             this
         }
@@ -196,7 +223,7 @@ data class DiscoveryListState(
             waitStage = WaitStage.Brief,
             isListFromEarlierScan = base.tvs.isNotEmpty(),
             permission = base.permission.handle(LocalNetworkPermission.Event.ScanStarted).permission,
-        )
+        ).hearingNothing()
     }
 
     /** The wait stage stays: the search window goes on from where it stopped. */
@@ -204,7 +231,7 @@ data class DiscoveryListState(
         status = ScanStatus.Scanning,
         isListFromEarlierScan = tvs.isNotEmpty(),
         permission = permission.handle(LocalNetworkPermission.Event.ScanStarted).permission,
-    )
+    ).hearingNothing()
 
     /**
      * A search in progress waits for the app to come back. Once a search is over nothing waits, and
@@ -234,6 +261,7 @@ data class DiscoveryListState(
     private fun receiving(update: DiscoveryUpdate): Transition = when (update) {
         is DiscoveryUpdate.Devices -> Transition(receivingDevices(update.devices))
         is DiscoveryUpdate.Unsupported -> Transition(receivingUnsupported(update.devices))
+        is DiscoveryUpdate.Unresponsive -> Transition(receivingUnresponsive(update.tvs))
         is DiscoveryUpdate.Access -> receivingAccess(update.access)
         is DiscoveryUpdate.Network -> Transition(copy(isNetworkAvailable = update.isAvailable))
         // The search window decides when the search is over: it waits while the app is in the
@@ -277,7 +305,7 @@ data class DiscoveryListState(
             unsupportedProtocolCount = unsupportedProtocols,
             tvs = DiscoveryMerge.rows(supported, keeping = tvs),
             isListFromEarlierScan = false,
-        )
+        ).forgettingUnresponsive { tv -> supported.any(tv::isSameTVAs) }
     }
 
     private fun receivingUnsupported(devices: List<TVDevice>): DiscoveryListState {
@@ -289,6 +317,38 @@ data class DiscoveryListState(
             permission
         }
         return copy(permission = permission, reportedUnsupportedCount = found.size)
+            .forgettingUnresponsive { tv -> usable.any(tv::isSameTVAs) }
+    }
+
+    /**
+     * The report wins over a row left from an earlier scan: that TV does not respond now. A TV that
+     * answered in this scan stays a row: connecting to it says what is wrong, if anything still is.
+     */
+    private fun receivingUnresponsive(reported: List<UnresponsiveTV>): DiscoveryListState {
+        val usable = reported.filter { it.tvProtocol in supportedProtocols && it.host.isNotEmpty() }
+        if (!isListFromEarlierScan) {
+            return hearing(usable.filterNot { tv -> tvs.any { tv.isSameTVAs(it.device) } })
+        }
+        val rows = tvs.filterNot { row -> usable.any { it.isSameTVAs(row.device) } }
+        return copy(tvs = rows, isListFromEarlierScan = rows.isNotEmpty()).hearing(usable)
+    }
+
+    /**
+     * [reported] are the TVs that announce themselves now without responding. The others in the list
+     * fell silent: they may be restarting, so they stay for a while.
+     */
+    private fun hearing(reported: List<UnresponsiveTV>): DiscoveryListState {
+        // A TV keeps its place, with what the last report says about it.
+        val all = (unresponsiveTVs + reported).associateBy { it.id }.values.toList()
+        return copy(unresponsiveTVs = all, silentTVIds = all.map { it.id }.toSet() - reported.map { it.id }.toSet())
+    }
+
+    /** Nothing listens to the network, or a new scan has not heard a TV yet. */
+    private fun hearingNothing(): DiscoveryListState = hearing(emptyList())
+
+    private fun forgettingUnresponsive(shouldForget: (UnresponsiveTV) -> Boolean): DiscoveryListState {
+        val left = unresponsiveTVs.filterNot(shouldForget)
+        return copy(unresponsiveTVs = left, silentTVIds = silentTVIds intersect left.map { it.id }.toSet())
     }
 
     private fun droppingEarlierScanList(): DiscoveryListState =
@@ -339,8 +399,10 @@ internal object DiscoveryMerge {
         val left = lhs.macAddress
         val right = rhs.macAddress
         if (left != null && right != null) return left == right
-        return hostKey(lhs.host) == hostKey(rhs.host)
+        return isSameHost(lhs.host, rhs.host)
     }
+
+    fun isSameHost(lhs: String, rhs: String): Boolean = hostKey(lhs) == hostKey(rhs)
 
     fun merged(lhs: TVDevice, rhs: TVDevice, supported: Set<TVProtocol>): TVDevice {
         val keepsLeft = rank(lhs.tvProtocol, supported) <= rank(rhs.tvProtocol, supported)

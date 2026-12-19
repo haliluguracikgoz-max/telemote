@@ -1,11 +1,14 @@
 package app.telemote.features.onboarding.discovery
 
+import android.os.SystemClock
 import app.telemote.core.TVDevice
 import app.telemote.core.TVError
 import app.telemote.core.TVProtocol
+import kotlin.time.AbstractLongTimeSource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -19,6 +22,11 @@ class DiscoveryTimings(
     val recheckGrace: Duration = 2.seconds,
     /** The longest a manual address check may take. */
     val probeTimeout: Duration = 10.seconds,
+    /**
+     * How long the advice to restart a TV stays after the TV fell silent. While it restarts, for up to
+     * two minutes, it does not announce itself.
+     */
+    val restartGrace: Duration = 3.minutes,
 ) {
     /**
      * The search window: no TV after this long, the empty state. Only time in the foreground counts
@@ -52,10 +60,18 @@ class DiscoveryDependencies(
      * leaves the foreground.
      */
     val isInForeground: Flow<Boolean> = flowOf(true),
-    /** Measures the search window. Tests pass the virtual time of their scheduler. */
-    val timeSource: TimeSource = TimeSource.Monotonic,
+    /**
+     * Measures the search window and how long a TV has been silent. It goes on while the phone sleeps:
+     * a TV that restarts does not wait for the phone. Tests pass the virtual time of their scheduler.
+     */
+    val timeSource: TimeSource = BootTimeSource,
     val timings: DiscoveryTimings = DiscoveryTimings.standard,
 )
+
+/** The time since the phone started, sleep included. `TimeSource.Monotonic` stands still in deep sleep. */
+internal object BootTimeSource : AbstractLongTimeSource(DurationUnit.NANOSECONDS) {
+    override fun read(): Long = SystemClock.elapsedRealtimeNanos()
+}
 
 /**
  * Why the user asked for help on the discovery screen, so the troubleshooting center can show the
@@ -65,10 +81,17 @@ data class DiscoveryHelpRequest(
     val reason: Reason,
     /** The TV's protocol when one was identified (brand-aware steps); null otherwise. */
     val tvProtocol: TVProtocol? = null,
+    /** The TV the checks can connect to, for [Reason.TvNotResponding]; null otherwise. */
+    val device: TVDevice? = null,
 ) {
+    internal constructor(tv: UnresponsiveTV) : this(Reason.TvNotResponding, tv.tvProtocol, tv.device)
+
     enum class Reason {
         /** The TV is not in the list. */
         TvNotFound,
+
+        /** The TV is on the network, but it does not respond. */
+        TvNotResponding,
 
         /** Nothing answered at the address the user typed. */
         AddressNotAnswering,
@@ -86,7 +109,7 @@ data class DiscoveryHelpRequest(
     /** The matching [TVError], for a troubleshooting context that is keyed by errors. */
     val issue: TVError?
         get() = when (reason) {
-            Reason.AddressNotAnswering -> TVError.Unreachable
+            Reason.TvNotResponding, Reason.AddressNotAnswering -> TVError.Unreachable
             Reason.DeviceNotSupported -> TVError.Unsupported
             Reason.TvNotFound, Reason.LocalNetworkDenied, Reason.NoNetwork -> null
         }

@@ -36,6 +36,13 @@ sealed interface DiscoveryUpdate {
      */
     data class Unsupported(val devices: List<TVDevice>) : DiscoveryUpdate
 
+    /**
+     * TVs that are on the network now but do not respond, in the order they were first heard. A TV is
+     * missing as soon as it responds, or when it stops announcing itself, as it does while it restarts.
+     * Each update replaces the previous list.
+     */
+    data class Unresponsive(val tvs: List<UnresponsiveTV>) : DiscoveryUpdate
+
     /** Whether the app may use the local network. */
     data class Access(val access: LocalNetworkAccess) : DiscoveryUpdate
 
@@ -85,12 +92,13 @@ interface TVDiscovering {
 
 /**
  * A scanner with fixed results, for previews, UI tests and store screenshots. Each scan reports
- * [devices] after [resultsAfter] and then keeps watching without ending its search, so only the
- * list's own search window leads to the empty state.
+ * [devices] and [unresponsiveTVs] after [resultsAfter] and then keeps watching without ending its
+ * search, so only the list's own search window leads to the empty state.
  */
 class StaticTVDiscovery(
     private val devices: List<TVDevice>,
     private val resultsAfter: Duration = Duration.ZERO,
+    private val unresponsiveTVs: List<UnresponsiveTV> = emptyList(),
 ) : TVDiscovering {
     override fun scan(): Flow<DiscoveryUpdate> = flow {
         if (resultsAfter > Duration.ZERO) {
@@ -98,6 +106,9 @@ class StaticTVDiscovery(
         }
         emit(DiscoveryUpdate.Access(LocalNetworkAccess.Granted))
         emit(DiscoveryUpdate.Devices(devices))
+        if (unresponsiveTVs.isNotEmpty()) {
+            emit(DiscoveryUpdate.Unresponsive(unresponsiveTVs))
+        }
         awaitCancellation()
     }
 

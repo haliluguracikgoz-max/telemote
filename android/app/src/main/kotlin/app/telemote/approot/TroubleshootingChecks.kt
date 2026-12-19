@@ -111,7 +111,8 @@ class TroubleshootingChecks(
                         if (update.access == LocalNetworkAccess.Denied) TroubleshootingTestResult.Failed() else null
                     is DiscoveryUpdate.Network -> if (update.isAvailable) null else TroubleshootingTestResult.Failed()
                     DiscoveryUpdate.SearchFinished -> TroubleshootingTestResult.Failed()
-                    is DiscoveryUpdate.Unsupported -> null
+                    // No TV the app can control now: a TV that does not respond may still answer, as may another.
+                    is DiscoveryUpdate.Unsupported, is DiscoveryUpdate.Unresponsive -> null
                 }
             }
             .filterNotNull()

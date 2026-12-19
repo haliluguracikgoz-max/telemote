@@ -11,6 +11,7 @@ import app.telemote.discovery.IdentificationResult
 import app.telemote.discovery.ManualAddressError
 import app.telemote.discovery.SettingChange
 import app.telemote.discovery.TVSupport
+import app.telemote.discovery.UnreachableTV
 import app.telemote.discovery.UnsupportedReason
 import app.telemote.features.onboarding.Samples
 import kotlinx.coroutines.flow.Flow
@@ -91,6 +92,54 @@ class LiveTVDiscoveryTest {
 
         val grown = translator.updates(snapshot.copy(results = snapshot.results + result(Samples.lg)))
         assertEquals(listOf(DiscoveryUpdate.Devices(listOf(Samples.samsung, Samples.lg))), grown)
+    }
+
+    @Test
+    fun reportsTheTVsThatDoNotRespondWhenTheyChange() {
+        val translator = DiscoverySnapshotTranslator()
+        val quiet = DiscoverySnapshot(access = DiscoverySnapshot.Access.Granted)
+        assertTrue(translator.updates(quiet).none { it is DiscoveryUpdate.Unresponsive })
+
+        val reported = quiet.copy(
+            unreachableTVs = listOf(
+                UnreachableTV("uuid:1", TVProtocol.SamsungTizen, "192.168.1.20", knownDevice = Samples.samsung),
+                UnreachableTV("uuid:2", TVProtocol.SamsungTizen, "192.168.1.21"),
+            ),
+        )
+        val expected = listOf(
+            UnresponsiveTV("uuid:1", TVProtocol.SamsungTizen, "192.168.1.20", knownDevice = Samples.samsung),
+            UnresponsiveTV("uuid:2", TVProtocol.SamsungTizen, "192.168.1.21"),
+        )
+        assertEquals(listOf(DiscoveryUpdate.Unresponsive(expected)), translator.updates(reported))
+        assertTrue(translator.updates(reported).isEmpty())
+        assertEquals(listOf(DiscoveryUpdate.Unresponsive(emptyList())), translator.updates(quiet))
+    }
+
+    @Test
+    fun theAnswerOfSuchATVComesFirst() {
+        // The list takes the TV over at once: nothing in between says that it only fell silent.
+        val translator = DiscoverySnapshotTranslator()
+        val quiet = DiscoverySnapshot(access = DiscoverySnapshot.Access.Granted)
+        translator.updates(
+            quiet.copy(unreachableTVs = listOf(UnreachableTV("uuid:1", TVProtocol.SamsungTizen, "192.168.1.20"))),
+        )
+
+        val expected = listOf(
+            DiscoveryUpdate.Devices(listOf(Samples.samsung)),
+            DiscoveryUpdate.Unresponsive(emptyList()),
+        )
+        assertEquals(expected, translator.updates(quiet.copy(results = listOf(result(Samples.samsung)))))
+    }
+
+    @Test
+    fun theStaticScannerReportsThemToo() = runTest {
+        val tv = Samples.unresponsiveSamsung
+        StaticTVDiscovery(listOf(Samples.lg), unresponsiveTVs = listOf(tv)).scan().test {
+            assertEquals(DiscoveryUpdate.Access(LocalNetworkAccess.Granted), awaitItem())
+            assertEquals(DiscoveryUpdate.Devices(listOf(Samples.lg)), awaitItem())
+            assertEquals(DiscoveryUpdate.Unresponsive(listOf(tv)), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

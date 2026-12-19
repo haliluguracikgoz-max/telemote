@@ -260,3 +260,78 @@ class ManualEntryControllerTest {
         assertEquals(ManualEntryStatus.Editing, harness.entry.visibleStatus)
     }
 }
+
+/**
+ * The typed address is that of a TV that announces itself but does not respond: the advice is to restart
+ * it, not to check the address or whether the TV is on (#48). Port of "Manual address entry, a TV that
+ * does not respond".
+ */
+class ManualEntryUnresponsiveTest {
+    private val tv = Samples.unresponsiveSamsung
+    private val explained = ManualEntryStatus.NotResponding(tv.host, tv)
+
+    @Test
+    fun saysThatTheTVDoesNotRespond() = runTest {
+        val harness = harness()
+        harness.entry.unresponsiveTVs = listOf(tv)
+        harness.entry.text = tv.host
+        harness.entry.submit()?.join()
+        assertEquals(explained, harness.entry.status)
+        assertEquals(explained, harness.entry.visibleStatus)
+
+        harness.entry.needHelpTapped()
+        assertEquals(listOf(ManualEntryOutcome.NeedsHelp(DiscoveryHelpRequest(tv))), harness.outcomes)
+    }
+
+    @Test
+    fun explainsAnEarlierResultOnceTheTVIsReported() = runTest {
+        val harness = harness()
+        harness.entry.text = tv.host
+        harness.entry.submit()?.join()
+        assertEquals(ManualEntryStatus.NotFound(tv.host), harness.entry.status)
+
+        harness.entry.unresponsiveTVs = listOf(tv)
+        assertEquals(explained, harness.entry.status)
+        assertEquals("still the result for the typed text", explained, harness.entry.visibleStatus)
+        // The steps stay once the TV restarted or the list forgot it: trying again is up to the user.
+        harness.entry.unresponsiveTVs = emptyList()
+        assertEquals(explained, harness.entry.status)
+    }
+
+    @Test
+    fun aTimeoutIsExplainedToo() = runTest {
+        val harness = harness()
+        harness.probeNeverAnswers()
+        harness.entry.unresponsiveTVs = listOf(tv)
+        harness.entry.text = tv.host
+        val check = harness.entry.submit()
+        advanceTimeBy(10.seconds)
+        runCurrent()
+        assertEquals(explained, harness.entry.status)
+        check?.join()
+        assertEquals(explained, harness.entry.status)
+    }
+
+    @Test
+    fun anotherAddressIsNotExplainedByIt() = runTest {
+        val harness = harness()
+        harness.entry.unresponsiveTVs = listOf(tv)
+        harness.entry.text = "192.168.1.77"
+        harness.entry.submit()?.join()
+        assertEquals(ManualEntryStatus.NotFound("192.168.1.77"), harness.entry.status)
+    }
+
+    @Test
+    fun tryingAgainAfterTheRestartFindsTheTV() = runTest {
+        val harness = harness()
+        harness.entry.unresponsiveTVs = listOf(tv)
+        harness.entry.text = tv.host
+        harness.entry.submit()?.join()
+        assertEquals(explained, harness.entry.status)
+
+        harness.discovery.probeHandler = { ProbeResult.Found(Samples.samsung) }
+        harness.entry.submit()?.join()
+        assertEquals(ManualEntryStatus.Found(tv.host), harness.entry.status)
+        assertEquals(listOf(ManualEntryOutcome.Found(Samples.samsung)), harness.outcomes)
+    }
+}
