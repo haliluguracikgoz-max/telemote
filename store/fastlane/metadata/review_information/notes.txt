@@ -1,5 +1,8 @@
 Thank you for reviewing Telemote, a remote control for smart TVs on the user's home Wi-Fi network.
 
+THIS BUILD
+Build 12 replaces build 9, which we withdrew from review on December 19, 2026. Two areas changed: how the app finds TVs on the local network and reconnects to them (it now also uses the Multicast Networking entitlement that Apple granted us), and what it shows when a TV is on but does not respond or when iOS blocks local network access. Sign-in, the Demo TV, the subscription, Settings and the privacy choices are the same.
+
 SIGN-IN (required at first launch)
 1. After the first screen, enter the email address from Sign-In Information (User name) and tap Send code.
 2. Enter the 6-digit code from Sign-In Information (Password) and tap Continue.

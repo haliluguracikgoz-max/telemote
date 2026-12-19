@@ -17,6 +17,10 @@ Commands
                             localizations, version string and build, copyright, release type,
                             age rating, content rights, price (free), availability, review notes
   screenshots DIR           replace the screenshots of every DIR/<locale>/<display type>/*.png set
+  withdraw                  take the app out of App Review; the version can be edited again
+  submit --build N [--dry-run]
+                            send the editable version to App Review with build N attached (sync it
+                            first) and with every subscription and group that is not approved yet
 
 Environment for the API commands: KEY_ID, ISSUER_ID and ASC_KEY_PATH (the .p8 file).
 """
@@ -117,6 +121,17 @@ EDITABLE_VERSION_STATES = {
     "READY_FOR_REVIEW",
 }
 LIVE_INFO_STATES = {"READY_FOR_DISTRIBUTION", "READY_FOR_SALE", "REPLACED_WITH_NEW_INFO"}
+# Review submissions that are with App Review now.
+UNDER_REVIEW_STATES = {"WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES"}
+# A subscription's or a group's version that can go to App Review, and one that needs no review.
+SUBMITTABLE_STATES = {"PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "REJECTED", "DEVELOPER_REJECTED"}
+APPROVED_STATES = {"APPROVED", "ACCEPTED"}
+# What this app puts into a review submission: the item's relationship and its resource type.
+SUBMISSION_ITEM_TYPES = {
+    "appStoreVersion": "appStoreVersions",
+    "subscriptionGroupVersion": "subscriptionGroupVersions",
+    "subscriptionVersion": "subscriptionVersions",
+}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -485,6 +500,24 @@ def manual_prices(c: Client, app_id: str) -> tuple[list, list]:
     return list(document.get("data") or []), list(document.get("included") or [])
 
 
+def review_submissions(c: Client, app_id: str, states: set[str]) -> list:
+    submissions, _ = c.get_all("/v1/reviewSubmissions", **{
+        "filter[app]": app_id, "filter[platform]": "IOS", "filter[state]": ",".join(sorted(states))})
+    return submissions
+
+
+def submission_items(c: Client, submission_id: str) -> list[tuple[str, str, str]]:
+    """(relationship, resource id, state) of every item; an item of another kind is ("other", its id, state)."""
+    items, _ = c.get_all(f"/v1/reviewSubmissions/{submission_id}/items", include=",".join(SUBMISSION_ITEM_TYPES))
+    found = []
+    for item in items:
+        state = (item.get("attributes") or {}).get("state", "?")
+        related = [(name, (item.get("relationships", {}).get(name) or {}).get("data")) for name in SUBMISSION_ITEM_TYPES]
+        known = [(name, data["id"], state) for name, data in related if data]
+        found += known or [("other", item["id"], state)]
+    return found
+
+
 def find_build(c: Client, app_id: str, number: str) -> dict:
     builds, included = c.get_all(
         "/v1/builds", **{"filter[app]": app_id, "filter[version]": number, "include": "preReleaseVersion"}
@@ -564,6 +597,8 @@ def audit_versions(c: Client, app: dict) -> None:
         va = version["attributes"]
         out(f"- {va.get('versionString')}: {state_of(va)}, release {va.get('releaseType')}, "
             f"copyright {va.get('copyright')!r}, created {va.get('createdDate')}")
+        build = related_one(c, f"/v1/appStoreVersions/{version['id']}/build")
+        out(f"  build: {build['attributes'].get('version') if build else 'none'}")
     version = editable_version(c, app_id)
     if version:
         vid, va = version["id"], version["attributes"]
@@ -626,6 +661,13 @@ def audit_price_and_availability(c: Client, app: dict) -> None:
         out("- availability: MISSING")
 
 
+def version_states(c: Client, path: str) -> str:
+    try:
+        return ", ".join(v["attributes"].get("state", "?") for v in c.get_all(path)[0]) or "none"
+    except ApiError as error:
+        return f"not readable ({error.status})"
+
+
 def audit_subscriptions(c: Client, app: dict) -> None:
     app_id = app["id"]
     out("\n## Subscriptions")
@@ -636,6 +678,7 @@ def audit_subscriptions(c: Client, app: dict) -> None:
         glocs = [by_id.get(("subscriptionGroupLocalizations", d["id"])) for d in (rel.get("subscriptionGroupLocalizations") or {}).get("data") or []]
         out(f"- group {group['attributes'].get('referenceName')!r}: localizations "
             + (", ".join(f"{g['attributes']['locale']} {g['attributes'].get('name')!r} ({g['attributes'].get('state')})" for g in glocs if g) or "MISSING"))
+        out("  versions: " + version_states(c, f"/v1/subscriptionGroups/{group['id']}/versions"))
         for ref in (rel.get("subscriptions") or {}).get("data") or []:
             sub = c.get(f"/v1/subscriptions/{ref['id']}")["data"]
             sa = sub["attributes"]
@@ -657,11 +700,7 @@ def audit_subscriptions(c: Client, app: dict) -> None:
                 out("    availability: MISSING")
             offers, _ = c.get_all(f"/v1/subscriptions/{sub['id']}/introductoryOffers")
             out(f"    introductory offers: {len(offers)}")
-            try:
-                versions, _ = c.get_all(f"/v1/subscriptions/{sub['id']}/versions")
-                out("    versions: " + (", ".join(v["attributes"].get("state", "?") for v in versions) or "none"))
-            except ApiError as error:
-                out(f"    versions: not readable ({error.status})")
+            out("    versions: " + version_states(c, f"/v1/subscriptions/{sub['id']}/versions"))
 
 
 def audit_builds_and_submissions(c: Client, app: dict) -> None:
@@ -681,6 +720,8 @@ def audit_builds_and_submissions(c: Client, app: dict) -> None:
         for submission in submissions:
             sa = submission["attributes"]
             out(f"- {submission['id']}: {sa.get('state')}, platform {sa.get('platform')}, submitted {sa.get('submittedDate')}")
+            for name, _, state in submission_items(c, submission["id"]):
+                out(f"  - {name}: {state}")
         if not submissions:
             out("- none")
     except ApiError as error:
@@ -882,6 +923,116 @@ def cmd_sync(args) -> None:
 
 
 # ---------------------------------------------------------------------------------------------
+# withdraw and submit
+
+
+def wait_for(check, seconds: int = 600, pause: int = 10):
+    """The first true value `check` returns; None after `seconds`."""
+    deadline = time.time() + seconds
+    while True:
+        value = check()
+        if value:
+            return value
+        if time.time() >= deadline:
+            return None
+        time.sleep(pause)
+
+
+def cmd_withdraw(_args) -> None:
+    c = client_from_env()
+    app_id = find_app(c)["id"]
+    out("# Withdraw from App Review")
+    submissions = review_submissions(c, app_id, UNDER_REVIEW_STATES)
+    if not submissions:
+        fail("nothing is waiting for review or in review")
+    for submission in submissions:
+        items = ", ".join(f"{name} {state}" for name, _, state in submission_items(c, submission["id"]))
+        out(f"- {submission['id']}: {submission['attributes'].get('state')} with {items or 'no items'}")
+        c.call("PATCH", f"/v1/reviewSubmissions/{submission['id']}", body={"data": {
+            "type": "reviewSubmissions", "id": submission["id"], "attributes": {"canceled": True}}})
+        out("  canceled")
+    version = wait_for(lambda: editable_version(c, app_id))
+    if not version:
+        fail("the submission is canceled, but no version can be edited after 10 minutes")
+    out(f"- version {version['attributes'].get('versionString')}: {state_of(version['attributes'])}")
+
+
+def items_to_review(c: Client, relationship: str, path: str, label: str) -> list[tuple[str, str, str]]:
+    """(relationship, id, label) of a subscription's or a group's version that still needs App Review."""
+    versions, _ = c.get_all(path)
+    states = [v["attributes"].get("state", "?") for v in versions]
+    ready = [(relationship, v["id"], f"{label}: {state}") for v, state in zip(versions, states) if state in SUBMITTABLE_STATES]
+    if not ready and not APPROVED_STATES & set(states):
+        fail(f"{label} is not approved and has nothing to submit ({', '.join(states) or 'no version'})")
+    return ready
+
+
+def cmd_submit(args) -> None:
+    c = client_from_env()
+    app_id = find_app(c)["id"]
+    out(f"# Submit for App Review ({'dry run' if args.dry_run else 'writing'})")
+    version = editable_version(c, app_id)
+    if not version:
+        fail("no editable App Store version: nothing to submit")
+    name = version["attributes"].get("versionString")
+    build = (related_one(c, f"/v1/appStoreVersions/{version['id']}/build") or {}).get("attributes", {})
+    if build.get("version") != args.build:
+        fail(f"version {name} has build {build.get('version') or 'none'}, not {args.build}: sync with --build first")
+    if build.get("processingState") != "VALID":
+        fail(f"build {args.build} is {build.get('processingState')}, not VALID")
+
+    # The first subscription of an app goes to review together with its group and an app version.
+    wanted = [("appStoreVersion", version["id"], f"iOS {name} ({args.build}): {state_of(version['attributes'])}")]
+    groups, included = c.get_all(f"/v1/apps/{app_id}/subscriptionGroups", include="subscriptions")
+    products = {i["id"]: i["attributes"].get("productId") for i in included if i["type"] == "subscriptions"}
+    for group in groups:
+        wanted += items_to_review(c, "subscriptionGroupVersion", f"/v1/subscriptionGroups/{group['id']}/versions",
+                                  f"group {group['attributes'].get('referenceName')!r}")
+        for ref in (group.get("relationships", {}).get("subscriptions") or {}).get("data") or []:
+            wanted += items_to_review(c, "subscriptionVersion", f"/v1/subscriptions/{ref['id']}/versions",
+                                      f"subscription {products.get(ref['id'])}")
+
+    drafts = review_submissions(c, app_id, {"READY_FOR_REVIEW"})
+    inside = {(kind, item_id) for kind, item_id, _ in submission_items(c, drafts[0]["id"])} if drafts else set()
+    unexpected = inside - {(kind, item_id) for kind, item_id, _ in wanted}
+    if unexpected:
+        fail("the draft submission holds something else, remove it in App Store Connect: "
+             + ", ".join(sorted(kind for kind, _ in unexpected)))
+    for kind, item_id, label in wanted:
+        out(f"- {label}" + (", already in the draft" if (kind, item_id) in inside else ""))
+    if args.dry_run:
+        out("Nothing was sent.")
+        return
+
+    if drafts:
+        submission_id = drafts[0]["id"]
+    else:
+        submission_id = c.call("POST", "/v1/reviewSubmissions", body={"data": {
+            "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+            "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})["data"]["id"]
+    for kind, item_id, label in wanted:
+        if (kind, item_id) not in inside:
+            c.call("POST", "/v1/reviewSubmissionItems", body={"data": {"type": "reviewSubmissionItems", "relationships": {
+                "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": submission_id}},
+                kind: {"data": {"type": SUBMISSION_ITEM_TYPES[kind], "id": item_id}}}}})
+    inside = {(kind, item_id) for kind, item_id, _ in submission_items(c, submission_id)}
+    missing = [label for kind, item_id, label in wanted if (kind, item_id) not in inside]
+    if missing:
+        fail(f"not submitted, the submission lacks: {', '.join(missing)}")
+    c.call("PATCH", f"/v1/reviewSubmissions/{submission_id}", body={"data": {
+        "type": "reviewSubmissions", "id": submission_id, "attributes": {"submitted": True}}})
+
+    def state() -> str | None:
+        current = c.get(f"/v1/reviewSubmissions/{submission_id}")["data"]["attributes"].get("state")
+        return current if current in UNDER_REVIEW_STATES else None
+
+    reached = wait_for(state, seconds=300)
+    if not reached:
+        fail(f"submission {submission_id} was sent, but is not waiting for review after 5 minutes")
+    out(f"Submitted {len(wanted)} items: {submission_id} is {reached}.")
+
+
+# ---------------------------------------------------------------------------------------------
 # screenshots
 
 
@@ -980,11 +1131,16 @@ def main(argv: list[str] | None = None) -> None:
     sync.add_argument("--dry-run", action="store_true")
     shots = sub.add_parser("screenshots")
     shots.add_argument("dir")
+    sub.add_parser("withdraw")
+    submit = sub.add_parser("submit")
+    submit.add_argument("--build", required=True, help="the build number that must be attached to the version")
+    submit.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    if args.command == "sync" and args.build and not args.build.isdigit():
+    if getattr(args, "build", None) and not args.build.isdigit():
         fail("--build must be a build number")
     try:
-        {"check": cmd_check, "audit": cmd_audit, "sync": cmd_sync, "screenshots": cmd_screenshots}[args.command](args)
+        {"check": cmd_check, "audit": cmd_audit, "sync": cmd_sync, "screenshots": cmd_screenshots,
+         "withdraw": cmd_withdraw, "submit": cmd_submit}[args.command](args)
     except ApiError as error:
         fail(str(error))
 

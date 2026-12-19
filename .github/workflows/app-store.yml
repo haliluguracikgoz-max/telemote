@@ -12,12 +12,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'audit = report only; sync = write store text and settings; sync-dry-run = show what sync would write; screenshots = upload the composed screenshots of a store-screenshots.yml run'
+        description: 'audit = report only; sync = write store text and settings; sync-dry-run = show what sync would write; screenshots = upload the composed screenshots of a store-screenshots.yml run; withdraw = take the app out of App Review; submit = send the version with this build to App Review (submit-dry-run = show what it would send)'
         type: choice
-        options: [audit, sync, sync-dry-run, screenshots]
+        options: [audit, sync, sync-dry-run, screenshots, withdraw, submit-dry-run, submit]
         default: audit
       build:
-        description: 'sync: the build number to attach (its version string becomes the App Store version)'
+        description: 'sync: the build number to attach (its version string becomes the App Store version); submit: the build that must be attached'
         default: ''
       screenshots_run:
         description: 'screenshots: the id of the store-screenshots.yml run whose composed screenshots to upload'
@@ -79,4 +79,7 @@ jobs:
             sync) python3 tools/appstore/asc.py sync "${build_args[@]}" ;;
             sync-dry-run) python3 tools/appstore/asc.py sync --dry-run "${build_args[@]}" ;;
             screenshots) python3 tools/appstore/asc.py screenshots "$RUNNER_TEMP/shots/composed" ;;
+            withdraw) python3 tools/appstore/asc.py withdraw ;;
+            submit-dry-run) python3 tools/appstore/asc.py submit --dry-run "${build_args[@]}" ;;
+            submit) python3 tools/appstore/asc.py submit "${build_args[@]}" ;;
           esac
