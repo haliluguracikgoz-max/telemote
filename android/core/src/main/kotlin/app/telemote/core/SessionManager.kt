@@ -71,6 +71,10 @@ class SessionManager(
     internal val devices: DeviceRepository? = null,
     /** Without it every TV that does not answer looks asleep. */
     internal val presence: TVPresence? = null,
+    /**
+     * Tells how long ago something was. In the app it goes on while the phone is in deep sleep
+     * (`BootTimeSource` in `:core-android`); every delay stands still then.
+     */
     internal val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     internal val configuration: Configuration = Configuration(),
 ) {
@@ -257,11 +261,13 @@ class SessionManager(
     /**
      * The app is in the foreground again: reconnects at once when the connection was closed or lost,
      * re-checks a TV that looked asleep, and cuts the backoff of a reconnect short, but never takes
-     * away a prompt the TV shows (Allow). Returns once the reconnect has started.
+     * away a prompt the TV shows (Allow). After [Configuration.backgroundTimeout] or longer, a connection
+     * or an attempt that is still there starts over too: the phone slept, and every timer with it.
+     * Returns once the reconnect has started.
      */
     suspend fun enterForeground() {
         isolated {
-            val timeAway = backgroundSince?.elapsedNow()
+            val wasAwayLong = backgroundSince?.let { it.elapsedNow() >= configuration.backgroundTimeout } == true
             isInBackground = false
             backgroundSince = null
             backgroundTimer?.cancel()
@@ -269,7 +275,7 @@ class SessionManager(
             val before = session
             // The time away says nothing about how long the TV takes to start up.
             before?.startup = null
-            if (before != null && timeAway != null && timeAway >= configuration.backgroundTimeout) {
+            if (before != null && wasAwayLong) {
                 // A TV switched off from the app before that may be on again.
                 before.announcements = Announcements.Unknown
                 if (before.phase == Phase.Connected) {
@@ -279,11 +285,9 @@ class SessionManager(
                 }
             }
             val current = session ?: return@isolated
-            if (isInBackground || current.isWaitingForAnswerOnTV ||
-                !(current.phase.resumesOnForeground || current.isReconnectingAfterDrop)
-            ) {
-                return@isolated
-            }
+            val startsOver = current.phase.resumesOnForeground || current.isReconnectingAfterDrop ||
+                (wasAwayLong && current.isConnectingWithoutPairing)
+            if (isInBackground || current.isWaitingForAnswerOnTV || !startsOver) return@isolated
             startRun(Run.Resume, current.id)
         }
     }

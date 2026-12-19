@@ -191,6 +191,8 @@ class CommandEngineTest {
         val sending = attempt { engine.send(tap(RemoteKey.Select)) }
         runCurrent()
         advance(2.seconds)
+        // Waiting for it would let the time run on, so check the moment first.
+        assertTrue(sending.isCompleted)
         assertEquals(TVError.TimedOut, sending.await().exceptionOrNull())
         assertTrue(fake.performed.isEmpty())
     }
@@ -209,6 +211,7 @@ class CommandEngineTest {
         advance(999.milliseconds)
         assertFalse(second.isCompleted)
         advance(1.milliseconds)
+        assertTrue(second.isCompleted)
         assertEquals(TVError.TimedOut, second.await().exceptionOrNull())
     }
 

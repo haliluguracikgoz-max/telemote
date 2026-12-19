@@ -244,8 +244,9 @@ private suspend fun SessionManager.wakeAndRetry(id: Int, runId: Int) {
         setPhase(Phase.Reconnecting(attempt), id, runId)
         askForPresence(id)
         if (tryToConnect(id, runId) == null) return
-        // The TV may have missed the packet while its network was asleep.
-        sendWake(waker, device)
+        // The TV may have missed the packet while its network was asleep. But when the phone slept in
+        // between, nobody is waiting any more, and the TV must not switch on by surprise.
+        if (started.elapsedNow() < configuration.backgroundTimeout) sendWake(waker, device)
     }
     if (startupInProgress(id) != null) {
         // It woke up, but starting up takes it longer.

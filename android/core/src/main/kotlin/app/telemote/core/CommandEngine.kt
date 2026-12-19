@@ -174,8 +174,10 @@ class CommandEngine internal constructor(
 
     private suspend fun write(command: Command, waitingSince: TimeMark?) {
         if (!gate.isOpen) {
-            val waited = waitingSince?.elapsedNow() ?: Duration.ZERO
-            gate.waitUntilOpen(gracePeriod - waited)
+            val since = waitingSince ?: timeSource.markNow()
+            gate.waitUntilOpen(gracePeriod - since.elapsedNow())
+            // The wait stands still while the phone sleeps. Nobody expects the TV to do this any more.
+            if (since.elapsedNow() > gracePeriod) throw TVError.TimedOut
         }
         tvErrors { controller.perform(command) }
     }
@@ -196,13 +198,13 @@ class CommandEngine internal constructor(
     }
 
     private suspend fun repeatWhileHeld(key: RemoteKey, hold: Hold) {
-        var heldFor = timing.initialDelay
+        // By the clock, which goes on while the phone sleeps: the pauses do not.
+        val started = timeSource.markNow()
         try {
             delay(timing.initialDelay)
-            while (isHolding(key, hold) && heldFor <= timing.maximumHold) {
+            while (isHolding(key, hold) && started.elapsedNow() <= timing.maximumHold) {
                 repeatTap(key, hold)
                 delay(timing.interval)
-                heldFor += timing.interval
             }
         } catch (error: TVError) {
             synchronized(lock) {

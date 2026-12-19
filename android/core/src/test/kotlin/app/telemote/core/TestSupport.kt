@@ -55,7 +55,11 @@ internal fun testingConfiguration(
  * The fakes a session test needs, fresh for every test. The manager runs on the test's virtual time.
  * Without [presence], as in the tests that are not about it, every TV that does not answer looks asleep.
  */
-internal class SessionHarness(private val test: TestScope, private val presence: TVPresence? = null) {
+internal class SessionHarness(
+    private val test: TestScope,
+    private val presence: TVPresence? = null,
+    private val timeSource: TimeSource.WithComparableMarks = test.testScheduler.timeSource,
+) {
     val factory = FakeFactory()
     val killSwitches = FakeKillSwitches()
     val waker = FakeWaker()
@@ -63,7 +67,7 @@ internal class SessionHarness(private val test: TestScope, private val presence:
     fun makeManager(
         configuration: SessionManager.Configuration = testingConfiguration(),
         devices: DeviceRepository? = null,
-        timeSource: TimeSource.WithComparableMarks = test.testScheduler.timeSource,
+        timeSource: TimeSource.WithComparableMarks = this.timeSource,
     ) = SessionManager(
         factory = factory,
         killSwitches = killSwitches,

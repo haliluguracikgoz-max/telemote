@@ -116,6 +116,13 @@ internal class Session(
         get() = phase is Phase.Reconnecting && run != null && runKind == Run.Reconnect
 
     /**
+     * A run connects to the TV, and no pairing screen belongs to it (the screen would end with it).
+     * Someone may wait for this run, so the foreground lets it go on, except after a long time away.
+     */
+    val isConnectingWithoutPairing: Boolean
+        get() = phase.isConnecting && runKind?.pairing == null
+
+    /**
      * A connect attempt of the current run waits for the user's answer on the TV (Allow): starting
      * over would take the prompt away.
      */
