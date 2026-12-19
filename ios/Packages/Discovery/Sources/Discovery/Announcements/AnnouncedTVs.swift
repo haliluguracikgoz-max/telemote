@@ -1,6 +1,7 @@
 /// The TVs that announce themselves during a scan, and since when.
 struct AnnouncedTVs: Sendable {
-    struct TV: Hashable, Sendable {
+    /// A TV that announces itself.
+    struct Announcer: Hashable, Sendable {
         let uuid: String
         let host: String
         /// Since when it has announced itself without a longer break.
@@ -21,7 +22,7 @@ struct AnnouncedTVs: Sendable {
     /// Every address where a TV announced itself so far. It may be back there after a restart.
     private(set) var hosts: Set<String> = []
     /// In the order they were first heard.
-    private var tvs: [TV] = []
+    private var tvs: [Announcer] = []
 
     init(lifetime: Duration) {
         self.lifetime = lifetime
@@ -44,7 +45,7 @@ struct AnnouncedTVs: Sendable {
             tvs.remove(at: index)  // it has a new address
         }
         guard tvs.count < Self.maximumCount else { return }
-        tvs.append(TV(uuid: announcement.uuid, host: announcement.host, since: now, lastHeard: now))
+        tvs.append(Announcer(uuid: announcement.uuid, host: announcement.host, since: now, lastHeard: now))
         if hosts.count < Self.maximumCount {
             hosts.insert(announcement.host)
         }
@@ -58,7 +59,7 @@ struct AnnouncedTVs: Sendable {
     }
 
     /// The TVs that still announce themselves, and have done so for at least `duration`.
-    func present(for duration: Duration, at now: ContinuousClock.Instant) -> [TV] {
+    func present(for duration: Duration, at now: ContinuousClock.Instant) -> [Announcer] {
         tvs.filter { !$0.isGone(after: lifetime, at: now) && now - $0.since >= duration }
     }
 }

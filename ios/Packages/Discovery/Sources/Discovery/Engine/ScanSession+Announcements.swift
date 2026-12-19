@@ -72,7 +72,7 @@ extension ScanSession {
     }
 
     /// Whether the scan found `tv`, at this address or at an earlier one.
-    private func isListed(_ tv: AnnouncedTVs.TV) -> Bool {
+    private func isListed(_ tv: AnnouncedTVs.Announcer) -> Bool {
         registry.hasEntry(of: .samsungTizen, at: tv.host)
             || registry.entries.contains { $0.device.hardwareIDs.contains(HardwareID.uuid(tv.uuid)) }
     }
