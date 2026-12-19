@@ -16,7 +16,8 @@ Telemote app (ios/App, SwiftUI)
  │                    machines, Foundation + Observation only, unit tested on Linux
  ├─ DesignSystem      tokens (generated), SwiftUI bridges, components, haptics
  ├─ BackendClient     Railway API (docs/API.md): email-code sign-in, session, config, account deletion
- ├─ Discovery         Bonjour, SSDP (multicast entitlement gated), unicast probe, manual IP
+ ├─ Discovery         Bonjour, SSDP and the TVs' own announcements (both multicast entitlement gated),
+ │                    unicast probe, manual IP
  ├─ Protocols         ProtocolSupport + one target per brand (SamsungTizen, LGWebOS, RokuECP,
  │                    AndroidTVRemote) + DemoTV (the virtual TV)
  ├─ Transport         contracts (WebSocket, HTTP, byte stream, datagram, TOFU) + Apple implementations

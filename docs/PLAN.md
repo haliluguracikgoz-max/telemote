@@ -84,13 +84,12 @@
 - [x] Discovery: Bonjour (`NSBonjourServices`), SSDP gated on the multicast entitlement, unicast TCP probe + unicast M-SEARCH, manual IP; dedupe by MAC/UUID/IP; results in < 3 s (§5)
 - [x] Local-network pre-permission explainer and denied-permission recovery to Settings (#11; iOS run 49099157421)
 - [ ] Discovery finds the owner's Samsung again on a fresh install, and the search runs 5 minutes before
-  "No TVs Found" (owner report and decision 2026-12-14, ADR 0001 decision 8, #28). Build 11 (the sweep always runs
-  since 3fc68a4; the app says when iOS blocks the local network since b9f6aa6 and 9e8502f) did not find it on a first
-  run. Cause, measured 2026-12-19: the TV was on, but its Wi-Fi no longer received anything sent to everyone, ARP
-  requests included, so no device could connect to it, also not by its address. Restarting the TV cured it, and the
-  saved TV connected by itself. In work for build 12: listen to the TV's own announcement (UDP 224.0.0.7:8001), say
-  "restart the TV" instead of "not found" or "your TV is off", and a calmer subnet sweep; left: a first run on the
-  owner's phone
+  "No TVs Found" (owner report and decision 2026-12-14, ADR 0001 decision 8, #28). Cause, measured 2026-12-19: the TV
+  was on, but its Wi-Fi no longer received anything sent to everyone, ARP requests included, so no device could connect
+  to it, also not by its address. An app cannot repair that; restarting the TV does. TestFlight build 12 (59db4e3; iOS
+  runs 50509136511, 50509145170, 50509153549, 50509162505, 50509170684) hears the TV's own announcement (UDP
+  224.0.0.7:8001), says "restart the TV" instead of "not found" or "your TV is off", waits for a TV that is starting
+  up, and sweeps the subnet at a calmer pace; left: a first run on the owner's phone, then the same on Android
 - [ ] Wake-on-LAN: unicast to the last IP + directed broadcast where allowed; MAC stored per TV (unicast and the stored MAC
   work: `WakeOnLANSender`, `WakeOnLANWaker`; the directed broadcast is on since b25c88b (TestFlight build 10);
   turning the owner's Samsung off and on again from the app works (build 10, 2026-12-19); left: waking it after hours

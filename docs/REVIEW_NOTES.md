@@ -18,7 +18,10 @@ The app must keep working without the entitlement (degraded discovery), because 
 
 Granted on 2026-12-18 (request ID JMJ93244C6). The App ID `app.telemote` has the Multicast Networking capability
 since 2026-12-19; the app declares the entitlement (9d7eec8) and uses it for multicast SSDP and the Wake-on-LAN
-directed broadcast (b25c88b). TestFlight build 10 is the first build with it. The fallbacks stay: when sending to
+directed broadcast (b25c88b). TestFlight build 10 is the first build with it. Since build 12 the app also listens to
+the multicast group 224.0.0.7 (UDP port 8001), where Samsung TVs announce themselves every 2 seconds: so it can tell a
+TV that is on but does not respond from one that is off (#28). It sends nothing there, and what it hears stays on the
+device. The fallbacks stay: when sending to
 the multicast group fails, discovery uses unicast M-SEARCH and Bonjour. The unicast probe of the subnet always runs,
 because some TVs answer no search at all (#28, build 11).
 
