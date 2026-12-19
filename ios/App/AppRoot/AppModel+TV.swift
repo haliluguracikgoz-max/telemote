@@ -190,9 +190,10 @@ extension AppModel {
 
     // MARK: - Troubleshooting
 
-    /// Discovery asked for help: the troubleshooting center with the steps for its reason.
+    /// Discovery asked for help: the troubleshooting center with the steps for its reason. About a TV
+    /// that does not respond, "Test again" asks that TV (#28).
     func requestHelp(_ request: DiscoveryHelpRequest) {
-        troubleshooting = TroubleshootingRequest(context: request.troubleshootingContext, device: nil)
+        troubleshooting = TroubleshootingRequest(context: request.troubleshootingContext, device: request.device)
     }
 
     /// "Test again" in the troubleshooting center about `device` (nil while no TV is known).
@@ -226,9 +227,10 @@ extension AppModel {
         )
     }
 
-    /// "Pair again" for the TV a troubleshooting request is about (nil hides the button: no TV).
+    /// "Pair again" for the TV a troubleshooting request is about (nil hides the button: no TV, or help
+    /// from the TV list, where picking a TV pairs it).
     func pairAgainHandOff(for request: TroubleshootingRequest) -> (@MainActor () -> Void)? {
-        guard let device = request.device else { return nil }
+        guard request.context.entryPoint != .discovery, let device = request.device else { return nil }
         return { [weak self] in self?.troubleshootingHandOff = .pairAgain(device) }
     }
 

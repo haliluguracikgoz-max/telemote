@@ -157,6 +157,22 @@ struct AppModelTVTests: AppModelTesting {
         #expect(!offersPairAgain)
     }
 
+    @Test func helpForATVThatDoesNotRespondIsAboutThatTV() throws {
+        let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
+        defer { remove(environment) }
+        let model = AppModel(environment: environment, lastDevice: nil)
+        let tv = TVDevice(tvProtocol: .samsungTizen, name: "Den", host: "den.demo.invalid")
+
+        model.requestHelp(DiscoveryHelpRequest(reason: .tvNotResponding, tvProtocol: tv.tvProtocol, device: tv))
+        let request = try #require(model.troubleshooting)
+        let expected = TroubleshootingContext(entryPoint: .discovery, tvProtocol: .samsungTizen, issue: .unreachable)
+        #expect(request.context == expected)
+        #expect(request.device == tv)
+        // The TV is known now, but the list pairs the TVs picked from it: still no "Pair again".
+        let offersPairAgain = model.pairAgainHandOff(for: request) != nil
+        #expect(!offersPairAgain)
+    }
+
     @Test func pairAgainFromTroubleshootingWaitsForTheSheetToClose() async throws {
         let environment = makeEnvironment([LaunchOptions.Argument.signedIn])
         defer { remove(environment) }

@@ -89,7 +89,7 @@ struct TroubleshootingChecks: Sendable {
                     return .passed
                 case .access(.denied), .network(isAvailable: false), .searchFinished:
                     return .failed(nil)
-                case .devices, .unsupported, .access, .network:
+                case .devices, .unsupported, .unresponsive, .access, .network:
                     continue
                 }
             }
@@ -110,7 +110,7 @@ struct TroubleshootingChecks: Sendable {
                     return .passed
                 case .access(.denied):
                     return .failed(nil)
-                case .devices, .unsupported, .access, .network, .searchFinished:
+                case .devices, .unsupported, .unresponsive, .access, .network, .searchFinished:
                     continue
                 }
             }

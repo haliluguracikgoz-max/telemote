@@ -80,6 +80,19 @@ struct TroubleshootingChecksTests: AppModelTesting {
         }
     }
 
+    @Test func aTVThatDoesNotRespondDecidesNothing() async {
+        // It announces itself but answers nothing (#28): no TV was found, and access stays open.
+        let tv = UnresponsiveTV(id: "uuid:tv-1", tvProtocol: .samsungTizen, host: livingRoom.host)
+        let search = ScriptedDiscovery(updates: [.unresponsive([tv]), .searchFinished])
+        await withChecks(discovery: search) { checks in
+            #expect(await checks.run(.sameNetwork, for: nil) == .failed(nil))
+        }
+        let blocked = ScriptedDiscovery(updates: [.unresponsive([tv]), .access(.denied)])
+        await withChecks(discovery: blocked) { checks in
+            #expect(await checks.run(.localNetworkPermission, for: nil) == .failed(nil))
+        }
+    }
+
     @Test func aSilentScanFailsAfterTheTimeout() async {
         await withChecks(discovery: ScriptedDiscovery(updates: []), scanTimeout: .milliseconds(50)) { checks in
             #expect(await checks.run(.tvPower(nil), for: nil) == .failed(nil))
