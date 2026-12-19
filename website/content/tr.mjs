@@ -313,6 +313,7 @@ export default {
                     'Yönlendiriciniz cihazları birbirinden yalıtmıyor (AP izolasyonu ya da istemci izolasyonu); misafir ağlarında bu yaygın bir durumdur.',
                   ],
                 },
+                'TV açık olsa da ağdaki diğer cihazlara yanıt vermeyi bırakabilir. TV’yi yeniden başlatmak bu sorunu genellikle çözer: **Samsung** TV’niz açıkken kendi kumandasındaki güç tuşunu, ekran kapanıp yeniden açılana kadar basılı tutun; **diğer markalarda** TV’yi kapatıp fişini çekin, bir dakika bekleyin, ardından fişi yeniden takıp TV’yi açın. Yeniden başlattıktan sonra iki dakika kadar bekleyip yeniden arayın.',
                 'TV açık olmasına rağmen hâlâ listede görünmüyorsa Telemote’ta IP Adresini Gir düğmesine dokunup TV’nin IP adresini yazın. TV bu adresi ağ ayarlarında gösterir.',
               ],
             },

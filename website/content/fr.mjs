@@ -313,6 +313,7 @@ export default {
                     'Votre routeur n’isole pas les appareils les uns des autres (isolation AP ou isolation des clients), une pratique courante sur les réseaux invités.',
                   ],
                 },
+                'Un téléviseur allumé peut cesser de répondre aux autres appareils du réseau. Un redémarrage règle généralement le problème : sur un téléviseur **Samsung** allumé, maintenez enfoncée la touche Marche/Arrêt de sa propre télécommande jusqu’à ce que l’écran s’éteigne puis se rallume ; pour les **autres marques**, éteignez le téléviseur, débranchez-le pendant une minute, rebranchez-le, puis rallumez-le. Après le redémarrage, attendez jusqu’à deux minutes, puis relancez la recherche.',
                 'Si le téléviseur est allumé mais n’apparaît toujours pas dans la liste, touchez Saisir l’adresse IP dans Telemote et saisissez celle du téléviseur. Elle figure dans ses réglages réseau.',
               ],
             },

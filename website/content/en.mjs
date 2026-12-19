@@ -317,6 +317,7 @@ export default {
                     'Your router doesn’t isolate devices from each other (AP or client isolation), which is common on guest networks.',
                   ],
                 },
+                'A TV can be on and still stop responding to other devices on the network. Restarting it usually fixes this: on a **Samsung** TV, with the TV on, hold the power button on its own remote until the screen turns off and comes back on; for **other brands**, turn the TV off, unplug it for one minute, plug it back in and turn it on. After the restart, wait up to two minutes, then look again.',
                 'If the TV is on but still isn’t listed, tap Enter IP Address in Telemote and type the TV’s IP address. The TV shows it in its network settings.',
               ],
             },

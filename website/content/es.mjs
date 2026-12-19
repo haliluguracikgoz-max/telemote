@@ -313,6 +313,7 @@ export default {
                     'Tu router no aísla los dispositivos entre sí (aislamiento de AP o de clientes), algo habitual en las redes de invitados.',
                   ],
                 },
+                'Un televisor encendido puede dejar de responder a los demás dispositivos de la red. Reiniciarlo suele solucionar el problema: en un televisor **Samsung** encendido, mantén pulsado el botón de encendido de su propio control remoto hasta que la pantalla se apague y vuelva a encenderse; en los de **otras marcas**, apaga el televisor, desenchúfalo durante un minuto, vuelve a enchufarlo y enciéndelo. Después de reiniciarlo, espera hasta dos minutos y vuelve a buscar.',
                 'Si el televisor está encendido pero sigue sin aparecer en la lista, toca Escribir dirección IP en Telemote y escribe la dirección IP del televisor. La encontrarás en sus ajustes de red.',
               ],
             },
