@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.telemote.designsystem.CappedFontScale
 import app.telemote.designsystem.HapticPattern
 import app.telemote.designsystem.InlineToast
 import app.telemote.designsystem.LabeledAction
@@ -118,7 +119,8 @@ fun TroubleshootingScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.troubleshooting_title)) },
+                // Larger text would break the English title inside its only word.
+                title = { CappedFontScale { Text(stringResource(R.string.troubleshooting_title)) } },
                 actions = {
                     TertiaryButton(
                         text = stringResource(R.string.troubleshooting_action_done),

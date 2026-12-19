@@ -14,8 +14,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -57,8 +55,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * "Restart the TV" on the screen (#28): a TV that is known gets its brand's steps and a check that asks
  * it; without one, every brand's way is listed and nothing is tested. On a small phone in the five
- * languages, at the normal and at the largest text size, every text of the list is whole and the steps
- * follow the language's direction.
+ * languages, at the normal and at the largest text size, every text is whole and the steps follow the
+ * language's direction.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -232,12 +230,12 @@ class TroubleshootingRestartTvTest {
         assertTrue(why.bottom < steps[0].top && steps[0].bottom < steps[1].top && steps[1].bottom < tagged(RESTART_TEST).top)
     }
 
-    /** No text of the list is cut, leaves the screen or breaks a line inside a word. */
+    /** No text on the screen is cut, leaves the screen or breaks a line inside a word. */
     private fun assertTextsAreWhole(what: String) {
         val isText = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
-        val texts = compose.onAllNodes(isText and hasAnyAncestor(hasScrollAction()), useUnmergedTree = true).fetchSemanticsNodes()
-        // Every item has a title, and the open one its steps.
-        assertTrue("$what: ${texts.size} texts", texts.size > center?.items.orEmpty().size)
+        val texts = compose.onAllNodes(isText, useUnmergedTree = true).fetchSemanticsNodes()
+        // The title, Done and the intro; every item's title, and the steps of the open one.
+        assertTrue("$what: ${texts.size} texts", texts.size > center?.items.orEmpty().size + 3)
         val screenWidth = compose.onRoot().fetchSemanticsNode().size.width
         for (node in texts) {
             val layout = textLayout(node)
