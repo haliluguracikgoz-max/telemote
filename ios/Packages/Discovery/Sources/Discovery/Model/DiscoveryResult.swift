@@ -52,6 +52,26 @@ public struct DiscoveryResult: Identifiable, Hashable, Sendable {
     }
 }
 
+/// A TV that is on and announces itself on the network, but answers nothing that the app sends to it
+/// (#28). Some TVs stop receiving what is sent to everyone on the network, so no device can look up
+/// their hardware address. A restart of the TV cures that.
+public struct UnreachableTV: Identifiable, Hashable, Sendable {
+    /// The TV's hardware id, as in `TVDevice.hardwareIDs`.
+    public var id: String
+    public var tvProtocol: TVProtocol
+    public var host: String
+    /// The known device passed to the scan that this TV is. Nil for a TV that was never saved: its
+    /// announcement tells no name.
+    public var knownDevice: TVDevice?
+
+    public init(id: String, tvProtocol: TVProtocol, host: String, knownDevice: TVDevice? = nil) {
+        self.id = id
+        self.tvProtocol = tvProtocol
+        self.host = host
+        self.knownDevice = knownDevice
+    }
+}
+
 /// The state of a running scan. Each snapshot replaces the previous one.
 public struct DiscoverySnapshot: Hashable, Sendable {
     /// Whether iOS lets the app's connections out to the local network. iOS has no API to ask, so a
@@ -76,6 +96,9 @@ public struct DiscoverySnapshot: Hashable, Sendable {
 
     /// Every TV found so far (supported or not), in the order they were first found.
     public var results: [DiscoveryResult]
+    /// The TVs that are on, but have not answered for a while. A TV leaves this list as soon as it
+    /// answers, or when it stops announcing itself.
+    public var unreachableTVs: [UnreachableTV]
     public var access: Access
     public var network: NetworkStatus
     /// True while multicast SSDP works (the multicast entitlement is present and sending succeeds).
@@ -86,12 +109,14 @@ public struct DiscoverySnapshot: Hashable, Sendable {
 
     public init(
         results: [DiscoveryResult] = [],
+        unreachableTVs: [UnreachableTV] = [],
         access: Access = .undetermined,
         network: NetworkStatus = .unknown,
         isMulticastActive: Bool = false,
         isSearching: Bool = true
     ) {
         self.results = results
+        self.unreachableTVs = unreachableTVs
         self.access = access
         self.network = network
         self.isMulticastActive = isMulticastActive
