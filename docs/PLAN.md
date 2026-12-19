@@ -403,7 +403,8 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         the Play listing; the app never prompts until the owner approves Play In-App Review (ADR 0005). The number
         pad fix 3286284 (#43, android.yml run 49762071010 green) is in the store screenshots, 83a98ef.)
 - [ ] A TV that is on but out of reach, as on iOS since TestFlight build 12 (#28): hear its announcement, say "restart
-      the TV", wait for a TV that is starting up, sweep at a calmer pace (#48; waits for the owner's word)
+      the TV", wait for a TV that is starting up, sweep at a calmer pace (#48; approved by the owner on 2026-12-19,
+      with a new version for the closed test)
 - [ ] B3 premium input features: keyboard, app list, channel list (after their iOS counterparts)
 - [ ] B4 more brands, incl. Fire TV ADB fallback (`dadb`)
 - [ ] B5 Glance widgets, Quick Settings tile, notification remote, hardware volume keys, shortcuts, Wear OS app + Tile
