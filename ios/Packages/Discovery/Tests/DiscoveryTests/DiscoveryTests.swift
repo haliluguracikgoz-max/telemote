@@ -86,12 +86,13 @@ final class FakeDatagramChannel: DatagramChannel {
     let datagrams: AsyncStream<ReceivedDatagram>
     private let continuation: AsyncStream<ReceivedDatagram>.Continuation
     private let responder: @Sendable (SentDatagram) -> [ReceivedDatagram]
-    private let failsMulticast: Bool
+    private let failsMulticast: @Sendable () -> Bool
     private let log = Mutex<[SentDatagram]>([])
     private let closedState = Mutex(false)
 
+    /// `failsMulticast` is read at every send to the multicast group.
     init(
-        failsMulticast: Bool = false,
+        failsMulticast: @autoclosure @escaping @Sendable () -> Bool = false,
         responder: @escaping @Sendable (SentDatagram) -> [ReceivedDatagram] = { _ in [] }
     ) {
         self.failsMulticast = failsMulticast
@@ -110,7 +111,7 @@ final class FakeDatagramChannel: DatagramChannel {
     }
 
     func send(_ payload: Data, to host: String, port: UInt16) async throws {
-        if failsMulticast, host == SSDP.multicastAddress {
+        if host == SSDP.multicastAddress, failsMulticast() {
             throw DatagramChannelError.sendFailed(65)
         }
         let datagram = SentDatagram(payload: payload, host: host, port: port)
