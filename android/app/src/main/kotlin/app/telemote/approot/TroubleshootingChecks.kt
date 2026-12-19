@@ -45,6 +45,8 @@ class TroubleshootingChecks(
             if (hasLocalNetworkAccess()) TroubleshootingTestResult.Passed else TroubleshootingTestResult.Failed()
         TroubleshootingTopic.SameNetwork, is TroubleshootingTopic.TvPower, TroubleshootingTopic.ClientIsolation ->
             if (device != null) reach(device) else findAnyTv()
+        // Asks the TV that was restarted, never any TV: another one that answers says nothing about it.
+        is TroubleshootingTopic.RestartTv -> if (device != null) reach(device) else TroubleshootingTestResult.Failed()
         is TroubleshootingTopic.TvSettings -> if (device != null) checkSettings(device) else findAnyTv()
         // Actions, never tested.
         is TroubleshootingTopic.FindIpAddress, TroubleshootingTopic.PairAgain -> TroubleshootingTestResult.Failed()

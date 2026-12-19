@@ -402,8 +402,8 @@ private fun ownAction(topic: TroubleshootingTopic, actions: TroubleshootingActio
             R.string.troubleshooting_android_action_open_settings to actions.openSettings
         TroubleshootingTopic.PairAgain -> actions.pairAgain?.let { R.string.troubleshooting_action_pair_again to it }
         is TroubleshootingTopic.FindIpAddress -> actions.enterIpAddress?.let { R.string.troubleshooting_action_enter_ip to it }
-        TroubleshootingTopic.SameNetwork, is TroubleshootingTopic.TvPower, is TroubleshootingTopic.TvSettings,
-        TroubleshootingTopic.ClientIsolation, TroubleshootingTopic.Vpn,
+        TroubleshootingTopic.SameNetwork, is TroubleshootingTopic.TvPower, is TroubleshootingTopic.RestartTv,
+        is TroubleshootingTopic.TvSettings, TroubleshootingTopic.ClientIsolation, TroubleshootingTopic.Vpn,
         -> null
     }
 

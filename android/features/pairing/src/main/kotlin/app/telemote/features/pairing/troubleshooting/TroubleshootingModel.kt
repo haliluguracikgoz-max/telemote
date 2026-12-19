@@ -52,7 +52,9 @@ data class TroubleshootingItem(
  * Call it from the main thread; checks run in [scope] (the owning ViewModel's scope).
  *
  * @param test runs the check behind "Test again" for a topic, for example a fresh probe of the TV, a
- *   local network permission check or a VPN check. An exception counts as a failed check.
+ *   local network permission check or a VPN check. [TroubleshootingTopic.RestartTv] must ask the TV the
+ *   center is about: another TV that answers says nothing about the restart. An exception counts as a
+ *   failed check.
  * @param hasLocalNetworkPermission the platform has a local network permission (Android 17 and
  *   later); without it the center never lists that topic.
  */

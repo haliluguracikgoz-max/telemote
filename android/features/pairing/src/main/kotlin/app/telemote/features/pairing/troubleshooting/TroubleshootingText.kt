@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sync
@@ -52,6 +53,7 @@ internal val TroubleshootingTopic.title: Int
         TroubleshootingTopic.LocalNetworkPermission -> R.string.troubleshooting_local_network_title
         TroubleshootingTopic.SameNetwork -> R.string.troubleshooting_same_network_title
         is TroubleshootingTopic.TvPower -> R.string.troubleshooting_power_title
+        is TroubleshootingTopic.RestartTv -> R.string.troubleshooting_restart_tv_title
         is TroubleshootingTopic.TvSettings -> R.string.troubleshooting_tv_settings_title
         TroubleshootingTopic.ClientIsolation -> R.string.troubleshooting_client_isolation_title
         TroubleshootingTopic.Vpn -> R.string.troubleshooting_vpn_title
@@ -65,6 +67,7 @@ internal val TroubleshootingTopic.summary: Int
         TroubleshootingTopic.LocalNetworkPermission -> R.string.troubleshooting_local_network_body
         TroubleshootingTopic.SameNetwork -> R.string.troubleshooting_same_network_body
         is TroubleshootingTopic.TvPower -> R.string.troubleshooting_power_body
+        is TroubleshootingTopic.RestartTv -> R.string.troubleshooting_restart_tv_body
         is TroubleshootingTopic.TvSettings -> R.string.troubleshooting_tv_settings_body
         TroubleshootingTopic.ClientIsolation -> R.string.troubleshooting_client_isolation_body
         TroubleshootingTopic.Vpn -> R.string.troubleshooting_vpn_body
@@ -94,6 +97,21 @@ internal val TroubleshootingTopic.sections: List<TroubleshootingSection>
             )
         is TroubleshootingTopic.TvPower ->
             TroubleshootingSection.perBrand(brand) { listOf(TroubleshootingInstruction.Paragraph(it.powerInstruction)) }
+        is TroubleshootingTopic.RestartTv ->
+            if (brand != null) {
+                TroubleshootingSection.general(
+                    TroubleshootingInstruction.Steps(
+                        listOf(brand.restartInstruction, R.string.troubleshooting_restart_tv_step_test),
+                    ),
+                )
+            } else {
+                // What happens next comes first: nobody reads past the instructions of their own brand.
+                TroubleshootingSection.general(
+                    TroubleshootingInstruction.Paragraph(R.string.troubleshooting_restart_tv_after_restart),
+                ) + TroubleshootingSection.perBrand(null) {
+                    listOf(TroubleshootingInstruction.Paragraph(it.restartInstruction))
+                }
+            }
         is TroubleshootingTopic.TvSettings -> TroubleshootingSection.perBrand(brand) { it.settingsInstructions }
         TroubleshootingTopic.ClientIsolation ->
             TroubleshootingSection.general(
@@ -112,6 +130,7 @@ internal val TroubleshootingTopic.icon: ImageVector
         TroubleshootingTopic.LocalNetworkPermission -> Icons.Rounded.Lan
         TroubleshootingTopic.SameNetwork -> Icons.Rounded.Wifi
         is TroubleshootingTopic.TvPower -> Icons.Rounded.PowerSettingsNew
+        is TroubleshootingTopic.RestartTv -> Icons.Rounded.RestartAlt
         is TroubleshootingTopic.TvSettings -> Icons.Rounded.Settings
         TroubleshootingTopic.ClientIsolation -> Icons.Rounded.Router
         TroubleshootingTopic.Vpn -> Icons.Rounded.VpnLock
@@ -125,6 +144,7 @@ internal val TroubleshootingTopic.identifier: String
         TroubleshootingTopic.LocalNetworkPermission -> "localNetwork"
         TroubleshootingTopic.SameNetwork -> "sameNetwork"
         is TroubleshootingTopic.TvPower -> "tvPower"
+        is TroubleshootingTopic.RestartTv -> "restartTV"
         is TroubleshootingTopic.TvSettings -> "tvSettings"
         TroubleshootingTopic.ClientIsolation -> "clientIsolation"
         TroubleshootingTopic.Vpn -> "vpn"
@@ -153,6 +173,18 @@ internal val TVBrandFamily.powerInstruction: Int
         TVBrandFamily.Roku -> R.string.troubleshooting_power_roku
         TVBrandFamily.AndroidTv -> R.string.troubleshooting_power_android_tv
         TVBrandFamily.Other -> R.string.troubleshooting_power_other
+    }
+
+/**
+ * How to restart the TV: the maker's own way where it names one (`docs/protocols/<brand>.md` links the
+ * pages), else the power plug. LG asks for at least one minute without power.
+ */
+internal val TVBrandFamily.restartInstruction: Int
+    get() = when (this) {
+        TVBrandFamily.Samsung -> R.string.troubleshooting_restart_tv_samsung
+        TVBrandFamily.Roku -> R.string.troubleshooting_restart_tv_roku
+        TVBrandFamily.AndroidTv -> R.string.troubleshooting_restart_tv_android_tv
+        TVBrandFamily.Lg, TVBrandFamily.Other -> R.string.troubleshooting_restart_tv_unplug
     }
 
 /** The TV settings that allow control from phone apps. */

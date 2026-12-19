@@ -45,6 +45,13 @@ sealed interface TroubleshootingTopic {
     data class TvPower(val brand: TVBrandFamily?) : TroubleshootingTopic
 
     /**
+     * Restart the TV. A TV can be on while its network connection no longer receives what is sent to
+     * everyone on the network: then no phone finds it, nor reaches it at its address, until it
+     * restarts (#28).
+     */
+    data class RestartTv(val brand: TVBrandFamily?) : TroubleshootingTopic
+
+    /**
      * Settings on the TV that allow control from phone apps (Samsung Device Connection Manager and its
      * Access Notification, LG Connect Apps, Roku "Control by mobile apps", Android TV Remote Service).
      */
@@ -66,6 +73,9 @@ sealed interface TroubleshootingTopic {
     val isTestable: Boolean
         get() = when (this) {
             LocalNetworkPermission, SameNetwork, is TvPower, is TvSettings, ClientIsolation, Vpn -> true
+            // The check asks the TV that was restarted. While no TV is known it could only look for any
+            // TV, and another one answering says nothing about the restart.
+            is RestartTv -> brand != null
             is FindIpAddress, PairAgain -> false
         }
 
@@ -80,6 +90,7 @@ sealed interface TroubleshootingTopic {
         fun topics(context: TroubleshootingContext, hasLocalNetworkPermission: Boolean = true): List<TroubleshootingTopic> {
             val brand = context.brand
             val power = TvPower(brand)
+            val restart = RestartTv(brand)
             val settings = TvSettings(brand)
             val findIp = FindIpAddress(brand)
             val network = listOf(SameNetwork, LocalNetworkPermission, Vpn, ClientIsolation)
@@ -96,13 +107,21 @@ sealed interface TroubleshootingTopic {
                     listOf(SameNetwork, PairAgain, power, ClientIsolation, Vpn)
                 }
                 TVError.UntrustedHost -> listOf(Vpn, SameNetwork, findIp)
-                TVError.ConnectionRefused -> listOf(settings, power) + network + findIp
+                TVError.ConnectionRefused -> listOf(settings, restart, power) + network + findIp
                 null -> if (context.entryPoint == TroubleshootingContext.EntryPoint.Discovery) {
-                    listOf(LocalNetworkPermission, SameNetwork, power, Vpn, ClientIsolation, settings, findIp)
+                    listOf(LocalNetworkPermission, SameNetwork, power, restart, Vpn, ClientIsolation, settings, findIp)
                 } else {
-                    listOf(power) + network + listOf(settings, findIp)
+                    // The remote shows the TV as off.
+                    listOf(power, restart) + network + listOf(settings, findIp)
                 }
-                TVError.Unreachable, TVError.TimedOut -> listOf(power) + network + listOf(settings, findIp)
+                TVError.Unreachable, TVError.TimedOut -> if (brand != null) {
+                    // This TV was found on the network, so a restart is the likely fix. A TV that looks
+                    // off opens the center without an error (above).
+                    listOf(restart, power) + network + listOf(settings, findIp)
+                } else {
+                    // Nothing answered at a typed address.
+                    listOf(power, restart) + network + listOf(settings, findIp)
+                }
                 TVError.PairingRequired, TVError.Unsupported, is TVError.ProtocolViolation, TVError.DisabledRemotely,
                 TVError.Cancelled,
                 -> listOf(power) + network + settings

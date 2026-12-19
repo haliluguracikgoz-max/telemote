@@ -118,7 +118,7 @@ class TroubleshootingScreenTest {
             },
             onDone = { done++ },
         )
-        compose.onNodeWithTag("troubleshooting.testAgain.tvPower").performScrollTo().performClick()
+        compose.onNodeWithTag("troubleshooting.testAgain.restartTV").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("troubleshooting.status").assertTextEquals(string(R.string.troubleshooting_status_testing))
 

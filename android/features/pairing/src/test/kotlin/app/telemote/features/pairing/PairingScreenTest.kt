@@ -178,10 +178,10 @@ class PairingScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText(string(R.string.troubleshooting_title)).assertExists()
         compose.onNodeWithTag("pairing.title").assertDoesNotExist()
-        compose.onNodeWithTag("troubleshooting.testAgain.tvPower").performScrollTo().performClick()
+        compose.onNodeWithTag("troubleshooting.testAgain.restartTV").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("troubleshooting.resolved").assertExists()
-        assertEquals(listOf<TroubleshootingTopic>(TroubleshootingTopic.TvPower(TVBrandFamily.Lg)), checks.values)
+        assertEquals(listOf<TroubleshootingTopic>(TroubleshootingTopic.RestartTv(TVBrandFamily.Lg)), checks.values)
 
         compose.onNodeWithTag("troubleshooting.done").performClick()
         compose.waitForIdle()

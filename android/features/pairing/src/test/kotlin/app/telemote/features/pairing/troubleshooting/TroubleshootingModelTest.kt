@@ -13,6 +13,7 @@ import app.telemote.features.pairing.troubleshooting.TroubleshootingTopic.Client
 import app.telemote.features.pairing.troubleshooting.TroubleshootingTopic.FindIpAddress
 import app.telemote.features.pairing.troubleshooting.TroubleshootingTopic.LocalNetworkPermission
 import app.telemote.features.pairing.troubleshooting.TroubleshootingTopic.PairAgain
+import app.telemote.features.pairing.troubleshooting.TroubleshootingTopic.RestartTv
 import app.telemote.features.pairing.troubleshooting.TroubleshootingTopic.SameNetwork
 import app.telemote.features.pairing.troubleshooting.TroubleshootingTopic.TvPower
 import app.telemote.features.pairing.troubleshooting.TroubleshootingTopic.TvSettings
@@ -55,7 +56,16 @@ class TroubleshootingModelTest {
     fun `discovery without a TV starts with the permission and shows every brand`() = runTest {
         val topics = TroubleshootingTopic.topics(TroubleshootingContext(EntryPoint.Discovery))
         assertEquals(
-            listOf(LocalNetworkPermission, SameNetwork, TvPower(null), Vpn, ClientIsolation, TvSettings(null), FindIpAddress(null)),
+            listOf(
+                LocalNetworkPermission,
+                SameNetwork,
+                TvPower(null),
+                RestartTv(null),
+                Vpn,
+                ClientIsolation,
+                TvSettings(null),
+                FindIpAddress(null),
+            ),
             topics,
         )
         val model = makeModel(TroubleshootingContext(EntryPoint.Discovery)) { TroubleshootingTestResult.Passed }
@@ -66,7 +76,10 @@ class TroubleshootingModelTest {
     @Test
     fun `without a local network permission (before Android 17) that topic is never listed`() = runTest {
         val discovery = TroubleshootingTopic.topics(TroubleshootingContext(EntryPoint.Discovery), hasLocalNetworkPermission = false)
-        assertEquals(listOf(SameNetwork, TvPower(null), Vpn, ClientIsolation, TvSettings(null), FindIpAddress(null)), discovery)
+        assertEquals(
+            listOf(SameNetwork, TvPower(null), RestartTv(null), Vpn, ClientIsolation, TvSettings(null), FindIpAddress(null)),
+            discovery,
+        )
         val unreachable = TroubleshootingContext(EntryPoint.Remote, TVProtocol.LgWebOs, TVError.Unreachable)
         assertFalse(LocalNetworkPermission in TroubleshootingTopic.topics(unreachable, hasLocalNetworkPermission = false))
         val model = makeModel(TroubleshootingContext(EntryPoint.Discovery), hasLocalNetworkPermission = false) {
@@ -100,17 +113,73 @@ class TroubleshootingModelTest {
     }
 
     @Test
-    fun `an unreachable TV checks power first, with the brand's menus`() {
-        val context = TroubleshootingContext(EntryPoint.Remote, TVProtocol.LgWebOs, TVError.Unreachable)
+    fun `a known TV that gives no answer is restarted first, with the brand's steps (#28)`() {
+        for (entryPoint in EntryPoint.entries) {
+            for (issue in listOf(TVError.Unreachable, TVError.TimedOut)) {
+                assertEquals(
+                    "$entryPoint $issue",
+                    listOf(
+                        RestartTv(TVBrandFamily.Lg),
+                        TvPower(TVBrandFamily.Lg),
+                        SameNetwork,
+                        LocalNetworkPermission,
+                        Vpn,
+                        ClientIsolation,
+                        TvSettings(TVBrandFamily.Lg),
+                        FindIpAddress(TVBrandFamily.Lg),
+                    ),
+                    TroubleshootingTopic.topics(TroubleshootingContext(entryPoint, TVProtocol.LgWebOs, issue)),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a TV that looks off and a silent address start with turning the TV on, then a restart`() {
+        // The remote shows a TV that may be off without an error.
+        val off = TroubleshootingContext(EntryPoint.Remote, TVProtocol.SamsungTizen)
         assertEquals(
             listOf(
-                TvPower(TVBrandFamily.Lg),
+                TvPower(TVBrandFamily.Samsung),
+                RestartTv(TVBrandFamily.Samsung),
                 SameNetwork,
                 LocalNetworkPermission,
                 Vpn,
                 ClientIsolation,
-                TvSettings(TVBrandFamily.Lg),
-                FindIpAddress(TVBrandFamily.Lg),
+                TvSettings(TVBrandFamily.Samsung),
+                FindIpAddress(TVBrandFamily.Samsung),
+            ),
+            TroubleshootingTopic.topics(off),
+        )
+        val typedAddress = TroubleshootingContext(EntryPoint.Discovery, issue = TVError.Unreachable)
+        assertEquals(
+            listOf(
+                TvPower(null),
+                RestartTv(null),
+                SameNetwork,
+                LocalNetworkPermission,
+                Vpn,
+                ClientIsolation,
+                TvSettings(null),
+                FindIpAddress(null),
+            ),
+            TroubleshootingTopic.topics(typedAddress),
+        )
+    }
+
+    @Test
+    fun `a TV that refuses the connection is restarted after its settings were checked`() {
+        val context = TroubleshootingContext(EntryPoint.Pairing, TVProtocol.RokuEcp, TVError.ConnectionRefused)
+        assertEquals(
+            listOf(
+                TvSettings(TVBrandFamily.Roku),
+                RestartTv(TVBrandFamily.Roku),
+                TvPower(TVBrandFamily.Roku),
+                SameNetwork,
+                LocalNetworkPermission,
+                Vpn,
+                ClientIsolation,
+                FindIpAddress(TVBrandFamily.Roku),
             ),
             TroubleshootingTopic.topics(context),
         )
@@ -211,6 +280,8 @@ class TroubleshootingModelTest {
         val model = makeModel(TroubleshootingContext(EntryPoint.Discovery)) { TroubleshootingTestResult.Passed }
         model.testAgain(FindIpAddress(null))
         model.testAgain(PairAgain)
+        // No TV is known: any other TV that answers would pass the check.
+        model.testAgain(RestartTv(null))
         assertFalse(model.isTesting)
         model.focus(PairAgain)
         assertNull(model.focusedTopic)
@@ -233,6 +304,21 @@ class TroubleshootingModelTest {
         model.appDidBecomeActive()
         assertFalse(model.isTesting)
         assertEquals(listOf<TroubleshootingTopic>(roku, roku), checks.values)
+    }
+
+    @Test
+    fun `back from restarting the TV, the app asks that TV without a tap`() = runTest {
+        val checks = Recorder<TroubleshootingTopic>()
+        val model = makeModel(TroubleshootingContext(EntryPoint.Remote, TVProtocol.SamsungTizen, TVError.Unreachable)) { topic ->
+            checks.append(topic)
+            TroubleshootingTestResult.Passed
+        }
+        assertEquals(RestartTv(TVBrandFamily.Samsung), model.items.first().topic)
+        assertTrue(model.items.first().isSuggested)
+        model.appDidBecomeActive()
+        runCurrent()
+        assertTrue(model.isResolved)
+        assertEquals(listOf<TroubleshootingTopic>(RestartTv(TVBrandFamily.Samsung)), checks.values)
     }
 
     @Test
