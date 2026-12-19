@@ -96,6 +96,25 @@ A label can still be set per asset in Play Console's asset library.
   identifier collection is off.
 - **Trader status.** Trader, inherited from the developer account (EU and UK consumer law applies).
   Terms of Service: https://www.telemote.help/terms/
+- **Local network permission (to do in 2027).** The app targets Android 17 and asks for `ACCESS_LOCAL_NETWORK`, so
+  Google's Local Network Permission policy of 2026-10-29 applies
+  (https://support.google.com/googleplay/android-developer/answer/16935362, read on 2026-12-19). Play Console
+  prompts for a declaration in June 2027; it is mandatory from 2027-08-25, with one automatic extension of 30 days.
+  - Feature to choose: "Smart device and IoT control" (discover and control smart devices on the local network).
+  - Why a device picker is not enough: the `NsdManager` picker lists only services offered over mDNS. LG and Roku
+    TVs are found over SSDP, and Samsung TVs do not always offer an mDNS service: the app finds them over SSDP, by
+    asking single addresses and through their own multicast announcements. The app also reconnects to a saved TV
+    by itself, without a picker.
+
+### Product requirements with a date
+
+Seen in Google's deadline list (https://support.google.com/googleplay/android-developer/table/12921780) on
+2026-12-19:
+
+- **2027-02-15, memory.** Apps must stay below Play's limits for memory use (90th percentile, shown in Android
+  vitals). Check Telemote's numbers there once enough people use it. The rule for more than 10 MB of DEX code
+  does not concern us: the whole app is about 4.4 MB.
+- **2027-08-25, local network declaration.** See above.
 
 ### Data safety (mirrors `store/app-privacy.md`)
 
