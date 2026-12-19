@@ -19,6 +19,7 @@ import app.telemote.core.SessionManager
 import app.telemote.core.TVController
 import app.telemote.core.TVControllerFactory
 import app.telemote.core.TVDevice
+import app.telemote.core.TVPresence
 import app.telemote.core.TVProtocol
 import app.telemote.core.testing.FakeFactory
 import app.telemote.core.testing.FakeWaker
@@ -37,6 +38,7 @@ import app.telemote.platform.SystemPages
 import app.telemote.protocols.demotv.DemoTvStation
 import java.time.Duration
 import java.time.Instant
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +103,10 @@ internal fun testPlatform(context: Context): PlatformServices = PlatformServices
  * The TV side of a test: the saved TVs in memory, fake brand TVs ([fakes] connects each at once
  * unless a test registers a scripted one), the Demo TV of the shared station (the one its screen
  * draws), and the TV list's [discovery].
+ *
+ * @param presence hears the TVs that do not answer; without it they all look off.
+ * @param timeSource the session's clock. A test that moves the main looper's time on passes the
+ *   phone's clock, which moves with it.
  */
 internal class TestTVs(
     saved: SavedDevices = SavedDevices(),
@@ -108,6 +114,8 @@ internal class TestTVs(
     val fakes: FakeFactory = FakeFactory(),
     val waker: FakeWaker = FakeWaker(),
     val discovery: TVDiscovering = StaticTVDiscovery(emptyList()),
+    private val presence: TVPresence? = null,
+    private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) {
     val store = InMemoryDeviceStore(saved)
 
@@ -121,7 +129,7 @@ internal class TestTVs(
         return TVServices(
             credentials = credentials,
             devices = devices,
-            sessions = SessionManager(TestControllerFactory(fakes), killSwitches, scope, waker, devices),
+            sessions = SessionManager(TestControllerFactory(fakes), killSwitches, scope, waker, devices, presence, timeSource),
             discovery = discovery,
             protocols = PROTOCOLS,
             removeSecrets = { secretRemovals += 1 },

@@ -6,8 +6,10 @@ import app.telemote.core.DeviceRepository
 import app.telemote.core.KillSwitchProvider
 import app.telemote.core.SessionManager
 import app.telemote.core.TVProtocol
+import app.telemote.core.android.BootTimeSource
 import app.telemote.core.android.DataStoreDeviceStore
 import app.telemote.core.android.KeystoreCredentialStore
+import app.telemote.discovery.AnnouncementPresence
 import app.telemote.discovery.LocalNetworkDiscovery
 import app.telemote.discovery.live
 import app.telemote.features.onboarding.discovery.LiveTVDiscovery
@@ -122,6 +124,11 @@ class TVServices(
                 scope = scope,
                 waker = WakeOnLanWaker(datagrams),
                 devices = devices,
+                // A TV that does not answer but announces itself is on: out of reach, not off (#48).
+                presence = AnnouncementPresence.live(context, socketBinding = wifi),
+                // Counts the phone's deep sleep too: after a long time in a pocket the session starts
+                // over instead of showing a dead connection as connected.
+                timeSource = BootTimeSource,
             )
             // Found again, saved TVs keep their id, name and room.
             val discovery = LiveTVDiscovery(LocalNetworkDiscovery.live(context, http, webSockets, streams, socketBinding = wifi)) {

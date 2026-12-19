@@ -681,9 +681,13 @@ class AppModel(
 
     // Troubleshooting
 
-    /** Discovery asked for help: the troubleshooting center with the steps for its reason. */
+    /**
+     * Discovery asked for help: the troubleshooting center with the steps for its reason. About a TV that
+     * does not respond, "Test again" asks that TV (#48).
+     */
     fun requestHelp(request: DiscoveryHelpRequest) {
-        openTroubleshooting(TroubleshootingContext(TroubleshootingContext.EntryPoint.Discovery, request.tvProtocol, request.issue), null)
+        val context = TroubleshootingContext(TroubleshootingContext.EntryPoint.Discovery, request.tvProtocol, request.issue)
+        openTroubleshooting(context, request.device)
     }
 
     private fun openTroubleshooting(context: TroubleshootingContext, device: TVDevice?) {

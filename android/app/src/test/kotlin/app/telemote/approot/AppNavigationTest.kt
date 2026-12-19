@@ -20,7 +20,11 @@ import app.telemote.features.auth.SignInViewModel
 import app.telemote.features.onboarding.InMemoryOnboardingProgressStore
 import app.telemote.features.onboarding.OnboardingProgress
 import app.telemote.features.onboarding.discovery.DiscoveryHelpRequest
+import app.telemote.features.onboarding.discovery.StaticTVDiscovery
+import app.telemote.features.pairing.TVBrandFamily
 import app.telemote.features.pairing.troubleshooting.TroubleshootingContext
+import app.telemote.features.pairing.troubleshooting.TroubleshootingTestStatus
+import app.telemote.features.pairing.troubleshooting.TroubleshootingTopic
 import app.telemote.features.remote.RemoteRoute
 import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -246,6 +250,27 @@ class AppNavigationTest {
 
         assertNull(model.state.value.troubleshooting)
         assertTrue(model.discoveryListModel(AppRoute.Onboarding).isManualEntryPresented.value)
+    }
+
+    /** A TV that is on but does not respond (#48). The list knows it, so the center does too. */
+    @Test
+    fun helpForATvThatDoesNotRespondIsAboutThatTv() {
+        // Another TV answers, the one the help is about does not.
+        val model = launch(session = storedSession(), tvs = TestTVs(discovery = StaticTVDiscovery(listOf(lg))))
+
+        model.requestHelp(DiscoveryHelpRequest(DiscoveryHelpRequest.Reason.TvNotResponding, samsung.tvProtocol, samsung))
+        val request = checkNotNull(model.state.value.troubleshooting)
+        val context = TroubleshootingContext(TroubleshootingContext.EntryPoint.Discovery, TVProtocol.SamsungTizen, TVError.Unreachable)
+        assertEquals(context, request.context)
+        assertEquals(samsung, request.device)
+        val center = model.troubleshootingModel(request).model
+        val restart = TroubleshootingTopic.RestartTv(TVBrandFamily.Samsung)
+        center.testAgain(restart)
+        idle()
+
+        assertEquals(TroubleshootingTestStatus.Failed(TVError.Unreachable), center.item(restart)?.status)
+        // The TV is known now, but the list pairs the TVs picked from it: still no "Pair again".
+        assertNull(center.item(TroubleshootingTopic.PairAgain))
     }
 
     @Test
