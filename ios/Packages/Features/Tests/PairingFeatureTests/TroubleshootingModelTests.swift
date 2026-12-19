@@ -51,7 +51,8 @@ struct TroubleshootingModelTests {
 
     @Test(
         "A known TV that gives no answer is restarted first, with the brand's steps (#28)",
-        arguments: [TroubleshootingContext.EntryPoint.remote, .pairing], [TVError.unreachable, .timedOut]
+        arguments: [TroubleshootingContext.EntryPoint.remote, .pairing, .discovery],
+        [TVError.unreachable, .timedOut]
     )
     func silentTVTopics(entryPoint: TroubleshootingContext.EntryPoint, issue: TVError) {
         let context = TroubleshootingContext(entryPoint: entryPoint, tvProtocol: .lgWebOS, issue: issue)

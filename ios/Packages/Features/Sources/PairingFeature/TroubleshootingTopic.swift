@@ -97,9 +97,9 @@ public enum TroubleshootingTopic: Hashable, Sendable {
             ordered = [
                 .localNetworkPermission, .sameNetwork, power, restart, .vpn, .clientIsolation, settings, findIP,
             ]
-        case .unreachable where context.entryPoint != .discovery, .timedOut where context.entryPoint != .discovery:
-            // The TV was just found, or the remote knows that it is on this network: a restart is the
-            // likely fix. A TV that looks off opens the center without an error (below).
+        case .unreachable where brand != nil, .timedOut where brand != nil:
+            // This TV was found on the network, so a restart is the likely fix. A TV that looks off
+            // opens the center without an error (below).
             ordered = [restart, power] + network + [settings, findIP]
         case .unreachable, .timedOut, nil:
             // Nothing answered at a typed address, or the remote shows the TV as off.
