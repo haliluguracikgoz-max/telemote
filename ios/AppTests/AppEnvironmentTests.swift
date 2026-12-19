@@ -135,6 +135,11 @@ struct AppEnvironmentTests {
         #expect(notUITesting.discoveryDependencies.timings == .standard)
     }
 
+    /// The live services that `launch(_:)` passes hear announcements, but a UI test does not use them.
+    @Test func uiTestsNeverListenToTheNetworkForTVs() {
+        #expect(launch([]).presence == nil)
+    }
+
     @Test func aFreshLaunchHasNoTVToOpen() {
         #expect(launch([]).launchDevice == nil)
     }
@@ -265,6 +270,7 @@ struct AppEnvironmentTests {
             live: LiveServices(
                 http: { UnusedTransport() },
                 discovery: { _ in StaticTVDiscovery(devices: []) },
+                presence: StubTVPresence(),
                 purchases: { _, _ in UnavailablePurchases() }
             )
         )

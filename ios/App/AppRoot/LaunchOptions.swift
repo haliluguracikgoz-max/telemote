@@ -52,6 +52,13 @@ struct LaunchOptions: Hashable, Sendable {
     /// language (`StubTV.lineup`), for the App Store screenshots; connecting to any of them fails at
     /// once. Implies `usesStubTV`.
     var stubTVLineup = false
+    /// UI tests only: the stub TV is on the network but does not respond (#28). It announces itself,
+    /// which a stub hears in place of the network (`StubTVPresence`), and answers nothing: the TV list
+    /// finds only this TV, and connecting to it fails at once. Implies `usesStubTV`.
+    var stubTVNotResponding = false
+    /// UI tests only: start with the stub TV saved and selected, so its remote opens. The TV looks
+    /// off, or with `stubTVNotResponding` on but out of reach. Implies `usesStubTV`.
+    var startsWithStubTV = false
     /// Stub backend only: the account already subscribes, as after a purchase
     /// (`SubscribedStubPurchases`), so the app shows no free-window banner: the App Store screenshots.
     var stubSubscribed = false
@@ -83,6 +90,8 @@ struct LaunchOptions: Hashable, Sendable {
         static let stubTVAsksToPair = "--stub-tv-asks-to-pair"
         #if DEBUG
         static let stubTVLineup = "--stub-tv-lineup"
+        static let stubTVNotResponding = "--stub-tv-not-responding"
+        static let stubTVSaved = "--stub-tv-saved"
         static let stubSubscribed = "--stub-subscribed"
         #endif
         /// Followed by `=<protocol>`, for example `--stub-kill-switch=samsung`; repeatable.
@@ -115,7 +124,10 @@ extension LaunchOptions {
         asksUsageSharing = flags.contains(Argument.askUsageSharing)
         stubTVAsksToPair = flags.contains(Argument.stubTVAsksToPair)
         stubTVLineup = flags.contains(Argument.stubTVLineup)
-        usesStubTV = flags.contains(Argument.stubTV) || stubTVAsksToPair || stubTVLineup
+        stubTVNotResponding = flags.contains(Argument.stubTVNotResponding)
+        startsWithStubTV = flags.contains(Argument.stubTVSaved)
+        let impliesStubTV = stubTVAsksToPair || stubTVLineup || stubTVNotResponding || startsWithStubTV
+        usesStubTV = flags.contains(Argument.stubTV) || impliesStubTV
         stubSubscribed = flags.contains(Argument.stubSubscribed)
         for argument in arguments where argument.hasPrefix(Argument.stubKillSwitchPrefix) {
             let value = argument.dropFirst(Argument.stubKillSwitchPrefix.count)

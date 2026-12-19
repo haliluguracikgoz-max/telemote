@@ -26,6 +26,8 @@ struct LaunchOptionsTests {
             LaunchOptions.Argument.stubTV,
             LaunchOptions.Argument.stubTVAsksToPair,
             LaunchOptions.Argument.stubTVLineup,
+            LaunchOptions.Argument.stubTVNotResponding,
+            LaunchOptions.Argument.stubTVSaved,
             LaunchOptions.Argument.stubSubscribed,
         ]
         let options = LaunchOptions(arguments: arguments)
@@ -42,6 +44,8 @@ struct LaunchOptionsTests {
         #expect(options.usesStubTV)
         #expect(options.stubTVAsksToPair)
         #expect(options.stubTVLineup)
+        #expect(options.stubTVNotResponding)
+        #expect(options.startsWithStubTV)
         #expect(options.stubSubscribed)
         #expect(options.stubKillSwitches.isEmpty)
         #expect(options.stubMinimumAppVersion == nil)
@@ -60,6 +64,22 @@ struct LaunchOptionsTests {
         #expect(options.usesStubTV)
         #expect(!options.stubTVAsksToPair)
         #expect(!LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.stubTV]).stubTVLineup)
+    }
+
+    @Test func aTVThatDoesNotRespondIsAStubTVToo() {
+        let options = LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.stubTVNotResponding])
+        #expect(options.stubTVNotResponding)
+        #expect(options.usesStubTV)
+        #expect(!options.startsWithStubTV)
+        #expect(!LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.stubTV]).stubTVNotResponding)
+    }
+
+    @Test func aSavedStubTVIsAStubTVToo() {
+        let options = LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.stubTVSaved])
+        #expect(options.startsWithStubTV)
+        #expect(options.usesStubTV)
+        #expect(!options.stubTVNotResponding)
+        #expect(!LaunchOptions(arguments: ["Telemote", LaunchOptions.Argument.stubTV]).startsWithStubTV)
     }
 
     @Test func readsTheSubscribedStubAccount() {

@@ -43,8 +43,10 @@ final class SnapshotUITests: XCTestCase {
         for variant in SnapshotVariant.all(in: language) {
             verifyFirstRun(variant)
             verifyConsentAndDiscovery(variant)
+            verifyUnresponsiveTVInList(variant)
             verifyPairingPrompt(variant)
             verifyRemote(variant)
+            verifyUnresponsiveSavedTV(variant)
             verifyLockedPaywall(variant)
             verifyUpdateScreen(variant)
         }
@@ -113,6 +115,17 @@ final class SnapshotUITests: XCTestCase {
         verifySnapshot(named: "troubleshooting-\(variant.name)", of: app)
     }
 
+    /// The TV list when the only TV on the network does not respond (#28): how to restart it.
+    @MainActor
+    private func verifyUnresponsiveTVInList(_ variant: SnapshotVariant) {
+        let app = launch(variant, LaunchArgument.unresponsiveTVInList)
+        // A spinner turns under the steps until the search gives up after 15 seconds. Then the list
+        // keeps the TV and offers to search again.
+        guard waitFor("discovery.list.searchAgain", in: app, timeout: 30).exists else { return }
+        waitFor("paywall.banner.timeLeft", in: app)
+        verifySnapshot(named: "tv-list-not-responding-\(variant.name)", of: app)
+    }
+
     /// The pairing screen while the TV shows its Allow prompt: a signed-in user without a TV opens
     /// on the TV list and picks the stub TV, which asks to be allowed and waits.
     @MainActor
@@ -172,6 +185,16 @@ final class SnapshotUITests: XCTestCase {
         // Subscribe shows once the plan is known, after a moment of "checking".
         waitFor("settings.plan.subscribe", in: app)
         verifySnapshot(named: "settings-\(variant.name)", of: app)
+    }
+
+    /// The remote of a saved TV that does not respond (#28). The session itself finds out: it tries
+    /// for about ten seconds while the TV announces itself, then the panel says to restart the TV.
+    @MainActor
+    private func verifyUnresponsiveSavedTV(_ variant: SnapshotVariant) {
+        let app = launch(variant, LaunchArgument.unresponsiveSavedTV)
+        guard waitFor("remote.panel.action", in: app, timeout: 30).exists else { return }
+        waitFor("paywall.banner.timeLeft", in: app)
+        verifySnapshot(named: "remote-not-responding-\(variant.name)", of: app)
     }
 
     /// The hard paywall of an account whose free window ended.

@@ -71,7 +71,8 @@ struct StubTVTests {
 
     @Test func itsAddressCannotBeARealTV() {
         // 192.0.2.0/24 is reserved for documentation (RFC 5737).
-        #expect(StubTV.device.host.hasPrefix("192.0.2."))
+        let hosts = [StubTV.device.host, StubTV.saved.host, StubTV.unresponsive.host]
+        #expect(hosts.allSatisfy { $0.hasPrefix("192.0.2.") })
     }
 
     @Test func theLineupHasThreeBrandsAtAddressesNoTVCanHave() {
@@ -112,7 +113,7 @@ struct StubTVEnvironmentTests: AppModelTesting {
     @Test func theLineupsTVsDoNotAnswer() async throws {
         let environment = makeEnvironment([LaunchOptions.Argument.stubTVLineup])
         defer { remove(environment) }
-        let lineup = AppEnvironment.stubTVDevices(for: environment.options)
+        let lineup = AppEnvironment.stubDiscovery(for: environment.options).devices
         #expect(lineup.count == 3)
         for device in lineup {
             let controller = try await environment.sessions.makePairingController(for: device)

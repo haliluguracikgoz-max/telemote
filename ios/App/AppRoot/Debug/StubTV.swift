@@ -1,12 +1,15 @@
 #if DEBUG
 import Foundation
+import OnboardingFeature
 import ProtocolSupport
 import RemoteCore
 
 /// A TV for UI tests (`--stub-tv`): the TV list finds it, and connecting to it fails at once as if
 /// the TV did not answer, so the pairing screen shows a failure and its actions. With
 /// `--stub-tv-asks-to-pair` it asks to be allowed instead, as a new TV does, so the pairing screen
-/// shows the TV's prompt and its countdown. Nothing reaches the network.
+/// shows the TV's prompt and its countdown. With `--stub-tv-not-responding` it announces itself and
+/// answers nothing (#28), so the TV list says to restart it. With `--stub-tv-saved` the app opens
+/// its remote. Nothing reaches the network.
 enum StubTV {
     /// A Samsung TV (its adapter stands in for the real one) at an address reserved for
     /// documentation (RFC 5737), where no TV can answer.
@@ -16,6 +19,32 @@ enum StubTV {
         name: "Living Room TV",
         host: "192.0.2.10"
     )
+
+    /// The stub TV as a user saved it (`--stub-tv-saved`): what a Samsung TV can do is known from its
+    /// last connection, so its remote shows the controls at once.
+    static let saved = TVDevice(
+        id: device.id,
+        tvProtocol: device.tvProtocol,
+        name: device.name,
+        host: device.host,
+        capabilities: [.dpad, .volume, .mute, .channel, .power, .numberPad, .mediaTransport]
+    )
+
+    /// The stub TV as the TV list hears it (`--stub-tv-not-responding`). It was never saved, so the
+    /// list calls it by its brand.
+    static let unresponsive = UnresponsiveTV(
+        id: "uuid:ui-test-stub-tv",
+        tvProtocol: device.tvProtocol,
+        host: device.host
+    )
+}
+
+/// Hears the stub TV announce itself, and no other TV (`--stub-tv-not-responding`), so the session
+/// finds out that this TV is on although it does not answer.
+struct StubTVPresence: TVPresence {
+    func isAnnouncing(_ device: TVDevice) async -> Bool {
+        device.id == StubTV.device.id
+    }
 }
 
 /// Takes the place of the real adapter for `StubTV.device`'s protocol in UI tests.

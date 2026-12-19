@@ -30,6 +30,9 @@ final class AppEnvironment {
     let onboardingProgress: any OnboardingProgressStore
     /// Finds TVs on the local network for onboarding and the add-a-TV list.
     let discovery: any TVDiscovering
+    /// Tells the session whether a TV that does not answer is on (#28); nil where nothing may listen
+    /// on the network. UI tests get nil, or a stub for a TV that does not respond.
+    let presence: (any TVPresence)?
     /// The brand adapters this build registers, one per protocol.
     let adapters: [any TVAdapter.Type]
     /// TV secrets (tokens, client keys, certificate pins): the Keychain in the shared access group,
@@ -60,6 +63,8 @@ final class AppEnvironment {
 
     /// - Parameters:
     ///   - makeDiscovery: builds TV discovery, which knows the saved TVs.
+    ///   - presence: hears a TV that is on although it does not answer, so the remote asks for a
+    ///     restart instead of calling it off (#28). Without it every such TV looks off.
     ///   - tv: what the brand adapters use: transports, client identities, TV secrets, client name.
     ///   - identities: what tells each saved TV apart, kept through a reinstall like its secrets (#29).
     ///   - measurement: the Apple Ads measurement consent that the whole app shares.
@@ -76,6 +81,7 @@ final class AppEnvironment {
         tokenStore: any TokenStore,
         onboardingProgress: any OnboardingProgressStore,
         discovery makeDiscovery: @MainActor (_ devices: DeviceRepository) -> any TVDiscovering,
+        presence: (any TVPresence)? = nil,
         adapters: [any TVAdapter.Type],
         tv: AdapterDependencies,
         identities: any DeviceIdentityIndex = InMemoryDeviceIdentityIndex(),
@@ -103,6 +109,7 @@ final class AppEnvironment {
         )
         self.devices = devices
         discovery = makeDiscovery(devices)
+        self.presence = presence
         let backend = BackendClient(
             configuration: AppEnvironment.backendConfiguration(for: configuration),
             http: http,
@@ -116,6 +123,7 @@ final class AppEnvironment {
             factory: AppTVControllerFactory(adapters: adapters, dependencies: tv, killSwitches: remoteConfig),
             killSwitches: remoteConfig,
             waker: WakeOnLANWaker(datagrams: tv.datagrams),
+            presence: presence,
             devices: devices
         )
         let storedUser = backend.storedUser()
@@ -203,13 +211,11 @@ final class AppEnvironment {
     }
 
     /// The TV the remote opens with at launch: the last used saved TV (the Demo TV named in the
-    /// current language), or the Demo TV for a UI test that starts as a returning Demo TV user.
+    /// current language), or the TV that a UI test starts with (`startingTV(for:)`).
     var launchDevice: TVDevice? {
         var device = devices.saved.lastUsed
         #if DEBUG
-        if device == nil, options.startsWithDemoTV {
-            device = AppEnvironment.demoDevice()
-        }
+        device = device ?? AppEnvironment.startingTV(for: options)
         #endif
         if device?.tvProtocol == .demo {
             device = AppEnvironment.demoDevice()
@@ -286,6 +292,7 @@ extension AppEnvironment {
             tokenStore: tokenStore,
             onboardingProgress: UserDefaultsOnboardingProgressStore(),
             discovery: live.discovery,
+            presence: live.presence,
             adapters: liveAdapters,
             tv: tv,
             // Beside the TVs' secrets: a reinstalled app finds a TV's old id and pairs it under that
@@ -366,11 +373,10 @@ extension AppEnvironment {
 
     /// The UI-test environment: the in-process stub backend, and the session, the first-run progress,
     /// the measurement choice, the rating prompt's record and the TV secrets in memory, so a test
-    /// never reaches the backend or the user's data. The TV list finds no TV, the stub TV (`--stub-tv`,
-    /// or `--stub-tv-asks-to-pair` for one that asks to be allowed), or three TVs of different brands
-    /// (`--stub-tv-lineup`). Unit tests pass a directory of their own, and may pass a store of their
-    /// own (`store`) in place of the stub's (`stubPurchases(for:)`) and TV identities of their own
-    /// (`identities`).
+    /// never reaches the backend or the user's data. Nothing looks for TVs or listens to them on the
+    /// network: the TV list finds what `stubDiscovery(for:)` says, and only the stub TV can announce
+    /// itself. Unit tests pass a directory of their own, and may pass a store of their own (`store`)
+    /// in place of the stub's (`stubPurchases(for:)`) and TV identities of their own (`identities`).
     static func uiTesting(
         configuration: AppConfiguration,
         options: LaunchOptions,
@@ -398,7 +404,7 @@ extension AppEnvironment {
             ),
             configuration: configuration
         )
-        let stubTVs = stubTVDevices(for: options)
+        let stubTVs = stubDiscovery(for: options)
         // Made-up stub accounts never reach RevenueCat or the App Store.
         let stubStore = store ?? stubPurchases(for: options)
         let environment = AppEnvironment(
@@ -407,7 +413,8 @@ extension AppEnvironment {
             storage: storage,
             tokenStore: tokenStore,
             onboardingProgress: InMemoryOnboardingProgressStore(progress),
-            discovery: { _ in StaticTVDiscovery(devices: stubTVs) },
+            discovery: { _ in stubTVs },
+            presence: options.stubTVNotResponding ? StubTVPresence() : nil,
             adapters: stubTVAdapters(for: options),
             tv: tv,
             identities: identities,
@@ -424,25 +431,37 @@ extension AppEnvironment {
             purchases: { _, _ in stubStore }
         )
         environment.analytics.setEnvironment(.development)
-        if options.startsWithDemoTV, environment.devices.saved.lastUsed == nil {
-            // A returning Demo TV user: `launchDevice` opens the Demo TV at once; it is saved too.
+        if environment.devices.saved.lastUsed == nil, let tv = startingTV(for: options) {
+            // A returning user: `launchDevice` opens this TV's remote at once; the TV is saved too.
             let devices = environment.devices
-            let demo = demoDevice()
             Task {
-                _ = try? await devices.save(demo)
-                try? await devices.markUsed(demo.id)
+                _ = try? await devices.save(tv)
+                try? await devices.markUsed(tv.id)
             }
         }
         return environment
     }
 
-    /// The TVs the UI-test TV list finds: none, the stub TV (`--stub-tv`, `--stub-tv-asks-to-pair`), or
-    /// three TVs of different brands named in the app's language (`--stub-tv-lineup`).
-    static func stubTVDevices(for options: LaunchOptions) -> [TVDevice] {
-        if options.stubTVLineup {
-            return StubTV.lineup(language: Bundle.main.preferredLocalizations.first)
+    /// The TV a returning user of a UI test used last: the Demo TV (`--demo-tv`) or the stub TV
+    /// (`--stub-tv-saved`); nil for a user without a TV.
+    static func startingTV(for options: LaunchOptions) -> TVDevice? {
+        if options.startsWithDemoTV {
+            return demoDevice()
         }
-        return options.usesStubTV ? [StubTV.device] : []
+        return options.startsWithStubTV ? StubTV.saved : nil
+    }
+
+    /// What the UI-test TV list finds: no TV, the stub TV (`--stub-tv`, `--stub-tv-asks-to-pair`), three
+    /// TVs of different brands named in the app's language (`--stub-tv-lineup`), or only a TV that is
+    /// on the network but does not respond (`--stub-tv-not-responding`).
+    static func stubDiscovery(for options: LaunchOptions) -> StaticTVDiscovery {
+        if options.stubTVNotResponding {
+            return StaticTVDiscovery(devices: [], unresponsiveTVs: [StubTV.unresponsive])
+        }
+        if options.stubTVLineup {
+            return StaticTVDiscovery(devices: StubTV.lineup(language: Bundle.main.preferredLocalizations.first))
+        }
+        return StaticTVDiscovery(devices: options.usesStubTV ? [StubTV.device] : [])
     }
 
     /// The brand adapters of a UI test. With stub TVs, stand-ins that never reach a TV take the place

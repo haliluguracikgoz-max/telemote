@@ -53,6 +53,12 @@ enum LaunchArgument {
     /// The TV list finds three stub TVs of different brands instead, named in the app's language, for
     /// the App Store screenshots; connecting to any of them fails at once. Implies `stubTV`.
     static let stubTVLineup = "--stub-tv-lineup"
+    /// The stub TV is on the network but does not respond (#28): it announces itself, and answers
+    /// nothing. The TV list finds only this TV and says to restart it. Implies `stubTV`.
+    static let stubTVNotResponding = "--stub-tv-not-responding"
+    /// The stub TV is saved and was used last, so the app opens its remote. The TV never answers: the
+    /// remote calls it off, or with `stubTVNotResponding` says to restart it. Implies `stubTV`.
+    static let stubTVSaved = "--stub-tv-saved"
     /// The stub account already subscribes, as after a purchase: once its purchases link, a moment
     /// after launch, the app shows no free-window banner.
     static let stubSubscribed = "--stub-subscribed"
@@ -62,6 +68,11 @@ enum LaunchArgument {
     static let accessibilityTextSize = [
         "-UIPreferredContentSizeCategoryName",
         "UICTContentSizeCategoryAccessibilityXL",
+    ]
+    /// The largest text size, AX5 (accessibility extra extra extra large), set for the app at launch.
+    static let largestTextSize = [
+        "-UIPreferredContentSizeCategoryName",
+        "UICTContentSizeCategoryAccessibilityXXXL",
     ]
 
     /// A fresh install talking to the stub backend: what most flows start from.
@@ -75,6 +86,12 @@ enum LaunchArgument {
     static let firstRunInConsentRegion = freshInstall + [resumeFirstRun, stubStorefrontPrefix + "FRA"]
     /// Signed in, with usage sharing unanswered: the first run asks about it next.
     static let firstRunAskingUsageSharing = freshInstall + [resumeFirstRun, askUsageSharing]
+    /// A signed-in user without a saved TV, whose TV is on the network but does not respond: the TV
+    /// list says to restart it.
+    static let unresponsiveTVInList = freshInstall + [signedIn, stubTVNotResponding]
+    /// The same TV, saved: its remote says to restart it once the session has tried to connect for
+    /// about ten seconds.
+    static let unresponsiveSavedTV = unresponsiveTVInList + [stubTVSaved]
 }
 
 /// Test data for the DEBUG stub backend; not real accounts or secrets.
