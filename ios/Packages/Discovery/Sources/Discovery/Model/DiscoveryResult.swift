@@ -54,11 +54,16 @@ public struct DiscoveryResult: Identifiable, Hashable, Sendable {
 
 /// The state of a running scan. Each snapshot replaces the previous one.
 public struct DiscoverySnapshot: Hashable, Sendable {
-    /// What iOS answered about local network access. iOS has no API to ask: a browse it refuses
-    /// means denied, and any answer from the local network means granted.
+    /// Whether iOS lets the app's connections out to the local network. iOS has no API to ask, so a
+    /// scan infers it (`AccessTracker`).
     public enum Access: Hashable, Sendable {
+        /// Not known yet. After `denied`: connections get out again, and nothing has answered yet.
         case undetermined
+        /// A host on the device's own subnet answered, which settles it for this scan. A Bonjour
+        /// service alone does not count: iOS can let Bonjour in and still block the app's connections.
         case granted
+        /// iOS refuses the app's Bonjour browse or blocks its connections, as it also does while its
+        /// prompt is up. The scan goes on, and notices when connections get out again.
         case denied
     }
 

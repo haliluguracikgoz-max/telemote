@@ -12,6 +12,9 @@ import Transport
 public final class DiscoveryService: Sendable {
     let dependencies: Dependencies
     let configuration: Configuration
+    /// What the running scan knows about local network access, for `reachabilityProblem(host:)`. Nil
+    /// while none runs.
+    let scanAccess = LockedValue<DiscoverySnapshot.Access?>(nil)
 
     public init(dependencies: Dependencies, configuration: Configuration = Configuration()) {
         self.dependencies = dependencies
@@ -29,7 +32,8 @@ public final class DiscoveryService: Sendable {
             dependencies: dependencies,
             configuration: configuration,
             knownDevices: knownDevices,
-            output: continuation
+            output: continuation,
+            scanAccess: scanAccess
         )
         let task = Task {
             await session.run()
@@ -85,9 +89,9 @@ extension DiscoveryService {
         /// `quickSweepConcurrency` the pass tries all four brands on a /24 of silent addresses in
         /// under 5 s (#28).
         public var quickConnectTimeout: Duration = .milliseconds(600)
-        /// Per host in the sweep's patient pass (every brand at once). A 2023 Samsung answered its
-        /// info within about 2 s (samsung.md §2; references wait 1.5 to 5 s). With `sweepConcurrency`
-        /// a /24 of silent addresses takes up to about 22 s, a /22 up to about 90 s.
+        /// Per host in the sweep's patient pass (every brand at once): references wait 1.5 to 5 s for
+        /// a Samsung info answer (samsung.md §2). With `sweepConcurrency` a /24 of silent addresses
+        /// takes up to about 22 s, a /22 up to about 90 s.
         public var probeTimeout: Duration = .milliseconds(2500)
         /// Per probe of a host a strategy pointed at: known TVs, SSDP and Bonjour hints, typed
         /// addresses, a brand's port that the quick pass found open, and a second look at a host
@@ -105,8 +109,8 @@ extension DiscoveryService {
         public var searchDuration: Duration = .seconds(300)
         /// When the SSDP search rounds start, from the first: 0, 10, 30 and 60 s, then every
         /// `unicastSearchInterval` (45 s), or `multicastSearchInterval` (20 s) with multicast. The
-        /// schedule starts over on a new network, back from a suspension, and at the first answer
-        /// after local network access was granted.
+        /// schedule starts over on a new network, back from a suspension, and once iOS lets the app
+        /// into the local network.
         public var searchSchedule: [Duration] = [.zero, .seconds(10), .seconds(30), .seconds(60)]
         public var unicastSearchInterval: Duration = .seconds(45)
         public var multicastSearchInterval: Duration = .seconds(20)
@@ -118,6 +122,17 @@ extension DiscoveryService {
         public var resweepInterval: Duration = .seconds(90)
         /// How often the interfaces are read: a new network is searched within about this long.
         public var interfaceCheckInterval: Duration = .seconds(2)
+        /// How long a connection check waits for the host. iOS names a block at once.
+        public var connectionCheckTimeout: Duration = .milliseconds(400)
+        /// The pause between two connection checks while nothing has answered yet.
+        public var connectionCheckInterval: Duration = .seconds(3)
+        /// The pause while iOS seems to block connections, or when a check told nothing. With
+        /// `connectionCheckTimeout` the scan notices within about 0.7 s that connections get out: the
+        /// list waits 1 s for that after the user answered iOS's prompt.
+        public var blockedCheckInterval: Duration = .milliseconds(250)
+        /// Access is denied once no check got out for this long, which a scan reports within 1.5 s of
+        /// its start.
+        public var blockedAfter: Duration = .seconds(1)
         /// A host and brand whose endpoint answered less than this long ago is not swept again. A
         /// probe that got no answer holds nothing back. Longer than a sweep of a /24 takes, so a
         /// sweep asks nobody twice, and shorter than the time between two, so each sweep asks
@@ -149,6 +164,7 @@ extension DiscoveryService {
         public var http: any HTTPClient
         public var webSockets: any WebSocketConnecting
         public var streams: any StreamConnecting
+        public var connectionChecker: any ConnectionChecking
         public var bonjour: any BonjourBrowsing
         public var interfaces: any NetworkInterfaceProviding
         public var makeDatagramChannel: @Sendable () throws -> any DatagramChannel
@@ -159,6 +175,7 @@ extension DiscoveryService {
             http: any HTTPClient,
             webSockets: any WebSocketConnecting,
             streams: any StreamConnecting,
+            connectionChecker: any ConnectionChecking,
             bonjour: any BonjourBrowsing,
             interfaces: any NetworkInterfaceProviding,
             makeDatagramChannel: @escaping @Sendable () throws -> any DatagramChannel,
@@ -167,14 +184,16 @@ extension DiscoveryService {
             self.http = http
             self.webSockets = webSockets
             self.streams = streams
+            self.connectionChecker = connectionChecker
             self.bonjour = bonjour
             self.interfaces = interfaces
             self.makeDatagramChannel = makeDatagramChannel
             self.isMulticastEntitled = isMulticastEntitled
         }
 
-        /// The platform implementations: `NWBrowser` for Bonjour (none on Linux), a POSIX UDP socket
-        /// for SSDP and `getifaddrs` for the interfaces. HTTP, WebSocket and TCP come from Transport.
+        /// The platform implementations: `NWBrowser` for Bonjour and `NWConnection` for the connection
+        /// checks (none on Linux), a POSIX UDP socket for SSDP and `getifaddrs` for the interfaces.
+        /// HTTP, WebSocket and TCP come from Transport.
         public static func live(
             http: any HTTPClient,
             webSockets: any WebSocketConnecting,
@@ -185,6 +204,7 @@ extension DiscoveryService {
                 http: http,
                 webSockets: webSockets,
                 streams: streams,
+                connectionChecker: platformConnectionChecker(),
                 bonjour: platformBonjourBrowser(),
                 interfaces: SystemNetworkInterfaces(),
                 makeDatagramChannel: { try POSIXDatagramChannel() },

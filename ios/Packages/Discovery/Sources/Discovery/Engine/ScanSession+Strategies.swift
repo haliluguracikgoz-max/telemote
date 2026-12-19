@@ -10,8 +10,7 @@ extension ScanSession {
             case .found(let service):
                 ingest(service)
             case .permissionDenied:
-                access = .denied
-                publish()
+                noteRefusedBrowse()
             }
         }
     }
@@ -35,17 +34,16 @@ extension ScanSession {
         }
     }
 
-    /// Multicast searches while the multicast entitlement works, otherwise unicast searches to the
-    /// known TVs and the subnet, on `searchSchedule`. A new network is searched at once, with
-    /// multicast tried again; a requested round runs at once. Either starts the schedule over.
+    /// Searches on `searchSchedule`: by multicast with the multicast entitlement, and when that
+    /// fails, or without it, by unicast to the known TVs and the subnet. Every round tries multicast
+    /// first: it fails while iOS's prompt is up. A new network and a requested round are searched at
+    /// once and start the schedule over.
     private func searchPeriodically(on channel: any DatagramChannel) async {
-        var usesMulticast = dependencies.isMulticastEntitled
         var searchedSubnet = subnetKey
         var round = 0
         while !Task.isCancelled {
             if searchedSubnet != subnetKey {
                 searchedSubnet = subnetKey
-                usesMulticast = dependencies.isMulticastEntitled
                 round = 0
             }
             if isSearchRoundRequested {
@@ -53,15 +51,16 @@ extension ScanSession {
                 round = 0
             }
             let started = ContinuousClock.now
-            if access != .granted {
+            if !hasSignOfAccess {
                 hasSearchedWithoutAccess = true
             }
-            if usesMulticast {
+            var usesMulticast = false
+            if dependencies.isMulticastEntitled {
                 usesMulticast = await searchMulticast(on: channel)
-                if isMulticastActive != usesMulticast {
-                    isMulticastActive = usesMulticast
-                    publish()
-                }
+            }
+            if isMulticastActive != usesMulticast {
+                isMulticastActive = usesMulticast
+                publish()
             }
             if !usesMulticast {
                 await searchUnicast(on: channel)
@@ -236,11 +235,11 @@ extension ScanSession {
         ledger.sweepTicket(for: host, at: .now)
     }
 
-    /// Records a sweep probe. Silence while local network access is not known to be granted may come
-    /// from iOS's prompt: the first local answer then sweeps again (`noteLocalAnswer`).
+    /// Records a sweep probe. Silence before anything got through may come from iOS's prompt: the
+    /// first sign of access then sweeps again (`noteSignOfAccess`).
     private func finishSweepProbe(_ ticket: ProbeTicket, with report: BrandProber.Report) {
         finish(ticket, with: report)
-        if !report.hostResponded, access != .granted, !Task.isCancelled {
+        if !report.hostResponded, !hasSignOfAccess, !Task.isCancelled {
             hasSweptWithoutAccess = true
         }
     }

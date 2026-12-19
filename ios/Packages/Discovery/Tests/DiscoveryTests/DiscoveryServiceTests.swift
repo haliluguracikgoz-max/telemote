@@ -111,7 +111,6 @@ struct DiscoveryServiceTests {
         #expect(device.name == "Living Room TV")
         #expect(device.hardwareIDs.contains("bt:02:11:22:33:44:55"))
         #expect(snapshot.results.first?.sources == [.bonjour])
-        #expect(snapshot.access == .granted)
     }
 
     @Test func findsSamsungThroughItsBonjourInfoURL() async throws {

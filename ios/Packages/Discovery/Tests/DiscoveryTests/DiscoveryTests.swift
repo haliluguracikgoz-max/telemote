@@ -71,6 +71,26 @@ struct FakeBonjourBrowser: BonjourBrowsing {
     }
 }
 
+/// A connection checker that answers each check with `result(host)` and remembers the hosts.
+final class FakeConnectionChecker: ConnectionChecking {
+    private let result: @Sendable (String) -> ConnectionCheckResult
+    private let log = Mutex<[String]>([])
+
+    init(_ result: @escaping @Sendable (String) -> ConnectionCheckResult) {
+        self.result = result
+    }
+
+    /// The checked hosts, in order.
+    var hosts: [String] {
+        log.withLock { $0 }
+    }
+
+    func check(host: String, port: UInt16, timeout: Duration) async -> ConnectionCheckResult {
+        log.withLock { $0.append(host) }
+        return result(host)
+    }
+}
+
 struct SentDatagram: Hashable, Sendable {
     var payload: Data
     var host: String
@@ -157,6 +177,7 @@ struct TestNetwork {
     var http = FakeHTTPClient { _ in throw TransportError.connectionFailed }
     var webSockets = FakeWebSocketConnector { _ in throw TransportError.connectionFailed }
     var streams = FakeStreamConnector { _ in throw TransportError.connectionFailed }
+    var connectionChecker: any ConnectionChecking = UnavailableConnectionChecker()
     var bonjour: any BonjourBrowsing = FakeBonjourBrowser()
     var interfaces = TestInterfaces()
     var channel = FakeDatagramChannel()
@@ -168,6 +189,7 @@ struct TestNetwork {
             http: http,
             webSockets: webSockets,
             streams: streams,
+            connectionChecker: connectionChecker,
             bonjour: bonjour,
             interfaces: interfaces,
             makeDatagramChannel: { channel },
@@ -195,6 +217,9 @@ extension DiscoveryService.Configuration {
         configuration.unicastSearchInterval = .seconds(60)
         configuration.interfaceCheckInterval = .milliseconds(100)
         configuration.searchDuration = .milliseconds(200)
+        configuration.connectionCheckInterval = .milliseconds(200)
+        configuration.blockedCheckInterval = .milliseconds(50)
+        configuration.blockedAfter = .milliseconds(150)
         // One search round and one sweep, then nothing for a minute, unless a test says otherwise.
         configuration.searchSchedule = [.zero]
         configuration.sweepSchedule = [.zero]

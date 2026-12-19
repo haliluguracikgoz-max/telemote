@@ -38,8 +38,8 @@ struct FreshInstallTests {
         #expect(found?.access == .granted)
     }
 
-    /// No hint for the TV at all: the first answer after Allow (an Apple TV's AirPlay service here)
-    /// sweeps the subnet again at once, and that sweep finds the TV.
+    /// No hint for the TV at all: the first sign of access after Allow (an Apple TV's AirPlay service
+    /// here) sweeps the subnet again at once, and that sweep finds the TV.
     @Test func theFirstAnswerAfterThePromptSweepsAgainAtOnce() async throws {
         let prompt = TestFlag()
         let bonjour = ScriptedBonjourBrowser()
@@ -65,7 +65,7 @@ struct FreshInstallTests {
         let isAwake = TestFlag()
         var network = TestNetwork()
         network.http = try Self.samsungHTTP { isAwake.isSet }
-        // Access is known before the first sweep: no sweep runs again because of the prompt.
+        // A sign of access before the first sweep: no sweep runs again because of the prompt.
         network.bonjour = FakeBonjourBrowser(events: [.found(Self.appleTV)])
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }
@@ -158,7 +158,7 @@ struct FreshInstallTests {
 
     // MARK: - Fixtures
 
-    /// An Apple TV's AirPlay service: not a TV to probe, but proof of local network access.
+    /// An Apple TV's AirPlay service: not a TV to probe, but a sign that iOS lets the scan in.
     static let appleTV = BonjourService(
         name: "Living Room",
         type: BonjourServiceType.airPlay,

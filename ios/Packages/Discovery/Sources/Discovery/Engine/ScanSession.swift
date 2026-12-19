@@ -20,13 +20,15 @@ actor ScanSession {
     let prober: BrandProber
     let knownDevices: [TVDevice]
     private let output: AsyncStream<DiscoverySnapshot>.Continuation
+    /// Where the service reads what this scan knows about local network access.
+    private let scanAccess: LockedValue<DiscoverySnapshot.Access?>
     private let jobs: AsyncStream<ScanJob>
     private let jobInput: AsyncStream<ScanJob>.Continuation
 
     var registry: DeviceRegistry
     var ledger: ProbeLedger
     var runningTime: RunningTime
-    var access = DiscoverySnapshot.Access.undetermined
+    var accessTracker: AccessTracker
     var network = DiscoverySnapshot.NetworkStatus.unknown
     var isMulticastActive = false
     /// The hosts of the scanned subnet, nearest first.
@@ -35,8 +37,9 @@ actor ScanSession {
     /// Set to run a search round, or a sweep, now instead of after the current pause.
     var isSearchRoundRequested = false
     var isSweepRequested = false
-    /// A search round ran, or a sweep's probe got no answer, while local network access was not
-    /// known to be granted.
+    /// Something got through: an answer, a Bonjour service, or connections after a block.
+    var hasSignOfAccess = false
+    /// A search round ran, or a sweep's probe got no answer, before that.
     var hasSearchedWithoutAccess = false
     var hasSweptWithoutAccess = false
     private var describedLocations: Set<URL> = []
@@ -47,18 +50,21 @@ actor ScanSession {
         dependencies: DiscoveryService.Dependencies,
         configuration: DiscoveryService.Configuration,
         knownDevices: [TVDevice],
-        output: AsyncStream<DiscoverySnapshot>.Continuation
+        output: AsyncStream<DiscoverySnapshot>.Continuation,
+        scanAccess: LockedValue<DiscoverySnapshot.Access?>
     ) {
         self.dependencies = dependencies
         self.configuration = configuration
         self.prober = BrandProber(dependencies: dependencies, ports: configuration.ports)
         self.knownDevices = knownDevices
         self.output = output
+        self.scanAccess = scanAccess
         let (stream, input) = AsyncStream.makeStream(of: ScanJob.self)
         jobs = stream
         jobInput = input
         registry = DeviceRegistry(knownDevices: knownDevices)
         ledger = ProbeLedger(reprobeInterval: configuration.reprobeInterval)
+        accessTracker = AccessTracker(blockedAfter: configuration.blockedAfter)
         runningTime = RunningTime(
             startingAt: .now,
             longestGap: configuration.interfaceCheckInterval + Self.suspensionAllowance
@@ -72,6 +78,7 @@ actor ScanSession {
         probeKnownDevices()
         await withDiscardingTaskGroup { group in
             group.addTask { await self.processJobs() }
+            group.addTask { await self.watchAccess() }
             group.addTask { await self.browseBonjour() }
             group.addTask { await self.runSSDP() }
             group.addTask { await self.sweepPeriodically() }
@@ -79,6 +86,7 @@ actor ScanSession {
         }
         jobInput.finish()
         output.finish()
+        scanAccess.set(nil)
     }
 
     // MARK: - Snapshots
@@ -90,6 +98,7 @@ actor ScanSession {
 
     /// Sends a snapshot when anything changed.
     func publish() {
+        scanAccess.set(access)
         let snapshot = DiscoverySnapshot(
             results: registry.results,
             access: access,
@@ -100,24 +109,6 @@ actor ScanSession {
         guard snapshot != lastSnapshot else { return }
         lastSnapshot = snapshot
         output.yield(snapshot)
-    }
-
-    /// Anything that answered from the local network proves iOS allows local network access.
-    ///
-    /// While iOS asks the user for that access, every local packet fails. So the first answer after
-    /// a search round or a sweep that ran without it starts them again at once (issue #28), except
-    /// a search round when the answer came from one (`fromSearch`): that round got through.
-    func noteLocalAnswer(fromSearch: Bool = false) {
-        guard access != .granted else { return }
-        access = .granted
-        if hasSearchedWithoutAccess, !fromSearch {
-            isSearchRoundRequested = true
-        }
-        if hasSweptWithoutAccess {
-            isSweepRequested = true
-        }
-        hasSearchedWithoutAccess = false
-        hasSweptWithoutAccess = false
     }
 
     // MARK: - Jobs
@@ -143,7 +134,7 @@ actor ScanSession {
     /// Records a finished probe in the ledger and merges what it found.
     func finish(_ ticket: ProbeTicket, with report: BrandProber.Report) {
         ledger.finish(ticket, answered: report.respondedBrands, at: .now)
-        ingest(report)
+        ingest(report, host: ticket.host)
     }
 
     private static func resolutionKey(_ service: BonjourService) -> String {

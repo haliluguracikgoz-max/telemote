@@ -2,9 +2,9 @@ import Foundation
 
 /// What the strategies found, merged into the registry and turned into follow-up jobs.
 extension ScanSession {
-    func ingest(_ report: BrandProber.Report) {
+    func ingest(_ report: BrandProber.Report, host: String) {
         if report.hostResponded || !report.candidates.isEmpty {
-            noteLocalAnswer()
+            noteAnswer(from: host)
         }
         for candidate in report.candidates {
             registry.add(candidate, at: Date())
@@ -13,8 +13,8 @@ extension ScanSession {
     }
 
     func ingest(_ advertisement: SSDPAdvertisement) {
-        noteLocalAnswer(fromSearch: true)
         let host = advertisement.host
+        noteAnswer(from: host, fromSearch: true)
         var hint = HostHint(name: RankedName(advertisement.lgDeviceName, rank: .announced))
         if let uuid = advertisement.deviceUUID {
             hint.hardwareIDs.insert(HardwareID.uuid(uuid))
@@ -38,7 +38,7 @@ extension ScanSession {
 
     func ingest(_ description: DeviceDescription?, host: String) {
         guard let description else { return }
-        noteLocalAnswer()
+        noteAnswer(from: host)
         var hint = HostHint(
             name: RankedName(description.friendlyName, rank: .announced),
             manufacturer: description.manufacturer,
@@ -55,7 +55,7 @@ extension ScanSession {
     }
 
     func ingest(_ service: BonjourService) {
-        noteLocalAnswer()
+        noteBonjourService()
         guard let clue = BonjourClassifier.clue(for: service) else { return }
         if case .samsung(_, let infoHost?) = clue {
             ingest(clue, addresses: [infoHost])

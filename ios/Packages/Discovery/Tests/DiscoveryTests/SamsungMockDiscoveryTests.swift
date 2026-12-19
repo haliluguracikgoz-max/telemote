@@ -52,6 +52,18 @@ struct SamsungMockDiscoveryTests {
         )
     }
 
+    /// An open port accepts a connection check and a closed one refuses it: both are answers.
+    @Test func aConnectionCheckGetsAnAnswerFromAnyPort() async throws {
+        let mock = try await MockSamsungServer.start()
+        defer { mock.stop() }
+        // Nothing listens on TCP port 1 of the loopback interface.
+        for port in [UInt16(clamping: mock.ports.samsungHTTP), 1] {
+            let checker = platformConnectionChecker()
+            let result = await checker.check(host: MockSamsungServer.host, port: port, timeout: .seconds(3))
+            #expect(result == .answered)
+        }
+    }
+
     /// The sweep's patient probe identifies the TV on its plain port.
     @Test func theSweepProbeIdentifiesTheTV() async throws {
         let mock = try await MockSamsungServer.start()

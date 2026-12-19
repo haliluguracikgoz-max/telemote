@@ -48,6 +48,18 @@ enum SubnetPlanner {
         return ordered.prefix(max(limit, 0)).map(\.description)
     }
 
+    /// Whether `host` is on the private subnet of one of `interfaces`, so that no router is needed to
+    /// reach it. Every interface counts: a TV can also use this device's own hotspot.
+    static func isOnSubnet(_ host: IPv4Host?, of interfaces: [NetworkInterface]) -> Bool {
+        guard let host else { return false }
+        return interfaces.contains { interface in
+            guard interface.isUp, let address = IPv4Host(interface.address), address.isLocalNetwork,
+                let mask = IPv4Host(interface.netmask)
+            else { return false }
+            return address.value & mask.value == host.value & mask.value
+        }
+    }
+
     /// A key that changes when the scanned subnet changes.
     static func subnetKey(of interface: NetworkInterface) -> String {
         "\(interface.name)/\(interface.address)/\(interface.netmask)"
