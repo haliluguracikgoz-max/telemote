@@ -19,6 +19,7 @@ struct AccessTests {
         let tvHost = FreshInstallTests.tvHost
         let airPlay = try FreshInstallTests.samsungAirPlay()
         var network = TestNetwork()
+        network.interfaces = .small
         network.bonjour = FakeBonjourBrowser(events: [.found(airPlay)], addresses: [airPlay.name: [tvHost]])
         network.http = try FreshInstallTests.samsungHTTP { isOpen.isSet }
         network.connectionChecker = FakeConnectionChecker { _ in isOpen.isSet ? .silent : .blocked }
@@ -29,7 +30,7 @@ struct AccessTests {
         #expect(blocked?.results.isEmpty == true)
         // The first sweep is past the TV, and the next one is a minute away.
         let http = network.http
-        #expect(await eventually { http.requests.contains { $0.url.host == "192.168.1.254" } })
+        #expect(await eventually { http.requests.contains { $0.url.host == "192.168.1.30" } })
         isOpen.set()
         let found = await recorder.wait(timeout: .seconds(5)) { !$0.devices.isEmpty }
         #expect(found?.devices.map(\.host) == [tvHost])
@@ -42,6 +43,7 @@ struct AccessTests {
         let prompt = TestFlag()
         let bonjour = ScriptedBonjourBrowser()
         var network = TestNetwork()
+        network.interfaces = .small
         network.isMulticastEntitled = true
         network.bonjour = bonjour
         network.channel = FakeDatagramChannel(failsMulticast: !prompt.isSet)
@@ -63,6 +65,7 @@ struct AccessTests {
         let isAwake = TestFlag()
         let checker = FakeConnectionChecker { _ in .blocked }
         var network = TestNetwork()
+        network.interfaces = .small
         network.http = try FreshInstallTests.samsungHTTP { isAwake.isSet }
         network.connectionChecker = checker
         var configuration = DiscoveryService.Configuration.fast
@@ -94,6 +97,7 @@ struct AccessTests {
         #expect(configuration.blockedAfter + configuration.connectionCheckTimeout <= .milliseconds(1_500))
 
         var network = TestNetwork()
+        network.interfaces = .small
         network.connectionChecker = FakeConnectionChecker { _ in .blocked }
         let recorder = SnapshotRecorder(network.service(configuration).discover())
         defer { recorder.stop() }
@@ -104,6 +108,7 @@ struct AccessTests {
 
     @Test func aHostThatAnswersACheckProvesAccess() async {
         var network = TestNetwork()
+        network.interfaces = .small
         network.connectionChecker = FakeConnectionChecker { _ in .answered }
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }
@@ -114,7 +119,7 @@ struct AccessTests {
     /// is a minute away here.
     @Test func everyNetworkIsCheckedAtOnce() async {
         let checker = FakeConnectionChecker { _ in .silent }
-        let interfaces = TestInterfaces()
+        let interfaces = TestInterfaces.small
         var network = TestNetwork()
         network.interfaces = interfaces
         network.connectionChecker = checker
@@ -124,7 +129,7 @@ struct AccessTests {
         defer { recorder.stop() }
 
         #expect(await eventually { checker.hosts == ["192.168.1.9"] })
-        interfaces.set([NetworkInterface(name: "en0", address: "10.0.0.2", netmask: "255.255.255.0")])
+        interfaces.set([NetworkInterface(name: "en0", address: "10.0.0.2", netmask: "255.255.255.224")])
         #expect(await eventually { checker.hosts == ["192.168.1.9", "10.0.0.1"] })
     }
 
@@ -132,9 +137,10 @@ struct AccessTests {
     /// itself proves nothing.
     @Test func aBonjourServiceAloneIsNoProofOfAccess() async throws {
         var network = TestNetwork()
+        network.interfaces = .small
         network.bonjour = FakeBonjourBrowser(
             events: [.found(BonjourService(name: "Den TV", type: BonjourServiceType.androidTVRemote))],
-            addresses: ["Den TV": ["192.168.1.40"]]
+            addresses: ["Den TV": ["192.168.1.20"]]
         )
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }
@@ -148,6 +154,7 @@ struct AccessTests {
     @Test func anAnswerFromAnotherNetworkIsNoProofOfAccess() async throws {
         let tvHost = "192.168.2.134"
         var network = TestNetwork()
+        network.interfaces = .small
         network.http = try rokuHTTP(host: tvHost)
         let saved = TVDevice(tvProtocol: .rokuECP, name: "Den", host: tvHost)
         let recorder = SnapshotRecorder(network.service().discover(knownDevices: [saved]))
@@ -163,6 +170,7 @@ struct AccessTests {
     @Test func aServiceEndsARefusedBrowse() async {
         let bonjour = ScriptedBonjourBrowser()
         var network = TestNetwork()
+        network.interfaces = .small
         network.bonjour = bonjour
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }

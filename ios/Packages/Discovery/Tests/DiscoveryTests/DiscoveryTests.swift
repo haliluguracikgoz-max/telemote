@@ -155,6 +155,11 @@ final class FakeDatagramChannel: DatagramChannel {
 /// Interfaces that the test can change while a scan runs.
 final class TestInterfaces: NetworkInterfaceProviding {
     static let homeWiFi = NetworkInterface(name: "en0", address: "192.168.1.10", netmask: "255.255.255.0")
+    /// A /27: 192.168.1.1 to .30. Sweeping a /24 takes thousands of tasks, and the tests that run at
+    /// the same time share a few threads, so this is for every test that needs no larger network.
+    static var small: TestInterfaces {
+        TestInterfaces([NetworkInterface(name: "en0", address: "192.168.1.10", netmask: "255.255.255.224")])
+    }
 
     private let current: Mutex<[NetworkInterface]>
 

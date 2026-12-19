@@ -76,7 +76,8 @@ struct ReachabilityTests {
     /// Never a block while anything on the local network answers, whatever the checks say.
     @Test func anAnswerInTheRunningScanRulesABlockOut() async throws {
         var network = TestNetwork()
-        network.http = try rokuHTTP(host: DiscoveryServiceTests.rokuHost)
+        network.interfaces = .small
+        network.http = try rokuHTTP(host: "192.168.1.21")
         network.connectionChecker = FakeConnectionChecker { _ in .blocked }
         let service = network.service()
         let recorder = SnapshotRecorder(service.discover())
@@ -92,6 +93,7 @@ struct ReachabilityTests {
     @Test func aRefusalInTheRunningScanIsKnownAtOnce() async {
         let checker = FakeConnectionChecker { _ in .unknown }
         var network = TestNetwork()
+        network.interfaces = .small
         network.connectionChecker = checker
         network.bonjour = FakeBonjourBrowser(events: [.permissionDenied])
         let service = network.service()
