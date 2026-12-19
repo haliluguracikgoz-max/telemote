@@ -22,9 +22,9 @@ import TransportTesting
     .timeLimit(.minutes(1))
 )
 struct SamsungMockDiscoveryTests {
-    /// The sweep's quick look over the real TCP transport: an open port gets the TV's info from
-    /// there, a closed one refuses at once and gets it over TLS.
-    @Test func theQuickProbeTellsAnOpenPortFromAClosedOne() async throws {
+    /// The sweep's look over the real TCP transport: an open port gets the TV's info from there, a
+    /// closed one refuses at once and gets it over TLS.
+    @Test func theSweepTellsAnOpenPortFromAClosedOne() async throws {
         let mock = try await MockSamsungServer.start()
         defer { mock.stop() }
         var network = TestNetwork()
@@ -35,13 +35,15 @@ struct SamsungMockDiscoveryTests {
         for port in [mock.ports.samsungHTTP, 1] {
             var ports = mock.ports
             ports.samsungHTTP = port
-            let report = await BrandProber(dependencies: dependencies, ports: ports).quickProbe(
-                host: MockSamsungServer.host,
-                brands: [.samsung],
+            let report = await BrandProber(dependencies: dependencies, ports: ports).look(
+                for: .samsung,
+                at: MockSamsungServer.host,
                 connectTimeout: .seconds(3),
                 timeout: .seconds(3)
             )
             #expect(report.candidates.first?.tvProtocol == .samsungTizen)
+            let connection: ConnectionResult = port == 1 ? .refused : .open
+            #expect(report.connections == [connection])
         }
         let urls = network.http.requests.map(\.url.absoluteString)
         #expect(
@@ -64,13 +66,13 @@ struct SamsungMockDiscoveryTests {
         }
     }
 
-    /// The sweep's patient probe identifies the TV on its plain port.
-    @Test func theSweepProbeIdentifiesTheTV() async throws {
+    /// The app's probe identifies the TV on its plain port.
+    @Test func theProbeIdentifiesTheTV() async throws {
         let mock = try await MockSamsungServer.start()
         defer { mock.stop() }
         var network = TestNetwork()
         network.http = Self.http(reaching: MockSamsungServer.host)
-        let timeout = DiscoveryService.Configuration().probeTimeout
+        let timeout = DiscoveryService.Configuration().targetedProbeTimeout
         let report = await BrandProber(dependencies: network.dependencies, ports: mock.ports)
             .probe(host: MockSamsungServer.host, brands: [.samsung], timeout: timeout)
         let candidate = try #require(report.candidates.first)
@@ -80,14 +82,14 @@ struct SamsungMockDiscoveryTests {
         #expect(network.http.requests.map(\.url.port) == [mock.ports.samsungHTTP])
     }
 
-    /// A TV that takes 2 s to answer its info (a 2023 Samsung did, samsung.md §2) is identified by the
-    /// sweep's probe, over the network, within its deadline.
-    @Test func aTVThatAnswersAfterTwoSecondsIsIdentifiedBySweepProbe() async throws {
+    /// A TV that takes 2 s to answer its info (a 2023 Samsung did, samsung.md §2) is identified over
+    /// the network within the probe's deadline.
+    @Test func aTVThatAnswersAfterTwoSecondsIsIdentified() async throws {
         let mock = try await MockSamsungServer.start()
         defer { mock.stop() }
         var network = TestNetwork()
         network.http = Self.http(reaching: MockSamsungServer.host, delay: .seconds(2))
-        let timeout = DiscoveryService.Configuration().probeTimeout
+        let timeout = DiscoveryService.Configuration().targetedProbeTimeout
         let prober = BrandProber(dependencies: network.dependencies, ports: mock.ports)
         // Twice at most, in case a busy test pool delays the answer past its deadline once; with
         // the old 1.5 s timeout neither try could succeed.
@@ -108,7 +110,7 @@ struct SamsungMockDiscoveryTests {
         ports.samsungHTTP = 1
         var network = TestNetwork()
         network.http = Self.http(reaching: MockSamsungServer.host)
-        let timeout = DiscoveryService.Configuration().probeTimeout
+        let timeout = DiscoveryService.Configuration().targetedProbeTimeout
         let report = await BrandProber(dependencies: network.dependencies, ports: ports)
             .probe(host: MockSamsungServer.host, brands: [.samsung], timeout: timeout)
         let candidate = try #require(report.candidates.first)
@@ -134,9 +136,9 @@ struct SamsungMockDiscoveryTests {
         let recorder = SnapshotRecorder(network.service(configuration).discover())
         defer { recorder.stop() }
 
-        let http = network.http
+        let streams = network.streams
         let tvHost = FreshInstallTests.tvHost
-        #expect(await eventually { http.requests.contains { $0.url.host == tvHost } && bonjour.isBrowsing })
+        #expect(await eventually { streams.requests.contains { $0.host == tvHost } && bonjour.isBrowsing })
         prompt.set()
         bonjour.report(.found(airPlay))
         let found = await recorder.wait(timeout: .seconds(10)) { !$0.devices.isEmpty }

@@ -46,6 +46,9 @@ extension ScanSession {
     /// `host` answered. `fromSearch`: a search round got the answer. A host behind the router says
     /// nothing about local network access: iOS does not block the way there.
     func noteAnswer(from host: String, fromSearch: Bool = false) {
+        if answeringHosts.count < configuration.maximumSearchHosts {
+            answeringHosts.insert(host)
+        }
         guard access != .granted else { return }
         let interfaces = dependencies.interfaces.currentInterfaces()
         guard SubnetPlanner.isOnSubnet(IPv4Host(host), of: interfaces) else { return }
@@ -69,7 +72,7 @@ extension ScanSession {
 
     /// The first sign that iOS lets the app in: an answer or a Bonjour service. While iOS asks the
     /// user for local network access, every local packet fails, and a connection check may not tell.
-    /// So a search round and a sweep that ran before that sign run again at once, except a search
+    /// So a search round and a sweep that failed before that sign run again at once, except a search
     /// round when the sign came from one (`fromSearch`): that round got through.
     private func noteSignOfAccess(fromSearch: Bool = false) {
         guard !hasSignOfAccess else { return }

@@ -16,22 +16,23 @@ struct SearchWindowTests {
     }
 
     /// Search rounds start on the schedule, then every interval (a minute here); each round
-    /// searches every host twice.
+    /// searches the saved TV twice.
     @Test func searchRoundsFollowTheScheduleThenTheInterval() async throws {
         var network = TestNetwork()
         network.interfaces = Self.smallNetwork
         var configuration = DiscoveryService.Configuration.fast
         configuration.searchSchedule = [.zero, .milliseconds(200), .milliseconds(500), .milliseconds(900)]
-        let recorder = SnapshotRecorder(network.service(configuration).discover())
+        let saved = TVDevice(tvProtocol: .rokuECP, name: "Den", host: "192.168.1.9")
+        let recorder = SnapshotRecorder(network.service(configuration).discover(knownDevices: [saved]))
         defer { recorder.stop() }
 
         let channel = network.channel
-        let searchesToOneHost = {
-            channel.sent.count(where: { $0.host == "192.168.1.9" && $0.text.contains("\r\nST: roku:ecp\r\n") })
+        let searches = {
+            channel.sent.count(where: { $0.host == saved.host && $0.text.contains("\r\nST: roku:ecp\r\n") })
         }
-        #expect(await eventually { searchesToOneHost() == 8 })
+        #expect(await eventually { searches() == 8 })
         try await Task.sleep(for: .milliseconds(800))
-        #expect(searchesToOneHost() == 8)
+        #expect(searches() == 8)
     }
 
     /// A sweep never starts sooner after the last one ended than that one took, whatever the

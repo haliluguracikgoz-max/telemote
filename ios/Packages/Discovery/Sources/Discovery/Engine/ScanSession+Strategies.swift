@@ -35,9 +35,9 @@ extension ScanSession {
     }
 
     /// Searches on `searchSchedule`: by multicast with the multicast entitlement, and when that
-    /// fails, or without it, by unicast to the known TVs and the subnet. Every round tries multicast
-    /// first: it fails while iOS's prompt is up. A new network and a requested round are searched at
-    /// once and start the schedule over.
+    /// fails, or without it, by unicast to the known TVs and the hosts that answered. Every round
+    /// tries multicast first: it fails while iOS's prompt is up. A new network and a requested round
+    /// are searched at once and start the schedule over.
     private func searchPeriodically(on channel: any DatagramChannel) async {
         var searchedSubnet = subnetKey
         var round = 0
@@ -51,9 +51,6 @@ extension ScanSession {
                 round = 0
             }
             let started = ContinuousClock.now
-            if !hasSignOfAccess {
-                hasSearchedWithoutAccess = true
-            }
             var usesMulticast = false
             if dependencies.isMulticastEntitled {
                 usesMulticast = await searchMulticast(on: channel)
@@ -63,6 +60,10 @@ extension ScanSession {
                 publish()
             }
             if !usesMulticast {
+                // A multicast search that went out needs no repetition at the first sign of access.
+                if !hasSignOfAccess {
+                    hasSearchedWithoutAccess = true
+                }
                 await searchUnicast(on: channel)
             }
             round += 1
@@ -95,11 +96,11 @@ extension ScanSession {
         return true
     }
 
-    /// Every search target to the known TVs and the nearest `maximumSearchHosts` hosts of the
-    /// subnet, twice (TVs skip searches now and then, samsung.md §2).
+    /// Every search target to the known TVs and the hosts that answered anything, twice (TVs skip
+    /// searches now and then, samsung.md §2). The rest of the subnet is left to the sweep: a search
+    /// for a host that may not exist costs a broadcast as well (#28).
     private func searchUnicast(on channel: any DatagramChannel) async {
-        let nearest = subnetHosts.prefix(max(configuration.maximumSearchHosts, 0))
-        let hosts = Self.unique(knownHosts + nearest)
+        let hosts = answeringHosts.union(knownHosts).sorted()
         guard !hosts.isEmpty else { return }
         await sendUnicastSearches(on: channel, to: hosts)
         try? await Task.sleep(for: .milliseconds(150))
@@ -173,14 +174,10 @@ extension ScanSession {
         return max(schedule[round] - schedule[round - 1], .zero)
     }
 
-    /// One sweep: the quick pass, then the patient pass. It ends early when another sweep is
-    /// requested or the subnet changes.
+    /// One sweep. It ends early when another sweep is requested or the subnet changes.
     private func sweep() async {
         await withTaskGroup(of: Void.self) { group in
-            group.addTask {
-                await self.sweepQuickly()
-                await self.sweepPatiently()
-            }
+            group.addTask { await self.askHosts() }
             group.addTask { await self.waitForSweepInterruption() }
             _ = await group.next()
             group.cancelAll()
@@ -191,65 +188,84 @@ extension ScanSession {
         await pause(.seconds(3600)) { self.isSweepRequested }
     }
 
-    /// Finds the TVs that accept connections promptly, wherever their addresses are: one connection
-    /// at a time to each host, for `quickConnectTimeout`, on `quickSweepConcurrency` hosts at once,
-    /// nearest first. The first wave tries Samsung's port on every host. A host that accepts or
-    /// refuses it exists, so its other ports are tried at once: a TV that refuses closed ports is
-    /// found in the first wave, whatever its brand. Each other wave tries the next brand's port on
-    /// the hosts that are still silent.
-    private func sweepQuickly() async {
-        let hosts = subnetHosts
-        let prober = self.prober
-        let connectTimeout = configuration.quickConnectTimeout
-        let timeout = configuration.targetedProbeTimeout
-        for wave in ProbeBrand.sweepWaves {
-            await forEachConcurrently(hosts, maximum: configuration.quickSweepConcurrency) { host in
-                guard let ticket = await self.sweepTicket(for: host) else { return }
-                let report = await prober.quickProbe(
-                    host: host,
-                    brands: wave.filter { ticket.brands.contains($0) },
-                    connectTimeout: connectTimeout,
-                    timeout: timeout
-                )
-                await self.finishSweepProbe(ticket, with: report)
+    /// Asks the hosts in the order of `SweepPlan`, one every `sweepHostInterval`, and
+    /// `sweepConcurrency` of them at once at most. Hosts where no brand is due take no time.
+    private func askHosts() async {
+        var generator = SystemRandomNumberGenerator()
+        let hosts = SweepPlan.requests(for: sweepHosts, using: &generator)
+        let interval = configuration.sweepHostInterval
+        await withTaskGroup(of: Void.self) { group in
+            var running = 0
+            var asked: [String: ContinuousClock.Instant] = [:]
+            var next = ContinuousClock.now
+            for host in hosts {
+                guard let ticket = ledger.sweepTicket(for: host, at: .now) else { continue }
+                if running >= max(configuration.sweepConcurrency, 1) {
+                    _ = await group.next()
+                    running -= 1
+                }
+                if let last = asked[host] {
+                    next = max(next, last + configuration.sweepRepeatInterval)
+                }
+                try? await Task.sleep(until: next, clock: .continuous)
+                guard !Task.isCancelled else { return }
+                let now = ContinuousClock.now
+                asked[host] = now
+                next = Self.nextRequest(after: next, sentAt: now, interval: interval)
+                running += 1
+                group.addTask { await self.look(at: ticket) }
             }
         }
     }
 
-    /// Gives every host and brand that did not answer the quick pass more time: a TV can be slow to
-    /// answer (samsung.md §2). All due brands of a host at once, `sweepConcurrency` hosts at once,
-    /// nearest first.
-    private func sweepPatiently() async {
+    /// When the sweep may ask the next host, after a request that was due at `due` and went out at
+    /// `now`. A late timer is made up for, but a longer delay never ends in a burst: two requests are
+    /// at least half an interval apart.
+    static func nextRequest(
+        after due: ContinuousClock.Instant,
+        sentAt now: ContinuousClock.Instant,
+        interval: Duration
+    ) -> ContinuousClock.Instant {
+        max(due + interval, now + interval / 2)
+    }
+
+    /// Asks a host for every due brand at once: iOS asks the network for its address once, however
+    /// many connections wait for the answer. Each brand's answer counts as soon as it is there, so a
+    /// TV is listed while its other ports are still silent.
+    private func look(at ticket: ProbeTicket) async {
         let prober = self.prober
-        let timeout = configuration.probeTimeout
-        await forEachConcurrently(subnetHosts, maximum: configuration.sweepConcurrency) { host in
-            guard let ticket = await self.sweepTicket(for: host) else { return }
-            let report = await prober.probe(host: host, brands: ticket.brands, timeout: timeout)
-            await self.finishSweepProbe(ticket, with: report)
-            await self.lookAgain(at: ticket, after: report)
+        let connectTimeout = configuration.sweepConnectTimeout
+        let timeout = configuration.targetedProbeTimeout
+        let report: BrandProber.Report = await withTaskGroup(of: BrandProber.Report.self) { group in
+            for brand in ticket.brands {
+                group.addTask {
+                    await prober.look(for: brand, at: ticket.host, connectTimeout: connectTimeout, timeout: timeout)
+                }
+            }
+            var merged = BrandProber.Report()
+            for await answer in group {
+                if answer.hostResponded {
+                    finish(ticket, with: answer)
+                }
+                merged.merge(answer)
+            }
+            return merged
         }
-    }
-
-    /// The sweep's ticket for `host`, when a brand is due there.
-    private func sweepTicket(for host: String) -> ProbeTicket? {
-        ledger.sweepTicket(for: host, at: .now)
-    }
-
-    /// Records a sweep probe. Silence before anything got through may come from iOS's prompt: the
-    /// first sign of access then sweeps again (`noteSignOfAccess`).
-    private func finishSweepProbe(_ ticket: ProbeTicket, with report: BrandProber.Report) {
-        finish(ticket, with: report)
-        if !report.hostResponded, !hasSignOfAccess, !Task.isCancelled {
+        if report.hostResponded {
+            lookAgain(at: ticket, after: report)
+        } else if report.connections == [.failed], !hasSignOfAccess {
+            // No connection got out, maybe because of iOS's prompt: the first sign of access sweeps
+            // again (`noteSignOfAccess`). Silence needs no new sweep: this one asks everybody again.
             hasSweptWithoutAccess = true
         }
     }
 
-    /// A host that answered on one brand's port in the patient pass, but neither turned out to be a
-    /// TV nor answered on another brand's port, gets a second, longer look at the silent ones.
-    /// Silent hosts wait for the next sweep.
+    /// A host that answered on one brand's port, but neither turned out to be a TV nor answered on
+    /// another brand's port, gets a second, longer look at the silent ones. Silent hosts wait for
+    /// their next turn.
     private func lookAgain(at ticket: ProbeTicket, after report: BrandProber.Report) {
         let silent = ticket.brands.subtracting(report.respondedBrands)
-        if report.hostResponded, report.candidates.isEmpty, !silent.isEmpty {
+        if report.candidates.isEmpty, !silent.isEmpty {
             enqueueProbe(ticket.host, brands: silent)
         }
     }
@@ -292,6 +308,8 @@ extension ScanSession {
         guard let interface = SubnetPlanner.preferredInterface(among: interfaces) else {
             network = .unavailable
             subnetHosts = []
+            sweepHosts = []
+            answeringHosts = []
             subnetKey = nil
             return
         }
@@ -300,12 +318,9 @@ extension ScanSession {
         guard key != subnetKey else { return }
         subnetKey = key
         subnetHosts = SubnetPlanner.sweepHosts(around: interface, limit: configuration.maximumSweepHosts)
+        sweepHosts = SweepPlan.likelyFirst(subnetHosts, around: interface.address)
+        answeringHosts = []
         ledger.forget()
         probeKnownDevices()
-    }
-
-    private static func unique(_ hosts: [String]) -> [String] {
-        var seen: Set<String> = []
-        return hosts.filter { seen.insert($0).inserted }
     }
 }

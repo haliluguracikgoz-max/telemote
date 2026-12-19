@@ -200,8 +200,8 @@ extension DiscoveryService.Configuration {
     static var sped: Self {
         let speed = RouterNetwork.speed
         let durations: [WritableKeyPath<Self, Duration>] = [
-            \.quickConnectTimeout, \.probeTimeout, \.targetedProbeTimeout, \.resweepInterval, \.reprobeInterval,
-            \.multicastSearchInterval, \.interfaceCheckInterval,
+            \.sweepHostInterval, \.sweepConnectTimeout, \.sweepRepeatInterval, \.targetedProbeTimeout,
+            \.resweepInterval, \.reprobeInterval, \.multicastSearchInterval, \.interfaceCheckInterval,
         ]
         var configuration = Self()
         for duration in durations {
@@ -213,29 +213,66 @@ extension DiscoveryService.Configuration {
     }
 }
 
-/// The sweep behind that router, in short real time.
-@Suite("Sweep through a home router")
+/// The sweep behind that router. One scan at a time: they make many connections.
+@Suite("Sweep through a home router", .serialized)
 struct HomeRouterSweepTests {
-    /// How long somebody looks at the list before giving up, in the router's time.
-    private static let shortScan: Duration = .seconds(25)
+    /// The order in which the sweep of the phone's /24 asks its hosts.
+    private static let hosts = SweepPlan.likelyFirst(
+        SubnetPlanner.sweepHosts(around: TestInterfaces.homeWiFi),
+        around: TestInterfaces.homeWiFi.address
+    )
 
-    /// A fresh install: no TV is saved, and only the sweep can find this one. The sweep tries the
-    /// nearest addresses first, and the TV is the 63rd.
-    @Test(.disabled("#28: misses the TV, and its load slows other tests down. The paced sweep turns it on."))
-    func aTVInTheMiddleOfTheSweepIsFoundInAShortScan() async throws {
-        let hosts = SubnetPlanner.sweepHosts(around: TestInterfaces.homeWiFi)
-        try #require(hosts.count == 253)
-        let network = RouterNetwork(tvHost: hosts[62])
+    /// A fresh install, in short real time: no TV is saved, and only the sweep can find this one. It is
+    /// the 63rd host or the last one. The sweep of build 11 asked for every address up to four times
+    /// within 5 s, and this router lost its requests for the 63rd.
+    @Test(arguments: [63, 253])
+    func aTVIsFoundWhereverItsAddressIs(_ place: Int) async throws {
+        try #require(Self.hosts.count == 253)
+        let network = RouterNetwork(tvHost: Self.hosts[place - 1])
         let recorder = SnapshotRecorder(try network.testNetwork().service(.sped).discover())
         defer { recorder.stop() }
 
-        let limit = Self.shortScan / RouterNetwork.speed
-        // Not every time: on a busy test machine the requests may come slowly enough.
-        await withKnownIssue("#28: the sweep asks for more addresses than the router hands on", isIntermittent: true) {
-            let found = await recorder.wait(timeout: limit) { !$0.devices.isEmpty }
-            #expect(found?.devices.map(\.host) == [network.tvHost])
-            #expect(network.state.dropped == 0)
+        let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
+        #expect(found?.devices.map(\.host) == [network.tvHost])
+        #expect(network.state.dropped == 0)
+    }
+
+    /// The app's own timings, in the router's time: the likely addresses within 5 s, every other one
+    /// within 21 s, all of them in the first pass.
+    @Test func everyAddressIsReachedInTime() async throws {
+        var generator = SeededGenerator(seed: 28)
+        let requests = SweepPlan.requests(for: Self.hosts, using: &generator)
+        for (index, host) in Self.hosts.enumerated() {
+            let limit: Duration = index < SweepPlan.likelyCount ? .seconds(5) : .seconds(21)
+            let reached = try #require(Self.timeToReach(host, with: requests))
+            #expect(reached <= limit)
+            await Task.yield()
         }
+    }
+
+    /// When the phone gets through to `tvHost`, or nil when it never does. The sweep asks the next one
+    /// of `requests` every `sweepHostInterval`, and each connection waits for `sweepConnectTimeout`.
+    private static func timeToReach(_ tvHost: String, with requests: [String]) -> Duration? {
+        let configuration = DiscoveryService.Configuration()
+        var router = HomeRouter(device: tvHost)
+        // The first search round is on its way, too.
+        for _ in 0..<8 {
+            _ = router.send(to: SSDP.multicastAddress, at: .zero)
+        }
+        var connectionEnd: Duration = .zero
+        for (index, host) in requests.enumerated() {
+            let now = configuration.sweepHostInterval * index
+            if now <= connectionEnd, router.isKnown(tvHost, at: now) {
+                return now
+            }
+            if router.send(to: host, at: now) == .delivered {
+                return now
+            }
+            if host == tvHost {
+                connectionEnd = now + configuration.sweepConnectTimeout
+            }
+        }
+        return nil
     }
 }
 

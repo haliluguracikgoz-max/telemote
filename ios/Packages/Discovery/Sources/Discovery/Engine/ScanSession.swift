@@ -31,15 +31,18 @@ actor ScanSession {
     var accessTracker: AccessTracker
     var network = DiscoverySnapshot.NetworkStatus.unknown
     var isMulticastActive = false
-    /// The hosts of the scanned subnet, nearest first.
+    /// The hosts of the scanned subnet, nearest first, and in the order the sweep asks them.
     var subnetHosts: [String] = []
+    var sweepHosts: [String] = []
     var subnetKey: String?
+    /// The hosts that answered anything on this network.
+    var answeringHosts: Set<String> = []
     /// Set to run a search round, or a sweep, now instead of after the current pause.
     var isSearchRoundRequested = false
     var isSweepRequested = false
     /// Something got through: an answer, a Bonjour service, or connections after a block.
     var hasSignOfAccess = false
-    /// A search round ran, or a sweep's probe got no answer, before that.
+    /// A search round, or a sweep's connections, failed before that: iOS may have stopped them.
     var hasSearchedWithoutAccess = false
     var hasSweptWithoutAccess = false
     private var describedLocations: Set<URL> = []

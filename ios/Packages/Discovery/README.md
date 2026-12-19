@@ -12,9 +12,9 @@ Each `discover(knownDevices:)` call runs its own scan with these strategies side
   `_airplay._tcp`, `_googlecast._tcp`) for the whole scan. A service that fails to resolve is tried
   3 times. A TV's AirPlay TXT `manufacturer` (for example samsung) points the probe at that brand.
 - **SSDP** sends multicast M-SEARCH when the app has the multicast entitlement. Without it, and in a
-  round whose multicast fails, it sends unicast M-SEARCH to the known TVs and the nearest 254 hosts.
-  Every search goes out twice, 150 ms apart, because TVs skip searches now and then.
-- **The subnet sweep** looks at every host of the subnet, nearest first: the whole /24, /23 or /22, and
+  round whose multicast fails, it sends unicast M-SEARCH to the known TVs and to the hosts that answered
+  anything so far. Every search goes out twice, 150 ms apart, because TVs skip searches now and then.
+- **The subnet sweep** asks every host of the subnet, one after the other: the whole /24, /23 or /22, and
   for a wider mask the /22 around the phone (up to 1,021 hosts). See below.
 - **Known TVs** are probed at the start and on every new network.
 
@@ -24,20 +24,30 @@ TVs that a strategy finds are identified over their brand's API. The scan publis
 
 Some TVs answer nothing but a request to their own address: a 2023 Samsung CU7100 answers no SSDP
 search and no multicast mDNS question (`docs/protocols/samsung.md` §14.1). So the sweep starts with the
-scan, with or without multicast, and whatever else was found. One sweep is two passes:
+scan, with or without multicast, and whatever else was found.
 
-1. **The quick pass** finds every TV that accepts connections promptly, wherever its address is. It
-   opens one TCP connection at a time to a host and waits 600 ms for it, on 128 hosts at once.
-   - The first wave tries Samsung's port on every host. A host that accepts or refuses the connection
-     exists, so its other ports are tried at once. A TV that refuses closed ports is therefore found
-     in the first wave, whatever its brand: after at most 1.2 s on a /24.
-   - The other waves try LG's, Roku's and Android TV's port on the hosts that are still silent. They
-     find a TV that drops what it does not expect, and they are three more chances for a host whose
-     first packet was lost. All four waves take under 5 s on a /24.
-   - An open port gets its brand's probe with 3 s for the answer, and the TV is listed at once.
-2. **The patient pass** gives the hosts and brands that did not answer 2.5 s each, with all brands of
-   a host at once, on 32 hosts at once. A host that answers there on one brand's port, is no TV, and
-   stays silent on another brand's port gets a second look at the silent ones (3 s).
+**It asks one host every 65 ms.** The phone has to ask the whole network for an address that it does not
+know yet (ARP), and a home router hands such broadcasts on slowly: about 22 per second in one home. When
+more arrive, they pile up in the router, and it drops some. A TV whose request got lost looks like an
+empty address. So the number of silent addresses per second counts, not the number of connections.
+
+Each host gets one look:
+
+- One TCP connection to the first port of every brand, all at the same time, for 850 ms. Together they
+  cost one broadcast. After 1 s TCP would send another packet, and that costs another broadcast.
+- A port that opens gets its brand's probe, with 3 s for the answer. The TV is listed at once.
+- A port that refuses shows that the host exists, so Samsung's and LG's second port are tried as well.
+- A host that answers on one brand's port, is no TV, and stays silent on another brand's port gets a
+  second look at the silent ones (3 s).
+
+**The likely addresses come first** (`SweepPlan`): by turns the lowest ones of the phone's own /24, where
+many routers start to hand out addresses, and the ones nearest to the phone's own. A sweep asks:
+
+1. The 64 likeliest hosts: within about 4 s.
+2. The others, by turns with the likely ones once more. An answer that came too late for the first look is
+   there for the second one. By now, about 21 s after the start, a whole /24 has been asked.
+3. Everybody again, in another order every time, so that no host is always the unlucky one: until about
+   37 s on a /24.
 
 The brand probes:
 
@@ -49,11 +59,16 @@ The brand probes:
 A new network, a return from a suspension, and iOS letting the app into the local network cut a
 running sweep short and start a new one.
 
-Why this way: a silent address costs its whole timeout, and nearly all addresses of a home network are
-silent. So the time to reach a TV depends on the timeout and on how many hosts are tried at once. iOS
-lets an app have 256 files and sockets open, which rules out simply trying everything at once. One
-connection per host covers the most addresses for that budget, and any answer to it, even a refusal,
-is enough to single out the few hosts worth a full probe.
+What iOS does with an address that nobody answers for (xnu, `bsd/netinet/in_arp.c`) sets the other limits:
+
+- It asks once in every second in which something is sent there, five times at most. Then every connection
+  to it fails at once for 20 s. Silent addresses are forgotten after a few minutes, not with the app.
+- It holds back the packets for such addresses, 1,024 in all, for up to 14 s. Each look sends four, so the
+  interval must stay above 55 ms, whatever the router can do.
+- A late answer is not lost: iOS keeps the address for 20 minutes, and the next look gets through.
+
+`HomeRouterTests` plays a router with these numbers. The sweep of build 11 asked for every address up to
+four times within 5 s, and never found the 63rd host there.
 
 ## Local network access (issue #28)
 
@@ -76,7 +91,8 @@ still blocks the app's connections. So a scan infers `DiscoverySnapshot.access` 
 - **A block never stops the scan.** Searches and sweeps go on, so a wrong "blocked" cannot hide a TV, and
   one answer outweighs every check: the scan never claims a block once anything has answered.
 - **Once connections get out,** a search round (multicast first) and a sweep run at once, and the known TVs
-  are probed again. Where no check can tell, the first answer or Bonjour service does the same, once.
+  are probed again. Where no check can tell, the first answer or Bonjour service starts them again, once,
+  if sending a search or every connection to a host failed before it. Silence starts nothing again.
 - **iOS's prompt looks like a refusal:** connections are blocked while it is up, and nothing tells the two
   apart. A scan may report `.denied` under the prompt, and leaves it within about 0.7 s after Allow.
 
@@ -97,10 +113,11 @@ explains it. It takes about 1.5 s at most and checks in this order:
 | SSDP search rounds (`searchSchedule`) | start at 0, 10, 30 and 60 s, then every 45 s (unicast) or every 20 s (multicast) |
 | Sweeps (`sweepSchedule`) | start at 0, 20, 45 and 90 s, then every 90 s |
 | Sweep rest | a sweep never starts sooner after the last one ended than that one took |
-| Quick pass (`quickConnectTimeout`) | 600 ms per connection, 128 hosts at once |
-| Patient pass (`probeTimeout`) | 2.5 s per host, 32 hosts at once |
-| Targeted probe: a hint, an open port, a second look, a known TV | 3 s |
-| Hold-back (`reprobeInterval`) | a host and brand that answered is not swept again for 30 s; a silent host waits for the next sweep |
+| Sweep pace (`sweepHostInterval`) | one host every 65 ms |
+| A look at a host (`sweepConnectTimeout`) | 850 ms for each connection |
+| The same host again in a sweep (`sweepRepeatInterval`) | after 2 s at the earliest, which counts on small subnets |
+| Targeted probe: a hint, an open port, a second look, a known TV (`targetedProbeTimeout`) | 3 s |
+| Hold-back (`reprobeInterval`) | a host and brand that answered is not swept again for 15 s |
 | Connection check (`connectionCheckTimeout`) | 400 ms; every 3 s until something answers, every 250 ms while blocked |
 | Denied (`blockedAfter`) | once no connection check got out for 1 s |
 | Start over | a new network, iOS letting the app into the local network, a return from a suspension: a search round and a sweep run at once, and both schedules start over |
@@ -111,17 +128,16 @@ stops the scan while the app is in the background.
 
 ## Load
 
-- A sweep holds at most 128 connections at once: one to each of 128 hosts in the quick pass, one per
-  brand to each of 32 hosts in the patient pass. Targeted probes have their own limit (16 jobs, up to
-  64 connections), so a sweep never holds back a hint.
-- On a /24 of silent addresses the quick pass takes about 5 s and the patient pass about 22 s. In the
-  first 5 minutes sweeps then start at about 0, 53, 106, 158 and 248 s.
-- On a /22 the first wave takes about 5 s, the quick pass 20 s and the patient pass 90 s. The rest rule
-  then leaves two sweeps in the first 5 minutes.
-- A unicast search round sends every search target (4) to up to 254 hosts and the known TVs, twice.
-  That is about 2,000 small datagrams, in bursts of 64 with 10 ms between them.
+- A sweep holds one connection per brand to about 14 silent hosts at a time, and to 32 hosts at most (128
+  connections). iOS lets an app have 256 files and sockets open. Targeted probes have their own limit (16
+  jobs, up to 64 connections), so a sweep never holds back a hint.
+- On a /24 a sweep takes about 38 s. In the first 5 minutes sweeps then start at about 0, 76, 152 and 228 s.
+- On a /23 a sweep takes about 71 s, and everybody has been asked after 37 s. On a /22 that is 138 s and
+  71 s, and the rest rule leaves two sweeps in the first 5 minutes.
+- A unicast search round sends every search target (4) twice to the known TVs and the hosts that answered,
+  up to 254 of them: a few dozen small datagrams in most homes.
 
-## Why 2.5 s
+## Why 3 s
 
 The 2023 CU7100 answers `GET /api/v2/` within 30 ms, but not every set is that quick: references wait
 1.5 s (homebridge), 3 s (samsung-tv-control) and 5 s (Home Assistant). Details:

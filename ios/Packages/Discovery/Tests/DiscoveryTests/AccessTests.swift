@@ -22,15 +22,16 @@ struct AccessTests {
         network.interfaces = .small
         network.bonjour = FakeBonjourBrowser(events: [.found(airPlay)], addresses: [airPlay.name: [tvHost]])
         network.http = try FreshInstallTests.samsungHTTP { isOpen.isSet }
+        network.streams = tvStreams(host: tvHost, port: 8001) { isOpen.isSet }
         network.connectionChecker = FakeConnectionChecker { _ in isOpen.isSet ? .silent : .blocked }
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }
 
         let blocked = await recorder.wait { $0.access == .denied }
         #expect(blocked?.results.isEmpty == true)
-        // The first sweep is past the TV, and the next one is a minute away.
-        let http = network.http
-        #expect(await eventually { http.requests.contains { $0.url.host == "192.168.1.30" } })
+        // The first sweep asked everybody in vain, and the next one is a minute away.
+        let streams = network.streams
+        #expect(await eventually { streams.requests.count >= TestInterfaces.connectionsOfASmallSweep })
         isOpen.set()
         let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         #expect(found?.devices.map(\.host) == [tvHost])
@@ -47,10 +48,11 @@ struct AccessTests {
         network.isMulticastEntitled = true
         network.bonjour = bonjour
         network.channel = FakeDatagramChannel(failsMulticast: !prompt.isSet)
-        let recorder = SnapshotRecorder(network.service().discover())
+        let saved = TVDevice(tvProtocol: .rokuECP, name: "Den", host: "192.168.1.20")
+        let recorder = SnapshotRecorder(network.service().discover(knownDevices: [saved]))
         defer { recorder.stop() }
 
-        // The first round fell back to unicast searches.
+        // The first round fell back to unicast searches, which go to the saved TV.
         let channel = network.channel
         #expect(await eventually { !channel.sent.isEmpty && bonjour.isBrowsing })
         prompt.set()
@@ -67,6 +69,7 @@ struct AccessTests {
         var network = TestNetwork()
         network.interfaces = .small
         network.http = try FreshInstallTests.samsungHTTP { isAwake.isSet }
+        network.streams = tvStreams(host: FreshInstallTests.tvHost, port: 8001) { isAwake.isSet }
         network.connectionChecker = checker
         var configuration = DiscoveryService.Configuration.fast
         configuration.sweepSchedule = [.zero, .milliseconds(500)]

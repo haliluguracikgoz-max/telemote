@@ -160,6 +160,9 @@ final class TestInterfaces: NetworkInterfaceProviding {
     static var small: TestInterfaces {
         TestInterfaces([NetworkInterface(name: "en0", address: "192.168.1.10", netmask: "255.255.255.224")])
     }
+    /// The connections of one whole sweep of `small` while nobody answers: three times to each of its
+    /// 29 hosts, one for each of the 4 brands.
+    static let connectionsOfASmallSweep = 3 * 29 * 4
 
     private let current: Mutex<[NetworkInterface]>
 
@@ -211,8 +214,9 @@ extension DiscoveryService.Configuration {
     /// Short timings for tests.
     static var fast: Self {
         var configuration = Self()
-        configuration.quickConnectTimeout = .milliseconds(150)
-        configuration.probeTimeout = .milliseconds(300)
+        configuration.sweepHostInterval = .milliseconds(5)
+        configuration.sweepConnectTimeout = .milliseconds(150)
+        configuration.sweepRepeatInterval = .milliseconds(50)
         configuration.targetedProbeTimeout = .milliseconds(500)
         configuration.descriptionTimeout = .milliseconds(500)
         configuration.resolveTimeout = .milliseconds(500)
@@ -304,6 +308,19 @@ struct SeededGenerator: RandomNumberGenerator {
         value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
         value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
         return value ^ (value >> 31)
+    }
+}
+
+/// TCP connections to one TV, which the sweep tries first: `host` accepts them on `port` while `isOn()`
+/// holds. Every other connection fails at once.
+func tvStreams(
+    host: String,
+    port: UInt16,
+    isOn: @escaping @Sendable () -> Bool = { true }
+) -> FakeStreamConnector {
+    FakeStreamConnector { request in
+        guard request.host == host, request.port == port, isOn() else { throw TransportError.connectionFailed }
+        return FakeStreamConnection()
     }
 }
 

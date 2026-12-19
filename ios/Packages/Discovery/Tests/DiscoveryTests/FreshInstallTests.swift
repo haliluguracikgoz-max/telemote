@@ -21,13 +21,15 @@ struct FreshInstallTests {
         let airPlay = try Self.samsungAirPlay()
         let bonjour = ScriptedBonjourBrowser(addresses: [airPlay.name: [Self.tvHost]])
         var network = TestNetwork()
+        network.interfaces = .small
         network.http = try Self.samsungHTTP { prompt.isSet }
+        network.streams = tvStreams(host: Self.tvHost, port: 8001) { prompt.isSet }
         network.bonjour = bonjour
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }
 
-        let http = network.http
-        #expect(await eventually { http.requests.contains { $0.url.host == Self.tvHost } && bonjour.isBrowsing })
+        let streams = network.streams
+        #expect(await eventually { streams.requests.contains { $0.host == Self.tvHost } && bonjour.isBrowsing })
         prompt.set()
         bonjour.report(.found(airPlay))
         let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
@@ -44,13 +46,17 @@ struct FreshInstallTests {
         let prompt = TestFlag()
         let bonjour = ScriptedBonjourBrowser()
         var network = TestNetwork()
+        network.interfaces = .small
         network.http = try Self.samsungHTTP { prompt.isSet }
+        network.streams = tvStreams(host: Self.tvHost, port: 8001) { prompt.isSet }
         network.bonjour = bonjour
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }
 
-        let http = network.http
-        #expect(await eventually { http.requests.contains { $0.url.host == Self.tvHost } && bonjour.isBrowsing })
+        // The first sweep is over, and nothing got out.
+        let streams = network.streams
+        let wholeSweep = TestInterfaces.connectionsOfASmallSweep
+        #expect(await eventually { streams.requests.count == wholeSweep && bonjour.isBrowsing })
         prompt.set()
         bonjour.report(.found(Self.appleTV))
         let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
@@ -59,63 +65,49 @@ struct FreshInstallTests {
         #expect(found?.results.first?.sources == [.unicastProbe])
     }
 
-    /// A probe that got no answer holds nothing back: the TV answers a search after the sweep
-    /// found it silent, and it is probed again at once.
-    @Test func aSilentSweepProbeDoesNotHoldBackASearchAnswer() async throws {
-        let isAwake = TestFlag()
+    /// A look that got no answer holds nothing back: the TV answers a search after the sweep found it
+    /// silent, and it is probed at once. No connection of the sweep ever gets through here.
+    @Test func aSilentLookDoesNotHoldBackASearchAnswer() async throws {
         var network = TestNetwork()
-        network.http = try Self.samsungHTTP { isAwake.isSet }
-        // A sign of access before the first sweep: no sweep runs again because of the prompt.
-        network.bonjour = FakeBonjourBrowser(events: [.found(Self.appleTV)])
+        network.interfaces = .small
+        network.http = try Self.samsungHTTP { true }
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }
 
-        let http = network.http
-        #expect(await eventually { http.requests.contains { $0.url.host == Self.tvHost } })
-        isAwake.set()
+        let streams = network.streams
+        #expect(await eventually { streams.requests.contains { $0.host == Self.tvHost } })
+        #expect(network.http.requests.isEmpty)
         network.channel.deliver(try Self.samsungSearchAnswer())
         let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         #expect(found?.devices.first?.tvProtocol == .samsungTizen)
-        let probes = http.requests.filter { $0.url.host == Self.tvHost && $0.url.port == 8001 }
-        #expect(probes.first?.timeout == DiscoveryService.Configuration.fast.probeTimeout)
-        #expect(probes.map(\.timeout).contains(DiscoveryService.Configuration.fast.targetedProbeTimeout))
+        #expect(found?.devices.first?.host == Self.tvHost)
     }
 
-    /// A TV too slow for the quick pass refuses other brands' ports in the patient pass, but stays
-    /// silent on 8001 there: it gets a second, longer look (samsung.md §2: references wait up to 5 s).
+    /// A TV that refuses the other brands' ports but stays silent on 8001 exists: it gets a second,
+    /// longer look (samsung.md §2: references wait up to 5 s).
     @Test func aHostThatAnswersElsewhereGetsASecondLookAtASilentPort() async throws {
-        let json = try BrandAnswers.samsungJSON()
-        let answers = TestCounter()
         var network = TestNetwork()
-        network.http = FakeHTTPClient { request in
-            guard request.url.host == Self.tvHost else { throw TransportError.connectionFailed }
-            guard request.url.port == 8001 else { throw TransportError.connectionRefused }
-            // The patient pass's probe times out; the second look gets the answer.
-            guard answers.next() > 1 else { throw TransportError.timedOut }
-            return HTTPResponse(status: 200, body: json)
+        network.interfaces = .small
+        network.http = try Self.samsungHTTP { true }
+        network.streams = FakeStreamConnector { request in
+            guard request.host == Self.tvHost else { throw TransportError.connectionFailed }
+            throw request.port == 8001 ? TransportError.timedOut : TransportError.connectionRefused
         }
-        network.webSockets = FakeWebSocketConnector { request in
-            throw request.url.host == Self.tvHost ? TransportError.connectionRefused : TransportError.connectionFailed
-        }
-        network.bonjour = FakeBonjourBrowser(events: [.found(Self.appleTV)])
         let configuration = DiscoveryService.Configuration.fast
         let recorder = SnapshotRecorder(network.service(configuration).discover())
         defer { recorder.stop() }
 
         let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         #expect(found?.devices.first?.tvProtocol == .samsungTizen)
-        let probes = network.http.requests.filter { $0.url.host == Self.tvHost && $0.url.port == 8001 }
-        let timeouts = probes.map(\.timeout)
-        #expect(timeouts.first == configuration.probeTimeout)
-        #expect(timeouts.contains(configuration.targetedProbeTimeout))
+        #expect(network.http.requests.first?.timeout == configuration.targetedProbeTimeout)
     }
 
-    /// A 2023 Samsung answered its info within about 2 s (samsung.md §2). The sweep's patient pass
-    /// waits for it, even when no other port answers (a TV that drops packets to closed ports gets
-    /// no second look).
+    /// A 2023 Samsung answered its info within about 2 s (samsung.md §2). Once its port is open, the
+    /// sweep waits for that answer with the app's own timeout.
     @Test func aTVThatAnswersAfterTwoSecondsIsFoundByTheSweep() async throws {
         let json = try BrandAnswers.samsungJSON()
         var network = TestNetwork()
+        network.interfaces = .small
         network.http = FakeHTTPClient { request in
             guard request.url.host == Self.tvHost, request.url.port == 8001 else {
                 throw TransportError.connectionFailed
@@ -123,15 +115,13 @@ struct FreshInstallTests {
             try await Task.sleep(for: .seconds(2))
             return HTTPResponse(status: 200, body: json)
         }
+        network.streams = tvStreams(host: Self.tvHost, port: 8001)
         var configuration = DiscoveryService.Configuration.fast
-        configuration.probeTimeout = DiscoveryService.Configuration().probeTimeout
-        // A second sweep soon after the first, in case a busy test pool delays the first answer
-        // past its deadline. With the old 1.5 s timeout no sweep ever found this TV.
-        configuration.sweepSchedule = [.zero, .zero]
+        configuration.targetedProbeTimeout = DiscoveryService.Configuration().targetedProbeTimeout
         let recorder = SnapshotRecorder(network.service(configuration).discover())
         defer { recorder.stop() }
 
-        let found = await recorder.wait(timeout: .seconds(15)) { !$0.devices.isEmpty }
+        let found = await recorder.wait(timeout: .seconds(20)) { !$0.devices.isEmpty }
         #expect(found?.devices.first?.host == Self.tvHost)
         #expect(found?.results.first?.sources == [.unicastProbe])
     }

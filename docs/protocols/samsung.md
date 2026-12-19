@@ -559,6 +559,12 @@ Base `http://<ip>:8001/api/v2/` (or `https://<ip>:8002/api/v2/`), no token
   prompt [V2, [oh-readme-ipc], [stws-236], [samsung-ip-control]]. Recommended follow-up spike (ADR).
 - MAC: `device.wifiMac` [V2]; store it per TV and let the user correct it.
 
+**Restart** (troubleshooting step, issue #28)
+
+- With the TV on, hold the power button of the TV's own remote, and keep holding while the TV turns off
+  and on again. Without the remote: unplug the TV, wait 30 seconds, plug it in and turn it on
+  [V1, [samsung-restart]]. Samsung does not say how long the restart takes.
+
 ## 7. TLS on port 8002
 
 - Self-signed certificate with common name `SmartViewSDK` [V2, [oh-readme-tls], [oh-pr-21625]].
@@ -866,10 +872,20 @@ implements this document as follows.
     parser work.
   - Read against build 10: nothing but the subnet sweep could find this TV. That sweep did not run at
     all once another TV was found, and otherwise started after 6 s and spent 2.7 s on every 16 silent
-    addresses. Since then the sweep always runs, from the start of the scan, and tries a whole /24 in
-    about 5 s (`ios/Packages/Discovery/README.md`).
+    addresses. Since build 11 the sweep always runs, from the start of the scan.
   - Open: before the phone was restarted, typing the TV's address failed too. That does not depend on
-    the sweep, and its cause is unknown.
+    the sweep. The next entry may be the cause.
+- **2026-12-19, same TV, TestFlight build 11** [O], measured like the entry before (issue #28). A first
+  run still did not list the TV, which was on.
+  - The TV's Wi-Fi no longer received anything sent to everyone, ARP requests included. So a device that
+    did not know the TV's hardware address yet could not connect to it, not even at a typed address.
+    Restarting the TV cured it.
+  - The same measurements show how a sweep can miss a healthy TV. The router hands broadcasts on to its
+    Wi-Fi devices at about 22 per second, and what is sent during the sweep of build 11 (every address of
+    a /24 up to four times within 5 s) arrives more than 5 s late. A request that gets lost there makes
+    the TV look like an empty address.
+  - Since then the sweep asks one address every 65 ms: the likely ones within about 4 s, a whole /24
+    within about 21 s, and everybody again after that (`ios/Packages/Discovery/README.md`).
 
 <!-- Reference links (pinned to the commits read on 2026-12-13) -->
 
@@ -958,6 +974,7 @@ implements this document as follows.
 [kodi-tizen]: https://github.com/xbmc/xbmc/blob/d1c9a259827f557d09125be1ae1f6d0c8ca49902/docs/README.Tizen.md?plain=1#L161-L174
 [iobroker-samsung]: https://github.com/ioBroker/ioBroker.discovery/blob/63702eaadecd50766a5d3b29d9fee75b235a055d/src/lib/adapters/samsungtv.ts#L6-L8
 [samsung-power-on]: https://www.samsung.com/au/support/tv-audio-video/power-on-tv-smartthings-app/
+[samsung-restart]: https://www.samsung.com/us/support/troubleshoot/TSG10002361/
 [samsung-manual-dcm]: https://www.manualslib.com/manual/2441222/Samsung-Q60a.html?page=130
 [samsung-community-once]: https://community.samsung.com/us/conversations/LED-and-OLED-TVs/Samsung-7-Series-65-Inch-TV-How-to-Disable-Pop-Up-to-Connect/us_2385020
 [samsung-sdk]: https://developer.samsung.com/smarttv/develop/extension-libraries/smart-view-sdk/getting-started.html

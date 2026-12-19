@@ -29,27 +29,6 @@ func withDeadline<T: Sendable>(
     return nil
 }
 
-/// Runs `body` for every element, at most `maximum` at once, and returns when all are done. Starts
-/// no further element once the calling task is cancelled.
-func forEachConcurrently<Element: Sendable>(
-    _ elements: [Element],
-    maximum: Int,
-    _ body: @escaping @Sendable (Element) async -> Void
-) async {
-    await withTaskGroup(of: Void.self) { group in
-        var iterator = elements.makeIterator()
-        for _ in 0..<max(maximum, 1) {
-            guard !Task.isCancelled, let element = iterator.next() else { break }
-            group.addTask { await body(element) }
-        }
-        while await group.next() != nil {
-            if !Task.isCancelled, let element = iterator.next() {
-                group.addTask { await body(element) }
-            }
-        }
-    }
-}
-
 /// A value shared between tasks, guarded by a lock.
 final class LockedValue<Value: Sendable>: Sendable {
     private let storage: Mutex<Value>

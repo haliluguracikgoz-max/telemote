@@ -33,9 +33,11 @@ struct DiscoveryServiceTests {
         }
     }
 
+    /// The sweep finds the TV, and it answers the searches that go to it from then on.
     @Test func findsARokuWithUnicastSearches() async throws {
         var network = TestNetwork()
         network.http = try rokuHTTP(host: Self.rokuHost)
+        network.streams = tvStreams(host: Self.rokuHost, port: 8060)
         network.channel = try Self.rokuChannel(answering: Self.rokuHost)
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }
@@ -80,16 +82,42 @@ struct DiscoveryServiceTests {
         var network = TestNetwork()
         network.isMulticastEntitled = true
         network.http = try rokuHTTP(host: Self.rokuHost)
+        network.streams = tvStreams(host: Self.rokuHost, port: 8060)
         network.channel = try Self.rokuChannel(answering: Self.rokuHost, failsMulticast: true)
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }
 
         let snapshot = try #require(await recorder.wait { !$0.devices.isEmpty })
         #expect(!snapshot.isMulticastActive)
-        // The sweep may have found the TV before its search went out.
+        // The sweep found the TV, and then its search goes out.
         let channel = network.channel
         #expect(await eventually { channel.sent.contains { $0.host == Self.rokuHost } })
         #expect(channel.sent.allSatisfy { $0.host != SSDP.multicastAddress })
+    }
+
+    /// A search for a host that may not exist costs a broadcast, like a connection (issue #28). So
+    /// unicast searches go to the known TVs and to whatever answered, and to nobody else.
+    @Test func unicastSearchesGoOnlyToKnownTVsAndHostsThatAnswered() async throws {
+        let computer = "192.168.1.5"
+        let saved = TVDevice(tvProtocol: .rokuECP, name: "Den", host: "192.168.1.20")
+        var network = TestNetwork()
+        network.interfaces = .small
+        network.streams = FakeStreamConnector { request in
+            throw request.host == computer ? TransportError.connectionRefused : TransportError.timedOut
+        }
+        var configuration = DiscoveryService.Configuration.fast
+        configuration.unicastSearchInterval = .milliseconds(100)
+        let recorder = SnapshotRecorder(network.service(configuration).discover(knownDevices: [saved]))
+        defer { recorder.stop() }
+
+        let channel = network.channel
+        let searched = { Set(channel.sent.map(\.host)) }
+        #expect(await eventually { searched() == [computer, saved.host] })
+        // The sweep asked everybody, and several search rounds later there is still nobody else.
+        let streams = network.streams
+        #expect(await eventually { streams.requests.count > TestInterfaces.connectionsOfASmallSweep / 2 })
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(searched() == [computer, saved.host])
     }
 
     @Test func findsAndroidTVOverBonjour() async throws {
@@ -158,7 +186,7 @@ struct DiscoveryServiceTests {
         var network = TestNetwork()
         network.interfaces = interfaces
         network.http = try rokuHTTP(host: Self.rokuHost)
-        network.channel = try Self.rokuChannel(answering: Self.rokuHost)
+        network.streams = tvStreams(host: Self.rokuHost, port: 8060)
         let recorder = SnapshotRecorder(network.service().discover())
         defer { recorder.stop() }
 

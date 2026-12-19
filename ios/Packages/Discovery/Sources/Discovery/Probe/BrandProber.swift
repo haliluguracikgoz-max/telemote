@@ -15,10 +15,12 @@ struct BrandProber: Sendable {
         var candidates: [DeviceCandidate] = []
         /// The brands whose endpoint answered (even with an error or a refused connection).
         var respondedBrands: Set<ProbeBrand> = []
+        /// What became of the sweep's connections (`look`); empty after a probe.
+        var connections: Set<ConnectionResult> = []
 
         /// True when anything answered: the host exists.
         var hostResponded: Bool {
-            !respondedBrands.isEmpty
+            !respondedBrands.isEmpty || connections.contains(.open) || connections.contains(.refused)
         }
 
         mutating func add(_ outcome: BrandOutcome, of brand: ProbeBrand) {
@@ -28,6 +30,12 @@ struct BrandProber: Sendable {
             if outcome.responded {
                 respondedBrands.insert(brand)
             }
+        }
+
+        mutating func merge(_ other: Report) {
+            candidates += other.candidates
+            respondedBrands.formUnion(other.respondedBrands)
+            connections.formUnion(other.connections)
         }
     }
 
@@ -59,37 +67,27 @@ struct BrandProber: Sendable {
         }
     }
 
-    /// The sweep's quick look at a host: connects to the first port of each of `brands`, one after
-    /// the other, so it never holds more than one connection. A port that opens gets its brand's
-    /// probe, with `timeout`, and a TV ends the look: it is listed at once. A port that refuses
-    /// shows that the host exists, so its other ports are worth trying too. While nothing answered,
-    /// the host may not exist: the first port that stays silent for `connectTimeout` ends the look.
-    func quickProbe(
-        host: String,
-        brands: [ProbeBrand],
+    /// The sweep's look for `brand` at a host that may not exist: one connection to the brand's first
+    /// port, for `connectTimeout`. A port that opens gets the brand's probe, with `timeout`. A port
+    /// that refuses shows that the host exists, so the brand's second port is worth trying too.
+    func look(
+        for brand: ProbeBrand,
+        at host: String,
         connectTimeout: Duration,
         timeout: Duration
     ) async -> Report {
+        let connection = await connect(to: host, port: ports.first(of: brand), timeout: connectTimeout)
         var report = Report()
-        var exists = false
-        for brand in brands {
-            let outcome: BrandOutcome
-            switch await connect(to: host, port: ports.first(of: brand), timeout: connectTimeout) {
-            case .open where brand == .androidTV:
-                outcome = Self.androidTVOutcome(.open, host: host)  // its probe asks for no more
-            case .open:
-                outcome = await probe(brand, host: host, timeout: timeout)
-            case .refused:
-                outcome = await probeSecondPort(of: brand, host: host, timeout: timeout)
-            case .failed:
-                guard exists else { return report }
-                continue
-            }
-            exists = true
-            report.add(outcome, of: brand)
-            if outcome.candidate != nil {
-                return report
-            }
+        report.connections = [connection]
+        switch connection {
+        case .open where brand == .androidTV:
+            report.add(Self.androidTVOutcome(.open, host: host), of: brand)  // its probe asks for no more
+        case .open:
+            report.add(await probe(brand, host: host, timeout: timeout), of: brand)
+        case .refused:
+            report.add(await probeSecondPort(of: brand, host: host, timeout: timeout), of: brand)
+        case .silent, .failed:
+            break
         }
         return report
     }
@@ -229,7 +227,7 @@ struct BrandProber: Sendable {
             return BrandOutcome(candidate: candidate, responded: true)
         case .refused:
             return BrandOutcome(candidate: nil, responded: true)
-        case .failed:
+        case .silent, .failed:
             return BrandOutcome(candidate: nil, responded: false)
         }
     }
@@ -247,11 +245,13 @@ struct BrandProber: Sendable {
                 return .open
             } catch let error as TransportError where error == .connectionRefused {
                 return .refused
+            } catch let error as TransportError where error == .timedOut {
+                return .silent
             } catch {
                 return .failed
             }
         }
-        return result ?? .failed
+        return result ?? .silent
     }
 
     // MARK: - HTTP
@@ -317,9 +317,13 @@ private enum FetchResult: Sendable {
     case failed
 }
 
-private enum ConnectionResult: Sendable {
+/// What became of one TCP connection.
+enum ConnectionResult: Hashable, Sendable {
     case open
     case refused
-    /// Silent until the timeout, or any other failure.
+    /// It got out, but nobody answered in time.
+    case silent
+    /// It failed before that: iOS blocks the app, or rejects the address for now because nobody
+    /// answered there several times.
     case failed
 }

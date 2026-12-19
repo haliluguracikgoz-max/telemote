@@ -78,6 +78,7 @@ struct ReachabilityTests {
         var network = TestNetwork()
         network.interfaces = .small
         network.http = try rokuHTTP(host: "192.168.1.21")
+        network.streams = tvStreams(host: "192.168.1.21", port: 8060)
         network.connectionChecker = FakeConnectionChecker { _ in .blocked }
         let service = network.service()
         let recorder = SnapshotRecorder(service.discover())

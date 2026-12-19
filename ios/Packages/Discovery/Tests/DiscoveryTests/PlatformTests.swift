@@ -1,6 +1,5 @@
 import Dispatch
 import Foundation
-import Synchronization
 import Testing
 
 @testable import Discovery
@@ -46,63 +45,6 @@ struct ConcurrencyTests {
         let value = await caller.value
         #expect(value == nil)
         #expect(clock.now - started < .seconds(5))
-    }
-
-    @Test func runsEveryElementWithinTheLimit() async {
-        let counter = ConcurrencyCounter()
-        await forEachConcurrently(Array(0..<40), maximum: 4) { element in
-            counter.start(element)
-            try? await Task.sleep(for: .milliseconds(5))
-            counter.finish()
-        }
-        let counts = counter.counts
-        #expect(counts.finished.sorted() == Array(0..<40))
-        #expect(counts.peak <= 4)
-        #expect(counts.peak >= 1)
-        #expect(counts.running == 0)
-    }
-
-    @Test func startsNothingMoreOnceCancelled() async {
-        let counter = ConcurrencyCounter()
-        let work = Task {
-            await forEachConcurrently(Array(0..<40), maximum: 4) { element in
-                counter.start(element)
-                try? await Task.sleep(for: .seconds(30))
-                counter.finish()
-            }
-        }
-        #expect(await eventually { counter.counts.running == 4 })
-        work.cancel()
-        await work.value
-        #expect(counter.counts.finished.count == 4)
-        #expect(counter.counts.running == 0)
-    }
-}
-
-/// Counts how many bodies run at once.
-final class ConcurrencyCounter: Sendable {
-    struct Counts: Sendable {
-        var running = 0
-        var peak = 0
-        var finished: [Int] = []
-    }
-
-    private let state = Mutex(Counts())
-
-    var counts: Counts {
-        state.withLock { $0 }
-    }
-
-    func start(_ element: Int) {
-        state.withLock { counts in
-            counts.running += 1
-            counts.peak = max(counts.peak, counts.running)
-            counts.finished.append(element)
-        }
-    }
-
-    func finish() {
-        state.withLock { $0.running -= 1 }
     }
 }
 
