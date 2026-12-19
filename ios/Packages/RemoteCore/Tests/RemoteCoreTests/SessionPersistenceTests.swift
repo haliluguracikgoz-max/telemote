@@ -125,6 +125,21 @@ struct SessionPersistenceTests {
         #expect(waker.wakes.value == 0)
     }
 
+    @Test func theSessionGoesOnWhenNobodyWaitsForTryAgain() async throws {
+        let (manager, fake) = try await harness.asleep(.sample(), then: [.hang], configuration: Self.keepsTrying)
+        let trying: Task<Void, any Error> = Task { try await manager.reconnect() }
+        await fake.connects.wait(for: 2)
+        // The screen that tests the connection closes.
+        trying.cancel()
+        await #expect(throws: TVError.cancelled) {
+            try await trying.value
+        }
+        #expect(manager.state.connection == .reconnecting(attempt: 1))
+        await fake.finishConnect()
+        await waitForState(of: manager) { $0.isConnected }
+        #expect(fake.connects.value == 2)
+    }
+
     @Test func aPairingScreenThatTimedOutIsNotRetried() async throws {
         let device = TVDevice.sample()
         let fake = FakeTVController(device: device, steps: [.fail(.pairingTimedOut)])

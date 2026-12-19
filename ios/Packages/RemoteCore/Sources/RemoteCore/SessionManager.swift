@@ -221,14 +221,16 @@ public actor SessionManager {
 
     // MARK: - Retrying, waking and kill switches
 
-    /// Tries the active TV again now (a "Try again" button). Returns once connected.
+    /// Tries the active TV again now (a "Try again" button). Returns once connected. When the caller
+    /// stops waiting, the session goes on by itself: a screen that closes never leaves the TV
+    /// disconnected (#21).
     public func reconnect() async throws(TVError) {
         guard let current = session else { throw .unreachable }
         if current.phase == .connected {
             return
         }
         guard let run = await startRun(.resume, session: current.id) else { throw .cancelled }
-        try await value(of: run)
+        try await outcome(of: run)
     }
 
     /// Wakes the active TV through the `TVWaker` and reconnects, retrying for `wakeRetryWindow`, or

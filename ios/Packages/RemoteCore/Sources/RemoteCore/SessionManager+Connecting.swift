@@ -59,6 +59,24 @@ extension SessionManager {
         }
     }
 
+    /// Waits for a run like `value(of:)`, but the run goes on when the caller stops waiting.
+    func outcome(of run: Task<Void, any Error>) async throws(TVError) {
+        let (results, continuation) = AsyncStream.makeStream(of: Result<Void, any Error>.self)
+        Task {
+            continuation.yield(await run.result)
+            continuation.finish()
+        }
+        for await result in results {
+            do {
+                try result.get()
+            } catch {
+                throw TVError(error)
+            }
+            return
+        }
+        throw .cancelled
+    }
+
     /// Closes the connection and parks the session in `phase` (suspended, failed...), stopping any
     /// run in progress.
     func stopConnection(of id: Int, phase: Phase) async {
