@@ -9,6 +9,7 @@
     <string name="discovery_android_denied_open_settings">فتح الإعدادات</string>
     <string name="discovery_android_denied_step_settings">افتح الإعدادات باستخدام الزر أدناه.</string>
     <string name="discovery_android_denied_step_turn_on">انتقل إلى الأذونات &gt; الأجهزة المجاورة واختر «السماح».</string>
+    <string name="discovery_denied_already_on">إذا كان خيار الشبكة المحلية مفعّلًا بالفعل، فعطّله ثم أعد تفعيله. وإذا استمرت المشكلة أو لم يظهر لك الخيار، فأعد تشغيل هذا الجهاز.</string>
     <string name="discovery_denied_body">بدون الوصول إلى الشبكة المحلية، لا يمكن للتطبيق العثور على تلفازك أو التحكم فيه.</string>
     <string name="discovery_denied_check_again">التحقق مجددًا</string>
     <string name="discovery_denied_checking">جارٍ التحقق…</string>
@@ -37,6 +38,7 @@
     <string name="discovery_hint_code_on_tv">ستُدخل رمزًا يظهر على التلفاز</string>
     <string name="discovery_hint_confirm_on_tv">ستؤكد الاتصال على التلفاز</string>
     <string name="discovery_hint_no_pairing">يتصل على الفور</string>
+    <string name="discovery_manual_blocked">لا يمكن للتطبيق الوصول إلى شبكتك المحلية. فعّل خيار الشبكة المحلية في الإعدادات. وإذا كان مفعّلًا بالفعل، فأعد تشغيل هذا الجهاز.</string>
     <string name="discovery_manual_cancel">إلغاء</string>
     <string name="discovery_manual_checking">جارٍ البحث عن تلفاز على العنوان %1$s…</string>
     <string name="discovery_manual_connect">اتصال</string>
@@ -46,7 +48,9 @@
     <string name="discovery_manual_field_label">عنوان IP للتلفاز</string>
     <string name="discovery_manual_footer">ستجده في إعدادات الشبكة على تلفازك، ويبدو مثل %1$s.</string>
     <string name="discovery_manual_found">تم العثور على التلفاز</string>
+    <string name="discovery_manual_no_network">لا يوجد اتصال Wi‑Fi. صِل هذا الجهاز بشبكة Wi‑Fi نفسها التي يتصل بها تلفازك، ثم حاول مرة أخرى.</string>
     <string name="discovery_manual_not_found">لم يستجب أي تلفاز على العنوان %1$s. تحقق من العنوان وتأكد من أن التلفاز قيد التشغيل.</string>
+    <string name="discovery_manual_other_network">العنوان %1$s وهذا الجهاز (%2$s) على شبكتين مختلفتين. تحقق من العنوان وتأكد من أن تلفازك وهذا الجهاز متصلان بشبكة Wi‑Fi نفسها.</string>
     <string name="discovery_manual_title">عنوان IP</string>
     <string name="discovery_manual_unsupported">الجهاز الموجود على العنوان %1$s غير مدعوم.</string>
     <string name="discovery_no_network_body">صِل هذا الجهاز بشبكة Wi‑Fi نفسها التي يتصل بها تلفازك، ثم ابحث مرة أخرى.</string>

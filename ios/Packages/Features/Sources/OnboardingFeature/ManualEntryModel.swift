@@ -11,7 +11,8 @@ public enum ManualEntryOutcome: Hashable, Sendable {
 }
 
 /// Manual IP entry: the user types the TV's address, the model validates it and asks the address
-/// which TV it is (unicast probe), so the user never has to pick a brand.
+/// which TV it is (unicast probe), so the user never has to pick a brand. When nothing answers, it
+/// asks why before it shows the result: this device's own connection may be in the way.
 @MainActor
 @Observable
 public final class ManualEntryModel {
@@ -20,12 +21,14 @@ public final class ManualEntryModel {
         case editing
         /// The text is not a usable address.
         case invalid(ManualHostError)
-        /// Asking the address which TV it is.
+        /// Asking the address which TV it is and, when nothing answers, why.
         case checking(address: String)
         /// A supported TV answered; the sheet closes and pairing starts.
         case found(address: String)
-        /// Nothing answered, or the check timed out.
+        /// Nothing answered and nothing on this device explains it, or the check timed out.
         case notFound(address: String)
+        /// Nothing answered, because this device itself can't reach the address.
+        case unreachable(address: String, reason: UnreachableReason)
         /// A device answered, but this build cannot control it.
         case unsupported(address: String, tvProtocol: TVProtocol)
     }
@@ -103,6 +106,10 @@ public final class ManualEntryModel {
         switch status {
         case .unsupported(_, let tvProtocol):
             request = DiscoveryHelpRequest(reason: .deviceNotSupported, tvProtocol: tvProtocol)
+        case .unreachable(_, .localNetworkDenied):
+            request = DiscoveryHelpRequest(reason: .localNetworkDenied)
+        case .unreachable(_, .noNetwork):
+            request = DiscoveryHelpRequest(reason: .noNetwork)
         default:
             request = DiscoveryHelpRequest(reason: .addressNotAnswering)
         }
@@ -116,6 +123,13 @@ public final class ManualEntryModel {
         if isChecking {
             status = .editing
         }
+    }
+
+    /// The app is active again: what kept this device from the address may be fixed now (the switch
+    /// in Settings, Wi-Fi, iOS's own prompt), so the same address is checked again.
+    func appBecameActive() {
+        guard case .unreachable = visibleStatus else { return }
+        submit()
     }
 
     /// Prepares the sheet for a new entry: the last address stays (handy after a failed pairing),
@@ -143,20 +157,33 @@ public final class ManualEntryModel {
         }
         let task = Task {
             let result = (try? await discovery.probe(host: address)) ?? .notFound
-            self.finishCheck(result, attempt: current)
+            var reason: UnreachableReason?
+            if result == .notFound, !Task.isCancelled {
+                reason = await discovery.unreachableReason(host: address)
+            }
+            self.finishCheck(result, unreachableReason: reason, attempt: current)
         }
         probeTask = task
         return task
     }
 
-    /// `result` is `.notFound` when nothing answered, the check failed or it timed out.
-    private func finishCheck(_ result: ProbeResult, attempt finished: Int) {
+    /// `result` is `.notFound` when nothing answered, the check failed or it timed out;
+    /// `unreachableReason` then says what on this device is in the way, if anything.
+    private func finishCheck(
+        _ result: ProbeResult,
+        unreachableReason: UnreachableReason? = nil,
+        attempt finished: Int
+    ) {
         guard finished == attempt, case .checking(let address) = status else { return }
         attempt += 1
         stopTasks()
         switch result {
         case .notFound:
-            status = .notFound(address: address)
+            if let unreachableReason {
+                status = .unreachable(address: address, reason: unreachableReason)
+            } else {
+                status = .notFound(address: address)
+            }
         case .unsupported(let device):
             status = .unsupported(address: address, tvProtocol: device.tvProtocol)
         case .found(let device):

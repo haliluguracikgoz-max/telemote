@@ -9,6 +9,7 @@
     <string name="discovery_android_denied_open_settings">Ayarları Aç</string>
     <string name="discovery_android_denied_step_settings">Aşağıdaki düğmeyle Ayarlar’ı açın.</string>
     <string name="discovery_android_denied_step_turn_on">İzinler &gt; Yakındaki cihazlar bölümüne gidip “İzin ver” seçeneğini belirleyin.</string>
+    <string name="discovery_denied_already_on">Yerel Ağ zaten açıksa kapatıp yeniden açın. Sorun devam ederse veya bu seçeneği görmüyorsanız bu cihazı yeniden başlatın.</string>
     <string name="discovery_denied_body">Yerel ağ erişimi olmadan uygulama televizyonunuzu bulamaz ve kontrol edemez.</string>
     <string name="discovery_denied_check_again">Tekrar Kontrol Et</string>
     <string name="discovery_denied_checking">Kontrol ediliyor…</string>
@@ -33,6 +34,7 @@
     <string name="discovery_hint_code_on_tv">Televizyonda görünen kodu gireceksiniz</string>
     <string name="discovery_hint_confirm_on_tv">Televizyonda onaylayacaksınız</string>
     <string name="discovery_hint_no_pairing">Hemen bağlanır</string>
+    <string name="discovery_manual_blocked">Uygulama yerel ağınıza erişemiyor. Ayarlar’da Yerel Ağ seçeneğini açın. Zaten açıksa bu cihazı yeniden başlatın.</string>
     <string name="discovery_manual_cancel">Vazgeç</string>
     <string name="discovery_manual_checking">%1$s adresinde televizyon aranıyor…</string>
     <string name="discovery_manual_connect">Bağlan</string>
@@ -42,7 +44,9 @@
     <string name="discovery_manual_field_label">Televizyonun IP adresi</string>
     <string name="discovery_manual_footer">Televizyonunuzun ağ ayarlarında bulabilirsiniz. %1$s gibi görünür.</string>
     <string name="discovery_manual_found">Televizyon bulundu</string>
+    <string name="discovery_manual_no_network">Wi‑Fi bağlantısı yok. Bu cihazı televizyonunuzla aynı Wi‑Fi ağına bağlayıp yeniden deneyin.</string>
     <string name="discovery_manual_not_found">%1$s adresinde yanıt veren bir televizyon yok. Adresi kontrol edin ve televizyonun açık olduğundan emin olun.</string>
+    <string name="discovery_manual_other_network">%1$s adresi ve bu cihaz (%2$s) farklı ağlarda. Adresi kontrol edin ve televizyonunuzla bu cihazın aynı Wi‑Fi ağında olduğundan emin olun.</string>
     <string name="discovery_manual_title">IP adresi</string>
     <string name="discovery_manual_unsupported">%1$s adresindeki cihaz desteklenmiyor.</string>
     <string name="discovery_no_network_body">Bu cihazı televizyonunuzla aynı Wi‑Fi ağına bağlayıp yeniden arayın.</string>

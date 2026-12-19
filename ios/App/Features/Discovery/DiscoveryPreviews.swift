@@ -46,6 +46,6 @@ enum DiscoveryPreviewData {
 }
 
 #Preview("Manual IP entry") {
-    ManualIPEntryView(model: DiscoveryPreviewData.listModel(devices: []).manualEntry)
+    ManualIPEntryView(model: DiscoveryPreviewData.listModel(devices: []).manualEntry, openSettings: {})
 }
 #endif

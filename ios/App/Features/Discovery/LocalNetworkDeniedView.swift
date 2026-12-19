@@ -2,9 +2,10 @@ import DesignSystem
 import OnboardingFeature
 import SwiftUI
 
-/// The recovery screen when iOS refused local network access (spec §5): how to turn it on in
-/// Settings, a button that opens Settings, and a re-check (also automatic when the app comes back
-/// from Settings). Help and the Demo TV stay reachable.
+/// The recovery screen when iOS keeps the app from the local network (spec §5): how to turn the
+/// access on in Settings, what to do when the switch is already on or missing (#28), a button that
+/// opens Settings, and a re-check (also automatic when the app comes back from Settings). Help and
+/// the Demo TV stay reachable.
 struct LocalNetworkDeniedView: View {
     let model: DiscoveryListModel
     let openSettings: @MainActor () -> Void
@@ -20,12 +21,19 @@ struct LocalNetworkDeniedView: View {
                         .foregroundStyle(Tokens.Color.textSecondary.color)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                Card {
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.lg) {
-                        NumberedStep(number: 1, text: L10n.Discovery.Denied.stepSettings)
-                        NumberedStep(number: 2, text: L10n.Discovery.Denied.stepTurnOn)
-                        NumberedStep(number: 3, text: L10n.Discovery.Denied.stepReturn)
+                VStack(alignment: .leading, spacing: Tokens.Spacing.md) {
+                    Card {
+                        VStack(alignment: .leading, spacing: Tokens.Spacing.lg) {
+                            NumberedStep(number: 1, text: L10n.Discovery.Denied.stepSettings)
+                            NumberedStep(number: 2, text: L10n.Discovery.Denied.stepTurnOn)
+                            NumberedStep(number: 3, text: L10n.Discovery.Denied.stepReturn)
+                        }
                     }
+                    Text(L10n.Discovery.Denied.alreadyOn)
+                        .font(Tokens.Typography.callout.font)
+                        .foregroundStyle(Tokens.Color.textSecondary.color)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("discovery.denied.alreadyOn")
                 }
                 OnboardingLinkColumn {
                     Button {

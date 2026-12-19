@@ -25,11 +25,17 @@ struct DiscoveryListView: View {
             .task {
                 await model.run()
             }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
+            // From the start, so the model also knows when the list appears before the app is active.
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                switch phase {
+                case .active:
                     model.appBecameActive()
-                } else if phase == .background {
+                case .inactive:
+                    model.appBecameInactive()
+                case .background:
                     model.appWentToBackground()
+                @unknown default:
+                    break
                 }
             }
             .onChange(of: model.tvs.count) { previous, count in
@@ -53,7 +59,7 @@ struct DiscoveryListView: View {
                     model.manualEntryDismissed()
                 },
                 content: {
-                    ManualIPEntryView(model: model.manualEntry)
+                    ManualIPEntryView(model: model.manualEntry, openSettings: openSettings)
                 }
             )
     }

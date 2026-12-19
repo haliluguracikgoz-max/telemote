@@ -10,7 +10,12 @@ public struct DiscoveryTimings: Hashable, Sendable {
     /// over. A TV found at any time is listed at once.
     public var emptyAfter: Duration
     /// Back from Settings, how long a scan must run without a refusal to count as allowed.
+    /// Discovery reports a refusal within about 1.5 seconds.
     public var recheckGrace: Duration
+    /// After the app became active, how long a refusal must stand before the recovery screen
+    /// opens. While iOS's prompt is up, connections are blocked and the app is not active: after
+    /// Allow, discovery needs a moment to see that they get out again.
+    public var activationGrace: Duration
     /// The longest a manual address check may take.
     public var probeTimeout: Duration
 
@@ -18,11 +23,13 @@ public struct DiscoveryTimings: Hashable, Sendable {
         slowAfter: Duration = .seconds(4),
         emptyAfter: Duration = .seconds(5 * 60),
         recheckGrace: Duration = .seconds(2),
+        activationGrace: Duration = .seconds(1),
         probeTimeout: Duration = .seconds(10)
     ) {
         self.slowAfter = slowAfter
         self.emptyAfter = max(emptyAfter, slowAfter)
         self.recheckGrace = recheckGrace
+        self.activationGrace = activationGrace
         self.probeTimeout = probeTimeout
     }
 
@@ -72,7 +79,7 @@ public struct DiscoveryHelpRequest: Hashable, Sendable {
         case addressNotAnswering
         /// A device answered at the typed address, but this build cannot control it.
         case deviceNotSupported
-        /// iOS local network access is off.
+        /// iOS keeps the app from the local network: access is off, or connections are blocked.
         case localNetworkDenied
         /// There is no local network (Wi-Fi off).
         case noNetwork
