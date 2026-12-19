@@ -51,6 +51,7 @@ Run all of these in parallel (spec §5), then confirm every candidate with the i
 | SSDP | `ST: urn:samsung.com:device:RemoteControlReceiver:1` | [V2] [ha-manifest], [tox-autosearch] (filters on `urn:samsung.com:device`) |
 | SSDP | `urn:samsung.com:service:MainTVAgent2:1`; `urn:schemas-upnp-org:service:RenderingControl:1` with manufacturer `Samsung Electronics` | [V1] [ha-manifest] |
 | SSDP | The RemoteControlReceiver description contains service `urn:samsung.com:service:MultiScreenService:1` and a `<Capability name="samsung:multiscreen:1" port="8001" location="...">` element | [V1] [ha-fx-ssdp] (2014 set, location `/ms/1.0/`; on Tizen `/api/v2/` is expected [U]) |
+| UDP multicast | What the TV announces to `224.0.0.7:8001` every 2 s ([below](#the-tvs-own-announcement)) | [V2] [msf-ios], [msf-capture]; [O] CU7100 |
 | Unicast TCP probe | ports 8001 and 8002, then `GET /api/v2/` and check `type == "Samsung SmartTV"` | [V2] [tox-autosearch], [hb-ctrl] |
 
 - iOS: add `_samsungmsf._tcp` to `NSBonjourServices`. Bonjour needs no multicast entitlement, so this
@@ -62,18 +63,22 @@ Run all of these in parallel (spec §5), then confirm every candidate with the i
 - SSDP needs the iOS multicast entitlement; the unicast M-SEARCH to `<ip>:1900` fallback (spec §5)
   applies. Homebridge sends every M-SEARCH twice because TVs skip searches now and then [V1, [hb-ssdp]].
 
-**2020+ sets and the owner's CU7100 (issue #28).** A 2023 set may answer no search at all. The CU7100
-facts below were measured on that TV from a PC on the same Wi-Fi [O, 2026-12-19, §14.1]:
+**2020+ sets and the owner's CU7100 (issue #28).** The CU7100 facts below were measured on that TV from
+a PC on the same Wi-Fi [O, 2026-12-19, §14.1]. The TV received nothing at that time that was sent to
+everyone, so its silence says nothing about a healthy set:
 
-- **Only a request to its own address finds the CU7100.** `GET /api/v2/` on 8001 answers in 15 to
-  30 ms, on 8002 (TLS) in about 0.2 s. So the app must try every address of the subnet, always, or the
-  user types the address. A slower set needs more patience: references wait 1.5 to 5 s (§3).
-- **It answers no multicast:** no M-SEARCH (`ssdp:all`, `upnp:rootdevice`, `RemoteControlReceiver:1`,
-  `dial:1`, `MediaRenderer:1`), and no mDNS question for `_airplay._tcp` or `_samsungmsf._tcp` (QM, QU,
-  and one-shot from another port). So Bonjour does not show it either.
-- **Sent straight to the TV,** an M-SEARCH (port 1900) gets no answer either. A unicast mDNS query is
-  answered, with `_airplay._tcp` only.
-- On its own it multicasts SSDP `NOTIFY` for DIAL and `MediaRenderer:1`.
+- **It answered no search:** no M-SEARCH (`ssdp:all`, `upnp:rootdevice`, `RemoteControlReceiver:1`,
+  `dial:1`, `MediaRenderer:1`), and no multicast mDNS question for `_airplay._tcp` or `_samsungmsf._tcp`
+  (QM, QU, and one-shot from another port). So neither SSDP nor Bonjour showed it. Which searches it
+  answers after a restart was not recorded [U].
+- **It answered requests to its own address:** `GET /api/v2/` on 8001 in 15 to 30 ms, on 8002 (TLS) in
+  about 0.2 s, and a unicast mDNS query, with `_airplay._tcp` only. An M-SEARCH sent straight to its port
+  1900 got no answer.
+- **It still told everyone about itself:** the announcement below, and SSDP `NOTIFY` for DIAL and
+  `MediaRenderer:1`.
+- So no single method finds every set. The app searches, listens for the announcement, and always tries
+  every address of the subnet as well. A slower set needs more patience than this one: references wait
+  1.5 to 5 s (§3).
 - `_samsungmsf._tcp`: [V1] on a 2020 Frame ([inframy-probe], 2026); the CU7100 does not offer it. One
   client notes that Samsung TVs do not always answer mDNS queries, and falls back to probing port
   8001 on the subnet [V1, [frame-it]]. Home Assistant does not use this service type.
@@ -88,6 +93,39 @@ facts below were measured on that TV from a PC on the same Wi-Fi [O, 2026-12-19,
   (§3). Home Assistant keys a TV on that REST UDN and notes that the UDN of an SSDP reply does not
   always match it [V1, [ha-flow-udn]]. The REST UUID is the TV's identity; a UUID from SSDP or
   Bonjour is a hint only.
+
+### The TV's own announcement
+
+While it is on, the CU7100 tells its network every 2 s that it is there [O, 2026-12-19]. Samsung's own phone
+library finds TVs with this message ("MSFD" in its code) [V2] [msf-ios], [msf-android]. Which model years send
+it is not known [U].
+
+UDP from the TV's port 8001 to the multicast group `224.0.0.7`, port 8001, about 200 bytes. The IP TTL is 1, so
+it stays on the network [V1] [msf-capture] (two sets). The payload is one JSON object [O] CU7100 (address and id
+invented, line break added):
+
+```json
+{"data":{"v1":{"uri":"http://192.168.1.51:8001/ms/1.0/"},"v2":{"uri":"http://192.168.1.51:8001/api/v2/"}},
+ "remote":"1.0","sid":"uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee","ttl":8000,"type":"alive"}
+```
+
+| Field | Meaning | Evidence |
+| --- | --- | --- |
+| `type` | `alive` or `up`: the service is there. `down`: it ends. `discover`: not a TV but the search of a client, which goes to the same group | [V2] [msf-ios], [msf-android]. The CU7100 was seen with `alive` only [O] |
+| `sid` | The TV's UUID, the same as in the info endpoint (§3) | [O] CU7100 |
+| `ttl` | For how long the message counts, in milliseconds | [V2] [msf-ios], [msf-android] |
+| `data.v2.uri` | The info endpoint (§3) | [V2] [msf-ios], [msf-android] |
+| `data.v1.uri`, `remote` | The API of 2014; unknown | [U] |
+
+- **It may be the only sign of a TV that is on.** A TV that receives nothing any more that is sent to everyone
+  cannot be found or reached by a device that does not know its hardware address yet. It goes on announcing
+  itself all the same (§14.1).
+- iOS delivers it only to an app with the multicast entitlement.
+- Anybody on the network can send such a message. The app takes nothing from it but the UUID and the sender's
+  address, and only when the sender is on the phone's own subnet and `data.v2.uri` points at the sender. What
+  the TV is comes from the info endpoint. How a scan uses it: `ios/Packages/Discovery/README.md`.
+- Not known yet: whether a TV in standby (§6) goes on announcing itself, and for how long after it was switched
+  off [U].
 
 ### Ports
 
@@ -669,6 +707,9 @@ Last activity = last push or commit seen on 2026-12-13.
 | Home Assistant Community [post on source macros][ha-community-src], SamyGO [forum post][samygo-690u], SmartThings Community [thread on setInputSource][st-input-cloud] | user posts | 2019-2023 | behaviour only |
 | [mjball/inframy PR 1][inframy-probe] (2020 Frame probe), [jkrauska/frame-it][frame-it] (Go) | not checked / Apache-2.0 | 2026 | discovery behaviour only |
 | [Retailer][coolblue-cu7100] and [Samsung UK][samsung-cu7100-uk] CU7100 spec pages | vendor and retail docs | read 2026-12-15 | AirPlay support |
+| MultiScreenSDK [sample-trailmix-ios][msf-ios] (Swift, with Samsung's multiscreen library) | MIT, (c) 2014 Samsung Electronics (file header) | read 2026-12-19 | behaviour: the announcement |
+| [MediaCasterAmazonSDK][msf-android] (a modified copy of Samsung's Android library) | not checked | read 2026-12-19 | behaviour only: the announcement |
+| [alsmith/multicast-relay issue 87][msf-capture] | user posts | read 2026-12-19 | captures of the announcement |
 
 No code has been ported. `shared/protocol-fixtures/samsung/keys.json` reproduces the key-name lists
 of samsung-tv-control and samsungctl (both MIT), so `THIRD_PARTY_NOTICES.md` needs both MIT notices,
@@ -888,6 +929,15 @@ implements this document as follows.
     the TV look like an empty address.
   - Since then the sweep asks one address every 65 ms: the likely ones within about 4 s, a whole /24
     within about 21 s, and everybody again after that (`ios/Packages/Discovery/README.md`).
+- **2026-12-19, same TV, before and after the restart** [O], measured like the entries before (issue #28).
+  - While no device could look it up, the TV went on announcing itself every 2 s (§2). A device that still
+    knew its hardware address connected to it as usual, which explains why the app worked now and then.
+  - After the restart it received multicast again 12 s after it was back on the network. Until about 50 s it
+    refused connections to 8001 and 8002. About 3 s after these ports opened it announced itself again, and
+    then the app connected by itself, without pairing.
+  - Read against the app: a TV that announces itself but answers nothing needs a restart, and one that
+    refuses connections is starting up and needs a minute. Both look like a TV that is off, unless the app
+    listens for the announcement and asks again after a refusal.
 
 <!-- Reference links (pinned to the commits read on 2026-12-13) -->
 
@@ -990,6 +1040,9 @@ implements this document as follows.
 [st-input-cloud]: https://community.smartthings.com/t/setinputsource-syntax-for-samsungtv/219538
 [inframy-probe]: https://github.com/mjball/inframy/pull/1
 [frame-it]: https://github.com/jkrauska/frame-it
+[msf-ios]: https://github.com/MultiScreenSDK/sample-trailmix-ios/blob/a9dd7ba82e4805b5a148882f6cdddd63d70b81b9/TrailMix/MSF/common/MSFDiscoveryProvider.swift
+[msf-android]: https://github.com/asternotus/MediaCasterAmazonSDK/blob/3bb06fbff965f73087da2ac36f795a16d52a87ef/connect-sdk-wrapper/samsungmultiscreen/src/main/java/com/samsung/multiscreenfix/MSFDSearchProvider.java
+[msf-capture]: https://github.com/alsmith/multicast-relay/issues/87
 [ha-flow-udn]: https://github.com/home-assistant/core/blob/dev/homeassistant/components/samsungtv/config_flow.py
 [coolblue-cu7100]: https://www.coolblue.nl/en/product/924830/samsung-crystal-uhd-cu7100-2023.html
 [samsung-cu7100-uk]: https://www.samsung.com/uk/business/tvs/uhd-4k-tv/cu7100-75-inch-ue75cu7100kxxu
