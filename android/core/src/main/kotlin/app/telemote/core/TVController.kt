@@ -12,9 +12,17 @@ import kotlinx.coroutines.flow.StateFlow
 sealed class TVError(message: String) : Exception(message) {
     override fun fillInStackTrace(): Throwable = this
 
-    /** The TV did not answer (off, asleep or on another network). */
+    /**
+     * The TV did not answer (off, asleep or on another network). As the state of a session
+     * ([ConnectionState.Failed]) it says more: the TV is on, because it announces itself on the
+     * network, but it cannot be reached.
+     */
     data object Unreachable : TVError("unreachable")
 
+    /**
+     * The TV is on the network but refuses the connection: it is starting up. The adapter of a TV that
+     * does this in standby throws [Unreachable] instead.
+     */
     data object ConnectionRefused : TVError("connection refused")
 
     data object TimedOut : TVError("timed out")
