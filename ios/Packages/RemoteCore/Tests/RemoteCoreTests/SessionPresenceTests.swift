@@ -20,7 +20,7 @@ struct SessionPresenceTests {
     @Test func theAppSaysSoAfter8SecondsAndTriesEvery3() {
         let configuration = SessionManager.Configuration()
         #expect(configuration.unreachableDelay == .seconds(8))
-        #expect(configuration.unreachableRetryInterval == .seconds(3))
+        #expect(configuration.awakeRetryInterval == .seconds(3))
     }
 
     // MARK: - While the session connects
@@ -207,8 +207,8 @@ struct SessionPresenceTests {
         let (manager, _) = try await unreachable(then: Self.failures(2) + [.succeed])
         let shown = connections(in: manager.stateUpdates(), until: .connected)
         await announce(false)
-        // Then the backoff again, from where the first attempts stopped.
-        for seconds in [3, 4, 8] {
+        // The user may be restarting it, so the backoff starts over.
+        for seconds in [3, 1, 2] {
             await harness.expectPause(.seconds(seconds))
         }
         #expect(await shown.value == [.failed(.unreachable), .asleep, .connected])
@@ -248,14 +248,21 @@ struct SessionPresenceTests {
         #expect(await shown.value == [.asleep, .connected])
     }
 
-    @Test(arguments: [TVError.connectionRefused, .protocolViolation("bad frame")])
-    func aTVThatAnswersSomethingIsNotUnreachable(_ answer: TVError) async throws {
+    @Test func aTVThatAnswersSomethingIsNotUnreachable() async throws {
+        let answer = TVError.protocolViolation("bad frame")
         let (manager, _) = try await unreachable(then: [.fail(answer), .succeed])
         let shown = connections(in: manager.stateUpdates(), until: .connected)
         await harness.expectPause(.seconds(3))
         await harness.expectPause(.seconds(4))
-        let reached: ConnectionState = answer == .connectionRefused ? .asleep : .failed(answer)
-        #expect(await shown.value == [.failed(.unreachable), reached, .connected])
+        #expect(await shown.value == [.failed(.unreachable), .failed(answer), .connected])
+    }
+
+    @Test func aTVThatRefusesIsStartingUp() async throws {
+        let (manager, _) = try await unreachable(then: [.fail(.connectionRefused), .succeed])
+        let shown = connections(in: manager.stateUpdates(), until: .connected)
+        await harness.expectPause(.seconds(3))
+        await harness.expectPause(.seconds(1))
+        #expect(await shown.value == [.failed(.unreachable), .reconnecting(attempt: 1), .connected])
     }
 
     @Test func aRefusalStillMeansTheLostPairing() async throws {

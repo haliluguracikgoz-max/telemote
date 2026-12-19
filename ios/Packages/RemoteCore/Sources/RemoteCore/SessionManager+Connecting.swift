@@ -130,12 +130,14 @@ extension SessionManager {
             throw .disabledRemotely
         }
         try ensureCurrent(id, runID)
-        if case .wake = kind {
-            try await wakeAndRetry(id, runID)
-            return
-        }
         if case .probe = kind {
             try await keepTrying(id, runID)
+            return
+        }
+        // Every other run gives a TV that starts up the whole `startupWindow` again.
+        session?.startup = nil
+        if case .wake = kind {
+            try await wakeAndRetry(id, runID)
             return
         }
         if case .adopt = kind, try await takeOverConnection(id, runID) {
@@ -181,8 +183,9 @@ extension SessionManager {
     /// planned pause, nil when the attempts ran out: then the run gives up, which sets the phase and
     /// throws.
     ///
-    /// A TV that announces itself is on. It is tried again soon, also after the last attempt, until
-    /// `unreachableDelay` after the start; then the run gives up and calls it unreachable.
+    /// A TV that starts up or announces itself is on. It is tried again soon, also after the last
+    /// attempt: for `startupWindow` when it starts up, otherwise until `unreachableDelay` after the
+    /// start. Then the run gives up and calls the TV unreachable when it only announces itself.
     private func delayBeforeRetry(
         after failure: TVError,
         backoff: Duration?,
@@ -192,13 +195,17 @@ extension SessionManager {
     ) async throws(TVError) -> Duration {
         let clock = self.clock
         let wait = Stopwatch(clock: clock)
-        let soon = configuration.unreachableRetryInterval
+        let soon = configuration.awakeRetryInterval
+        let startup = startupInProgress(id)
+        if let startup, !startup.isQuiet {
+            return min(backoff ?? soon, soon)
+        }
         var next = backoff
         let isShort = next.map { $0 <= soon } ?? false
         // Early on, a short pause does not wait for the answer, which would change nothing yet.
         if !isShort || start.elapsed >= configuration.unreachableDelay {
             let announcements = try await hearPresence(id, runID)
-            if announcements == .steady, start.elapsed >= configuration.unreachableDelay {
+            if announcements == .steady, startup == nil, start.elapsed >= configuration.unreachableDelay {
                 try setPhase(.failed(.unreachable), id, runID)
                 throw .unreachable
             }
@@ -207,11 +214,25 @@ extension SessionManager {
             }
         }
         guard let delay = next else {
-            try setPhase(failure.suggestsAsleep ? .asleep : .failed(failure), id, runID)
-            throw failure.suggestsAsleep ? .unreachable : failure
+            let phase = try settle(after: failure, id, runID)
+            throw phase.commandError
         }
         // The wait for the answer is part of the pause.
         return delay - wait.elapsed
+    }
+
+    /// Shows what a TV that failed with `failure` looks like while no attempt follows soon, and
+    /// returns that phase: asleep when it does not answer, otherwise the failure.
+    private func settle(after failure: TVError, _ id: Int, _ runID: Int) throws(TVError) -> Phase {
+        // A TV that was just switched off refuses connections because it goes off.
+        let isGoingOff = failure == .connectionRefused && session?.announcements == .fading
+        let phase = failure.isNoAnswer || isGoingOff ? Phase.asleep : .failed(failure)
+        try setPhase(phase, id, runID)
+        if phase == .asleep {
+            // When it refuses connections after this, it starts up.
+            session?.startup = nil
+        }
+        return phase
     }
 
     private func wakeAndRetry(_ id: Int, _ runID: Int) async throws(TVError) {
@@ -221,7 +242,7 @@ extension SessionManager {
             throw .unsupported
         }
         try setPhase(.reconnecting(attempt: 1), id, runID)
-        // The user wants the TV on: what it announces counts again, also after a power off.
+        // The user wants the TV on: what it announces or refuses counts again, also after a power off.
         session?.announcements = .unknown
         await sendWake(waker, device)
         let clock = self.clock
@@ -236,6 +257,11 @@ extension SessionManager {
             // The TV may have missed the packet while its network was asleep.
             await sendWake(waker, device)
         }
+        if startupInProgress(id) != nil {
+            // It woke up, but starting up takes it longer.
+            try await connectWithRetries(.reconnect, id, runID)
+            return
+        }
         // Only now: a TV that starts up may announce itself before it accepts connections.
         let announcements = try await hearPresence(id, runID)
         try setPhase(announcements.isOn ? .failed(.unreachable) : .asleep, id, runID)
@@ -243,19 +269,18 @@ extension SessionManager {
     }
 
     /// Keeps trying a TV that does not answer, after the run that gave up: the delay grows from
-    /// where that run stopped to the backoff's maximum, or stays at `unreachableRetryInterval`
-    /// while the TV announces itself. The phase (asleep, unreachable, or a failure that may pass)
-    /// stays during each attempt; a refusal of the stored pairing ends the run.
+    /// where that run stopped to the backoff's maximum, or stays at `awakeRetryInterval` while the
+    /// TV announces itself. The phase (asleep, unreachable, or a failure that may pass) stays during
+    /// each attempt. The run ends when the TV refuses the stored pairing, or when it starts up:
+    /// then a reconnect follows (see `keepTryingIfUnanswered`).
     private func keepTrying(_ id: Int, _ runID: Int) async throws(TVError) {
         let clock = self.clock
-        let attemptsBefore = max(1, configuration.maximumReconnectAttempts)
-        var attempt = attemptsBefore
+        var attempt = max(1, configuration.maximumReconnectAttempts)
         var waited = Duration.zero
         while true {
-            var delay = configuration.unreachableRetryInterval
-            if try current(id, runID).announcements.isOn {
-                attempt = attemptsBefore
-            } else {
+            let before = try current(id, runID)
+            var delay = configuration.awakeRetryInterval
+            if !before.announcements.isOn {
                 attempt += 1
                 delay = configuration.backoff.delay(forAttempt: attempt)
             }
@@ -263,13 +288,15 @@ extension SessionManager {
             try await pause(delay - waited, id, runID)
             askForPresence(id)
             guard let failure = try await tryToConnect(id, runID) else { return }
+            guard startupInProgress(id) == nil else { throw failure }
             let wait = Stopwatch(clock: clock)
             let announcements = try await hearPresence(id, runID)
             waited = wait.elapsed
             if announcements == .steady {
                 try setPhase(.failed(.unreachable), id, runID)
-            } else {
-                try setPhase(failure.suggestsAsleep ? .asleep : .failed(failure), id, runID)
+            } else if try settle(after: failure, id, runID) == .asleep, before.phase != .asleep {
+                // It was on until now. The user may be restarting it, so the backoff starts over.
+                attempt = 0
             }
         }
     }
@@ -288,10 +315,7 @@ extension SessionManager {
         } catch {
             let failure = TVError(error)
             try stopUnlessTransient(failure, id, runID)
-            if !failure.isNoAnswer {
-                // The TV was reached, so its announcements say nothing new.
-                forgetPresence()
-            }
+            learn(from: failure)
             return failure
         }
     }
@@ -345,6 +369,7 @@ extension SessionManager {
         current.lastConnected = snapshot
         current.poweredOffAt = nil
         current.announcements = .unknown
+        current.startup = nil
         session = current
         current.engine.setHoldableKeys(snapshot.holdableKeys)
         publish()
@@ -381,12 +406,13 @@ extension SessionManager {
     }
 
     /// Starts the `.probe` run for a TV that does not answer (asleep, or failed for a reason that
-    /// may pass), in the foreground and when the configuration keeps trying.
+    /// may pass), in the foreground and when the configuration keeps trying. A TV that starts up
+    /// gets a `.reconnect` run: the screen says that it is coming back.
     private func keepTryingIfUnanswered(_ id: Int) async {
         guard configuration.keepsTrying, !isInBackground, let current = session, current.id == id,
             current.phase.isWorthRetrying
         else { return }
-        _ = await startRun(.probe, session: id)
+        _ = await startRun(startupInProgress(id) == nil ? .probe : .reconnect, session: id)
     }
 }
 

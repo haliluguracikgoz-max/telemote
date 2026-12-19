@@ -17,8 +17,9 @@ enum Announcements: Equatable, Sendable {
     case starting
     /// The TV is on.
     case steady
-    /// The TV was switched off: with the app, or it said so itself. It may announce itself a little
-    /// longer, which means nothing until it was silent once, or the app was away for a while.
+    /// The TV was switched off: with the app, or it said so itself. It may announce itself or refuse
+    /// connections a little longer, which means nothing until it was silent once, or the app was away
+    /// for a while.
     case fading
 
     var isOn: Bool { self == .starting || self == .steady }

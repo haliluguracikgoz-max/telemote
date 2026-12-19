@@ -27,16 +27,6 @@ extension TVError {
         }
     }
 
-    /// The TV looks switched off or asleep rather than broken.
-    var suggestsAsleep: Bool {
-        switch self {
-        case .unreachable, .connectionRefused, .timedOut:
-            true
-        default:
-            false
-        }
-    }
-
     /// Nothing came back from the TV: it is off, or on and cannot be reached (#28). A TV that
     /// refuses the connection was reached.
     var isNoAnswer: Bool {

@@ -13,10 +13,14 @@ extension SessionManager {
         /// unreachable not sooner than this after the connection was lost or the connect began:
         /// until then it may be a hiccup.
         public var unreachableDelay: Duration
-        /// The pause between attempts while such a TV announces itself, instead of the growing
-        /// backoff: anything the TV sends may open the way, and the next attempt should come soon
-        /// after it.
-        public var unreachableRetryInterval: Duration
+        /// A TV that refuses the connection is starting up: it is on the network before the service
+        /// that accepts connections. It is shown as reconnecting for this long, and only then as
+        /// `.failed(.connectionRefused)`.
+        public var startupWindow: Duration
+        /// The longest pause between attempts while the TV is on, because it announces itself or
+        /// starts up, instead of the growing backoff: the next attempt should come soon after the
+        /// moment when the TV can be reached.
+        public var awakeRetryInterval: Duration
         /// How long the connection stays open in the background.
         public var backgroundTimeout: Duration
         /// After a wake signal, how long to keep trying to connect, and how often.
@@ -34,7 +38,8 @@ extension SessionManager {
             maximumReconnectAttempts: Int = 6,
             keepsTrying: Bool = true,
             unreachableDelay: Duration = .seconds(8),
-            unreachableRetryInterval: Duration = .seconds(3),
+            startupWindow: Duration = .seconds(120),
+            awakeRetryInterval: Duration = .seconds(3),
             backgroundTimeout: Duration = .seconds(300),
             wakeRetryWindow: Duration = .seconds(25),
             wakeRetryInterval: Duration = .seconds(2),
@@ -46,7 +51,8 @@ extension SessionManager {
             self.maximumReconnectAttempts = maximumReconnectAttempts
             self.keepsTrying = keepsTrying
             self.unreachableDelay = unreachableDelay
-            self.unreachableRetryInterval = unreachableRetryInterval
+            self.startupWindow = startupWindow
+            self.awakeRetryInterval = awakeRetryInterval
             self.backgroundTimeout = backgroundTimeout
             self.wakeRetryWindow = wakeRetryWindow
             self.wakeRetryInterval = wakeRetryInterval
@@ -97,14 +103,17 @@ extension SessionManager {
         var presenceQuestion: PresenceQuestion?
         /// What the TV's announcements said while it did not answer.
         var announcements = Announcements.unknown
+        /// The TV refuses connections, as one that starts up does; nil when it does not.
+        var startup: Startup?
 
         var wasPoweredOffRecently: Bool {
             guard let poweredOffAt else { return false }
             return poweredOffAt.elapsed < SessionManager.powerOffWindow
         }
 
-        /// The session reconnects by itself after a drop (nobody waits for that run), so the
-        /// foreground or a network change may try again at once instead of waiting out the backoff.
+        /// The session reconnects by itself after a drop, or while the TV starts up (nobody waits
+        /// for that run), so the foreground or a network change may try again at once instead of
+        /// waiting out the backoff.
         var isReconnectingAfterDrop: Bool {
             guard case .reconnecting = phase, run != nil, case .reconnect? = runKind else { return false }
             return true
@@ -123,7 +132,8 @@ extension SessionManager {
         case initial((any PairingInteraction)?)
         /// Foreground, "Try again", or a kill switch lifted: first attempt at once.
         case resume
-        /// The connection dropped: backoff before every attempt, never a wake.
+        /// The connection dropped, or a TV that did not answer is starting up: backoff before every
+        /// attempt, never a wake.
         case reconnect
         /// `wake()` or power on while asleep.
         case wake

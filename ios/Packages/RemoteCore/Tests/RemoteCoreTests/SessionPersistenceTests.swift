@@ -40,7 +40,7 @@ struct SessionPersistenceTests {
     @Test func keepsTryingATVThatDoesNotAnswer() async throws {
         let (manager, fake) = try await harness.asleep(
             .sample(mac: MACAddress("02:00:00:00:00:21")),
-            then: [.fail(.unreachable), .fail(.timedOut), .fail(.connectionRefused), .fail(.unreachable), .succeed],
+            then: [.fail(.unreachable), .fail(.timedOut), .fail(.unreachable), .fail(.timedOut), .succeed],
             configuration: Self.keepsTrying
         )
         let shown = connections(in: manager.stateUpdates(), until: .connected)

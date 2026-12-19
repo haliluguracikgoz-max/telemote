@@ -10,7 +10,10 @@ import Foundation
 ///   the stored pairing stops it (`SessionState.needsPairing`). It never deletes stored secrets.
 /// - A TV that does not answer but still announces itself (`TVPresence`) is on and cannot be
 ///   reached: it shows as `.failed(.unreachable)` instead of asleep, and the session tries again
-///   every `unreachableRetryInterval` (#28).
+///   every `awakeRetryInterval` (#28).
+/// - A TV that refuses the connection is starting up, unless it was just switched off: it shows as
+///   reconnecting and is tried as often, for up to `startupWindow`. Only then it shows as
+///   `.failed(.connectionRefused)`.
 /// - A prompt the TV shows during an automatic reconnect (Allow) is published as
 ///   `.pairing(prompt)`, and the session waits for the answer. It never asks again by itself:
 ///   when nobody answers (`.pairingTimedOut`), it stops until the user tries again.
@@ -79,7 +82,8 @@ public actor SessionManager {
     /// Makes `device` the active TV and connects to it, pairing through `pairing` when the TV
     /// asks. The previous TV's session is closed first. Returns once connected; otherwise throws
     /// why (`.disabledRemotely`, `.pairingRequired`, `.unreachable` when the TV does not answer...),
-    /// and the state shows it too.
+    /// and the state shows it too. Without `pairing` this can take a while: several attempts, and
+    /// up to `startupWindow` for a TV that starts up.
     public func connect(to device: TVDevice, pairing: (any PairingInteraction)? = nil) async throws(TVError) {
         generation += 1
         let request = generation
@@ -186,6 +190,8 @@ public actor SessionManager {
         backgroundSince = nil
         backgroundTimer?.cancel()
         backgroundTimer = nil
+        // The time away says nothing about how long the TV takes to start up.
+        session?.startup = nil
         if let timeAway, timeAway >= configuration.backgroundTimeout {
             // A TV switched off from the app before that may be on again.
             session?.announcements = .unknown
@@ -225,10 +231,11 @@ public actor SessionManager {
         try await value(of: run)
     }
 
-    /// Wakes the active TV through the `TVWaker` and reconnects, retrying for `wakeRetryWindow`.
-    /// Throws `.unsupported` when the TV has no MAC address or there is no waker, and
-    /// `.unreachable` when it still does not answer: the state then shows it asleep, or
-    /// `.failed(.unreachable)` when it announces itself.
+    /// Wakes the active TV through the `TVWaker` and reconnects, retrying for `wakeRetryWindow`, or
+    /// longer while the TV starts up. Throws `.unsupported` when the TV has no MAC address or there
+    /// is no waker, `.connectionRefused` when the TV never finishes starting up, and `.unreachable`
+    /// when it still does not answer: the state then shows it asleep, or `.failed(.unreachable)`
+    /// when it announces itself.
     public func wake() async throws(TVError) {
         guard let current = session else { throw .unreachable }
         if current.phase == .connected {
