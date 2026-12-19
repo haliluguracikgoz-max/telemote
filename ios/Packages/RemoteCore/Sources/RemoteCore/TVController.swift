@@ -7,6 +7,8 @@ public enum TVError: Error, Hashable, Sendable {
     /// (`.failed(.unreachable)`) it says more: the TV is on, because it announces itself on the
     /// network, but it cannot be reached.
     case unreachable
+    /// The TV is on the network but refuses the connection: it is starting up. The adapter of a TV that
+    /// does this in standby throws `.unreachable` instead.
     case connectionRefused
     case timedOut
     /// The TV needs pairing and no pairing UI is available (for example in a widget).
