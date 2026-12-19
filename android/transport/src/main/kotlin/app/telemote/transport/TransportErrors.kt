@@ -36,8 +36,15 @@ internal object TransportErrors {
     )
 
     /**
+     * The system's text for ETIMEDOUT, in the JDK's and in Android's messages: the peer of an open
+     * connection stopped answering, and TCP gave up on it ([SocketBinding.connected] sets when).
+     */
+    private const val PEER_VANISHED = "connection timed out"
+
+    /**
      * The error for [error]. A TLS rejection recorded in [record] wins; then a [TransportFailure] or
-     * [TransportError] anywhere in the cause chain; then a timeout; then the platform exception. A
+     * [TransportError] anywhere in the cause chain; then a timeout, ours or TCP's own, which says
+     * nothing about TLS even when the TLS layer wraps it; then the platform exception. A
      * peer that closes or resets the connection is [TransportError.Closed], even during a TLS
      * handshake: an Android TV that drops a connection must not look like one that refused our
      * certificate with an alert (docs/protocols/androidtv.md section 9). Alerts and other TLS failures
@@ -50,7 +57,8 @@ internal object TransportErrors {
         // A timeout closes the socket, so "socket closed" is often the cause of OkHttp's "timeout":
         // the timeout wins.
         val timedOut = chain.any {
-            it is SocketTimeoutException || (it is InterruptedIOException && it.mentions("timeout"))
+            it is SocketTimeoutException || (it is InterruptedIOException && it.mentions("timeout")) ||
+                it.mentions(PEER_VANISHED)
         }
         if (timedOut) return TransportError.TimedOut
         if (chain.any { it is SSLException }) return tlsError(chain)

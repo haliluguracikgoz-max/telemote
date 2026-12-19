@@ -13,8 +13,8 @@ import javax.net.ssl.SSLSocket
 
 /**
  * Binds sockets to the network that LAN traffic must use. On Android, `:transport-android` binds them
- * to Wi-Fi, so TV connections stay on the local network while mobile data is on. [SYSTEM] leaves
- * routing to the system.
+ * to Wi-Fi, so TV connections stay on the local network while mobile data is on, and limits how long
+ * a TCP connection outlives a TV that vanished. [SYSTEM] leaves both to the system.
  */
 interface SocketBinding {
     /** Binds an unconnected TCP socket. */
@@ -23,8 +23,16 @@ interface SocketBinding {
     /** Binds an unconnected UDP socket. */
     fun bind(socket: DatagramSocket)
 
+    /**
+     * Sets platform options on a TCP [socket] that has just connected, before TLS and the first byte.
+     * Only now, because an option may also count while connecting (Linux's TCP_USER_TIMEOUT does) and
+     * would then compete with the connect timeout. Returns at once and never throws: a connection
+     * without its options still works.
+     */
+    fun connected(socket: Socket) = Unit
+
     companion object {
-        /** The system's default routing. */
+        /** The system's default routing and options. */
         val SYSTEM: SocketBinding = object : SocketBinding {
             override fun bind(socket: Socket) = Unit
 
@@ -33,12 +41,20 @@ interface SocketBinding {
     }
 }
 
+/** A plain TCP socket that tells [binding] once it has connected, whoever connects it (OkHttp does). */
+private class BoundSocket(private val binding: SocketBinding) : Socket() {
+    override fun connect(endpoint: SocketAddress?, timeout: Int) {
+        super.connect(endpoint, timeout)
+        binding.connected(this)
+    }
+}
+
 /**
  * Plain TCP sockets for OkHttp's HTTP client, bound with [binding] before they connect. One instance
  * serves every plain request of a client, so OkHttp can keep its connections alive.
  */
 internal class BindingSocketFactory(private val binding: SocketBinding) : SocketFactory() {
-    override fun createSocket(): Socket = Socket().also { socket ->
+    override fun createSocket(): Socket = BoundSocket(binding).also { socket ->
         binding.bind(socket)
         socket.tcpNoDelay = true // a key press goes out at once
     }
@@ -67,7 +83,7 @@ internal class LayeredSocketFactory(
     private val handshakeTimeoutMillis: Int,
     private val inputFilter: (InputStream) -> InputStream,
 ) : SocketFactory() {
-    override fun createSocket(): Socket = LayeredSocket(binding, tls, handshakeTimeoutMillis, inputFilter)
+    override fun createSocket(): Socket = LayeredSocket(binding, tls, handshakeTimeoutMillis, inputFilter = inputFilter)
 
     override fun createSocket(host: String?, port: Int): Socket =
         createSocket().apply { connect(InetSocketAddress(host, port)) }
@@ -83,18 +99,18 @@ internal class LayeredSocketFactory(
 }
 
 /**
- * A socket facade: [connect] connects a real socket bound with [binding] and, with [tls], completes
- * the TLS handshake on it; reads go through [inputFilter]. OkHttp only connects, reads, writes, sets
- * timeouts and closes; the rest delegates to the live socket. The facade itself never opens a socket.
+ * A socket facade: [connect] connects [raw], the real socket, bound with [binding] and, with [tls],
+ * completes the TLS handshake on it; reads go through [inputFilter]. OkHttp only connects, reads,
+ * writes, sets timeouts and closes; the rest delegates to the live socket. The facade itself never
+ * opens a socket.
  */
 internal class LayeredSocket(
     private val binding: SocketBinding,
     private val tls: TlsClientSetup?,
     private val handshakeTimeoutMillis: Int,
+    private val raw: Socket = Socket(),
     private val inputFilter: (InputStream) -> InputStream,
 ) : Socket() {
-    private val raw = Socket()
-
     @Volatile
     private var secure: SSLSocket? = null
     private var filteredInput: InputStream? = null
@@ -110,6 +126,7 @@ internal class LayeredSocket(
         raw.connect(endpoint, timeout)
         raw.tcpNoDelay = true
         raw.keepAlive = true
+        binding.connected(raw)
         if (tls != null) {
             secure = tls.handshake(raw, handshakeTimeoutMillis)
         }

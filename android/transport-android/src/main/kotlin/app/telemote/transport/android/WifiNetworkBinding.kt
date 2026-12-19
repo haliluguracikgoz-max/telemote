@@ -20,8 +20,9 @@ import java.util.concurrent.atomic.AtomicReference
  * socket to it, so TV connections stay on Wi-Fi while mobile data is on: unbound, they would go over
  * mobile data whenever that is the default network, for example on a Wi-Fi without internet access.
  * It also lists that network's IPv4 subnets, for Wake-on-LAN broadcasts. With no such network,
- * sockets keep the system's routing and there are no subnets. Needs `ACCESS_NETWORK_STATE`. The app
- * keeps one for its lifetime; [close] stops following the network.
+ * sockets keep the system's routing and there are no subnets. On every network, a TCP connection
+ * ends soon after its TV vanished ([TcpSilenceLimit]). Needs `ACCESS_NETWORK_STATE`. The app keeps
+ * one for its lifetime; [close] stops following the network.
  */
 class WifiNetworkBinding internal constructor(
     private val connectivity: ConnectivityManager?,
@@ -52,6 +53,10 @@ class WifiNetworkBinding internal constructor(
 
     override fun bind(socket: DatagramSocket) {
         network?.bindSocket(socket)
+    }
+
+    override fun connected(socket: Socket) {
+        TcpSilenceLimit.set(socket)
     }
 
     override fun ipv4(): List<Ipv4InterfaceAddress> {

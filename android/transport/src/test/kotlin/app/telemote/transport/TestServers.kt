@@ -6,12 +6,14 @@ package app.telemote.transport
 import app.telemote.core.Bytes
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketException
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
@@ -518,6 +520,32 @@ object TestCertificates {
             override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
         }
         return SSLContext.getInstance("TLS").apply { init(arrayOf(keyManager), arrayOf(anyClient), null) }
+    }
+}
+
+/**
+ * A client socket whose peer can vanish without a word. No kernel waits for that here: after
+ * [vanish], whatever still arrives makes the read fail as it does once TCP gave up (ETIMEDOUT). A
+ * test sends something the server echoes, which wakes the read that waits (closing or shutting down
+ * the input does not wake it on every system).
+ */
+class VanishingSocket : Socket() {
+    @Volatile
+    private var vanished = false
+
+    fun vanish() {
+        vanished = true
+    }
+
+    override fun getInputStream(): InputStream = object : FilterInputStream(super.getInputStream()) {
+        override fun read(): Int = super.read().also { failIfVanished() }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+            super.read(buffer, offset, length).also { failIfVanished() }
+    }
+
+    private fun failIfVanished() {
+        if (vanished) throw SocketException("Connection timed out")
     }
 }
 

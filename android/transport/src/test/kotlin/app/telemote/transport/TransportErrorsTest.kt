@@ -46,10 +46,36 @@ class TransportErrorsTest {
         }
     }
 
+    /**
+     * ETIMEDOUT: the peer of an open connection vanished and TCP gave up on it. That is a connection
+     * lost to a timeout, also where the TLS layer wraps it, and never a failed handshake: an adapter
+     * would take that for a lost pairing.
+     */
+    @Test
+    fun aVanishedPeerTimesOut() {
+        val errors = listOf(
+            // Plain, and over TLS since Android 10, whose TLS socket reads through the plain one.
+            SocketException("Connection timed out"),
+            SocketException("Connection timed out (Read failed)"),
+            SocketException("recvfrom failed: ETIMEDOUT (Connection timed out)"),
+            // The TLS socket of Android 8 and 9.
+            SSLException("Read error: ssl=0x7b: I/O error during system call, Connection timed out"),
+            SSLException("Write error: ssl=0x7b: I/O error during system call, Connection timed out"),
+            // JDK
+            cause(SSLException("Connection timed out"), SocketException("Connection timed out")),
+        )
+        for (error in errors) {
+            assertEquals(TransportError.TimedOut, TransportErrors.from(error), error.toString())
+            assertEquals(TransportError.TimedOut, TransportErrors.from(error, TlsHandshakeRecord()), error.toString())
+        }
+    }
+
     @Test
     fun socketFailures() {
         val cases = listOf(
             SocketTimeoutException("connect timed out") to TransportError.TimedOut,
+            // The system's own limit for a connect, should it come first.
+            ConnectException("isConnected failed: ETIMEDOUT (Connection timed out)") to TransportError.TimedOut,
             InterruptedIOException("timeout") to TransportError.TimedOut,
             // OkHttp's call timeout closes the socket and wraps what that did to the exchange.
             cause(InterruptedIOException("timeout"), SocketException("Socket closed")) to TransportError.TimedOut,
