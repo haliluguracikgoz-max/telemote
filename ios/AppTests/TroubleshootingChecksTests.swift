@@ -35,6 +35,14 @@ struct TroubleshootingChecksTests: AppModelTesting {
         }
     }
 
+    @Test func aListedTVDoesNotProveLocalNetworkAccess() async {
+        // Bonjour alone can list a TV while iOS blocks the app's own connections (#28).
+        let blocked = ScriptedDiscovery(updates: [.access(.undetermined), .devices([livingRoom]), .access(.denied)])
+        await withChecks(discovery: blocked) { checks in
+            #expect(await checks.run(.localNetworkPermission, for: nil) == .failed(nil))
+        }
+    }
+
     @Test func grantedAccessWithoutATVIsNoLocalNetworkProblem() async {
         // The search goes on for minutes (#28): no TV answering within the scan's limit is no
         // local network problem, but it fails the checks that need a TV to answer.

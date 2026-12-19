@@ -11,8 +11,9 @@ struct TroubleshootingChecks: Sendable {
     let isVPNActive: @Sendable () -> Bool
     /// How long a scan may take before the check gives up.
     var scanTimeout: Duration = .seconds(10)
-    /// How long a scan must run without iOS refusing it for the local network check to pass: iOS
-    /// refuses a browse at once, while the search itself may go on for minutes (#28).
+    /// How long a scan must run without iOS refusing it for the local network check to pass:
+    /// discovery reports a refusal within about 1.5 seconds, while the search itself may go on for
+    /// minutes (#28).
     var accessGrace: Duration = .seconds(2)
     /// For the TV being paired: connects its pairing controller without pairing UI, so the TV
     /// settings check sees what only a connection shows (Roku's "Control by mobile apps").
@@ -97,16 +98,15 @@ struct TroubleshootingChecks: Sendable {
     }
 
     /// iOS lets the app use the local network, decided from the scan's access state alone: granted
-    /// (something answered) passes, denied fails, and a scan still undetermined after `accessGrace`
-    /// passes, since iOS refuses a browse at once (iOS has no API to ask; see `LocalNetworkAccess`).
-    /// The search's end is not awaited: it may take minutes (#28).
+    /// (something on the network answered) passes, denied fails, and a scan still undetermined after
+    /// `accessGrace` passes, since a refusal shows sooner (iOS has no API to ask; see
+    /// `LocalNetworkAccess`). A listed TV decides nothing: Bonjour alone can list one while iOS blocks
+    /// the app's own connections. The search's end is not awaited: it may take minutes (#28).
     private func checkLocalNetworkAccess() async -> TroubleshootingTestResult {
         await scan(timeout: accessGrace, undecided: .passed) { updates in
             for await update in updates {
                 switch update {
                 case .access(.granted):
-                    return .passed
-                case .devices(let found) where !found.isEmpty:
                     return .passed
                 case .access(.denied):
                     return .failed(nil)
