@@ -52,21 +52,4 @@ class ConcurrencyTest {
         assertTrue(caller.isCancelled)
         assertTrue(testScheduler.currentTime < 5_000L)
     }
-
-    @Test
-    fun runsEveryElementWithinTheLimit() = runTest {
-        var running = 0
-        var peak = 0
-        val finished = ArrayList<Int>()
-        forEachConcurrently((0 until 40).toList(), maximum = 4) { element ->
-            running += 1
-            peak = maxOf(peak, running)
-            finished += element
-            delay(5.milliseconds)
-            running -= 1
-        }
-        assertEquals((0 until 40).toList(), finished.sorted())
-        assertTrue(peak in 1..4)
-        assertEquals(0, running)
-    }
 }

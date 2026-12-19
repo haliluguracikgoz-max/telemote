@@ -44,8 +44,9 @@ class DeviceRegistryTest {
         registry.add(roku(mac = "02:00:00:00:00:01"), NOW)
         registry.add(roku(), NOW)
         assertEquals(1, registry.results.size)
-        assertTrue(registry.hasEntry("192.168.1.134"))
-        assertFalse(registry.hasEntry("192.168.1.135"))
+        assertTrue(registry.hasEntry(TVProtocol.RokuEcp, "192.168.1.134"))
+        assertFalse(registry.hasEntry(TVProtocol.RokuEcp, "192.168.1.135"))
+        assertFalse(registry.hasEntry(TVProtocol.SamsungTizen, "192.168.1.134"))
     }
 
     @Test

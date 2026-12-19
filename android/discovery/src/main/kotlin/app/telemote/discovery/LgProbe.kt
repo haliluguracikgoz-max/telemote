@@ -41,7 +41,8 @@ internal class LgProbe(
         val outcome: BrandOutcome
             get() = when (this) {
                 is Identified -> BrandOutcome(candidate, true)
-                Refused, Responded -> BrandOutcome(null, true)
+                Refused -> BrandOutcome.REFUSAL
+                Responded -> BrandOutcome(null, true)
                 Failed -> BrandOutcome(null, false)
             }
     }

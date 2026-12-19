@@ -7,9 +7,11 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.time.AbstractLongTimeSource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,18 +24,21 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 
 /** Short timings for tests: one search round and one sweep, then nothing for a minute. */
 object TestConfiguration {
     val FAST = LocalNetworkDiscovery.Configuration(
-        probeTimeout = 300.milliseconds,
+        sweepHostInterval = 5.milliseconds,
+        sweepConnectTimeout = 150.milliseconds,
         targetedProbeTimeout = 500.milliseconds,
         descriptionTimeout = 500.milliseconds,
         resolveTimeout = 500.milliseconds,
         sweepDelay = 50.milliseconds,
         resweepInterval = 60.seconds,
-        searchInterval = 60.seconds,
+        multicastSearchInterval = 60.seconds,
+        unicastSearchInterval = 60.seconds,
         interfaceCheckInterval = 100.milliseconds,
         searchDuration = 200.milliseconds,
         searchSchedule = listOf(Duration.ZERO),
@@ -142,6 +147,12 @@ class TestInterfaces(interfaces: List<NetworkInterface> = listOf(HOME_WIFI)) : N
 
     companion object {
         val HOME_WIFI = NetworkInterface(name = "wlan0", address = "192.168.1.10", netmask = "255.255.255.0")
+
+        /** The hosts that a sweep of [small] asks. */
+        const val HOSTS_OF_A_SMALL_NETWORK = 29
+
+        /** A /27, 192.168.1.1 to 192.168.1.30, for tests that need no more. */
+        fun small() = TestInterfaces(listOf(HOME_WIFI.copy(netmask = "255.255.255.224")))
     }
 }
 
@@ -177,6 +188,21 @@ class TestFlag(initial: Boolean = false) : LocalNetworkPermission {
     }
 
     override fun isGranted(): Boolean = isSet
+}
+
+/**
+ * The test's virtual time, which a test can move on by itself: while Android freezes the app, the clock
+ * runs, but no coroutine does.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class FreezableTimeSource(private val scheduler: TestCoroutineScheduler) : AbstractLongTimeSource(DurationUnit.NANOSECONDS) {
+    private var frozen = Duration.ZERO
+
+    fun freeze(duration: Duration) {
+        frozen += duration
+    }
+
+    override fun read(): Long = (scheduler.currentTime.milliseconds + frozen).inWholeNanoseconds
 }
 
 /** Counts calls from any coroutine. */

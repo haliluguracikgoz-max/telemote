@@ -3,6 +3,7 @@ package app.telemote.discovery
 
 import app.telemote.core.TVProtocol
 import app.telemote.transport.OkHttpHttpClient
+import app.telemote.transport.SocketStreamConnector
 import app.telemote.transport.TransportError
 import app.telemote.transport.testing.FakeHttpClient
 import app.telemote.transport.testing.Fixtures
@@ -40,9 +41,33 @@ class SamsungMockDiscoveryTest {
         assumeTrue("Needs TELEMOTE_INTEGRATION=1", MockSamsungServer.isEnabled)
     }
 
-    /** The sweep's quick probe identifies the TV on its plain port. */
+    /**
+     * The sweep's look over the real TCP transport: an open port gets the TV's info from there, a
+     * closed one refuses at once and gets it over TLS.
+     */
     @Test
-    fun theSweepProbeIdentifiesTheTv() = integration {
+    fun theSweepTellsAnOpenPortFromAClosedOne() = integration {
+        MockSamsungServer.start().use { mock ->
+            val network = TestNetwork()
+            network.http = http(reaching = MockSamsungServer.HOST)
+            // Nothing listens on TCP port 1 of the loopback interface.
+            for (port in listOf(mock.ports.samsungHttp, 1)) {
+                val ports = mock.ports.copy(samsungHttp = port)
+                val report = BrandProber(network.http, network.webSockets, SocketStreamConnector(), ports = ports)
+                    .look(ProbeBrand.Samsung, MockSamsungServer.HOST, connectTimeout = 3.seconds, timeout = 3.seconds)
+                assertEquals(TVProtocol.SamsungTizen, report.candidates.firstOrNull()?.tvProtocol)
+            }
+            val expected = listOf(
+                "http://127.0.0.1:${mock.ports.samsungHttp}/api/v2/",
+                "https://127.0.0.1:${mock.ports.samsungHttps}/api/v2/",
+            )
+            assertEquals(expected, network.http.requests.map { it.url.toString() })
+        }
+    }
+
+    /** The app's probe identifies the TV on its plain port. */
+    @Test
+    fun theProbeIdentifiesTheTv() = integration {
         MockSamsungServer.start().use { mock ->
             val network = TestNetwork()
             network.http = http(reaching = MockSamsungServer.HOST)
@@ -56,11 +81,11 @@ class SamsungMockDiscoveryTest {
     }
 
     /**
-     * A TV that takes 2 s to answer its info (a 2023 Samsung did, samsung.md §2) is identified by the
-     * sweep's probe, over the network, within its deadline.
+     * A TV that takes 2 s to answer its info (a 2023 Samsung did, samsung.md §2) is identified over the
+     * network within the probe's deadline.
      */
     @Test
-    fun aTvThatAnswersAfterTwoSecondsIsIdentifiedBySweepProbe() = integration {
+    fun aTvThatAnswersAfterTwoSecondsIsIdentified() = integration {
         MockSamsungServer.start().use { mock ->
             val network = TestNetwork()
             network.http = http(reaching = MockSamsungServer.HOST, answerDelay = 2.seconds)
@@ -131,7 +156,7 @@ class SamsungMockDiscoveryTest {
 
     private companion object {
         const val SAMSUNG_UUID = "uuid:687c3c28-b68e-4a1d-9e6b-53f30b319fee"
-        val PROBE_TIMEOUT = LocalNetworkDiscovery.Configuration().probeTimeout
+        val PROBE_TIMEOUT = LocalNetworkDiscovery.Configuration().targetedProbeTimeout
 
         /** Runs [body] in real time, for a minute at most. */
         fun integration(body: suspend CoroutineScope.() -> Unit) {

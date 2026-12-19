@@ -3,6 +3,7 @@ package app.telemote.discovery
 
 import app.telemote.core.DeviceId
 import app.telemote.core.TVDevice
+import app.telemote.core.TVProtocol
 
 /**
  * Merges what the strategies find into one entry per TV and protocol.
@@ -32,9 +33,13 @@ internal class DeviceRegistry(private val knownDevices: List<TVDevice>) {
     val results: List<DiscoveryResult>
         get() = entries.map { DiscoveryResult(it.device, it.sources.toSet(), it.support, it.isKnown) }
 
+    /** The TV of every entry, in the same order. */
+    val devices: List<TVDevice> get() = entries.map { it.device }
+
     val isEmpty: Boolean get() = entries.isEmpty()
 
-    fun hasEntry(host: String): Boolean = entries.any { it.device.host == host }
+    fun hasEntry(tvProtocol: TVProtocol, host: String): Boolean =
+        entries.any { it.device.tvProtocol == tvProtocol && it.device.host == host }
 
     /** Merges [candidate], seen at [epochMillis], into the entry it matches, or adds an entry. */
     fun add(candidate: DeviceCandidate, epochMillis: Long) {

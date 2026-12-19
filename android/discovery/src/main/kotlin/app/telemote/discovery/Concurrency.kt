@@ -5,10 +5,7 @@ import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -30,22 +27,5 @@ internal suspend fun <T : Any> withDeadline(timeout: Duration, operation: suspen
         return withTimeoutOrNull(timeout) { work.await() }
     } finally {
         work.cancel()
-    }
-}
-
-/** Runs [body] for every element, at most [maximum] at once, and returns when all are done. */
-internal suspend fun <T> forEachConcurrently(elements: List<T>, maximum: Int, body: suspend (T) -> Unit) {
-    val permits = Semaphore(maxOf(maximum, 1))
-    coroutineScope {
-        for (element in elements) {
-            permits.acquire()
-            launch {
-                try {
-                    body(element)
-                } finally {
-                    permits.release()
-                }
-            }
-        }
     }
 }

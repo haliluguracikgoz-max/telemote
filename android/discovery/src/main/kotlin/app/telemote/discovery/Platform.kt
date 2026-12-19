@@ -48,7 +48,7 @@ fun interface NetworkInterfaceProviding {
 
 /**
  * The Wi-Fi multicast lock (`WifiManager.MulticastLock`): while it is held, the Wi-Fi chip passes
- * multicast traffic to the app. A scan holds it only while it runs.
+ * multicast traffic to the app. Each holder has its own, so letting one go takes it from nobody else.
  */
 interface MulticastLockHolding {
     /** Takes the lock. False when it cannot be held (no Wi-Fi on this device, or not allowed). */

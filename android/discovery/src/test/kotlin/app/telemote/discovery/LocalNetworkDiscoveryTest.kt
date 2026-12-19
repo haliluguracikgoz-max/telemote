@@ -14,6 +14,11 @@ import app.telemote.transport.testing.FakeHttpClient
 import app.telemote.transport.testing.FakeStreamConnection
 import app.telemote.transport.testing.FakeStreamConnector
 import app.telemote.transport.testing.Fixtures
+import java.io.IOException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,8 +32,10 @@ class LocalNetworkDiscoveryTest {
     fun findsARokuWithUnicastSearches() = runTest {
         val network = TestNetwork()
         network.http = rokuHttp(ROKU_HOST)
+        network.streams = tvStreams(ROKU_HOST, BrandProber.ROKU_PORT)
         network.channel = rokuChannel(answering = ROKU_HOST)
-        val recorder = record(network.service(this).discover())
+        // The first round searches nobody; the second one searches the TV that the sweep found.
+        val recorder = record(network.service(this, TWO_SEARCH_ROUNDS).discover())
 
         val snapshot = required(
             recorder.wait { it.results.firstOrNull()?.sources?.containsAll(listOf(DiscoverySource.Ssdp, DiscoverySource.UnicastProbe)) == true },
@@ -51,12 +58,15 @@ class LocalNetworkDiscoveryTest {
         assertEquals(1, settled?.results?.size)
     }
 
-    /** Android searches by multicast and to each host in every round (an access point may drop multicast). */
+    /**
+     * Every round searches by multicast, and by unicast the hosts that are there (an access point may
+     * drop multicast). The lock is held as long as the scan runs.
+     */
     @Test
     fun searchesByMulticastWhileItWorks() = runTest {
         val lock = FakeMulticastLock()
         val network = TestNetwork()
-        network.multicastLock = lock
+        network.makeMulticastLock = { lock }
         network.http = rokuHttp(ROKU_HOST)
         network.channel = rokuChannel(answering = Ssdp.MULTICAST_ADDRESS)
         val recorder = record(network.service(this).discover())
@@ -66,7 +76,7 @@ class LocalNetworkDiscoveryTest {
         val multicast = network.channel.sent.filter { it.host == Ssdp.MULTICAST_ADDRESS }
         assertTrue(multicast.isNotEmpty())
         assertTrue(multicast.all { it.port == Ssdp.PORT && it.text.contains("\r\nMX: 2\r\n") })
-        assertTrue(network.channel.sent.any { it.host == ROKU_HOST })
+        assertTrue(eventually { network.channel.sent.any { it.host == ROKU_HOST } })
         assertTrue(lock.isHeld)
 
         recorder.stop()
@@ -77,15 +87,123 @@ class LocalNetworkDiscoveryTest {
     @Test
     fun fallsBackToUnicastWhenMulticastFails() = runTest {
         val network = TestNetwork()
-        network.multicastLock = FakeMulticastLock()
+        network.makeMulticastLock = { FakeMulticastLock() }
         network.http = rokuHttp(ROKU_HOST)
+        network.streams = tvStreams(ROKU_HOST, BrandProber.ROKU_PORT)
         network.channel = rokuChannel(answering = ROKU_HOST, failsMulticast = true)
-        val recorder = record(network.service(this).discover())
+        val recorder = record(network.service(this, TWO_SEARCH_ROUNDS).discover())
 
         val snapshot = required(recorder.wait { it.devices.isNotEmpty() }, "a Roku")
         assertFalse(snapshot.isMulticastActive)
-        assertTrue(network.channel.sent.any { it.host == ROKU_HOST })
+        // The sweep found the TV, and the next round searches it.
+        assertTrue(eventually { network.channel.sent.any { it.host == ROKU_HOST } })
         assertTrue(network.channel.sent.none { it.host == Ssdp.MULTICAST_ADDRESS })
+    }
+
+    /**
+     * A datagram to an address without a host costs broadcasts, like a connection (issue #28). So
+     * unicast searches go to the known TVs and to whatever answered, and to nobody else.
+     */
+    @Test
+    fun unicastSearchesGoOnlyToKnownTvsAndHostsThatAnswered() = runTest {
+        val computer = "192.168.1.5"
+        val saved = TVDevice(tvProtocol = TVProtocol.RokuEcp, name = "Den", host = "192.168.1.20")
+        val network = TestNetwork()
+        network.interfaces = TestInterfaces.small()
+        network.streams = FakeStreamConnector { request ->
+            throw if (request.host == computer) TransportError.ConnectionRefused else TransportError.TimedOut
+        }
+        val configuration = TestConfiguration.FAST.copy(unicastSearchInterval = 100.milliseconds)
+        record(network.service(this, configuration).discover(listOf(saved)))
+
+        val searched = { network.channel.sent.map { it.host }.toSet() }
+        assertTrue(eventually { searched() == setOf(computer, saved.host) })
+        // The sweep asks everybody, and several search rounds later there is still nobody else.
+        delay(2.seconds)
+        assertEquals(TestInterfaces.HOSTS_OF_A_SMALL_NETWORK, network.streams.requests.map { it.host }.toSet().size)
+        assertEquals(setOf(computer, saved.host), searched())
+    }
+
+    /** Another network gets a new channel: Android ties a socket to the network it was opened on. */
+    @Test
+    fun theSearchFollowsTheNetwork() = runTest {
+        val channels = ArrayList<FakeDatagramChannel>()
+        val network = TestNetwork()
+        network.makeMulticastLock = { FakeMulticastLock() }
+        network.makeDatagramChannel = { FakeDatagramChannel().also(channels::add) }
+        val recorder = record(network.service(this).discover())
+
+        assertTrue(eventually { channels.singleOrNull()?.sent?.isNotEmpty() == true })
+        network.interfaces.set(listOf(TestInterfaces.HOME_WIFI.copy(address = "10.0.0.2")))
+        assertTrue(eventually { channels.size == 2 && channels[1].sent.isNotEmpty() })
+        assertTrue(channels[0].isClosed && !channels[1].isClosed)
+        // Offline, there is none.
+        network.interfaces.set(emptyList())
+        assertTrue(eventually { channels[1].isClosed })
+        delay(2.seconds)
+        assertEquals(2, channels.size)
+        assertFalse(required(recorder.wait { true }, "a snapshot").isMulticastActive)
+    }
+
+    /** A socket that does not open, or fails, is replaced. */
+    @Test
+    fun aBrokenChannelIsReplaced() = runTest {
+        val channels = ArrayList<FakeDatagramChannel>()
+        val openings = TestCounter()
+        val network = TestNetwork()
+        network.makeMulticastLock = { FakeMulticastLock() }
+        network.makeDatagramChannel = {
+            if (openings.next() == 1) throw IOException("no socket")
+            FakeDatagramChannel().also(channels::add)
+        }
+        record(network.service(this).discover())
+
+        assertTrue(eventually { channels.singleOrNull()?.sent?.isNotEmpty() == true })
+        channels[0].close()
+        assertTrue(eventually { channels.size == 2 && channels[1].sent.isNotEmpty() })
+    }
+
+    /**
+     * Back from a freeze (Android stops a cached app), sockets may be gone, and TVs may have come: a search
+     * round and a sweep start at once. The next ones after the first are a minute away here.
+     */
+    @Test
+    fun backFromAFreezeTheScanStartsOver() = runTest {
+        val channels = ArrayList<FakeDatagramChannel>()
+        val clock = FreezableTimeSource(testScheduler)
+        val network = TestNetwork()
+        network.interfaces = TestInterfaces.small()
+        network.makeMulticastLock = { FakeMulticastLock() }
+        network.makeDatagramChannel = { FakeDatagramChannel().also(channels::add) }
+        record(network.service(this, timeSource = clock).discover())
+
+        val oneSweep = TestInterfaces.HOSTS_OF_A_SMALL_NETWORK * 4
+        delay(5.seconds)
+        assertEquals(oneSweep, network.streams.requests.size)
+        assertEquals(1, channels.size)
+        clock.freeze(10.seconds)
+        delay(2.seconds)
+        assertEquals(2 * oneSweep, network.streams.requests.size)
+        assertEquals(2, channels.size)
+        assertTrue(channels[0].isClosed && channels[1].sent.isNotEmpty())
+    }
+
+    /** Two scans may overlap. The end of one leaves the other its multicast lock. */
+    @Test
+    fun eachScanHoldsItsOwnMulticastLock() = runTest {
+        val locks = ArrayList<FakeMulticastLock>()
+        val network = TestNetwork()
+        network.makeMulticastLock = { FakeMulticastLock().also(locks::add) }
+        val service = network.service(this)
+        val first = record(service.discover())
+        assertTrue(eventually { locks.size == 1 && locks[0].isHeld })
+        val second = record(service.discover())
+        assertTrue(eventually { locks.size == 2 && locks[1].isHeld })
+        first.stop()
+        assertTrue(eventually { !locks[0].isHeld })
+        assertTrue(locks[1].isHeld)
+        second.stop()
+        assertTrue(eventually { !locks[1].isHeld })
     }
 
     /** NSD reports the TXT record with the resolution, not with the service it found. */
@@ -170,7 +288,7 @@ class LocalNetworkDiscoveryTest {
         val network = TestNetwork()
         network.permission = TestFlag()
         network.mdns = mdns
-        network.multicastLock = lock
+        network.makeMulticastLock = { lock }
         val known = TVDevice(tvProtocol = TVProtocol.RokuEcp, name = "Salon", host = ROKU_HOST)
         val recorder = record(network.service(this).discover(listOf(known)))
 
@@ -195,7 +313,7 @@ class LocalNetworkDiscoveryTest {
         val network = TestNetwork()
         network.interfaces = interfaces
         network.http = rokuHttp(ROKU_HOST)
-        network.channel = rokuChannel(answering = ROKU_HOST)
+        network.streams = tvStreams(ROKU_HOST, BrandProber.ROKU_PORT)
         val recorder = record(network.service(this).discover())
 
         val offline = recorder.wait { it.network == DiscoverySnapshot.NetworkStatus.Unavailable }
@@ -238,7 +356,7 @@ class LocalNetworkDiscoveryTest {
         val mdns = ScriptedMdnsBrowser()
         val network = TestNetwork()
         network.mdns = mdns
-        network.multicastLock = FakeMulticastLock()
+        network.makeMulticastLock = { FakeMulticastLock() }
         val recorder = record(network.service(this).discover())
         assertNotNull(recorder.wait { true })
         assertTrue(eventually { mdns.isBrowsing && network.channel.sent.isNotEmpty() })
@@ -329,6 +447,9 @@ class LocalNetworkDiscoveryTest {
 
     companion object {
         const val ROKU_HOST = "192.168.1.134"
+
+        /** The second search round starts once the sweep has asked all 253 hosts. */
+        private val TWO_SEARCH_ROUNDS = TestConfiguration.FAST.copy(searchSchedule = listOf(Duration.ZERO, 2.seconds))
 
         /** The Roku TV's answer to `ST: roku:ecp` (shared/protocol-fixtures/roku/manifest.json). */
         fun rokuAnswer(): ReceivedDatagram {

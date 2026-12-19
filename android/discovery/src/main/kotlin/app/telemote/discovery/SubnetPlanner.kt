@@ -60,9 +60,13 @@ internal object SubnetPlanner {
         return hosts.take(maxOf(limit, 0)).map { IPv4Host(it).toString() }
     }
 
-    /** A key that changes when the scanned subnet changes. */
-    fun subnetKey(networkInterface: NetworkInterface): String =
-        "${networkInterface.name}/${networkInterface.address}/${networkInterface.netmask}"
+    /** Whether [host] is on the private subnet of [networkInterface], so that no router is needed to reach it. */
+    fun isOnSubnet(host: IPv4Host?, networkInterface: NetworkInterface): Boolean {
+        val address = IPv4Host.parse(networkInterface.address)
+        val mask = IPv4Host.parse(networkInterface.netmask)
+        if (host == null || address == null || mask == null) return false
+        return networkInterface.isUp && address.isLocalNetwork && (host.value and mask.value) == (address.value and mask.value)
+    }
 
     private fun distance(host: Long, origin: Long): Long = if (host > origin) host - origin else origin - host
 }

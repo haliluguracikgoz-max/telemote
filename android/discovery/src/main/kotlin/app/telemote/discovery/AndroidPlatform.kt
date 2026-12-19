@@ -10,6 +10,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import app.telemote.transport.HttpClient
 import app.telemote.transport.SocketBinding
+import app.telemote.transport.SocketStreamConnector
 import app.telemote.transport.StreamConnecting
 import app.telemote.transport.WebSocketConnecting
 import kotlinx.coroutines.CoroutineDispatcher
@@ -74,10 +75,11 @@ class AndroidLocalNetworkPermission internal constructor(
 }
 
 /**
- * Discovery on this device: NSD for mDNS, a UDP socket for SSDP routed by [socketBinding] (the
- * Wi-Fi binding of `:transport-android`, like the app's other LAN sockets), the Wi-Fi multicast lock
- * while a scan runs, and the Android 17 local network permission. [dispatcher] runs the scans and
- * the blocking socket calls; [http], [webSockets] and [streams] are the app's transports.
+ * Discovery on this device: NSD for mDNS, sockets routed by [socketBinding] (the Wi-Fi binding of
+ * `:transport-android`, like the app's other LAN sockets), the Wi-Fi multicast lock while a scan runs,
+ * and the Android 17 local network permission. [dispatcher] runs the scans and the blocking socket
+ * calls; [http], [webSockets] and [streams] are the app's transports. The sweep's connections block a
+ * thread each, so they get threads of their own and never wait for the rest of the app, or it for them.
  */
 fun LocalNetworkDiscovery.Companion.live(
     context: Context,
@@ -92,10 +94,14 @@ fun LocalNetworkDiscovery.Companion.live(
         http = http,
         webSockets = webSockets,
         streams = streams,
+        sweepStreams = SocketStreamConnector(
+            sockets = socketBinding,
+            dispatcher = Dispatchers.IO.limitedParallelism(configuration.sweepConcurrency * ProbeBrand.EVERY_BRAND.size),
+        ),
         mdns = NsdBrowser(context),
         interfaces = SystemNetworkInterfaces(),
         makeDatagramChannel = { UdpDatagramChannel(socketBinding, dispatcher) },
-        multicastLock = WifiMulticastLock(context),
+        makeMulticastLock = { WifiMulticastLock(context) },
         permission = AndroidLocalNetworkPermission(context),
         dispatcher = dispatcher,
     )

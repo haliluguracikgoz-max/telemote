@@ -6,6 +6,7 @@ import app.telemote.transport.HttpResponse
 import app.telemote.transport.TransportError
 import app.telemote.transport.WebSocketMessage
 import app.telemote.transport.testing.FakeHttpClient
+import app.telemote.transport.testing.FakeStreamConnection
 import app.telemote.transport.testing.FakeStreamConnector
 import app.telemote.transport.testing.FakeWebSocketConnection
 import app.telemote.transport.testing.FakeWebSocketConnector
@@ -27,37 +28,49 @@ class TestNetwork {
     var mdns: MdnsBrowsing = FakeMdnsBrowser()
     var interfaces = TestInterfaces()
     var channel = FakeDatagramChannel()
-    var multicastLock: MulticastLockHolding? = null
+
+    /** Opens the SSDP channel of each network: [channel], unless a test needs one each. */
+    var makeDatagramChannel: () -> DatagramChannel = { channel }
+    var makeMulticastLock: (() -> MulticastLockHolding)? = null
     var permission: LocalNetworkPermission = LocalNetworkPermission.ALWAYS_GRANTED
 
-    internal fun prober(ports: ProbePorts = ProbePorts.STANDARD): BrandProber = BrandProber(http, webSockets, streams, ports)
+    internal fun prober(ports: ProbePorts = ProbePorts.STANDARD): BrandProber =
+        BrandProber(http, webSockets, streams, ports = ports)
 
-    fun dependencies(dispatcher: CoroutineDispatcher, timeSource: TimeSource.WithComparableMarks): LocalNetworkDiscovery.Dependencies {
-        val channel = channel
-        return LocalNetworkDiscovery.Dependencies(
+    fun dependencies(dispatcher: CoroutineDispatcher, timeSource: TimeSource.WithComparableMarks): LocalNetworkDiscovery.Dependencies =
+        LocalNetworkDiscovery.Dependencies(
             http = http,
             webSockets = webSockets,
             streams = streams,
             mdns = mdns,
             interfaces = interfaces,
-            makeDatagramChannel = { channel },
-            multicastLock = multicastLock,
+            makeDatagramChannel = makeDatagramChannel,
+            makeMulticastLock = makeMulticastLock,
             permission = permission,
             dispatcher = dispatcher,
             timeSource = timeSource,
             wallClock = { LAST_SEEN },
         )
-    }
 
     /** The service on the test's virtual time. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun service(test: TestScope, configuration: LocalNetworkDiscovery.Configuration = TestConfiguration.FAST): LocalNetworkDiscovery =
-        LocalNetworkDiscovery(dependencies(StandardTestDispatcher(test.testScheduler), test.testScheduler.timeSource), configuration)
+    fun service(
+        test: TestScope,
+        configuration: LocalNetworkDiscovery.Configuration = TestConfiguration.FAST,
+        timeSource: TimeSource.WithComparableMarks = test.testScheduler.timeSource,
+    ): LocalNetworkDiscovery =
+        LocalNetworkDiscovery(dependencies(StandardTestDispatcher(test.testScheduler), timeSource), configuration)
 
     companion object {
         /** The wall clock of every test scan, in milliseconds since the Unix epoch. */
         const val LAST_SEEN = 1_800_000_000_000L
     }
+}
+
+/** A TV that accepts TCP connections on [port] while [isOn] holds; no other connection gets an answer. */
+fun tvStreams(host: String, port: Int, isOn: () -> Boolean = { true }): FakeStreamConnector = FakeStreamConnector { request ->
+    if (request.host != host || request.port != port || !isOn()) throw TransportError.ConnectionFailed
+    FakeStreamConnection()
 }
 
 /** Answers the fixture's device-info for one Roku address; every other request fails. */

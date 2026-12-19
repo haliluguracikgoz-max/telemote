@@ -8,7 +8,6 @@ import app.telemote.transport.HttpResponse
 import app.telemote.transport.TransportError
 import app.telemote.transport.testing.FakeHttpClient
 import app.telemote.transport.testing.FakeStreamConnector
-import app.telemote.transport.testing.FakeWebSocketConnector
 import app.telemote.transport.testing.Fixtures
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,80 +59,67 @@ class FreshInstallTest {
         val network = TestNetwork()
         network.permission = permission
         network.http = samsungHttp { true }
+        network.streams = tvStreams(TV_HOST, 8001)
         network.mdns = FakeMdnsBrowser(listOf(APPLE_TV))
         val recorder = record(network.service(this).discover())
 
         assertTrue(recorder.wait { it.access == DiscoverySnapshot.Access.PermissionNeeded } != null)
         delay(5.seconds)
-        assertTrue(network.http.requests.isEmpty())
+        assertTrue(network.streams.requests.isEmpty())
         permission.set()
         val granted = testScheduler.timeSource.markNow()
         val found = recorder.wait(timeout = 5.seconds) { it.devices.isNotEmpty() }
         assertEquals(TV_HOST, found?.devices?.firstOrNull()?.host)
-        // Only a sweep reaches the TV: the next interface check, the head start and one probe.
+        // Only a sweep reaches the TV: the next interface check, the sweep's delay and its first hosts.
         assertEquals(setOf(DiscoverySource.UnicastProbe), found?.results?.firstOrNull()?.sources)
         assertTrue(granted.elapsedNow() < 1.seconds)
     }
 
     /**
-     * A probe that got no answer holds nothing back: the TV answers a search after the sweep found it
-     * silent, and it is probed again at once.
+     * A look that got no answer holds nothing back: the TV answers a search after the sweep found it
+     * silent, and it is probed at once. No connection of the sweep ever gets through here.
      */
     @Test
-    fun aSilentSweepProbeDoesNotHoldBackASearchAnswer() = runTest {
-        val isAwake = TestFlag()
+    fun aSilentLookDoesNotHoldBackASearchAnswer() = runTest {
         val network = TestNetwork()
-        network.http = samsungHttp { isAwake.isSet }
-        network.mdns = FakeMdnsBrowser(listOf(APPLE_TV))
+        network.http = samsungHttp { true }
         val recorder = record(network.service(this).discover())
 
-        val http = network.http
-        assertTrue(eventually { http.requests.any { it.url.host == TV_HOST } })
-        isAwake.set()
+        val streams = network.streams
+        assertTrue(eventually { streams.requests.any { it.host == TV_HOST } })
+        assertTrue(network.http.requests.isEmpty())
         network.channel.deliver(samsungSearchAnswer())
         val found = recorder.wait(timeout = 5.seconds) { it.devices.isNotEmpty() }
         assertEquals(TVProtocol.SamsungTizen, found?.devices?.firstOrNull()?.tvProtocol)
-        val probes = http.requests.filter { it.url.host == TV_HOST && it.url.port == 8001 }
-        assertEquals(TestConfiguration.FAST.probeTimeout, probes.first().timeout)
-        assertTrue(probes.any { it.timeout == TestConfiguration.FAST.targetedProbeTimeout })
+        assertEquals(TV_HOST, found?.devices?.firstOrNull()?.host)
     }
 
     /**
-     * A host that refuses every other brand's port but stays silent on 8001 within the sweep's short
-     * timeout gets a second, longer look there (samsung.md §2: references wait up to 5 s).
+     * A TV that refuses the other brands' ports but stays silent on 8001 exists: it gets a second,
+     * longer look (samsung.md §2: references wait up to 5 s).
      */
     @Test
     fun aHostThatAnswersElsewhereGetsASecondLookAtASilentPort() = runTest {
-        val json = Bytes.wrap(BrandAnswers.samsungJson())
-        val answers = TestCounter()
         val network = TestNetwork()
-        network.http = FakeHttpClient { request ->
-            if (request.url.host != TV_HOST) throw TransportError.ConnectionFailed
-            if (request.url.port != 8001) throw TransportError.ConnectionRefused
-            // The sweep's probe times out; the second look gets the answer.
-            if (answers.next() <= 1) throw TransportError.TimedOut
-            HttpResponse(status = 200, body = json)
-        }
-        network.webSockets = FakeWebSocketConnector { request ->
-            throw if (request.url.host == TV_HOST) TransportError.ConnectionRefused else TransportError.ConnectionFailed
-        }
+        network.http = samsungHttp { true }
         network.streams = FakeStreamConnector { request ->
-            throw if (request.host == TV_HOST) TransportError.ConnectionRefused else TransportError.ConnectionFailed
+            throw when {
+                request.host != TV_HOST -> TransportError.ConnectionFailed
+                request.port == 8001 -> TransportError.TimedOut
+                else -> TransportError.ConnectionRefused
+            }
         }
-        network.mdns = FakeMdnsBrowser(listOf(APPLE_TV))
         val configuration = TestConfiguration.FAST
         val recorder = record(network.service(this, configuration).discover())
 
         val found = recorder.wait(timeout = 5.seconds) { it.devices.isNotEmpty() }
         assertEquals(TVProtocol.SamsungTizen, found?.devices?.firstOrNull()?.tvProtocol)
-        val timeouts = network.http.requests.filter { it.url.host == TV_HOST && it.url.port == 8001 }.map { it.timeout }
-        assertEquals(configuration.probeTimeout, timeouts.first())
-        assertTrue(configuration.targetedProbeTimeout in timeouts)
+        assertEquals(configuration.targetedProbeTimeout, network.http.requests.firstOrNull { it.url.port == 8001 }?.timeout)
     }
 
     /**
-     * A 2023 Samsung answered its info within about 2 s (samsung.md §2). The sweep waits for it, even
-     * when no other port answers (a TV that drops packets to closed ports gets no second look).
+     * A 2023 Samsung answered its info within about 2 s (samsung.md §2). Once its port is open, the
+     * sweep waits for that answer with the app's own timeout.
      */
     @Test
     fun aTvThatAnswersAfterTwoSecondsIsFoundByTheSweep() = runTest {
@@ -144,8 +130,9 @@ class FreshInstallTest {
             delay(2.seconds)
             HttpResponse(status = 200, body = json)
         }
-        val configuration = TestConfiguration.FAST.copy(probeTimeout = LocalNetworkDiscovery.Configuration().probeTimeout)
-        val recorder = record(network.service(this, configuration).discover())
+        network.streams = tvStreams(TV_HOST, 8001)
+        val timeout = LocalNetworkDiscovery.Configuration().targetedProbeTimeout
+        val recorder = record(network.service(this, TestConfiguration.FAST.copy(targetedProbeTimeout = timeout)).discover())
 
         val found = recorder.wait(timeout = 15.seconds) { it.devices.isNotEmpty() }
         assertEquals(TV_HOST, found?.devices?.firstOrNull()?.host)

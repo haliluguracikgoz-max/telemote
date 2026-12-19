@@ -89,7 +89,7 @@ data class DiscoverySnapshot(
     val network: NetworkStatus = NetworkStatus.Unknown,
     /**
      * True while multicast SSDP searches go out: sending to the SSDP group succeeds (the scan holds the
-     * Wi-Fi multicast lock meanwhile). Unicast searches go to each host either way.
+     * Wi-Fi multicast lock meanwhile). Unicast searches go to the hosts that are there either way.
      */
     val isMulticastActive: Boolean = false,
     /**

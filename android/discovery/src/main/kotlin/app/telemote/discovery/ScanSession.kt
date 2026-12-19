@@ -40,7 +40,7 @@ internal class ScanSession(
     val knownDevices: List<TVDevice>,
     private val output: SendChannel<DiscoverySnapshot>,
 ) {
-    val prober = BrandProber(dependencies.http, dependencies.webSockets, dependencies.streams, configuration.ports)
+    val prober = BrandProber(dependencies, configuration.ports)
     val time: TimeSource.WithComparableMarks = dependencies.timeSource
     val registry = DeviceRegistry(knownDevices)
     val ledger = ProbeLedger(configuration.reprobeInterval)
@@ -56,14 +56,22 @@ internal class ScanSession(
         private set
     var isMulticastActive = false
 
-    /** The hosts of the scanned subnet, nearest first. */
-    var subnetHosts: List<String> = emptyList()
-        private set
-    var subnetKey: String? = null
+    /** The interface whose network is scanned; null while there is none. */
+    var scannedInterface: NetworkInterface? = null
         private set
 
-    /** Set to run a search round, or a sweep, now instead of after the current pause. */
-    var isSearchRoundRequested = false
+    /** The hosts of the scanned subnet, in the order of [SweepPlan.likelyFirst]. */
+    var sweepHosts: List<String> = emptyList()
+        private set
+
+    /** The hosts that answered anything on this network. */
+    val answeringHosts = HashSet<String>()
+
+    /** Changes when the scan needs new sockets: on another network, and back from a freeze. */
+    var socketGeneration = 0
+        private set
+
+    /** Set to sweep now instead of after the current sweep or pause. */
     var isSweepRequested = false
 
     private val describedLocations = HashSet<URI>()
@@ -81,6 +89,7 @@ internal class ScanSession(
                 refreshNetwork()
                 publish()
                 probeKnownDevices()
+                launch { holdMulticastLock() }
                 launch { processJobs() }
                 launch { browseMdns() }
                 launch { runSsdp() }
@@ -164,7 +173,7 @@ internal class ScanSession(
     /** Records a finished probe in the ledger and merges what it found. */
     fun finish(ticket: ProbeTicket, report: BrandProber.Report) {
         ledger.finish(ticket, report.respondedBrands, time.markNow())
-        ingest(report)
+        ingest(report, ticket.host)
     }
 
     private suspend fun processJobs() = coroutineScope {
@@ -217,7 +226,8 @@ internal class ScanSession(
 
     // region Findings
 
-    fun ingest(report: BrandProber.Report) {
+    private fun ingest(report: BrandProber.Report, host: String) {
+        if (report.hostResponded) noteAnswer(host)
         val now = dependencies.wallClock()
         for (candidate in report.candidates) {
             registry.add(candidate, now)
@@ -227,6 +237,7 @@ internal class ScanSession(
 
     fun ingest(advertisement: SsdpAdvertisement) {
         val host = advertisement.host
+        noteAnswer(host)
         val ids = advertisement.deviceUuid?.let { setOf(HardwareId.uuid(it)) }.orEmpty()
         registry.addHint(HostHint(name = RankedName.of(advertisement.lgDeviceName, RankedName.Rank.Announced), hardwareIds = ids), host)
         when (advertisement.target.lowercase()) {
@@ -247,6 +258,7 @@ internal class ScanSession(
 
     fun ingest(description: DeviceDescription?, host: String) {
         if (description == null) return
+        noteAnswer(host)
         val hint = HostHint(
             name = RankedName.of(description.friendlyName, RankedName.Rank.Announced),
             manufacturer = description.manufacturer,
@@ -271,6 +283,11 @@ internal class ScanSession(
         } else {
             enqueueResolution(service)
         }
+    }
+
+    /** [host] exists: from now on it gets unicast searches. */
+    private fun noteAnswer(host: String) {
+        if (answeringHosts.size < configuration.maximumSearchHosts) answeringHosts.add(host)
     }
 
     private fun ingest(clue: MdnsClue, addresses: List<String>) {
@@ -312,34 +329,41 @@ internal class ScanSession(
         get() = knownDevices.map { it.host }.filter { IPv4Host.parse(it)?.isLocalNetwork == true }
 
     /**
-     * Reads the interfaces: whether there is a local network, and the subnet to search and sweep. On a
-     * new subnet every host and known TV is probed again.
+     * Reads the interfaces: whether there is a local network, and the subnet to search and sweep.
+     * Another network starts with nothing known, so every host and known TV there is probed again.
      */
     fun refreshNetwork() {
         val preferred = SubnetPlanner.preferredInterface(dependencies.interfaces.currentInterfaces())
-        if (preferred == null) {
-            network = NetworkStatus.Unavailable
-            subnetHosts = emptyList()
-            subnetKey = null
-            return
-        }
-        network = NetworkStatus.Available
-        val key = SubnetPlanner.subnetKey(preferred)
-        if (key == subnetKey) return
-        subnetKey = key
-        subnetHosts = SubnetPlanner.sweepHosts(preferred, configuration.maximumSweepHosts)
+        network = if (preferred == null) NetworkStatus.Unavailable else NetworkStatus.Available
+        if (preferred == scannedInterface) return
+        scannedInterface = preferred
+        isMulticastActive = false
+        answeringHosts.clear()
         ledger.forget()
-        probeKnownDevices()
+        socketGeneration += 1
+        if (preferred == null) {
+            sweepHosts = emptyList()
+        } else {
+            val nearest = SubnetPlanner.sweepHosts(preferred, configuration.maximumSweepHosts)
+            sweepHosts = SweepPlan.likelyFirst(nearest, preferred.address)
+            probeKnownDevices()
+        }
+    }
+
+    /** Searches and sweeps again at once, with new sockets. */
+    fun startOver() {
+        isSweepRequested = true
+        socketGeneration += 1
     }
 
     /**
-     * Waits for [duration], or less when the scanned subnet changes or [isWoken] turns true. A
+     * Waits for [duration], or less when the scanned network changes or [isWoken] turns true. A
      * cancelled collection ends it at once.
      */
     suspend fun pause(duration: Duration, isWoken: () -> Boolean = { false }) {
-        val subnet = subnetKey
+        val network = scannedInterface
         val deadline = time.markNow() + duration
-        while (subnet == subnetKey && !isWoken()) {
+        while (network == scannedInterface && !isWoken()) {
             val remaining = deadline - time.markNow()
             if (remaining <= Duration.ZERO) return
             delay(minOf(pauseStep, remaining))

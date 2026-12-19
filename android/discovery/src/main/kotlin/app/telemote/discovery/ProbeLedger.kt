@@ -20,7 +20,8 @@ internal data class ProbeTicket(
  * Which hosts and brands a scan probes, and when again (issue #28).
  *
  * - A probe whose endpoint answered (a reply or a refused connection) is not repeated by a sweep for
- *   [reprobeInterval], nor by a targeted probe when a targeted probe got that answer.
+ *   [reprobeInterval], nor by a targeted probe when a targeted probe got that answer. The refusal of
+ *   a TV that is starting up does not count ([ScanSession.finish]).
  * - A probe that got no answer holds nothing back: the host may not exist, a packet may have been
  *   lost, or the system may still be waiting for local network access, which fails every local
  *   packet.

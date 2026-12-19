@@ -1,4 +1,5 @@
-// Ported from ios/Packages/Discovery/Sources/Discovery/Engine/ScanSession+Strategies.swift.
+// Ported from ios/Packages/Discovery/Sources/Discovery/Engine/ScanSession+Strategies.swift (the subnet
+// sweep is in ScanSweep.kt).
 package app.telemote.discovery
 
 import app.telemote.core.Bytes
@@ -6,6 +7,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -22,74 +24,105 @@ internal suspend fun ScanSession.browseMdns() {
 
 // endregion
 
+// region Sockets
+
+/**
+ * Holds the multicast lock from the moment the scan may reach the local network until it ends: without
+ * it, the Wi-Fi chip drops what is sent to a group.
+ */
+internal suspend fun ScanSession.holdMulticastLock() {
+    val lock = dependencies.makeMulticastLock?.invoke() ?: return
+    awaitAccess()
+    val isHeld = lock.acquire()
+    try {
+        awaitCancellation()
+    } finally {
+        if (isHeld) lock.release()
+    }
+}
+
+/**
+ * Runs [use] with a channel on the scanned network for as long as the scan lasts. Another network, and
+ * the way back from a freeze, get a new channel: Android ties a socket to the network it was opened on.
+ * A channel that does not open, or fails, is replaced after `interfaceCheckInterval`. Nothing is opened
+ * before the scan may reach the local network.
+ */
+internal suspend fun ScanSession.withChannelPerNetwork(
+    open: (NetworkInterface) -> DatagramChannel,
+    use: suspend (DatagramChannel, NetworkInterface) -> Unit,
+) {
+    awaitAccess()
+    while (true) {
+        val generation = socketGeneration
+        val network = scannedInterface
+        val channel = network?.let { openQuietly(it, open) }
+        if (network != null && channel != null) {
+            try {
+                runUntil({ generation != socketGeneration }) { use(channel, network) }
+            } finally {
+                channel.close()
+            }
+        }
+        pause(configuration.interfaceCheckInterval) { generation != socketGeneration }
+    }
+}
+
+private fun openQuietly(network: NetworkInterface, open: (NetworkInterface) -> DatagramChannel): DatagramChannel? = try {
+    open(network)
+} catch (error: CancellationException) {
+    throw error
+} catch (error: Exception) {
+    null
+}
+
+/** Runs [work] until it ends, or until [isOver] turns true: then it is cancelled. */
+internal suspend fun ScanSession.runUntil(isOver: () -> Boolean, work: suspend () -> Unit) = coroutineScope {
+    val working = launch { work() }
+    val watching = launch {
+        while (!isOver()) {
+            delay(pauseStep)
+        }
+        working.cancel()
+    }
+    working.join()
+    watching.cancel()
+}
+
+// endregion
+
 // region SSDP
 
-/**
- * Opens the UDP channel and holds the multicast lock, then receives answers and searches until the
- * scan ends. Nothing is sent, and the lock is not taken, before the scan may reach the local network.
- */
+/** Receives answers and searches until the scan ends. */
 internal suspend fun ScanSession.runSsdp() {
-    awaitAccess()
-    val channel = try {
-        dependencies.makeDatagramChannel()
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        return
-    }
-    val lock = dependencies.multicastLock
-    var isLocked = false
-    try {
-        isLocked = lock?.acquire() == true
+    withChannelPerNetwork({ dependencies.makeDatagramChannel() }) { channel, _ ->
         coroutineScope {
-            launch { receive(channel) }
-            searchPeriodically(channel, usesMulticastAtFirst = lock != null)
+            val searching = launch { searchPeriodically(channel) }
+            channel.datagrams.collect { datagram ->
+                SsdpParser.advertisement(datagram.payload.toByteArray(), datagram.host)?.let { ingest(it) }
+            }
+            searching.cancel()
         }
-    } finally {
-        channel.close()
-        if (isLocked) lock?.release()
-    }
-}
-
-private suspend fun ScanSession.receive(channel: DatagramChannel) {
-    channel.datagrams.collect { datagram ->
-        SsdpParser.advertisement(datagram.payload.toByteArray(), datagram.host)?.let { ingest(it) }
     }
 }
 
 /**
- * Search rounds on `searchSchedule`: multicast searches while sending to the SSDP group works, and
- * unicast searches to the known TVs and the subnet in every round (an access point may drop
- * multicast). A new network is searched at once, with multicast tried again; a requested round runs
- * at once. Either starts the schedule over.
+ * Search rounds on `searchSchedule`, which starts over with every new channel. Each round searches by
+ * multicast, where there is any, and by unicast (an access point may drop multicast).
  */
-private suspend fun ScanSession.searchPeriodically(channel: DatagramChannel, usesMulticastAtFirst: Boolean) {
-    var usesMulticast = usesMulticastAtFirst
-    var searchedSubnet = subnetKey
+private suspend fun ScanSession.searchPeriodically(channel: DatagramChannel) {
     var round = 0
     while (true) {
-        awaitAccess()
-        if (searchedSubnet != subnetKey) {
-            searchedSubnet = subnetKey
-            usesMulticast = usesMulticastAtFirst
-            round = 0
-        }
-        if (isSearchRoundRequested) {
-            isSearchRoundRequested = false
-            round = 0
-        }
         val started = time.markNow()
-        if (usesMulticast) {
-            usesMulticast = searchMulticast(channel)
-            if (isMulticastActive != usesMulticast) {
-                isMulticastActive = usesMulticast
-                publish()
-            }
+        val usesMulticast = dependencies.makeMulticastLock != null && searchMulticast(channel)
+        if (isMulticastActive != usesMulticast) {
+            isMulticastActive = usesMulticast
+            publish()
         }
         searchUnicast(channel)
         round += 1
-        val gap = ScanSchedule.gap(round, configuration.searchSchedule, configuration.searchInterval)
-        pause((started + gap) - time.markNow()) { isSearchRoundRequested }
+        val interval = if (usesMulticast) configuration.multicastSearchInterval else configuration.unicastSearchInterval
+        val gap = ScanSchedule.gap(round, configuration.searchSchedule, interval)
+        pause((started + gap) - time.markNow())
     }
 }
 
@@ -105,12 +138,12 @@ private suspend fun searchMulticast(channel: DatagramChannel): Boolean {
 }
 
 /**
- * Every search target to the known TVs and the nearest `maximumSearchHosts` hosts of the subnet,
- * twice (TVs skip searches now and then, samsung.md §2).
+ * Every search target to the known TVs and the hosts that answered anything, twice (TVs skip searches
+ * now and then, samsung.md §2). The rest of the subnet is left to the sweep: a search for a host that may
+ * not exist costs broadcasts as well (#28).
  */
 private suspend fun ScanSession.searchUnicast(channel: DatagramChannel) {
-    val nearest = subnetHosts.take(configuration.maximumSearchHosts.coerceAtLeast(0))
-    val hosts = (knownHosts + nearest).distinct()
+    val hosts = (answeringHosts + knownHosts).sorted()
     if (hosts.isEmpty()) return
     sendUnicastSearches(channel, hosts)
     delay(REPEAT_PAUSE)
@@ -144,63 +177,6 @@ private suspend fun sendQuietly(channel: DatagramChannel, datagram: Bytes, host:
 
 // endregion
 
-// region Subnet sweep
-
-/**
- * Probes every host of the subnet once the searches had a head start there (`sweepDelay`), then on
- * `sweepSchedule`, and at once when a sweep is requested, which starts the schedule over, as does a
- * new network. A sweep never starts sooner after the last one ended than that one took (the probe
- * load stays calm on a large subnet).
- */
-internal suspend fun ScanSession.sweepPeriodically() {
-    var sweptSubnet: String? = null
-    var round = 0
-    while (true) {
-        awaitAccess()
-        val subnet = subnetKey
-        if (subnet != sweptSubnet) {
-            pause(configuration.sweepDelay) { isSweepRequested }
-            if (subnet != subnetKey) continue
-            sweptSubnet = subnet
-            round = 0
-        }
-        if (isSweepRequested) {
-            isSweepRequested = false
-            round = 0
-        }
-        val started = time.markNow()
-        sweep()
-        round += 1
-        val gap = ScanSchedule.gap(round, configuration.sweepSchedule, configuration.resweepInterval)
-        val next = ScanSchedule.nextSweepStart(started, time.markNow(), gap)
-        pause(next - time.markNow()) { isSweepRequested }
-    }
-}
-
-/** Probes the due brands of every subnet host, `sweepConcurrency` hosts at once, nearest first. */
-private suspend fun ScanSession.sweep() {
-    forEachConcurrently(subnetHosts, configuration.sweepConcurrency) { host ->
-        val ticket = ledger.sweepTicket(host, now = time.markNow()) ?: return@forEachConcurrently
-        val report = prober.probe(host, ticket.brands, configuration.probeTimeout)
-        finishSweepProbe(ticket, report)
-    }
-}
-
-/**
- * Records a sweep probe. A host that answered on one brand's port, but neither turned out to be a TV
- * nor answered on another brand's port, gets a second, longer look at the silent ones: a TV can be
- * slow to answer (samsung.md §2). Silent hosts wait for the next sweep.
- */
-private fun ScanSession.finishSweepProbe(ticket: ProbeTicket, report: BrandProber.Report) {
-    finish(ticket, report)
-    val silent = ticket.brands - report.respondedBrands
-    if (report.hostResponded && report.candidates.isEmpty() && silent.isNotEmpty()) {
-        enqueueProbe(ticket.host, silent)
-    }
-}
-
-// endregion
-
 // region Network
 
 /**
@@ -212,8 +188,7 @@ internal suspend fun ScanSession.watchNetwork() {
     while (true) {
         delay(configuration.interfaceCheckInterval)
         if (runningTime.tick(time.markNow())) {
-            isSearchRoundRequested = true
-            isSweepRequested = true
+            startOver()
         }
         refreshAccess()
         refreshNetwork()
@@ -225,6 +200,14 @@ internal suspend fun ScanSession.watchNetwork() {
 
 /** The schedules of search rounds and sweeps. */
 internal object ScanSchedule {
+    /**
+     * When the sweep may ask the next host, after a request that was due at [due] and went out at
+     * [sentAt]. A late timer is made up for, but a longer delay never ends in a burst: two requests
+     * are at least half an [interval] apart.
+     */
+    fun nextRequest(due: ComparableTimeMark, sentAt: ComparableTimeMark, interval: Duration): ComparableTimeMark =
+        maxOf(due + interval, sentAt + interval / 2)
+
     /**
      * `gap` after the last sweep started, but never sooner after it ended than it took: sweeping
      * takes at most half the time.
