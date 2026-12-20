@@ -246,7 +246,7 @@ All countries and regions where Google Play distributes paid content.
   - Countries: all 178, the same as the subscription's prices. Choosing them ended the track's sync with
     production's countries.
   - Release "3 (0.1.0)" (version code 3) carries version code 2's first-build notes, because these testers
-    start with this build. Release "4 (0.1.0)" (version code 4) replaces it once Google's review has passed.
+    start with this build. Release "4 (0.1.0)" (version code 4) replaced it on 2026-12-19 at 21:55 UTC.
 - **Release notes.** In all 10 listing languages; en-AU, en-CA and en-GB repeat en-US. fr-CA and es-419 use
   their listings' words ("courriel", "control remoto").
 - **Checks before an upload.** Build with `-UniversalApk` and install that APK on the emulator: a fresh
@@ -278,22 +278,23 @@ All countries and regions where Google Play distributes paid content.
     panel and back with the pad open, using the Samsung mock TV, all without a crash. The signed universal
     APK opened to sign-in on the emulator with no crash (cold start 738 ms, then 387 ms). Play reported no
     device lost or gained, and a 1.29 MB update.
-  - Version code 4 (0.1.0, `main` at c579395), 2026-12-19. Sent to the closed test at 21:35 UTC as release
-    "4 (0.1.0)"; internal testing keeps version code 3. It carries #48: a TV that is on but out of reach is
-    listed with the steps to restart it, a TV that is starting up appears by itself, and a TV that vanished is
-    noticed within about 25 s. Its release notes in the 10 languages say so. Before the upload the minified
-    check passed, 10 fresh installs at 31be057 and 3 at c579395, with a stand-in for the TV that was out of
-    reach, starting up, switched off, and vanished without a word, and with one that nobody touched for 3
-    minutes; no crash. The signed universal APK opened to sign-in with no crash (cold start 1643 ms, then about
-    770 ms). That is the emulator, not the version: side by side, version codes 3 and 4 started equally fast
-    (medians of 10 cold starts: 975 and 948 ms). Play reported no device lost or gained, and 25 KB more to
-    download.
+  - Version code 4 (0.1.0, `main` at c579395), 2026-12-19. Sent to the closed test at 21:35 UTC as release "4
+    (0.1.0)" and with the testers since 21:55 UTC; internal testing keeps version code 3. It carries #48: a TV
+    that is on but out of reach is listed with the steps to restart it, a TV that is starting up appears by
+    itself, and a TV that vanished is noticed within about 25 s. Its release notes in the 10 languages say so.
+    Before the upload the minified check passed, 10 fresh installs at 31be057 and 3 at c579395, with a stand-in
+    for the TV that was out of reach, starting up, switched off, and vanished without a word, and with one that
+    nobody touched for 3 minutes; no crash. The signed universal APK opened to sign-in with no crash (cold start
+    1643 ms, then about 770 ms). That is the emulator, not the version: side by side, version codes 3 and 4
+    started equally fast (medians of 10 cold starts: 975 and 948 ms). Play reported no device lost or gained,
+    and 25 KB more to download.
 - **Review.** The listing, app content and store settings (18 changes) were sent for review on 2026-12-16.
   Later that morning the 7 closed testing changes were sent too. Play cancels a running review when new
   changes are sent, so the review restarted with all of them. Until it ended, testers saw the temporary name
   "app.telemote (unreviewed)". It has passed: release "3 (0.1.0)" is available to the closed test (seen on
   2026-12-19). A new closed test release goes through Play's quick checks (up to 14 minutes) and then a review
   of its own, which Play says usually ends within 7 days; until then the testers keep the release before it.
+  Release "4 (0.1.0)" was through both 20 minutes after it was sent.
 - **Production.** Not available yet. Production access is applied for from the Play Console dashboard, after
   a closed test with at least 12 testers opted in for at least 14 days (the dashboard's checklist on
   2026-12-16). Countries for production are set then.

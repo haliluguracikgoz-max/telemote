@@ -409,7 +409,7 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
 - [x] A TV that is on but out of reach, as on iOS since TestFlight build 12 (#28): hear its announcement, say "restart
       the TV", wait for a TV that is starting up, sweep at a calmer pace, show nothing from before a long sleep, and
       notice a TV that vanished within about 25 s (#48 closed: 1d9541b to c579395, android.yml run 50537021606 green;
-      sent to the closed test on 2026-12-19 as version code 4. Not tried on a real phone yet: #49)
+      in the closed test since 2026-12-19 as version code 4. Not tried on a real phone yet: #49)
 - [ ] B3 premium input features: keyboard, app list, channel list (after their iOS counterparts)
 - [ ] B4 more brands, incl. Fire TV ADB fallback (`dadb`)
 - [ ] B5 Glance widgets, Quick Settings tile, notification remote, hardware volume keys, shortcuts, Wear OS app + Tile
@@ -467,5 +467,5 @@ B10). Sessions keep their iOS work stream on Android (ownership map in `CLAUDE.m
         production application.
         (2026-12-16: 178 countries, feedback to the support page. Release "3 (0.1.0)" sent for review together
         with the store changes. 2026-12-19: that review has passed, and 12 testers have been opted in without a
-        break for 2 days, so the 14 days end on about 2026-12-31. Release "4 (0.1.0)" (#48) was sent for review at
-        21:35 UTC; the count stayed at 2 days.)
+        break for 2 days, so the 14 days end on about 2026-12-31. Release "4 (0.1.0)" (#48) was sent at
+        21:35 UTC and has been with the testers since 21:55 UTC; the count stayed at 2 days.)
