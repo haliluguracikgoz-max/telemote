@@ -1,7 +1,11 @@
 Thank you for reviewing Telemote, a remote control for smart TVs on the user's home Wi-Fi network.
 
 THIS BUILD
-Build 12 replaces build 9, which we withdrew from review on December 19, 2026. Two areas changed: how the app finds TVs on the local network and reconnects to them (it now also uses the Multicast Networking entitlement that Apple granted us), and what it shows when a TV is on but does not respond or when iOS blocks local network access. Sign-in, the Demo TV, the subscription, Settings and the privacy choices are the same.
+Build 12, unchanged. The next section answers App Review's automated message of December 20, 2026.
+
+NO VPN FEATURES
+Telemote is not a VPN app and has no VPN features. It does not use the NetworkExtension framework, has no VPN or Network Extensions entitlement, installs no VPN configuration, and does not route, filter or inspect traffic. It collects, uses, stores and shares no user information using VPN. Its Multicast Networking entitlement is used only to find TVs on the local network and to wake them.
+VPN is mentioned only in help texts and in the App Store description: a VPN from another app can make the TV unreachable. The troubleshooting step "Turn off VPN" checks the names of the device's network interfaces to see whether a VPN is on. The result is only shown on screen, never stored or sent.
 
 SIGN-IN (required at first launch)
 1. After the first screen, enter the email address from Sign-In Information (User name) and tap Send code.

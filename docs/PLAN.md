@@ -354,11 +354,13 @@
   at a time and starts a withdrawn one from the beginning. `app-store.yml` does all of it: modes withdraw, sync with the
   build number, submit (b14ca14). Left for the next version: #31 (the app's privacy manifest,
   device-neutral "phone" copy, the iPad layout, the cut welcome text, optional App Store Connect items)
-- [ ] App Review passes (#30). It rejected 0.1.0 (12) on 2026-12-20 between 01:01 and 03:01 UTC (audit run
-  50573303570: version Rejected, submission Unresolved Issues, subscription Ready to Submit). Why is written only on
-  the App Review page in App Store Connect, which needs the owner's sign-in: the API has no review messages. What
-  our side shows: a few minutes after the submission two devices (iOS 26.5 and 27.3) opened the app, and one signed in
-  with the demo account without an error; no iOS device called our API in the hours in which the decision fell
+- [ ] App Review passes (#30). An automated message stopped 0.1.0 (12) on 2026-12-20 at 01:55 UTC (version Rejected,
+  submission Unresolved Issues, the subscription still Ready for Review; no guideline number): "An automated analysis
+  indicates the app contains VPN functionality". The app has none: the signed build carries no VPN or Network Extensions
+  entitlement (release run 50514920528) and its debug symbols show no NetworkExtension code, RevenueCat included. VPN
+  occurs only in help texts, the store description and the troubleshooting check `VPNStatus`, whose answer stays on the
+  screen. Apple asks for a reply and for the same clarification in the App Review notes, not for a new build. Both are
+  written (`docs/REVIEW_NOTES.md`, "Reply about VPN"); the reply and the resubmission wait for the owner's OK
 - [ ] Store extras (#31): App Store Server Notifications to RevenueCat, the subscription image, the product page
   header and the Accessibility Nutrition Labels
   (2026-12-16. Server notifications done: RevenueCat asks for the account password before it reveals or applies the

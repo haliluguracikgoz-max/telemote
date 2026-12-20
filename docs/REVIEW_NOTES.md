@@ -39,5 +39,48 @@ because some TVs answer no search at all (#28, build 11).
 - Submitted on 2026-12-16 (build 9) and again on 2026-12-19 (build 12, after we withdrew build 9), each time with the
   subscription and its group (`docs/PLAN.md` Phase 10). The notes' section "This build" says what changed: update or
   remove it before the next submission.
-- Build 12 was rejected on 2026-12-20. App Review's message and our reply to it exist only on the App Review page in
-  App Store Connect (the owner signs in); the App Store Connect API has neither.
+- Build 12 was rejected on 2026-12-20 by an automated message about VPN (next section). App Review's messages and our
+  replies exist only on the App Review page in App Store Connect (the owner signs in); the App Store Connect API has
+  neither.
+- Apple's rules for a rejected submission (App Store Connect Help): the reply takes up to 4,000 characters and files;
+  the same build can be resubmitted when only metadata changed; a rejected item can be edited once before the
+  resubmission, so finish every change before Add for Review; cancelling the submission starts the review over.
+
+## Reply about VPN (build 12, 2026-12-20)
+
+App Review's message of 2026-12-20, 01:55 UTC is automated and names no guideline: an analysis found VPN functionality
+in the app. It asks what user information the app collects using VPN, for what purposes, and whether it is shared or
+stored; an app without VPN features confirms that in a reply and in the App Review notes. The message does not say what
+the analysis found.
+
+Checked in build 12: the signed App Store package has no Personal VPN or Network Extensions entitlement; its debug
+symbols (our code and RevenueCat) contain no NetworkExtension class or framework; `VPNStatus` (the troubleshooting
+step "Turn off VPN") is the only code about VPN, and its answer goes to the screen only: no usage event, no log, no
+file. The multicast entitlement is the only networking entitlement.
+
+The reply, to send on the App Review page once the owner agrees (the notes' section "No VPN features" says the same):
+
+> Hello,
+>
+> Thank you for your message. We confirm that Telemote does not have VPN features.
+>
+> Telemote is a remote control for smart TVs on the user's own Wi-Fi network. It is not a VPN app and does not provide a VPN service:
+> - It does not use the NetworkExtension framework (no NEVPNManager, packet tunnel, app proxy, DNS proxy or content filter), and it has no Personal VPN or Network Extensions entitlement.
+> - It does not create or install any VPN configuration or profile, and it does not route, filter or inspect the device's network traffic.
+> - Its only networking entitlement is Multicast Networking (com.apple.developer.networking.multicast), which Apple granted to us. It is used only to find TVs on the local network and to wake them.
+>
+> Where the app mentions VPN:
+> A VPN from another app can make a TV on the home network unreachable. For that reason, our help texts and the App Store description mention VPN, and the troubleshooting guide has a step called "Turn off VPN". When that step is tested, the app reads the names of the device's network interfaces from the system proxy settings (CFNetworkCopySystemProxySettings) to see whether a VPN is on. The result is only shown on the screen. It is not stored, and it is not sent to us or to anyone else.
+>
+> Answers to your questions:
+> 1. What user information is the app collecting using VPN? None.
+> 2. For what purposes? None, because no information is collected using VPN.
+> 3. Will the data be shared with any third parties, and where will it be stored? There is no such data, so nothing is shared or stored.
+>
+> We have also added this clarification to the App Review Information section (Notes). The build is unchanged: version 0.1.0 (12).
+>
+> Please let us know if you need any other information.
+>
+> Best regards,
+> Telemote
+> support@telemote.help
