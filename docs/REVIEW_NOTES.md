@@ -42,6 +42,14 @@ because some TVs answer no search at all (#28, build 11).
 - Build 12 was rejected on 2026-12-20 by an automated message about VPN (next section), answered and resubmitted the
   same day. App Review's messages and our replies exist only on the App Review page in App Store Connect (the owner
   signs in); the App Store Connect API has neither.
+- App Review opens the app on two devices at once, with the one demo account. On 2026-12-20, four minutes after the
+  resubmission, the iOS 27.3 device asked for a code three times and never entered one, and the iOS 26.5 device got
+  `429` for the 60-second wait between codes, so neither signed in. Since daba59c (live at 06:00 UTC that day) a
+  second device shares the pending code, and the code works on several devices until it expires (`docs/API.md`).
+  Why the iOS 27.3 device never enters a code is not known. The code screen works there: an iPhone 18 Pro and an
+  iPad Air simulator with iOS 27.3 signed in key by key and by pasting (run 50588060057).
+- After a submission, look at what Apple's devices do: `http{service=api client_ua=Telemote*}` in Railway's logs. The
+  log line `review demo login` means that a reviewer is in.
 - A rejected submission, step by step (done on 2026-12-20): write the metadata (`app-store.yml`, mode sync), send the
   reply with Reply to App Review (up to 4,000 characters, files possible), open Edit next to the rejected version,
   press Update Review there, then Resubmit to App Review on the submission page, which is grey until then. The same

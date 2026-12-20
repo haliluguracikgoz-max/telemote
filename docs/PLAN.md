@@ -362,7 +362,9 @@
   screen. Apple asks for a reply and for the same clarification in the App Review notes, not for a new build. With the
   owner's OK the notes were written (sync run 50585753310), the reply was sent at 05:25 UTC and the same build, with
   the subscription and its group, went back to App Review at 05:26 UTC on 2026-12-20: Waiting for Review (audit
-  50585957905). Text of the reply: `docs/REVIEW_NOTES.md`, "Reply about VPN"
+  50585957905). Text of the reply: `docs/REVIEW_NOTES.md`, "Reply about VPN". Two of Apple's devices opened the app at
+  05:30 UTC and neither signed in: they share one demo account, and the 60-second wait between codes refused the second
+  one. Fixed on the server the same day with the owner's OK (daba59c, live at 06:00 UTC), no new build
 - [ ] Store extras (#31): App Store Server Notifications to RevenueCat, the subscription image, the product page
   header and the Accessibility Nutrition Labels
   (2026-12-16. Server notifications done: RevenueCat asks for the account password before it reveals or applies the
