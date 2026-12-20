@@ -39,3 +39,5 @@ because some TVs answer no search at all (#28, build 11).
 - Submitted on 2026-12-16 (build 9) and again on 2026-12-19 (build 12, after we withdrew build 9), each time with the
   subscription and its group (`docs/PLAN.md` Phase 10). The notes' section "This build" says what changed: update or
   remove it before the next submission.
+- Build 12 was rejected on 2026-12-20. App Review's message and our reply to it exist only on the App Review page in
+  App Store Connect (the owner signs in); the App Store Connect API has neither.

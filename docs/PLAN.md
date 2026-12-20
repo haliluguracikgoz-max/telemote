@@ -354,6 +354,11 @@
   at a time and starts a withdrawn one from the beginning. `app-store.yml` does all of it: modes withdraw, sync with the
   build number, submit (b14ca14). Left for the next version: #31 (the app's privacy manifest,
   device-neutral "phone" copy, the iPad layout, the cut welcome text, optional App Store Connect items)
+- [ ] App Review passes (#30). It rejected 0.1.0 (12) on 2026-12-20 between 01:01 and 03:01 UTC (audit run
+  50573303570: version Rejected, submission Unresolved Issues, subscription Ready to Submit). Why is written only on
+  the App Review page in App Store Connect, which needs the owner's sign-in: the API has no review messages. What
+  our side shows: a few minutes after the submission two devices (iOS 26.5 and 27.3) opened the app, and one signed in
+  with the demo account without an error; no iOS device called our API in the hours in which the decision fell
 - [ ] Store extras (#31): App Store Server Notifications to RevenueCat, the subscription image, the product page
   header and the Accessibility Nutrition Labels
   (2026-12-16. Server notifications done: RevenueCat asks for the account password before it reveals or applies the
