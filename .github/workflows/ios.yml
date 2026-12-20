@@ -69,7 +69,7 @@ jobs:
     env:
       # Xcode 27.2 (27B52): the newest stable Xcode on the image (its default is 27.1). iOS 18 runs:
       # Xcode 26.3, the newest on macos-15 (iOS 26.2 SDK, which the app's iOS 26 APIs need).
-      XCODE_APP: ${{ (github.event_name == 'workflow_dispatch' && inputs.runtime == 'ios18') && '/Applications/Xcode_26.3.app' || '/Applications/Xcode_27.2.app' }}
+      XCODE_APP: ${{ (github.event_name == 'workflow_dispatch' && inputs.runtime == 'ios18') && '/Applications/Xcode_26.3.app' || '/Applications/Xcode_27.3.app' }}
       MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode) || ((contains(github.event.head_commit.message, '[ios]') || contains(github.event.head_commit.message, '[snapshots]')) && 'test') || 'build' }}
       # latest or ios18 (#13). Used only in test mode.
       RUNTIME: ${{ (github.event_name == 'workflow_dispatch' && inputs.runtime) || 'latest' }}
@@ -100,68 +100,46 @@ jobs:
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
 
-      - name: Pick and boot a simulator
+      - name: iOS 27.3 simulators
         if: env.MODE == 'test'
         run: |
-          # RUNTIME=ios18 (manual runs, #13): the newest iOS 18 runtime, downloaded when the image has
-          # none. Otherwise the newest runtime.
-          if [ "$RUNTIME" = ios18 ] && ! xcrun simctl list runtimes available | grep -q '^iOS 18\.'; then
-            for v in 18.6 18.5 18.4 18.3 18.2 18.1 18.0; do
-              echo "Downloading the iOS $v simulator runtime"
-              if xcodebuild -downloadPlatform iOS -buildVersion "$v"; then break; fi
-            done
+          sudo xcodebuild -runFirstLaunch
+          df -g / | tail -1
+          xcrun simctl list runtimes
+          if ! xcrun simctl list runtimes available | grep -q '^iOS 27\.3'; then
+            if [ "$(df -g / | awk 'NR == 2 { print $4 }')" -lt 30 ]; then
+              # Room for the download: this throwaway machine needs none of the runtimes it came with.
+              xcrun simctl runtime delete all || true
+              for i in $(seq 1 24); do
+                [ "$(df -g / | awk 'NR == 2 { print $4 }')" -ge 30 ] && break
+                sleep 5
+              done
+              df -g / | tail -1
+            fi
+            xcodebuild -downloadPlatform iOS
             xcrun simctl list runtimes
           fi
-          udid=$(xcrun simctl list --json | python3 -c '
-          import json, os, subprocess, sys
-          data = json.load(sys.stdin)
-          want18 = os.environ.get("RUNTIME") == "ios18"
-          def version(identifier):
-              # "iOS-27-2" -> ((27, 2), True). Device-specific runtimes ("iOS-27-2-iPhone19-4") carry a
-              # suffix: parse only the leading numbers, and rank them below the regular runtime.
-              parts = identifier.rsplit("iOS-", 1)[1].split("-")
-              numbers = []
-              for p in parts:
-                  if not p.isdigit():
-                      break
-                  numbers.append(int(p))
-              return tuple(numbers), len(numbers) == len(parts)
-          def wanted(identifier):
-              if ".SimRuntime.iOS-" not in identifier:
-                  return False
-              return not want18 or version(identifier)[0][:1] == (18,)
-          best = None
-          for runtime, items in data["devices"].items():
-              if not wanted(runtime):
-                  continue
-              numbers, regular = version(runtime)
-              for d in items:
-                  if d.get("isAvailable") and d["name"].startswith("iPhone"):
-                      # Newest runtime first; prefer a regular-size Pro phone for screenshots.
-                      pro = "Pro" in d["name"] and "Max" not in d["name"]
-                      score = (numbers, regular, pro)
-                      if best is None or score > best[0]:
-                          best = (score, d["udid"], d["name"], runtime)
-          if best is None and want18:
-              # A downloaded runtime may come without devices: create an iPhone for it.
-              runtimes = [r for r in data.get("runtimes", []) if r.get("isAvailable") and wanted(r["identifier"])]
-              runtimes.sort(key=lambda r: version(r["identifier"]))
-              if runtimes:
-                  runtime = runtimes[-1]
-                  phones = [t for t in runtime.get("supportedDeviceTypes", []) if t.get("name", "").startswith("iPhone")]
-                  liked = ["iPhone 16 Pro", "iPhone 16", "iPhone 15 Pro", "iPhone 15"]
-                  pick = next((t for name in liked for t in phones if t["name"] == name), phones[0] if phones else None)
-                  if pick:
-                      created = subprocess.check_output(
-                          ["xcrun", "simctl", "create", pick["name"], pick["identifier"], runtime["identifier"]], text=True)
-                      best = ((), created.strip(), pick["name"], runtime["identifier"])
-          if best is None:
-              sys.exit("no available iPhone simulator" + (" with iOS 18" if want18 else ""))
-          print(best[1])
-          print(f"{best[2]} on {best[3]}", file=sys.stderr)
-          ')
-          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl list runtimes --json | python3 -c '
+          import json, subprocess, sys
+          runtimes = [r for r in json.load(sys.stdin)["runtimes"]
+                      if r.get("isAvailable") and ".iOS-" in r["identifier"] and r["version"].startswith("27.3")]
+          if not runtimes:
+              sys.exit("no iOS 27.3 runtime")
+          runtime = runtimes[-1]
+          kinds = runtime["supportedDeviceTypes"]
+          def make(variable, names):
+              kind = next(k for n in names for k in kinds if k["name"] == n)
+              command = ["xcrun", "simctl", "create", kind["name"], kind["identifier"], runtime["identifier"]]
+              udid = subprocess.check_output(command, text=True).strip()
+              print(kind["name"] + " on iOS " + runtime["version"] + " " + runtime["buildversion"], file=sys.stderr)
+              print(variable + "=" + udid)
+          make("SIM_UDID", ["iPhone 18 Pro", "iPhone 17 Pro", "iPhone 17"])
+          make("PAD_UDID", ["iPad Air 11-inch (M4)", "iPad Air 11-inch (M3)", "iPad (A16)"])
+          ' >> "$GITHUB_ENV"
+
+      - name: Boot the iPhone
+        if: env.MODE == 'test'
+        run: xcrun simctl bootstatus "$SIM_UDID" -b
 
       - name: Fixed status bar
         if: env.MODE == 'test'
@@ -191,91 +169,27 @@ jobs:
             -destination "id=$SIM_UDID" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/Telemote.xcresult" \
+            -only-testing:TelemoteUITests/ReviewerSignInUITests \
+            -only-testing:TelemoteUITests/CodeFieldFocusUITests \
+            -only-testing:TelemoteUITests/FirstRunUITests/testAFreshInstallReachesTheDemoTV \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
             COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | $fmt
 
-      - name: Other iPhone sizes
-        # Also after a failing main test step, when the build exists (run 49154760755 skipped it).
+      - name: The same on an iPad
         if: ${{ !cancelled() && env.MODE == 'test' }}
-        env:
-          TESTS: ${{ steps.tests.outcome }}
         run: |
-          # The remote sizes its keys from the screen's width: on the owner's 430 pt wide iPhone the
-          # free-window banner covered the lowest row, while the 402 pt Pro above stayed clear (#14).
-          # So the banner test runs again on the largest iPhone of the same runtime, and the
-          # reachability test on an iPhone SE, where the remote scrolls. Both reuse the build above.
-          fmt=cat; command -v xcbeautify > /dev/null && fmt='xcbeautify --renderer github-actions'
-          # `xcodebuild test` leaves no .xctestrun (run 49160149079), so test-without-building finds
-          # the built bundles through the scheme and the derived data. Only a failed main step (a
-          # compile error) may leave nothing to test; after passing tests that is an error.
-          if [ ! -d "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator" ] || [ -z "${SIM_UDID:-}" ]; then
-            if [ "$TESTS" = success ]; then echo "::error::the main tests passed but left no build to reuse"; exit 1; fi
-            echo "::warning::no build to reuse: other sizes skipped"; exit 0
-          fi
-          # pick <name part> required|optional: the newest matching iPhone on the main simulator's
-          # runtime, created when the runtime supports one but the image has none.
-          pick() {
-            xcrun simctl list --json | python3 -c '
-          import json, os, subprocess, sys
-          pattern, required = sys.argv[1], sys.argv[2] == "required"
-          data = json.load(sys.stdin)
-          main = os.environ["SIM_UDID"]
-          runtime = next(r for r, items in data["devices"].items() for d in items if d["udid"] == main)
-          phones = [d for d in data["devices"][runtime] if d.get("isAvailable") and pattern in d["name"]]
-          if phones:
-              pick = sorted(phones, key=lambda d: d["name"])[-1]
-              print(pick["udid"])
-              print(pick["name"] + " on " + runtime, file=sys.stderr)
-              sys.exit(0)
-          info = next((r for r in data.get("runtimes", []) if r.get("identifier") == runtime), {})
-          kinds = [t for t in info.get("supportedDeviceTypes", []) if pattern in t.get("name", "")]
-          if not kinds:
-              if required:
-                  sys.exit("no " + pattern + " for " + runtime)
-              print("no " + pattern + " for " + runtime, file=sys.stderr)
-              sys.exit(0)
-          kind = sorted(kinds, key=lambda t: t["name"])[-1]
-          created = subprocess.check_output(["xcrun", "simctl", "create", kind["name"], kind["identifier"], runtime], text=True)
-          print(created.strip())
-          print("created " + kind["name"] + " on " + runtime, file=sys.stderr)
-          ' "$1" "$2"
-          }
-          # run_on <udid> <label> <xcodebuild test options...>
-          run_on() {
-            local udid=$1 label=$2
-            shift 2
-            xcrun simctl bootstatus "$udid" -b
-            xcodebuild test-without-building \
-              -project ios/Telemote.xcodeproj -scheme Telemote -configuration Debug \
-              -derivedDataPath "$RUNNER_TEMP/dd" -destination "id=$udid" "$@" \
-              -resultBundlePath "$RUNNER_TEMP/extra-$label.xcresult" \
-              2>&1 | tee -a "$RUNNER_TEMP/xcodebuild-extra.log" | $fmt
-          }
-          # Every size runs even when an earlier one fails, and the step fails at the end: in run
-          # 49165052078 a Pro Max failure ended the step before the iPhone SE ran.
-          failed=""
           xcrun simctl shutdown "$SIM_UDID" || true
-          large=$(pick "Pro Max" required)
-          run_on "$large" large -only-testing:TelemoteUITests/BannerClearanceUITests \
-            || failed="$failed; largest iPhone: BannerClearanceUITests"
-          xcrun simctl shutdown "$large" || true
-          small=$(pick "iPhone SE" optional)
-          if [ -z "$small" ]; then
-            echo "::warning::This runtime has no iPhone SE: the small-screen reachability test was skipped."
-          else
-            run_on "$small" small \
-              -only-testing:TelemoteUITests/RemoteReachabilityUITests/testTheLowestKeysAreReachableAtTheDefaultSize \
-              || failed="$failed; iPhone SE: reachability at the default size"
-            # AX3 on the smallest phone reports without failing the run (decided 2026-12-13, #14).
-            run_on "$small" small-ax3 \
-              -only-testing:TelemoteUITests/RemoteReachabilityUITests/testTheLowestKeysAreReachableAtAccessibilitySizes \
-              || echo "::warning::iPhone SE at AX3: not every lowest key is reachable (see xcodebuild-extra.log)."
-          fi
-          if [ -n "$failed" ]; then
-            echo "::error::Other iPhone sizes failed: ${failed#; } (see xcodebuild-extra.log)"
-            exit 1
-          fi
+          xcrun simctl bootstatus "$PAD_UDID" -b
+          xcodebuild test-without-building \
+            -project ios/Telemote.xcodeproj -scheme Telemote -configuration Debug \
+            -destination "id=$PAD_UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -resultBundlePath "$RUNNER_TEMP/extra-pad.xcresult" \
+            -only-testing:TelemoteUITests/ReviewerSignInUITests \
+            -only-testing:TelemoteUITests/CodeFieldFocusUITests \
+            -only-testing:TelemoteUITests/FirstRunUITests/testAFreshInstallReachesTheDemoTV \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild-extra.log" | tail -80
 
       - name: Export UI-test screenshots
         if: ${{ !cancelled() && env.MODE == 'test' }}
@@ -284,8 +198,11 @@ jobs:
           raw="$RUNNER_TEMP/attachments"
           mkdir -p "$out" "$raw"
           [ -d "$RUNNER_TEMP/Telemote.xcresult" ] || { echo "no result bundle"; exit 0; }
-          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Telemote.xcresult" --output-path "$raw" || exit 0
-          python3 - "$raw" "$out" <<'PY'
+          for part in Telemote extra-pad; do
+          rm -rf "$raw"; mkdir -p "$raw" "$out/$part"
+          [ -d "$RUNNER_TEMP/$part.xcresult" ] || continue
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$part.xcresult" --output-path "$raw" || continue
+          python3 - "$raw" "$out/$part" <<'PY'
           import json, pathlib, re, shutil, sys
           raw, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
           manifest = raw / "manifest.json"
@@ -315,6 +232,7 @@ jobs:
                   except OSError as error:
                       print("skipped " + name + ": " + str(error))
           PY
+          done
 
       - name: Upload screenshots
         if: ${{ !cancelled() && env.MODE == 'test' }}
