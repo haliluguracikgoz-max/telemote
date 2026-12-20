@@ -359,8 +359,10 @@
   indicates the app contains VPN functionality". The app has none: the signed build carries no VPN or Network Extensions
   entitlement (release run 50514920528) and its debug symbols show no NetworkExtension code, RevenueCat included. VPN
   occurs only in help texts, the store description and the troubleshooting check `VPNStatus`, whose answer stays on the
-  screen. Apple asks for a reply and for the same clarification in the App Review notes, not for a new build. Both are
-  written (`docs/REVIEW_NOTES.md`, "Reply about VPN"); the reply and the resubmission wait for the owner's OK
+  screen. Apple asks for a reply and for the same clarification in the App Review notes, not for a new build. With the
+  owner's OK the notes were written (sync run 50585753310), the reply was sent at 05:25 UTC and the same build, with
+  the subscription and its group, went back to App Review at 05:26 UTC on 2026-12-20: Waiting for Review (audit
+  50585957905). Text of the reply: `docs/REVIEW_NOTES.md`, "Reply about VPN"
 - [ ] Store extras (#31): App Store Server Notifications to RevenueCat, the subscription image, the product page
   header and the Accessibility Nutrition Labels
   (2026-12-16. Server notifications done: RevenueCat asks for the account password before it reveals or applies the

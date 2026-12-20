@@ -39,12 +39,14 @@ because some TVs answer no search at all (#28, build 11).
 - Submitted on 2026-12-16 (build 9) and again on 2026-12-19 (build 12, after we withdrew build 9), each time with the
   subscription and its group (`docs/PLAN.md` Phase 10). The notes' section "This build" says what changed: update or
   remove it before the next submission.
-- Build 12 was rejected on 2026-12-20 by an automated message about VPN (next section). App Review's messages and our
-  replies exist only on the App Review page in App Store Connect (the owner signs in); the App Store Connect API has
-  neither.
-- Apple's rules for a rejected submission (App Store Connect Help): the reply takes up to 4,000 characters and files;
-  the same build can be resubmitted when only metadata changed; a rejected item can be edited once before the
-  resubmission, so finish every change before Add for Review; cancelling the submission starts the review over.
+- Build 12 was rejected on 2026-12-20 by an automated message about VPN (next section), answered and resubmitted the
+  same day. App Review's messages and our replies exist only on the App Review page in App Store Connect (the owner
+  signs in); the App Store Connect API has neither.
+- A rejected submission, step by step (done on 2026-12-20): write the metadata (`app-store.yml`, mode sync), send the
+  reply with Reply to App Review (up to 4,000 characters, files possible), open Edit next to the rejected version,
+  press Update Review there, then Resubmit to App Review on the submission page, which is grey until then. The same
+  build may go again when only metadata changed. A rejected item can be edited once before the resubmission, so finish
+  every change before Update Review. Cancelling the submission starts the review over (App Store Connect Help).
 
 ## Reply about VPN (build 12, 2026-12-20)
 
@@ -58,7 +60,7 @@ symbols (our code and RevenueCat) contain no NetworkExtension class or framework
 step "Turn off VPN") is the only code about VPN, and its answer goes to the screen only: no usage event, no log, no
 file. The multicast entitlement is the only networking entitlement.
 
-The reply, to send on the App Review page once the owner agrees (the notes' section "No VPN features" says the same):
+The reply, sent on 2026-12-20 at 05:25 UTC with the owner's OK (the notes' section "No VPN features" says the same):
 
 > Hello,
 >
