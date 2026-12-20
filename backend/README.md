@@ -337,9 +337,10 @@ App Store Connect -> App Review Information -> sign-in: email = the `REVIEW_DEMO
 code = the `REVIEW_DEMO_CODE` variable. Neither value belongs in this repository; change them in
 Railway and App Store Connect together. The address is on `telemote.help` with a local part that
 cannot be guessed, and it needs no mailbox: no email is sent for it. The per-email hourly limit is
-skipped for it (the 60 s cooldown and per-IP limits still apply). Every demo sign-in renews the account's
-free window to at least 24 hours from then, so reviewers always get in, and is logged as
-`review demo login` with the user id.
+skipped for it, and several devices can sign in at the same time: within the 60 s cooldown they share
+the pending code, which works until it expires or its 5 attempts are used up (the per-IP limits still
+apply). Every demo sign-in renews the account's free window to at least 24 hours from then, so
+reviewers always get in, and is logged as `review demo login` with the user id.
 
 ### Logs and privacy
 

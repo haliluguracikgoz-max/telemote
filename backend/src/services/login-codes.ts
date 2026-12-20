@@ -7,8 +7,11 @@
  * - Per email: 60 s resend cooldown and at most 5 codes per hour. Per IP: at most 30 codes per
  *   hour (on top of the route-level per-IP limits in routes/auth.ts and routes/account.ts).
  * - Stored only as HMAC-SHA256; the email address and IP are stored as keyed hashes.
- * - The App Review address (REVIEW_DEMO_EMAIL) gets the fixed REVIEW_DEMO_CODE and no email;
- *   it keeps the cooldown but skips the per-email hourly cap.
+ * - The App Review address (REVIEW_DEMO_EMAIL) gets the fixed REVIEW_DEMO_CODE and no email, and
+ *   skips the per-email hourly cap. App Review signs in on several devices at the same time, so
+ *   its sign-in code is shared: a start within the cooldown answers 202 with the code that is
+ *   already pending (no new code, no new attempts), and the code stays usable after a sign-in until
+ *   it expires or its 5 attempts are used up. Guessing it stays as limited as before.
  * - The answer is the same whether or not an account exists for the address.
  */
 import { randomUUID } from 'node:crypto';
@@ -81,6 +84,8 @@ async function supersedeOlderCodes(
  * Stores a new code for `email` once the per-email and per-IP limits of its purpose allow it
  * (throws 429 rate_limited otherwise). Starts for one address are serialized, so the limits cannot
  * be raced. With `supersedeOlder` the older pending codes stop working in the same transaction.
+ * With `sharePending` a start within the cooldown returns the pending code (`isNew` false) instead
+ * of the 429, as long as that code still works.
  */
 export async function insertCode(
   ctx: Ctx,
@@ -92,8 +97,9 @@ export async function insertCode(
     code: string;
     isReview: boolean;
     supersedeOlder: boolean;
+    sharePending?: boolean;
   },
-): Promise<{ codeId: string; emailHash: string; now: Date }> {
+): Promise<{ codeId: string; emailHash: string; now: Date; isNew: boolean }> {
   const now = ctx.now();
   const emailHash = ctx.secrets.emailHash(args.email);
   const ipHash = ctx.secrets.ipHash(args.ip);
@@ -101,12 +107,17 @@ export async function insertCode(
   const codeId = randomUUID();
   const ofPurpose = eq(loginCodes.purpose, args.purpose);
 
-  await ctx.db.transaction(async (tx) => {
+  const pendingId = await ctx.db.transaction(async (tx) => {
     // Serialize starts for the same address so the limits below cannot be raced.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${emailHash}, 7310))`);
 
     const recent = await tx
-      .select({ createdAt: loginCodes.createdAt })
+      .select({
+        id: loginCodes.id,
+        createdAt: loginCodes.createdAt,
+        consumedAt: loginCodes.consumedAt,
+        attempts: loginCodes.attempts,
+      })
       .from(loginCodes)
       .where(
         and(
@@ -121,7 +132,11 @@ export async function insertCode(
     const last = recent[0];
     if (last) {
       const wait = CODE_RESEND_SECONDS - (now.getTime() - last.createdAt.getTime()) / 1000;
-      if (wait > 0) throw rateLimited('Wait before requesting another code', wait);
+      if (wait > 0) {
+        const stillWorks = last.consumedAt === null && last.attempts < CODE_MAX_ATTEMPTS;
+        if (args.sharePending && stillWorks) return last.id;
+        throw rateLimited('Wait before requesting another code', wait);
+      }
     }
     const oldestInWindow = recent[CODES_PER_EMAIL_PER_HOUR - 1];
     if (!args.isReview && oldestInWindow) {
@@ -154,8 +169,9 @@ export async function insertCode(
     if (args.supersedeOlder) {
       await supersedeOlderCodes(tx, { emailHash, purpose: args.purpose, keepId: codeId, now });
     }
+    return undefined;
   });
-  return { codeId, emailHash, now };
+  return { codeId: pendingId ?? codeId, emailHash, now, isNew: pendingId === undefined };
 }
 
 export async function startEmailLogin(
@@ -169,7 +185,7 @@ export async function startEmailLogin(
   }
 
   const code = isReview ? review.code : newLoginCode();
-  const { codeId, emailHash, now } = await insertCode(ctx, {
+  const { codeId, emailHash, now, isNew } = await insertCode(ctx, {
     purpose: 'login',
     email: args.email,
     locale: args.locale,
@@ -177,7 +193,12 @@ export async function startEmailLogin(
     code,
     isReview,
     supersedeOlder: false,
+    sharePending: isReview,
   });
+  if (!isNew) {
+    ctx.log.info({ codeId, reviewDemo: true }, 'pending login code shared');
+    return startResult();
+  }
 
   if (!isReview) {
     try {
@@ -267,6 +288,9 @@ export async function verifyEmailCode(
     }
     throw new AppError(400, 'invalid_code', 'Wrong code', { attemptsRemaining: remaining });
   }
+
+  // App Review's other devices sign in with the same code: it works until it expires.
+  if (purpose === 'login' && isReviewDemoEmail(ctx, args.email)) return { locale: latest.locale };
 
   const consumed = await ctx.db
     .update(loginCodes)

@@ -423,8 +423,10 @@ configured, or it failed: Resend retries for about 27 hours).
   effect at once. Refresh token: 256-bit random (43 base64url characters), stored hashed, 90 days,
   rotated on every use, reuse detection per session family.
 - App Review demo: when `email` equals `REVIEW_DEMO_EMAIL`, no email is sent and `REVIEW_DEMO_CODE`
-  is accepted (the 60 s cooldown and the per-IP limits still apply); every sign-in renews its free
-  window.
+  is accepted. App Review signs in on several devices at the same time, so the sign-in code is
+  shared: a start within the 60 s cooldown answers `202` for the code that is already pending (no new
+  code, no new attempts), and the code stays usable after a sign-in until it expires or its 5 attempts
+  are used up. The per-IP limits apply as usual; every sign-in renews its free window.
 - No account enumeration: sign-in start and both web deletion endpoints answer the same for known
   and unknown addresses.
 - Account deletion codes (web) follow the same code rules and limits as sign-in codes, counted

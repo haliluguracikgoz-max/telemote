@@ -5,7 +5,15 @@ import { describe, expect, it } from 'vitest';
 
 import { loginCodes } from '../src/db/schema';
 import { CODES_PER_IP_PER_HOUR } from '../src/services/login-codes';
-import { login, REVIEW, startLogin, useTestEnv, verifyLogin } from './helpers';
+import {
+  confirmDeletion,
+  login,
+  REVIEW,
+  startDeletion,
+  startLogin,
+  useTestEnv,
+  verifyLogin,
+} from './helpers';
 
 const START = '/v1/auth/email/start';
 
@@ -253,14 +261,88 @@ describe('App Review demo account', () => {
     expect(res.json().error.details.attemptsRemaining).toBe(4);
   });
 
-  it('keeps the resend cooldown but not the hourly cap', async () => {
+  it('two devices sign in at the same time: a start within the cooldown shares the pending code', async () => {
     const t = env();
-    expect((await startLogin(t, REVIEW.email)).statusCode).toBe(202);
-    expect((await startLogin(t, REVIEW.email)).statusCode).toBe(429);
-    for (let i = 0; i < 6; i++) {
-      t.clock.advanceSeconds(61);
+    const body = { resendAfterSeconds: 60, expiresInSeconds: 600, codeLength: 6 };
+    const first = await startLogin(t, REVIEW.email, { ip: '198.51.100.1' });
+    t.clock.advanceSeconds(13);
+    const second = await startLogin(t, REVIEW.email, { ip: '198.51.100.2' });
+    expect([first.statusCode, second.statusCode]).toEqual([202, 202]);
+    expect(second.json()).toEqual(body);
+    // No second code, so no extra attempts for someone who guesses.
+    expect(await t.db.select().from(loginCodes)).toHaveLength(1);
+
+    // Both devices get in, and so does a third that starts after the first sign-in.
+    expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).statusCode).toBe(200);
+    expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).statusCode).toBe(200);
+    expect((await startLogin(t, REVIEW.email, { ip: '198.51.100.3' })).statusCode).toBe(202);
+    expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).statusCode).toBe(200);
+    expect(await t.db.select().from(loginCodes)).toHaveLength(1);
+  });
+
+  it('the code still works on the first device after the second one asked for a new code', async () => {
+    const t = env();
+    await startLogin(t, REVIEW.email, { ip: '198.51.100.1' });
+    t.clock.advanceSeconds(61);
+    expect((await startLogin(t, REVIEW.email, { ip: '198.51.100.2' })).statusCode).toBe(202);
+    expect(await t.db.select().from(loginCodes)).toHaveLength(2);
+    expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).statusCode).toBe(200);
+    expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).statusCode).toBe(200);
+  });
+
+  it('a shared code keeps its 5 attempts, and a burned one keeps the cooldown', async () => {
+    const t = env();
+    const wrong = REVIEW.code === '000000' ? '111111' : '000000';
+    await startLogin(t, REVIEW.email);
+    for (let i = 0; i < 4; i++) {
+      expect((await verifyLogin(t, REVIEW.email, wrong)).statusCode).toBe(400);
+      // Asking again does not give new attempts.
       expect((await startLogin(t, REVIEW.email, { ip: `198.51.100.${i}` })).statusCode).toBe(202);
     }
+    expect((await verifyLogin(t, REVIEW.email, wrong)).json().error.code).toBe('too_many_attempts');
+    expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).json().error.code).toBe('too_many_attempts');
+    expect((await startLogin(t, REVIEW.email)).statusCode).toBe(429);
+    t.clock.advanceSeconds(61);
+    await login(t, REVIEW.email);
+  });
+
+  it('a code works for at most 5 sign-ins, then a new start is needed', async () => {
+    const t = env();
+    await startLogin(t, REVIEW.email);
+    for (let i = 0; i < 5; i++) {
+      expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).statusCode).toBe(200);
+    }
+    expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).statusCode).toBe(429);
+    expect((await startLogin(t, REVIEW.email)).statusCode).toBe(429);
+    t.clock.advanceSeconds(61);
+    expect((await startLogin(t, REVIEW.email)).statusCode).toBe(202);
+    expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).statusCode).toBe(200);
+  });
+
+  it('a code expires after 10 minutes, also when it was used', async () => {
+    const t = env();
+    await startLogin(t, REVIEW.email);
+    expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).statusCode).toBe(200);
+    t.clock.advanceSeconds(600);
+    expect((await verifyLogin(t, REVIEW.email, REVIEW.code)).json().error.code).toBe('code_expired');
+  });
+
+  it('skips the hourly cap', async () => {
+    const t = env();
+    for (let i = 0; i < 7; i++) {
+      expect((await startLogin(t, REVIEW.email, { ip: `198.51.100.${i}` })).statusCode).toBe(202);
+      t.clock.advanceSeconds(61);
+    }
+  });
+
+  it('only sign-in codes are shared: a deletion code keeps the cooldown and works once', async () => {
+    const t = env();
+    // No account exists: deleting one would also delete the code this test uses twice.
+    expect((await startDeletion(t, REVIEW.email)).statusCode).toBe(202);
+    expect((await startDeletion(t, REVIEW.email)).statusCode).toBe(429);
+    expect((await confirmDeletion(t, REVIEW.email, REVIEW.code)).statusCode).toBe(204);
+    const again = await confirmDeletion(t, REVIEW.email, REVIEW.code);
+    expect(again.json().error.code).toBe('code_expired');
   });
 
   it('an existing demo account signs in again as an existing user', async () => {
