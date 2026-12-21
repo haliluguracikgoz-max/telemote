@@ -364,7 +364,11 @@
   the subscription and its group, went back to App Review at 05:26 UTC on 2026-12-20: Waiting for Review (audit
   50585957905). Text of the reply: `docs/REVIEW_NOTES.md`, "Reply about VPN". Two of Apple's devices opened the app at
   05:30 UTC and neither signed in: they share one demo account, and the 60-second wait between codes refused the second
-  one. Fixed on the server the same day with the owner's OK (daba59c, live at 06:00 UTC), no new build
+  one. Fixed on the server the same day with the owner's OK (daba59c, live at 06:00 UTC), no new build. At the owner's
+  request an expedited review was asked for on 2026-12-21 at 07:56 UTC, after 26.5 hours in Waiting for Review with no
+  Apple device opening the app (developer.apple.com/contact/app-store/?topic=expedite asks only for the app and the
+  platform); Apple confirmed it at once ("We'll expedite review"). If this review rejects it, the resubmission goes back
+  to the expedited queue without a new request
 - [ ] Store extras (#31): App Store Server Notifications to RevenueCat, the subscription image, the product page
   header and the Accessibility Nutrition Labels
   (2026-12-16. Server notifications done: RevenueCat asks for the account password before it reveals or applies the
