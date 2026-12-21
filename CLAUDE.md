@@ -5,6 +5,8 @@ Telemote (working name; trademark search pending) is a premium native smart-TV r
   `docs/adr/0001-scope-amendments.md` override it wherever they differ.
 - Task checklist: `docs/PLAN.md`. Tick a box only when the work is done and verified.
 - Talk to the user in Turkish. Code, comments, docs and commit messages are in English.
+- Effort (owner, 2026-12-21): every session works at extra-high effort (`xhigh`), and so does every
+  agent it starts: pass `effort: "xhigh"` to the Agent tool, to `start_session` and to workflow agents.
 
 ## Product owner decisions (2026-12-13), overriding the spec (ADR 0001, ADR 0002, ADR 0003)
 1. **iOS first** (Track A, phases 0-10), then Android (Track B, started 2026-12-16: decision 11).
