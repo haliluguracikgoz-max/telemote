@@ -368,7 +368,11 @@
   request an expedited review was asked for on 2026-12-21 at 07:56 UTC, after 26.5 hours in Waiting for Review with no
   Apple device opening the app (developer.apple.com/contact/app-store/?topic=expedite asks only for the app and the
   platform); Apple confirmed it at once ("We'll expedite review"). If this review rejects it, the resubmission goes back
-  to the expedited queue without a new request
+  to the expedited queue without a new request. Still Waiting for Review on 2026-12-22 at 07:36 UTC (audit
+  51001654188), 50 hours after the resubmission, no Apple device seen. At the owner's request a support case about the
+  review status was opened at 07:37 UTC (developer.apple.com/contact > App Review > App Review Status > Email); it asks
+  whether the automated VPN message or the Multicast Networking entitlement holds the review up. Apple answers by email
+  to the owner. Its help page names limited review history and enabled entitlements as reasons for longer reviews
 - [ ] Store extras (#31): App Store Server Notifications to RevenueCat, the subscription image, the product page
   header and the Accessibility Nutrition Labels
   (2026-12-16. Server notifications done: RevenueCat asks for the account password before it reveals or applies the
